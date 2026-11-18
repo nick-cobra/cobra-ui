@@ -16,7 +16,7 @@ The app supplies routes, views, labels, theme, data and rules for leaving a scre
 
 ## Install
 
-Cobra UI 0.1.0 supports Android API 26+ and iOS 16+. The sample uses Kotlin 2.4.20, Compose Multiplatform 1.12.1, Navigation 3 1.2.0, Gradle 9.7.0 and Java 21. The Swift package uses Swift tools 5.9 or later.
+Cobra UI 0.1.0 supports Android API 26+ and iOS 16+. The sample uses Kotlin 2.4.20, Compose Multiplatform 1.12.1, Navigation 3 1.2.0, Gradle 9.7.0 and Java 21. The Swift package requires Xcode 26 or later and uses Swift 5 language mode. Xcode 27.2 was used for the release build.
 
 ### Kotlin
 

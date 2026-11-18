@@ -147,6 +147,8 @@ caller; action IDs are opaque. A renderer must refuse disabled or busy actions.
 existing owner handles or refuses the exit. These declarations do not install
 toolbar callbacks, exit handlers or native receivers.
 
+Keep destination resolution stable throughout an execution, including inside outcome callbacks. Give each navigation occurrence a key whose equality distinguishes that occurrence. Schedule a replacement host after the current callback returns.
+
 Both modules' compiler-generated `api/` snapshots contain Android
 and both iOS ABIs. On an Apple Silicon Mac, use
 `gradle :cobra-ui:checkKotlinAbi :cobra-navigation:checkKotlinAbi` to check
@@ -280,3 +282,12 @@ material using a caller-resolved tint in all three item layouts. Install it
 before the first legacy tab render; `CobraTabBarRenderingMode.resolve`
 distinguishes that path from the system's iOS 26+ floating glass. The package
 does not read application preferences or recreate content to change a colour.
+
+## Integration limits in 0.1.0
+
+- Keep the selectability rules stable during an Android date picker session. Revalidate the chosen date in the app's confirm handler before applying it.
+- Open iOS sheets from a settled presentation host and avoid overlapping presentation requests. UIKit can decline a request during another controller's transition.
+- Treat iOS menu expansion callbacks as touch feedback. An outside tap can dismiss an open menu without a corresponding callback.
+- Apply iOS navigation results from the committed outcome. The visible-entry lookup reflects UIKit's top controller, which can change during an interactive transition.
+- Keep the iOS system Back bridge mounted for the full lifetime of its active navigation item. The child edge-swipe veto on iOS 16–25 targets left-to-right layouts. Test your own guarded exits before using it for right-to-left navigation.
+- The release build verifies the Swift package and Kotlin framework together. Retention when repeatedly presenting and dismissing iOS alerts and menus needs additional runtime verification.
