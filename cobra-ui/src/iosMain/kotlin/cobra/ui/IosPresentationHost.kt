@@ -1,0 +1,64 @@
+package cobra.ui
+
+import kotlinx.cinterop.ExperimentalForeignApi
+import platform.UIKit.UIViewController
+
+/**
+ * Resolves the scene-correct controller that can currently accept another UIKit presentation.
+ *
+ * Both sheets and alerts start from the `LocalUIViewController` supplied by the composition that
+ * requested the presentation. Walking that controller's presented chain keeps nested presentations
+ * over their real host and avoids the multi-scene ambiguity of `UIApplication`. A dismissing
+ * controller makes the chain temporarily unavailable so [presentWithRetry] can wait a frame.
+ *
+ * Controller inspection is injectable for hosts that provide their own containment model.
+ */
+@OptIn(ExperimentalForeignApi::class)
+public class IosPresentationHost(
+    private val root: UIViewController,
+    private val presentedController: (UIViewController) -> UIViewController? = {
+        it.presentedViewController
+    },
+    private val isDismissing: (UIViewController) -> Boolean = { it.isBeingDismissed() },
+    private val isAttachedToWindow: (UIViewController) -> Boolean = { controller ->
+        var candidate: UIViewController? = controller
+        var attached = false
+        while (candidate != null) {
+            if (candidate.viewIfLoaded?.window != null) {
+                attached = true
+                break
+            }
+            candidate = candidate.parentViewController
+        }
+        attached
+    },
+    private val parentController: (UIViewController) -> UIViewController? = {
+        it.parentViewController
+    },
+) {
+    fun topMostPresentableController(): UIViewController? {
+        var top = root
+        while (true) {
+            if (isDismissing(top) || !isAttachedToWindow(top)) return null
+            top = presentedController(top) ?: return top
+        }
+    }
+
+    fun containsPresentedController(controller: UIViewController): Boolean {
+        var owner: UIViewController? = root
+        while (true) {
+            val ownerController = owner ?: break
+            var current: UIViewController? = ownerController
+            while (current != null) {
+                val currentController = current
+                if (isDismissing(currentController) || !isAttachedToWindow(currentController)) {
+                    break
+                }
+                if (currentController === controller) return true
+                current = presentedController(currentController)
+            }
+            owner = parentController(ownerController)
+        }
+        return false
+    }
+}

@@ -1,0 +1,331 @@
+@testable import CobraNavigation
+import UIKit
+import XCTest
+
+@MainActor
+final class BackGateTests: XCTestCase {
+    func testBlockedGestureIntentAccountsForTravelMomentumAndLayoutDirection() {
+        XCTAssertFalse(CobraBackGestureIntent.completes(translation: 140, velocity: 0, width: 400, rightToLeft: false))
+        XCTAssertTrue(CobraBackGestureIntent.completes(translation: 300, velocity: 0, width: 400, rightToLeft: false))
+        XCTAssertTrue(CobraBackGestureIntent.completes(translation: 100, velocity: 750, width: 400, rightToLeft: false))
+        XCTAssertFalse(CobraBackGestureIntent.completes(translation: 100, velocity: -750, width: 400, rightToLeft: false))
+        XCTAssertTrue(CobraBackGestureIntent.completes(translation: -100, velocity: -750, width: 400, rightToLeft: true))
+        XCTAssertFalse(CobraBackGestureIntent.completes(translation: 300, velocity: 0, width: 0, rightToLeft: false))
+    }
+
+    func testRecordedDirtyEditorFlicksAtBothPhoneWidths() {
+        // Touch positions in points and timestamps in seconds from the two simulator traces.
+        func completes(width: CGFloat, samples: [(x: CGFloat, time: TimeInterval)]) -> Bool {
+            var motion = CobraBackGestureMotion()
+            for sample in samples { motion.record(x: sample.x, at: sample.time) }
+            let release = samples[samples.count - 1]
+            return CobraBackGestureIntent.completes(
+                translation: release.x - samples[0].x, velocity: motion.velocity(at: release.time),
+                width: width, rightToLeft: false
+            )
+        }
+
+        XCTAssertFalse(completes(width: 440, samples: [(4.33, 0), (17.67, 0.31667), (22, 0.33333)]))
+        XCTAssertTrue(completes(width: 440, samples: [
+            (4.33, 0), (16.67, 0.31667), (30.67, 0.33333), (42.67, 0.35), (44, 0.36667)
+        ]))
+        XCTAssertFalse(completes(width: 402, samples: [(4, 0), (17.33, 0.31667), (20, 0.33333)]))
+        XCTAssertTrue(completes(width: 402, samples: [
+            (4, 0), (16.33, 0.31621), (30.33, 0.33315), (40.33, 0.35)
+        ]))
+    }
+
+    func testReleaseVelocityDropsMomentumAfterAHoldStopOrReversal() {
+        var motion = CobraBackGestureMotion()
+        motion.record(x: 0, at: 0)
+        motion.record(x: 20, at: 0.02)
+        XCTAssertEqual(motion.velocity(at: 0.02), 1000, accuracy: 0.01)
+
+        motion.record(x: 18, at: 0.04)
+        XCTAssertEqual(motion.velocity(at: 0.04), -100, accuracy: 0.01)
+        motion.record(x: 18, at: 0.05)
+        XCTAssertEqual(motion.velocity(at: 0.05), 0)
+        motion.record(x: 23, at: 0.06)
+        XCTAssertEqual(motion.velocity(at: 0.06), 500, accuracy: 0.01)
+        XCTAssertEqual(motion.velocity(at: 0.17), 0)
+    }
+
+    private struct Entry: Hashable {
+        let context: String
+        let mount: String
+        let id: Int
+    }
+
+    private func entry(_ id: Int = 1, context: String = "context", mount: String = "mount") -> AnyHashable {
+        AnyHashable(Entry(context: context, mount: mount, id: id))
+    }
+
+    private func makeGate(_ navigation: UINavigationController) -> CobraSystemBackGate {
+        CobraSystemBackGate(
+            navigationController: navigation,
+            onReleaseDeferredResponse: { _, _ in },
+            onCancelDeferredResponse: { _, _ in }
+        )
+    }
+
+    func testRepeatedConfigurationRetainsTheInstalledNativeAction() throws {
+        let root = UIViewController()
+        let owner = UIViewController()
+        let navigation = makeCobraNavigationController(root: root)
+        navigation.setViewControllers([root, owner], animated: false)
+        let gate = makeGate(navigation)
+        let currentEntry = entry()
+        let lifetime = UUID()
+        let permit = CobraSystemPopPermit()
+        gate.configure(route: currentEntry, bridgeLifetime: lifetime, navigationOwner: owner,
+                       requestOuterPop: { _ in true }, systemPopPermit: permit,
+                       onAuthorisedBackButtonPop: {})
+        let installed = try XCTUnwrap(owner.navigationItem.backAction)
+        for _ in 0..<32 {
+            gate.configure(route: currentEntry, bridgeLifetime: lifetime, navigationOwner: owner,
+                           requestOuterPop: { _ in true }, systemPopPermit: permit,
+                           onAuthorisedBackButtonPop: {})
+            XCTAssertTrue(owner.navigationItem.backAction === installed)
+        }
+    }
+
+    func testInstalledActionUsesCurrentCallbacksAndReturnsToTheExactRoot() throws {
+        let root = UIViewController()
+        let owner = UIViewController()
+        let navigation = makeCobraNavigationController(root: root)
+        navigation.setViewControllers([root, owner], animated: false)
+        let gate = makeGate(navigation)
+        let lifetime = UUID()
+        let permit = CobraSystemPopPermit()
+        var obsoleteCalls = 0
+        var currentRequests = 0
+        var currentPops = 0
+        gate.configure(route: entry(), bridgeLifetime: lifetime, navigationOwner: owner,
+                       requestOuterPop: { _ in obsoleteCalls += 1; return true }, systemPopPermit: permit,
+                       onAuthorisedBackButtonPop: { obsoleteCalls += 1 })
+        let button = UIButton(type: .system, primaryAction: try XCTUnwrap(owner.navigationItem.backAction))
+        gate.configure(route: entry(), bridgeLifetime: lifetime, navigationOwner: owner,
+                       requestOuterPop: { _ in currentRequests += 1; return false }, systemPopPermit: permit,
+                       onAuthorisedBackButtonPop: { currentPops += 1 })
+        button.sendActions(for: .primaryActionTriggered)
+        XCTAssertEqual(currentRequests, 1)
+        XCTAssertEqual(currentPops, 0)
+        XCTAssertTrue(navigation.topViewController === owner)
+
+        gate.configure(route: entry(2), bridgeLifetime: lifetime, navigationOwner: owner,
+                       requestOuterPop: { _ in currentRequests += 1; return true }, systemPopPermit: permit,
+                       onAuthorisedBackButtonPop: {
+                           currentPops += 1
+                           navigation.popViewController(animated: false)
+                       })
+        button.sendActions(for: .primaryActionTriggered)
+        XCTAssertEqual(currentRequests, 2)
+        XCTAssertEqual(currentPops, 1)
+        XCTAssertEqual(obsoleteCalls, 0)
+        XCTAssertTrue(navigation.topViewController === root)
+    }
+
+    func testObsoleteActionAndInvalidationCannotPopTheReplacementOwner() throws {
+        let root = UIViewController()
+        let previous = UIViewController()
+        let current = UIViewController()
+        let navigation = makeCobraNavigationController(root: root)
+        navigation.setViewControllers([root, previous], animated: false)
+        let gate = makeGate(navigation)
+        let permit = CobraSystemPopPermit()
+        let previousLifetime = UUID()
+        let currentLifetime = UUID()
+        let previousEntry = entry()
+        let currentEntry = entry(mount: "replacement")
+        var requests = 0
+        var pops = 0
+        gate.configure(route: previousEntry, bridgeLifetime: previousLifetime, navigationOwner: previous,
+                       requestOuterPop: { _ in requests += 1; return true }, systemPopPermit: permit,
+                       onAuthorisedBackButtonPop: { pops += 1; navigation.popViewController(animated: false) })
+        let obsoleteButton = UIButton(type: .system, primaryAction: try XCTUnwrap(previous.navigationItem.backAction))
+        navigation.setViewControllers([root, current], animated: false)
+        gate.configure(route: currentEntry, bridgeLifetime: currentLifetime, navigationOwner: current,
+                       requestOuterPop: { _ in requests += 1; return true }, systemPopPermit: permit,
+                       onAuthorisedBackButtonPop: { pops += 1; navigation.popViewController(animated: false) })
+        obsoleteButton.sendActions(for: .primaryActionTriggered)
+        XCTAssertEqual(requests, 0)
+        XCTAssertEqual(pops, 0)
+        XCTAssertTrue(navigation.topViewController === current)
+
+        gate.invalidate(route: previousEntry, bridgeLifetime: previousLifetime, navigationOwner: previous)
+        let currentButton = UIButton(type: .system, primaryAction: try XCTUnwrap(current.navigationItem.backAction))
+        currentButton.sendActions(for: .primaryActionTriggered)
+        XCTAssertEqual(requests, 1)
+        XCTAssertEqual(pops, 1)
+        XCTAssertTrue(navigation.topViewController === root)
+
+        navigation.setViewControllers([root, current], animated: false)
+        gate.configure(route: currentEntry, bridgeLifetime: currentLifetime, navigationOwner: current,
+                       requestOuterPop: { _ in requests += 1; return true }, systemPopPermit: permit,
+                       onAuthorisedBackButtonPop: { pops += 1; navigation.popViewController(animated: false) })
+        gate.invalidate(route: currentEntry, bridgeLifetime: currentLifetime, navigationOwner: current)
+        currentButton.sendActions(for: .primaryActionTriggered)
+        XCTAssertEqual(requests, 1)
+        XCTAssertEqual(pops, 1)
+        XCTAssertTrue(navigation.topViewController === current)
+    }
+
+    func testSystemReplacedActionIsReboundOnce() throws {
+        let root = UIViewController()
+        let owner = UIViewController()
+        let navigation = makeCobraNavigationController(root: root)
+        navigation.setViewControllers([root, owner], animated: false)
+        let gate = makeGate(navigation)
+        let lifetime = UUID()
+        let permit = CobraSystemPopPermit()
+        var guardedPops = 0
+        var foreignPops = 0
+        func configure() {
+            gate.configure(route: entry(), bridgeLifetime: lifetime, navigationOwner: owner,
+                           requestOuterPop: { _ in true }, systemPopPermit: permit,
+                           onAuthorisedBackButtonPop: { guardedPops += 1 })
+        }
+        configure()
+        owner.navigationItem.backAction = UIAction { _ in foreignPops += 1 }
+        let foreign = try XCTUnwrap(owner.navigationItem.backAction)
+        configure()
+        let restored = try XCTUnwrap(owner.navigationItem.backAction)
+        XCTAssertFalse(restored === foreign)
+        UIButton(type: .system, primaryAction: restored).sendActions(for: .primaryActionTriggered)
+        XCTAssertEqual(guardedPops, 1)
+        XCTAssertEqual(foreignPops, 0)
+        configure()
+        XCTAssertTrue(owner.navigationItem.backAction === restored)
+    }
+
+    func testPermitRequiresTheExactEntryAndCurrentToken() {
+        let permit = CobraSystemPopPermit()
+        let current = entry()
+        var consumed: [Int] = []
+        let previous = permit.issue(for: current) { _, token in consumed.append(token) }
+        let replacement = permit.issue(for: current) { route, token in
+            XCTAssertEqual(route, current)
+            consumed.append(token)
+        }
+        permit.revoke(route: current, token: previous)
+        XCTAssertFalse(permit.consume(for: entry(context: "retired")))
+        XCTAssertFalse(permit.consume(for: entry(mount: "replacement")))
+        XCTAssertTrue(permit.consume(for: current))
+        XCTAssertFalse(permit.consume(for: current))
+        XCTAssertEqual(consumed, [replacement])
+        let revoked = permit.issue(for: current) { _, token in consumed.append(token) }
+        permit.revoke(route: current, token: revoked)
+        XCTAssertFalse(permit.consume(for: current))
+        XCTAssertEqual(consumed, [replacement])
+        permit.issueVeto(for: current)
+        XCTAssertFalse(permit.consumeVeto(for: entry(2)))
+        XCTAssertTrue(permit.consumeVeto(for: current))
+        XCTAssertFalse(permit.consumeVeto(for: current))
+    }
+
+    func testQueuedDeferralCannotReleaseAReplacementOrCancelledEntry() {
+        let first = entry()
+        let second = entry(mount: "replacement")
+        var scheduled: [() -> Void] = []
+        var released: [(AnyHashable, String)] = []
+        var cancelled: [(AnyHashable, String)] = []
+        let response = CobraDeferredExitResponse(
+            schedule: { scheduled.append($0) },
+            onRelease: { released.append(($0, $1)) },
+            onCancel: { cancelled.append(($0, $1)) }
+        )
+        response.deferResponse(route: first, token: "reused")
+        response.releaseWhenGestureSettles()
+        response.deferResponse(route: second, token: "reused")
+        response.releaseWhenGestureSettles()
+        XCTAssertEqual(scheduled.count, 2)
+        XCTAssertEqual(cancelled.map { $0.0 }, [first])
+        scheduled[0]()
+        XCTAssertTrue(released.isEmpty)
+        scheduled[1]()
+        XCTAssertEqual(released.map { $0.0 }, [second])
+        XCTAssertEqual(released.map { $0.1 }, ["reused"])
+        scheduled[1]()
+        XCTAssertEqual(released.count, 1)
+
+        response.deferResponse(route: first, token: "cancelled")
+        response.releaseWhenGestureSettles()
+        response.cancel()
+        scheduled[2]()
+        XCTAssertEqual(cancelled.map { $0.0 }, [first, first])
+        XCTAssertEqual(cancelled.map { $0.1 }, ["reused", "cancelled"])
+        XCTAssertEqual(released.count, 1)
+    }
+    func testReplacementCancellationCannotOverwriteANewerReentrantDeferredResponse() {
+        var scheduled: [() -> Void] = []
+        var released: [AnyHashable] = []
+        var cancelled: [AnyHashable] = []
+        let first = entry(1)
+        let second = entry(2)
+        let newest = entry(3)
+        weak var current: CobraDeferredExitResponse?
+        let response = CobraDeferredExitResponse(
+            schedule: { scheduled.append($0) },
+            onRelease: { route, _ in released.append(route) },
+            onCancel: { route, _ in
+                cancelled.append(route)
+                if route == first {
+                    current?.deferResponse(route: newest, token: "shared-edge-token")
+                    current?.releaseWhenGestureSettles()
+                }
+            }
+        )
+        current = response
+        response.deferResponse(route: first, token: "shared-edge-token")
+        response.releaseWhenGestureSettles()
+        response.deferResponse(route: second, token: "shared-edge-token")
+        for callback in scheduled { callback() }
+        XCTAssertEqual(cancelled, [first, second], "the newer nested reservation supersedes the second entry")
+        XCTAssertEqual(released, [newest], "cancelling an obsolete response cannot overwrite the newest route/token")
+        response.cancel()
+        XCTAssertEqual(cancelled.count, 2)
+    }
+
+    func testExitApprovalCannotPopAnEntryReconfiguredFromInsideThePolicyCallback() throws {
+        let root = UIViewController()
+        let owner = UIViewController()
+        let navigation = makeCobraNavigationController(root: root)
+        navigation.setViewControllers([root, owner], animated: false)
+        let gate = makeGate(navigation)
+        defer { gate.retire() }
+        let permit = CobraSystemPopPermit()
+        let original = entry()
+        let replacement = entry(2, context: "replacement")
+        let originalLifetime = UUID()
+        let replacementLifetime = UUID()
+        var obsoletePops = 0
+        var replacementRequests = 0
+        var replacementPops = 0
+        gate.configure(route: original, bridgeLifetime: originalLifetime, navigationOwner: owner,
+            requestOuterPop: { _ in
+                gate.configure(route: replacement, bridgeLifetime: replacementLifetime, navigationOwner: owner,
+                    requestOuterPop: { _ in replacementRequests += 1; return true }, systemPopPermit: permit,
+                    onAuthorisedBackButtonPop: {
+                        replacementPops += 1
+                        navigation.popViewController(animated: false)
+                    })
+                return true
+            }, systemPopPermit: permit, onAuthorisedBackButtonPop: {
+                obsoletePops += 1
+                navigation.popViewController(animated: false)
+            })
+        let obsolete = UIButton(type: .system, primaryAction: try XCTUnwrap(owner.navigationItem.backAction))
+        obsolete.sendActions(for: .primaryActionTriggered)
+        XCTAssertEqual(obsoletePops, 0)
+        XCTAssertEqual(replacementRequests, 0)
+        XCTAssertEqual(replacementPops, 0, "approval for the old entry cannot invoke the replacement entry's pop")
+        XCTAssertTrue(navigation.topViewController === owner)
+        guard navigation.topViewController === owner else { return }
+        let current = UIButton(type: .system, primaryAction: try XCTUnwrap(owner.navigationItem.backAction))
+        current.sendActions(for: .primaryActionTriggered)
+        XCTAssertEqual(replacementRequests, 1)
+        XCTAssertEqual(replacementPops, 1)
+        XCTAssertTrue(navigation.topViewController === root)
+    }
+
+}

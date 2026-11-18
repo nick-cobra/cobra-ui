@@ -1,0 +1,323 @@
+public final class cobra/navigation/AndroidNav3NavigationHost {
+	public static final field $stable I
+	public fun <init> (Lcobra/navigation/NavigationHostId;Landroidx/navigation3/runtime/NavBackStack;Landroidx/lifecycle/LifecycleOwner;Lkotlinx/coroutines/CoroutineScope;Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function1;)V
+	public final fun entries (Lkotlin/jvm/functions/Function3;)Ljava/util/List;
+	public final fun execute (Lcobra/navigation/NavigationRequest;)V
+	public final fun getIdentity ()Lcobra/navigation/NavigationHostId;
+	public final fun getVisibleEntries ()Lkotlinx/coroutines/flow/StateFlow;
+	public final fun getVisibleEntry ()Lcobra/navigation/NavigationEntryAddress;
+	public final fun onBack ()V
+	public final fun retire ()V
+}
+
+public final class cobra/navigation/ComposeNav3NavigationHost {
+	public static final field $stable I
+	public fun <init> (Lcobra/navigation/NavigationHostId;Landroidx/navigation3/runtime/NavBackStack;Landroidx/lifecycle/LifecycleOwner;Lkotlinx/coroutines/CoroutineScope;Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function1;)V
+	public final fun entries (Lkotlin/jvm/functions/Function3;)Ljava/util/List;
+	public final fun execute (Lcobra/navigation/NavigationRequest;)V
+	public final fun getIdentity ()Lcobra/navigation/NavigationHostId;
+	public final fun getVisibleEntries ()Lkotlinx/coroutines/flow/StateFlow;
+	public final fun getVisibleEntry ()Lcobra/navigation/NavigationEntryAddress;
+	public final fun onBack ()V
+	public final fun retire ()V
+}
+
+public final class cobra/navigation/NavigationActionId {
+	public static final field $stable I
+	public fun <init> (Ljava/lang/String;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun copy (Ljava/lang/String;)Lcobra/navigation/NavigationActionId;
+	public static synthetic fun copy$default (Lcobra/navigation/NavigationActionId;Ljava/lang/String;ILjava/lang/Object;)Lcobra/navigation/NavigationActionId;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getValue ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class cobra/navigation/NavigationContextId {
+	public static final field $stable I
+	public fun <init> (Ljava/lang/String;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun copy (Ljava/lang/String;)Lcobra/navigation/NavigationContextId;
+	public static synthetic fun copy$default (Lcobra/navigation/NavigationContextId;Ljava/lang/String;ILjava/lang/Object;)Lcobra/navigation/NavigationContextId;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getValue ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class cobra/navigation/NavigationDestinationKey {
+	public static final field $stable I
+	public fun <init> (Ljava/lang/String;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun copy (Ljava/lang/String;)Lcobra/navigation/NavigationDestinationKey;
+	public static synthetic fun copy$default (Lcobra/navigation/NavigationDestinationKey;Ljava/lang/String;ILjava/lang/Object;)Lcobra/navigation/NavigationDestinationKey;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getValue ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class cobra/navigation/NavigationEntry {
+	public static final field $stable I
+	public fun <init> (Lcobra/navigation/NavigationEntryId;Lcobra/navigation/NavigationDestinationKey;Lcobra/navigation/NavigationEntryId;)V
+	public final fun component1 ()Lcobra/navigation/NavigationEntryId;
+	public final fun component2 ()Lcobra/navigation/NavigationDestinationKey;
+	public final fun component3 ()Lcobra/navigation/NavigationEntryId;
+	public final fun copy (Lcobra/navigation/NavigationEntryId;Lcobra/navigation/NavigationDestinationKey;Lcobra/navigation/NavigationEntryId;)Lcobra/navigation/NavigationEntry;
+	public static synthetic fun copy$default (Lcobra/navigation/NavigationEntry;Lcobra/navigation/NavigationEntryId;Lcobra/navigation/NavigationDestinationKey;Lcobra/navigation/NavigationEntryId;ILjava/lang/Object;)Lcobra/navigation/NavigationEntry;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getDestination ()Lcobra/navigation/NavigationDestinationKey;
+	public final fun getId ()Lcobra/navigation/NavigationEntryId;
+	public final fun getParentId ()Lcobra/navigation/NavigationEntryId;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class cobra/navigation/NavigationEntryAddress {
+	public static final field $stable I
+	public fun <init> (Lcobra/navigation/NavigationHostId;Lcobra/navigation/NavigationEntryId;)V
+	public final fun component1 ()Lcobra/navigation/NavigationHostId;
+	public final fun component2 ()Lcobra/navigation/NavigationEntryId;
+	public final fun copy (Lcobra/navigation/NavigationHostId;Lcobra/navigation/NavigationEntryId;)Lcobra/navigation/NavigationEntryAddress;
+	public static synthetic fun copy$default (Lcobra/navigation/NavigationEntryAddress;Lcobra/navigation/NavigationHostId;Lcobra/navigation/NavigationEntryId;ILjava/lang/Object;)Lcobra/navigation/NavigationEntryAddress;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getEntryId ()Lcobra/navigation/NavigationEntryId;
+	public final fun getHost ()Lcobra/navigation/NavigationHostId;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class cobra/navigation/NavigationEntryId {
+	public static final field $stable I
+	public fun <init> (Ljava/lang/String;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun copy (Ljava/lang/String;)Lcobra/navigation/NavigationEntryId;
+	public static synthetic fun copy$default (Lcobra/navigation/NavigationEntryId;Ljava/lang/String;ILjava/lang/Object;)Lcobra/navigation/NavigationEntryId;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getValue ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class cobra/navigation/NavigationExitDisposition : java/lang/Enum {
+	public static final field AllowOuterPop Lcobra/navigation/NavigationExitDisposition;
+	public static final field Consumed Lcobra/navigation/NavigationExitDisposition;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public static fun valueOf (Ljava/lang/String;)Lcobra/navigation/NavigationExitDisposition;
+	public static fun values ()[Lcobra/navigation/NavigationExitDisposition;
+}
+
+public final class cobra/navigation/NavigationHostId {
+	public static final field $stable I
+	public fun <init> (Lcobra/navigation/NavigationContextId;Lcobra/navigation/NavigationMountId;Lcobra/navigation/NavigationTabKey;)V
+	public synthetic fun <init> (Lcobra/navigation/NavigationContextId;Lcobra/navigation/NavigationMountId;Lcobra/navigation/NavigationTabKey;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Lcobra/navigation/NavigationContextId;
+	public final fun component2 ()Lcobra/navigation/NavigationMountId;
+	public final fun component3 ()Lcobra/navigation/NavigationTabKey;
+	public final fun copy (Lcobra/navigation/NavigationContextId;Lcobra/navigation/NavigationMountId;Lcobra/navigation/NavigationTabKey;)Lcobra/navigation/NavigationHostId;
+	public static synthetic fun copy$default (Lcobra/navigation/NavigationHostId;Lcobra/navigation/NavigationContextId;Lcobra/navigation/NavigationMountId;Lcobra/navigation/NavigationTabKey;ILjava/lang/Object;)Lcobra/navigation/NavigationHostId;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getContextId ()Lcobra/navigation/NavigationContextId;
+	public final fun getMountId ()Lcobra/navigation/NavigationMountId;
+	public final fun getTab ()Lcobra/navigation/NavigationTabKey;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class cobra/navigation/NavigationMountId {
+	public static final field $stable I
+	public fun <init> (Ljava/lang/String;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun copy (Ljava/lang/String;)Lcobra/navigation/NavigationMountId;
+	public static synthetic fun copy$default (Lcobra/navigation/NavigationMountId;Ljava/lang/String;ILjava/lang/Object;)Lcobra/navigation/NavigationMountId;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getValue ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public abstract interface class cobra/navigation/NavigationOperation {
+}
+
+public final class cobra/navigation/NavigationOperation$Pop : cobra/navigation/NavigationOperation {
+	public static final field $stable I
+	public fun <init> (Lcobra/navigation/NavigationEntryId;)V
+	public final fun component1 ()Lcobra/navigation/NavigationEntryId;
+	public final fun copy (Lcobra/navigation/NavigationEntryId;)Lcobra/navigation/NavigationOperation$Pop;
+	public static synthetic fun copy$default (Lcobra/navigation/NavigationOperation$Pop;Lcobra/navigation/NavigationEntryId;ILjava/lang/Object;)Lcobra/navigation/NavigationOperation$Pop;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getParentId ()Lcobra/navigation/NavigationEntryId;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class cobra/navigation/NavigationOperation$Push : cobra/navigation/NavigationOperation {
+	public static final field $stable I
+	public fun <init> (Lcobra/navigation/NavigationEntry;)V
+	public final fun component1 ()Lcobra/navigation/NavigationEntry;
+	public final fun copy (Lcobra/navigation/NavigationEntry;)Lcobra/navigation/NavigationOperation$Push;
+	public static synthetic fun copy$default (Lcobra/navigation/NavigationOperation$Push;Lcobra/navigation/NavigationEntry;ILjava/lang/Object;)Lcobra/navigation/NavigationOperation$Push;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getEntry ()Lcobra/navigation/NavigationEntry;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class cobra/navigation/NavigationOperation$Replace : cobra/navigation/NavigationOperation {
+	public static final field $stable I
+	public fun <init> (Lcobra/navigation/NavigationEntry;)V
+	public final fun component1 ()Lcobra/navigation/NavigationEntry;
+	public final fun copy (Lcobra/navigation/NavigationEntry;)Lcobra/navigation/NavigationOperation$Replace;
+	public static synthetic fun copy$default (Lcobra/navigation/NavigationOperation$Replace;Lcobra/navigation/NavigationEntry;ILjava/lang/Object;)Lcobra/navigation/NavigationOperation$Replace;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getEntry ()Lcobra/navigation/NavigationEntry;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class cobra/navigation/NavigationOperationId {
+	public static final field $stable I
+	public fun <init> (Ljava/lang/String;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun copy (Ljava/lang/String;)Lcobra/navigation/NavigationOperationId;
+	public static synthetic fun copy$default (Lcobra/navigation/NavigationOperationId;Ljava/lang/String;ILjava/lang/Object;)Lcobra/navigation/NavigationOperationId;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getValue ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public abstract interface class cobra/navigation/NavigationOutcome {
+	public abstract fun getRequest ()Lcobra/navigation/NavigationRequestIdentity;
+}
+
+public final class cobra/navigation/NavigationOutcome$Accepted : cobra/navigation/NavigationOutcome {
+	public static final field $stable I
+	public fun <init> (Lcobra/navigation/NavigationRequestIdentity;)V
+	public final fun component1 ()Lcobra/navigation/NavigationRequestIdentity;
+	public final fun copy (Lcobra/navigation/NavigationRequestIdentity;)Lcobra/navigation/NavigationOutcome$Accepted;
+	public static synthetic fun copy$default (Lcobra/navigation/NavigationOutcome$Accepted;Lcobra/navigation/NavigationRequestIdentity;ILjava/lang/Object;)Lcobra/navigation/NavigationOutcome$Accepted;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun getRequest ()Lcobra/navigation/NavigationRequestIdentity;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class cobra/navigation/NavigationOutcome$Cancelled : cobra/navigation/NavigationOutcome {
+	public static final field $stable I
+	public fun <init> (Lcobra/navigation/NavigationRequestIdentity;)V
+	public final fun component1 ()Lcobra/navigation/NavigationRequestIdentity;
+	public final fun copy (Lcobra/navigation/NavigationRequestIdentity;)Lcobra/navigation/NavigationOutcome$Cancelled;
+	public static synthetic fun copy$default (Lcobra/navigation/NavigationOutcome$Cancelled;Lcobra/navigation/NavigationRequestIdentity;ILjava/lang/Object;)Lcobra/navigation/NavigationOutcome$Cancelled;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun getRequest ()Lcobra/navigation/NavigationRequestIdentity;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class cobra/navigation/NavigationOutcome$Committed : cobra/navigation/NavigationOutcome {
+	public static final field $stable I
+	public fun <init> (Lcobra/navigation/NavigationRequestIdentity;Lcobra/navigation/NavigationEntryAddress;)V
+	public final fun component1 ()Lcobra/navigation/NavigationRequestIdentity;
+	public final fun component2 ()Lcobra/navigation/NavigationEntryAddress;
+	public final fun copy (Lcobra/navigation/NavigationRequestIdentity;Lcobra/navigation/NavigationEntryAddress;)Lcobra/navigation/NavigationOutcome$Committed;
+	public static synthetic fun copy$default (Lcobra/navigation/NavigationOutcome$Committed;Lcobra/navigation/NavigationRequestIdentity;Lcobra/navigation/NavigationEntryAddress;ILjava/lang/Object;)Lcobra/navigation/NavigationOutcome$Committed;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun getRequest ()Lcobra/navigation/NavigationRequestIdentity;
+	public final fun getVisibleEntry ()Lcobra/navigation/NavigationEntryAddress;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class cobra/navigation/NavigationOutcome$Rejected : cobra/navigation/NavigationOutcome {
+	public static final field $stable I
+	public fun <init> (Lcobra/navigation/NavigationRequestIdentity;)V
+	public final fun component1 ()Lcobra/navigation/NavigationRequestIdentity;
+	public final fun copy (Lcobra/navigation/NavigationRequestIdentity;)Lcobra/navigation/NavigationOutcome$Rejected;
+	public static synthetic fun copy$default (Lcobra/navigation/NavigationOutcome$Rejected;Lcobra/navigation/NavigationRequestIdentity;ILjava/lang/Object;)Lcobra/navigation/NavigationOutcome$Rejected;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun getRequest ()Lcobra/navigation/NavigationRequestIdentity;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class cobra/navigation/NavigationRequest {
+	public static final field $stable I
+	public fun <init> (Lcobra/navigation/NavigationRequestIdentity;Lcobra/navigation/NavigationOperation;)V
+	public final fun committedEntry (Lcobra/navigation/NavigationOutcome;)Lcobra/navigation/NavigationEntryAddress;
+	public final fun component1 ()Lcobra/navigation/NavigationRequestIdentity;
+	public final fun component2 ()Lcobra/navigation/NavigationOperation;
+	public final fun copy (Lcobra/navigation/NavigationRequestIdentity;Lcobra/navigation/NavigationOperation;)Lcobra/navigation/NavigationRequest;
+	public static synthetic fun copy$default (Lcobra/navigation/NavigationRequest;Lcobra/navigation/NavigationRequestIdentity;Lcobra/navigation/NavigationOperation;ILjava/lang/Object;)Lcobra/navigation/NavigationRequest;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getIdentity ()Lcobra/navigation/NavigationRequestIdentity;
+	public final fun getOperation ()Lcobra/navigation/NavigationOperation;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class cobra/navigation/NavigationRequestIdentity {
+	public static final field $stable I
+	public fun <init> (Lcobra/navigation/NavigationEntryAddress;Lcobra/navigation/NavigationOperationId;)V
+	public final fun component1 ()Lcobra/navigation/NavigationEntryAddress;
+	public final fun component2 ()Lcobra/navigation/NavigationOperationId;
+	public final fun copy (Lcobra/navigation/NavigationEntryAddress;Lcobra/navigation/NavigationOperationId;)Lcobra/navigation/NavigationRequestIdentity;
+	public static synthetic fun copy$default (Lcobra/navigation/NavigationRequestIdentity;Lcobra/navigation/NavigationEntryAddress;Lcobra/navigation/NavigationOperationId;ILjava/lang/Object;)Lcobra/navigation/NavigationRequestIdentity;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getOperationId ()Lcobra/navigation/NavigationOperationId;
+	public final fun getSource ()Lcobra/navigation/NavigationEntryAddress;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class cobra/navigation/NavigationTabKey {
+	public static final field $stable I
+	public fun <init> (Ljava/lang/String;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun copy (Ljava/lang/String;)Lcobra/navigation/NavigationTabKey;
+	public static synthetic fun copy$default (Lcobra/navigation/NavigationTabKey;Ljava/lang/String;ILjava/lang/Object;)Lcobra/navigation/NavigationTabKey;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getValue ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class cobra/navigation/NavigationToolbarAction {
+	public static final field $stable I
+	public fun <init> (Lcobra/navigation/NavigationActionId;Ljava/lang/String;ZZ)V
+	public synthetic fun <init> (Lcobra/navigation/NavigationActionId;Ljava/lang/String;ZZILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Lcobra/navigation/NavigationActionId;
+	public final fun component2 ()Ljava/lang/String;
+	public final fun component3 ()Z
+	public final fun component4 ()Z
+	public final fun copy (Lcobra/navigation/NavigationActionId;Ljava/lang/String;ZZ)Lcobra/navigation/NavigationToolbarAction;
+	public static synthetic fun copy$default (Lcobra/navigation/NavigationToolbarAction;Lcobra/navigation/NavigationActionId;Ljava/lang/String;ZZILjava/lang/Object;)Lcobra/navigation/NavigationToolbarAction;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getBusy ()Z
+	public final fun getEnabled ()Z
+	public final fun getId ()Lcobra/navigation/NavigationActionId;
+	public final fun getLabel ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class cobra/navigation/NavigationToolbarState {
+	public static final field $stable I
+	public fun <init> (Lcobra/navigation/NavigationEntryAddress;Ljava/lang/String;Lcobra/navigation/NavigationToolbarAction;Ljava/util/List;)V
+	public synthetic fun <init> (Lcobra/navigation/NavigationEntryAddress;Ljava/lang/String;Lcobra/navigation/NavigationToolbarAction;Ljava/util/List;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Lcobra/navigation/NavigationEntryAddress;
+	public final fun component2 ()Ljava/lang/String;
+	public final fun component3 ()Lcobra/navigation/NavigationToolbarAction;
+	public final fun component4 ()Ljava/util/List;
+	public final fun copy (Lcobra/navigation/NavigationEntryAddress;Ljava/lang/String;Lcobra/navigation/NavigationToolbarAction;Ljava/util/List;)Lcobra/navigation/NavigationToolbarState;
+	public static synthetic fun copy$default (Lcobra/navigation/NavigationToolbarState;Lcobra/navigation/NavigationEntryAddress;Ljava/lang/String;Lcobra/navigation/NavigationToolbarAction;Ljava/util/List;ILjava/lang/Object;)Lcobra/navigation/NavigationToolbarState;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getActions ()Ljava/util/List;
+	public final fun getBackAction ()Lcobra/navigation/NavigationToolbarAction;
+	public final fun getEntry ()Lcobra/navigation/NavigationEntryAddress;
+	public final fun getTitle ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+

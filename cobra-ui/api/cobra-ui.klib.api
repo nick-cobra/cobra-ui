@@ -1,0 +1,191 @@
+// Klib ABI Dump
+// Targets: [iosArm64, iosSimulatorArm64]
+// Rendering settings:
+// - Signature version: 2
+// - Show manifest properties: true
+// - Show declarations: true
+
+// Library unique name: <io.github.nick-cobra:cobra-ui>
+final enum class cobra.ui/NativeDialogActionStyle : kotlin/Enum<cobra.ui/NativeDialogActionStyle> { // cobra.ui/NativeDialogActionStyle|null[0]
+    enum entry Cancel // cobra.ui/NativeDialogActionStyle.Cancel|null[0]
+    enum entry Default // cobra.ui/NativeDialogActionStyle.Default|null[0]
+    enum entry Destructive // cobra.ui/NativeDialogActionStyle.Destructive|null[0]
+
+    final val entries // cobra.ui/NativeDialogActionStyle.entries|#static{}entries[0]
+        final fun <get-entries>(): kotlin.enums/EnumEntries<cobra.ui/NativeDialogActionStyle> // cobra.ui/NativeDialogActionStyle.entries.<get-entries>|<get-entries>#static(){}[0]
+
+    final fun valueOf(kotlin/String): cobra.ui/NativeDialogActionStyle // cobra.ui/NativeDialogActionStyle.valueOf|valueOf#static(kotlin.String){}[0]
+    final fun values(): kotlin/Array<cobra.ui/NativeDialogActionStyle> // cobra.ui/NativeDialogActionStyle.values|values#static(){}[0]
+}
+
+final enum class cobra.ui/NativeSheetDetent : kotlin/Enum<cobra.ui/NativeSheetDetent> { // cobra.ui/NativeSheetDetent|null[0]
+    enum entry Large // cobra.ui/NativeSheetDetent.Large|null[0]
+    enum entry Medium // cobra.ui/NativeSheetDetent.Medium|null[0]
+
+    final val entries // cobra.ui/NativeSheetDetent.entries|#static{}entries[0]
+        final fun <get-entries>(): kotlin.enums/EnumEntries<cobra.ui/NativeSheetDetent> // cobra.ui/NativeSheetDetent.entries.<get-entries>|<get-entries>#static(){}[0]
+
+    final fun valueOf(kotlin/String): cobra.ui/NativeSheetDetent // cobra.ui/NativeSheetDetent.valueOf|valueOf#static(kotlin.String){}[0]
+    final fun values(): kotlin/Array<cobra.ui/NativeSheetDetent> // cobra.ui/NativeSheetDetent.values|values#static(){}[0]
+}
+
+final enum class cobra.ui/SheetPresentationStep : kotlin/Enum<cobra.ui/SheetPresentationStep> { // cobra.ui/SheetPresentationStep|null[0]
+    enum entry GaveUp // cobra.ui/SheetPresentationStep.GaveUp|null[0]
+    enum entry Presented // cobra.ui/SheetPresentationStep.Presented|null[0]
+    enum entry Retry // cobra.ui/SheetPresentationStep.Retry|null[0]
+
+    final val entries // cobra.ui/SheetPresentationStep.entries|#static{}entries[0]
+        final fun <get-entries>(): kotlin.enums/EnumEntries<cobra.ui/SheetPresentationStep> // cobra.ui/SheetPresentationStep.entries.<get-entries>|<get-entries>#static(){}[0]
+
+    final fun valueOf(kotlin/String): cobra.ui/SheetPresentationStep // cobra.ui/SheetPresentationStep.valueOf|valueOf#static(kotlin.String){}[0]
+    final fun values(): kotlin/Array<cobra.ui/SheetPresentationStep> // cobra.ui/SheetPresentationStep.values|values#static(){}[0]
+}
+
+abstract fun interface cobra.ui/IosContentSizeChangeObserver { // cobra.ui/IosContentSizeChangeObserver|null[0]
+    abstract fun observe(kotlin/Function0<kotlin/Unit>): kotlin/Function0<kotlin/Unit> // cobra.ui/IosContentSizeChangeObserver.observe|observe(kotlin.Function0<kotlin.Unit>){}[0]
+}
+
+final class cobra.ui/IosPresentationHost { // cobra.ui/IosPresentationHost|null[0]
+    constructor <init>(platform.UIKit/UIViewController, kotlin/Function1<platform.UIKit/UIViewController, platform.UIKit/UIViewController?> = ..., kotlin/Function1<platform.UIKit/UIViewController, kotlin/Boolean> = ..., kotlin/Function1<platform.UIKit/UIViewController, kotlin/Boolean> = ..., kotlin/Function1<platform.UIKit/UIViewController, platform.UIKit/UIViewController?> = ...) // cobra.ui/IosPresentationHost.<init>|<init>(platform.UIKit.UIViewController;kotlin.Function1<platform.UIKit.UIViewController,platform.UIKit.UIViewController?>;kotlin.Function1<platform.UIKit.UIViewController,kotlin.Boolean>;kotlin.Function1<platform.UIKit.UIViewController,kotlin.Boolean>;kotlin.Function1<platform.UIKit.UIViewController,platform.UIKit.UIViewController?>){}[0]
+
+    final fun containsPresentedController(platform.UIKit/UIViewController): kotlin/Boolean // cobra.ui/IosPresentationHost.containsPresentedController|containsPresentedController(platform.UIKit.UIViewController){}[0]
+    final fun topMostPresentableController(): platform.UIKit/UIViewController? // cobra.ui/IosPresentationHost.topMostPresentableController|topMostPresentableController(){}[0]
+}
+
+final class cobra.ui/NativeDialogAction { // cobra.ui/NativeDialogAction|null[0]
+    constructor <init>(kotlin/String, cobra.ui/NativeDialogActionStyle = ..., kotlin/Boolean = ..., androidx.compose.ui/Modifier = ..., kotlin/Function0<kotlin/Unit>) // cobra.ui/NativeDialogAction.<init>|<init>(kotlin.String;cobra.ui.NativeDialogActionStyle;kotlin.Boolean;androidx.compose.ui.Modifier;kotlin.Function0<kotlin.Unit>){}[0]
+
+    final val enabled // cobra.ui/NativeDialogAction.enabled|{}enabled[0]
+        final fun <get-enabled>(): kotlin/Boolean // cobra.ui/NativeDialogAction.enabled.<get-enabled>|<get-enabled>(){}[0]
+    final val label // cobra.ui/NativeDialogAction.label|{}label[0]
+        final fun <get-label>(): kotlin/String // cobra.ui/NativeDialogAction.label.<get-label>|<get-label>(){}[0]
+    final val modifier // cobra.ui/NativeDialogAction.modifier|{}modifier[0]
+        final fun <get-modifier>(): androidx.compose.ui/Modifier // cobra.ui/NativeDialogAction.modifier.<get-modifier>|<get-modifier>(){}[0]
+    final val onClick // cobra.ui/NativeDialogAction.onClick|{}onClick[0]
+        final fun <get-onClick>(): kotlin/Function0<kotlin/Unit> // cobra.ui/NativeDialogAction.onClick.<get-onClick>|<get-onClick>(){}[0]
+    final val style // cobra.ui/NativeDialogAction.style|{}style[0]
+        final fun <get-style>(): cobra.ui/NativeDialogActionStyle // cobra.ui/NativeDialogAction.style.<get-style>|<get-style>(){}[0]
+}
+
+final class cobra.ui/NativeMenuItem { // cobra.ui/NativeMenuItem|null[0]
+    constructor <init>(kotlin/String, kotlin/Function0<kotlin/Unit>, kotlin/String = ..., kotlin/Boolean = ..., kotlin/Boolean = ..., kotlin/Boolean = ..., kotlin/Boolean = ..., kotlin/String? = ..., kotlin/String? = ...) // cobra.ui/NativeMenuItem.<init>|<init>(kotlin.String;kotlin.Function0<kotlin.Unit>;kotlin.String;kotlin.Boolean;kotlin.Boolean;kotlin.Boolean;kotlin.Boolean;kotlin.String?;kotlin.String?){}[0]
+
+    final val destructive // cobra.ui/NativeMenuItem.destructive|{}destructive[0]
+        final fun <get-destructive>(): kotlin/Boolean // cobra.ui/NativeMenuItem.destructive.<get-destructive>|<get-destructive>(){}[0]
+    final val dividerBefore // cobra.ui/NativeMenuItem.dividerBefore|{}dividerBefore[0]
+        final fun <get-dividerBefore>(): kotlin/Boolean // cobra.ui/NativeMenuItem.dividerBefore.<get-dividerBefore>|<get-dividerBefore>(){}[0]
+    final val enabled // cobra.ui/NativeMenuItem.enabled|{}enabled[0]
+        final fun <get-enabled>(): kotlin/Boolean // cobra.ui/NativeMenuItem.enabled.<get-enabled>|<get-enabled>(){}[0]
+    final val id // cobra.ui/NativeMenuItem.id|{}id[0]
+        final fun <get-id>(): kotlin/String // cobra.ui/NativeMenuItem.id.<get-id>|<get-id>(){}[0]
+    final val label // cobra.ui/NativeMenuItem.label|{}label[0]
+        final fun <get-label>(): kotlin/String // cobra.ui/NativeMenuItem.label.<get-label>|<get-label>(){}[0]
+    final val onClick // cobra.ui/NativeMenuItem.onClick|{}onClick[0]
+        final fun <get-onClick>(): kotlin/Function0<kotlin/Unit> // cobra.ui/NativeMenuItem.onClick.<get-onClick>|<get-onClick>(){}[0]
+    final val secondaryLabel // cobra.ui/NativeMenuItem.secondaryLabel|{}secondaryLabel[0]
+        final fun <get-secondaryLabel>(): kotlin/String? // cobra.ui/NativeMenuItem.secondaryLabel.<get-secondaryLabel>|<get-secondaryLabel>(){}[0]
+    final val selected // cobra.ui/NativeMenuItem.selected|{}selected[0]
+        final fun <get-selected>(): kotlin/Boolean // cobra.ui/NativeMenuItem.selected.<get-selected>|<get-selected>(){}[0]
+    final val testTag // cobra.ui/NativeMenuItem.testTag|{}testTag[0]
+        final fun <get-testTag>(): kotlin/String? // cobra.ui/NativeMenuItem.testTag.<get-testTag>|<get-testTag>(){}[0]
+
+    final fun component1(): kotlin/String // cobra.ui/NativeMenuItem.component1|component1(){}[0]
+    final fun component2(): kotlin/Function0<kotlin/Unit> // cobra.ui/NativeMenuItem.component2|component2(){}[0]
+    final fun component3(): kotlin/String // cobra.ui/NativeMenuItem.component3|component3(){}[0]
+    final fun component4(): kotlin/Boolean // cobra.ui/NativeMenuItem.component4|component4(){}[0]
+    final fun component5(): kotlin/Boolean // cobra.ui/NativeMenuItem.component5|component5(){}[0]
+    final fun component6(): kotlin/Boolean // cobra.ui/NativeMenuItem.component6|component6(){}[0]
+    final fun component7(): kotlin/Boolean // cobra.ui/NativeMenuItem.component7|component7(){}[0]
+    final fun component8(): kotlin/String? // cobra.ui/NativeMenuItem.component8|component8(){}[0]
+    final fun component9(): kotlin/String? // cobra.ui/NativeMenuItem.component9|component9(){}[0]
+    final fun copy(kotlin/String = ..., kotlin/Function0<kotlin/Unit> = ..., kotlin/String = ..., kotlin/Boolean = ..., kotlin/Boolean = ..., kotlin/Boolean = ..., kotlin/Boolean = ..., kotlin/String? = ..., kotlin/String? = ...): cobra.ui/NativeMenuItem // cobra.ui/NativeMenuItem.copy|copy(kotlin.String;kotlin.Function0<kotlin.Unit>;kotlin.String;kotlin.Boolean;kotlin.Boolean;kotlin.Boolean;kotlin.Boolean;kotlin.String?;kotlin.String?){}[0]
+    final fun equals(kotlin/Any?): kotlin/Boolean // cobra.ui/NativeMenuItem.equals|equals(kotlin.Any?){}[0]
+    final fun hashCode(): kotlin/Int // cobra.ui/NativeMenuItem.hashCode|hashCode(){}[0]
+    final fun toString(): kotlin/String // cobra.ui/NativeMenuItem.toString|toString(){}[0]
+}
+
+final class cobra.ui/NativePickerLabels { // cobra.ui/NativePickerLabels|null[0]
+    constructor <init>(kotlin/String, kotlin/String, kotlin/String) // cobra.ui/NativePickerLabels.<init>|<init>(kotlin.String;kotlin.String;kotlin.String){}[0]
+
+    final val cancel // cobra.ui/NativePickerLabels.cancel|{}cancel[0]
+        final fun <get-cancel>(): kotlin/String // cobra.ui/NativePickerLabels.cancel.<get-cancel>|<get-cancel>(){}[0]
+    final val confirm // cobra.ui/NativePickerLabels.confirm|{}confirm[0]
+        final fun <get-confirm>(): kotlin/String // cobra.ui/NativePickerLabels.confirm.<get-confirm>|<get-confirm>(){}[0]
+    final val done // cobra.ui/NativePickerLabels.done|{}done[0]
+        final fun <get-done>(): kotlin/String // cobra.ui/NativePickerLabels.done.<get-done>|<get-done>(){}[0]
+
+    final fun component1(): kotlin/String // cobra.ui/NativePickerLabels.component1|component1(){}[0]
+    final fun component2(): kotlin/String // cobra.ui/NativePickerLabels.component2|component2(){}[0]
+    final fun component3(): kotlin/String // cobra.ui/NativePickerLabels.component3|component3(){}[0]
+    final fun copy(kotlin/String = ..., kotlin/String = ..., kotlin/String = ...): cobra.ui/NativePickerLabels // cobra.ui/NativePickerLabels.copy|copy(kotlin.String;kotlin.String;kotlin.String){}[0]
+    final fun equals(kotlin/Any?): kotlin/Boolean // cobra.ui/NativePickerLabels.equals|equals(kotlin.Any?){}[0]
+    final fun hashCode(): kotlin/Int // cobra.ui/NativePickerLabels.hashCode|hashCode(){}[0]
+    final fun toString(): kotlin/String // cobra.ui/NativePickerLabels.toString|toString(){}[0]
+}
+
+final class cobra.ui/NativePresentationAppearance { // cobra.ui/NativePresentationAppearance|null[0]
+    constructor <init>(kotlin/Boolean, kotlin/Float) // cobra.ui/NativePresentationAppearance.<init>|<init>(kotlin.Boolean;kotlin.Float){}[0]
+
+    final val dark // cobra.ui/NativePresentationAppearance.dark|{}dark[0]
+        final fun <get-dark>(): kotlin/Boolean // cobra.ui/NativePresentationAppearance.dark.<get-dark>|<get-dark>(){}[0]
+    final val fontScale // cobra.ui/NativePresentationAppearance.fontScale|{}fontScale[0]
+        final fun <get-fontScale>(): kotlin/Float // cobra.ui/NativePresentationAppearance.fontScale.<get-fontScale>|<get-fontScale>(){}[0]
+
+    final fun component1(): kotlin/Boolean // cobra.ui/NativePresentationAppearance.component1|component1(){}[0]
+    final fun component2(): kotlin/Float // cobra.ui/NativePresentationAppearance.component2|component2(){}[0]
+    final fun copy(kotlin/Boolean = ..., kotlin/Float = ...): cobra.ui/NativePresentationAppearance // cobra.ui/NativePresentationAppearance.copy|copy(kotlin.Boolean;kotlin.Float){}[0]
+    final fun equals(kotlin/Any?): kotlin/Boolean // cobra.ui/NativePresentationAppearance.equals|equals(kotlin.Any?){}[0]
+    final fun hashCode(): kotlin/Int // cobra.ui/NativePresentationAppearance.hashCode|hashCode(){}[0]
+    final fun toString(): kotlin/String // cobra.ui/NativePresentationAppearance.toString|toString(){}[0]
+}
+
+final class cobra.ui/NativePresentationEnvironment { // cobra.ui/NativePresentationEnvironment|null[0]
+    constructor <init>(androidx.lifecycle/ViewModelStoreOwner, androidx.lifecycle/LifecycleOwner, kotlin/Function3<kotlin/Function2<androidx.compose.runtime/Composer, kotlin/Int, kotlin/Unit>, androidx.compose.runtime/Composer, kotlin/Int, kotlin/Unit>) // cobra.ui/NativePresentationEnvironment.<init>|<init>(androidx.lifecycle.ViewModelStoreOwner;androidx.lifecycle.LifecycleOwner;kotlin.Function3<kotlin.Function2<androidx.compose.runtime.Composer,kotlin.Int,kotlin.Unit>,androidx.compose.runtime.Composer,kotlin.Int,kotlin.Unit>){}[0]
+
+    final val lifecycleOwner // cobra.ui/NativePresentationEnvironment.lifecycleOwner|{}lifecycleOwner[0]
+        final fun <get-lifecycleOwner>(): androidx.lifecycle/LifecycleOwner // cobra.ui/NativePresentationEnvironment.lifecycleOwner.<get-lifecycleOwner>|<get-lifecycleOwner>(){}[0]
+    final val themedRoot // cobra.ui/NativePresentationEnvironment.themedRoot|{}themedRoot[0]
+        final fun <get-themedRoot>(): kotlin/Function3<kotlin/Function2<androidx.compose.runtime/Composer, kotlin/Int, kotlin/Unit>, androidx.compose.runtime/Composer, kotlin/Int, kotlin/Unit> // cobra.ui/NativePresentationEnvironment.themedRoot.<get-themedRoot>|<get-themedRoot>(){}[0]
+    final val viewModelStoreOwner // cobra.ui/NativePresentationEnvironment.viewModelStoreOwner|{}viewModelStoreOwner[0]
+        final fun <get-viewModelStoreOwner>(): androidx.lifecycle/ViewModelStoreOwner // cobra.ui/NativePresentationEnvironment.viewModelStoreOwner.<get-viewModelStoreOwner>|<get-viewModelStoreOwner>(){}[0]
+}
+
+final class cobra.ui/SheetPresentationDriver { // cobra.ui/SheetPresentationDriver|null[0]
+    constructor <init>(kotlin/Int) // cobra.ui/SheetPresentationDriver.<init>|<init>(kotlin.Int){}[0]
+
+    final fun onAttempt(kotlin/Boolean): cobra.ui/SheetPresentationStep // cobra.ui/SheetPresentationDriver.onAttempt|onAttempt(kotlin.Boolean){}[0]
+}
+
+final val cobra.ui/LocalNativeSheetDismissButton // cobra.ui/LocalNativeSheetDismissButton|{}LocalNativeSheetDismissButton[0]
+    final fun <get-LocalNativeSheetDismissButton>(): androidx.compose.runtime/ProvidableCompositionLocal<kotlin/Boolean> // cobra.ui/LocalNativeSheetDismissButton.<get-LocalNativeSheetDismissButton>|<get-LocalNativeSheetDismissButton>(){}[0]
+final val cobra.ui/UIKitContentSizeChangeObserver // cobra.ui/UIKitContentSizeChangeObserver|{}UIKitContentSizeChangeObserver[0]
+    final fun <get-UIKitContentSizeChangeObserver>(): cobra.ui/IosContentSizeChangeObserver // cobra.ui/UIKitContentSizeChangeObserver.<get-UIKitContentSizeChangeObserver>|<get-UIKitContentSizeChangeObserver>(){}[0]
+final val cobra.ui/cobra_ui_IosPresentationHost$stableprop // cobra.ui/cobra_ui_IosPresentationHost$stableprop|#static{}cobra_ui_IosPresentationHost$stableprop[0]
+final val cobra.ui/cobra_ui_NativeDialogAction$stableprop // cobra.ui/cobra_ui_NativeDialogAction$stableprop|#static{}cobra_ui_NativeDialogAction$stableprop[0]
+final val cobra.ui/cobra_ui_NativeMenuItem$stableprop // cobra.ui/cobra_ui_NativeMenuItem$stableprop|#static{}cobra_ui_NativeMenuItem$stableprop[0]
+final val cobra.ui/cobra_ui_NativePickerLabels$stableprop // cobra.ui/cobra_ui_NativePickerLabels$stableprop|#static{}cobra_ui_NativePickerLabels$stableprop[0]
+final val cobra.ui/cobra_ui_NativePresentationAppearance$stableprop // cobra.ui/cobra_ui_NativePresentationAppearance$stableprop|#static{}cobra_ui_NativePresentationAppearance$stableprop[0]
+final val cobra.ui/cobra_ui_NativePresentationEnvironment$stableprop // cobra.ui/cobra_ui_NativePresentationEnvironment$stableprop|#static{}cobra_ui_NativePresentationEnvironment$stableprop[0]
+final val cobra.ui/cobra_ui_SheetPresentationDriver$stableprop // cobra.ui/cobra_ui_SheetPresentationDriver$stableprop|#static{}cobra_ui_SheetPresentationDriver$stableprop[0]
+final val cobra.ui/skipPartiallyExpanded // cobra.ui/skipPartiallyExpanded|@cobra.ui.NativeSheetDetent{}skipPartiallyExpanded[0]
+    final fun (cobra.ui/NativeSheetDetent).<get-skipPartiallyExpanded>(): kotlin/Boolean // cobra.ui/skipPartiallyExpanded.<get-skipPartiallyExpanded>|<get-skipPartiallyExpanded>@cobra.ui.NativeSheetDetent(){}[0]
+
+final fun cobra.ui/NativeAlertDialog(kotlin/String, kotlin/String?, cobra.ui/NativeDialogAction, cobra.ui/NativeDialogAction?, cobra.ui/NativeDialogAction?, kotlin/Function0<kotlin/Unit>, androidx.compose.ui/Modifier?, kotlin/Function2<androidx.compose.runtime/Composer, kotlin/Int, kotlin/Unit>?, kotlin/Function2<androidx.compose.runtime/Composer, kotlin/Int, kotlin/Unit>?, kotlin/Function2<androidx.compose.runtime/Composer, kotlin/Int, kotlin/Unit>?, androidx.compose.runtime/Composer?, kotlin/Int, kotlin/Int) // cobra.ui/NativeAlertDialog|NativeAlertDialog(kotlin.String;kotlin.String?;cobra.ui.NativeDialogAction;cobra.ui.NativeDialogAction?;cobra.ui.NativeDialogAction?;kotlin.Function0<kotlin.Unit>;androidx.compose.ui.Modifier?;kotlin.Function2<androidx.compose.runtime.Composer,kotlin.Int,kotlin.Unit>?;kotlin.Function2<androidx.compose.runtime.Composer,kotlin.Int,kotlin.Unit>?;kotlin.Function2<androidx.compose.runtime.Composer,kotlin.Int,kotlin.Unit>?;androidx.compose.runtime.Composer?;kotlin.Int;kotlin.Int){}[0]
+final fun cobra.ui/NativeDatePickerSheet(kotlin/String, kotlinx.datetime/LocalDate?, cobra.ui/NativePresentationEnvironment, cobra.ui/NativePickerLabels, kotlin.ranges/ClosedRange<kotlinx.datetime/LocalDate>?, kotlin.ranges/IntRange?, kotlin/Function1<kotlinx.datetime/LocalDate, kotlin/Boolean>?, kotlin/String?, kotlin/Function0<kotlin/Unit>?, kotlin/Function1<kotlinx.datetime/LocalDate, kotlin/Unit>, kotlin/Function0<kotlin/Unit>, androidx.compose.runtime/Composer?, kotlin/Int, kotlin/Int, kotlin/Int) // cobra.ui/NativeDatePickerSheet|NativeDatePickerSheet(kotlin.String;kotlinx.datetime.LocalDate?;cobra.ui.NativePresentationEnvironment;cobra.ui.NativePickerLabels;kotlin.ranges.ClosedRange<kotlinx.datetime.LocalDate>?;kotlin.ranges.IntRange?;kotlin.Function1<kotlinx.datetime.LocalDate,kotlin.Boolean>?;kotlin.String?;kotlin.Function0<kotlin.Unit>?;kotlin.Function1<kotlinx.datetime.LocalDate,kotlin.Unit>;kotlin.Function0<kotlin.Unit>;androidx.compose.runtime.Composer?;kotlin.Int;kotlin.Int;kotlin.Int){}[0]
+final fun cobra.ui/NativeMenuAnchor(kotlin/String, kotlin.collections/List<cobra.ui/NativeMenuItem>, kotlin/Function2<androidx.compose.runtime/Composer, kotlin/Int, kotlin/Unit>, androidx.compose.ui/Modifier?, kotlin/String?, kotlin/Boolean?, kotlin/Function1<kotlin/Boolean, kotlin/Unit>?, kotlin/Boolean, kotlin/Function2<androidx.compose.runtime/Composer, kotlin/Int, kotlin/Unit>, androidx.compose.runtime/Composer?, kotlin/Int, kotlin/Int) // cobra.ui/NativeMenuAnchor|NativeMenuAnchor(kotlin.String;kotlin.collections.List<cobra.ui.NativeMenuItem>;kotlin.Function2<androidx.compose.runtime.Composer,kotlin.Int,kotlin.Unit>;androidx.compose.ui.Modifier?;kotlin.String?;kotlin.Boolean?;kotlin.Function1<kotlin.Boolean,kotlin.Unit>?;kotlin.Boolean;kotlin.Function2<androidx.compose.runtime.Composer,kotlin.Int,kotlin.Unit>;androidx.compose.runtime.Composer?;kotlin.Int;kotlin.Int){}[0]
+final fun cobra.ui/NativeOverflowMenu(kotlin/Function2<androidx.compose.runtime/Composer, kotlin/Int, kotlin/Unit>, kotlin/String, kotlin.collections/List<cobra.ui/NativeMenuItem>, kotlin/Function2<androidx.compose.runtime/Composer, kotlin/Int, kotlin/Unit>, androidx.compose.ui/Modifier?, kotlin/String?, kotlin/Boolean?, kotlin/Function1<kotlin/Boolean, kotlin/Unit>?, kotlin/Boolean, androidx.compose.runtime/Composer?, kotlin/Int, kotlin/Int) // cobra.ui/NativeOverflowMenu|NativeOverflowMenu(kotlin.Function2<androidx.compose.runtime.Composer,kotlin.Int,kotlin.Unit>;kotlin.String;kotlin.collections.List<cobra.ui.NativeMenuItem>;kotlin.Function2<androidx.compose.runtime.Composer,kotlin.Int,kotlin.Unit>;androidx.compose.ui.Modifier?;kotlin.String?;kotlin.Boolean?;kotlin.Function1<kotlin.Boolean,kotlin.Unit>?;kotlin.Boolean;androidx.compose.runtime.Composer?;kotlin.Int;kotlin.Int){}[0]
+final fun cobra.ui/NativeSheet(kotlin/Function0<kotlin/Unit>, cobra.ui/NativePresentationEnvironment, cobra.ui/NativeSheetDetent?, kotlin/Boolean, androidx.compose.ui/Modifier?, kotlin/String?, kotlin/Function2<androidx.compose.runtime/Composer, kotlin/Int, kotlin/Unit>, androidx.compose.runtime/Composer?, kotlin/Int, kotlin/Int) // cobra.ui/NativeSheet|NativeSheet(kotlin.Function0<kotlin.Unit>;cobra.ui.NativePresentationEnvironment;cobra.ui.NativeSheetDetent?;kotlin.Boolean;androidx.compose.ui.Modifier?;kotlin.String?;kotlin.Function2<androidx.compose.runtime.Composer,kotlin.Int,kotlin.Unit>;androidx.compose.runtime.Composer?;kotlin.Int;kotlin.Int){}[0]
+final fun cobra.ui/NativeTimePickerSheet(kotlin/String, kotlinx.datetime/LocalTime, cobra.ui/NativePresentationEnvironment, cobra.ui/NativePickerLabels, kotlin/Boolean?, kotlin/Function1<kotlinx.datetime/LocalTime, kotlin/Unit>, kotlin/Function0<kotlin/Unit>, androidx.compose.runtime/Composer?, kotlin/Int, kotlin/Int) // cobra.ui/NativeTimePickerSheet|NativeTimePickerSheet(kotlin.String;kotlinx.datetime.LocalTime;cobra.ui.NativePresentationEnvironment;cobra.ui.NativePickerLabels;kotlin.Boolean?;kotlin.Function1<kotlinx.datetime.LocalTime,kotlin.Unit>;kotlin.Function0<kotlin.Unit>;androidx.compose.runtime.Composer?;kotlin.Int;kotlin.Int){}[0]
+final fun cobra.ui/cobra_ui_IosPresentationHost$stableprop_getter(): kotlin/Int // cobra.ui/cobra_ui_IosPresentationHost$stableprop_getter|cobra_ui_IosPresentationHost$stableprop_getter(){}[0]
+final fun cobra.ui/cobra_ui_NativeDialogAction$stableprop_getter(): kotlin/Int // cobra.ui/cobra_ui_NativeDialogAction$stableprop_getter|cobra_ui_NativeDialogAction$stableprop_getter(){}[0]
+final fun cobra.ui/cobra_ui_NativeMenuItem$stableprop_getter(): kotlin/Int // cobra.ui/cobra_ui_NativeMenuItem$stableprop_getter|cobra_ui_NativeMenuItem$stableprop_getter(){}[0]
+final fun cobra.ui/cobra_ui_NativePickerLabels$stableprop_getter(): kotlin/Int // cobra.ui/cobra_ui_NativePickerLabels$stableprop_getter|cobra_ui_NativePickerLabels$stableprop_getter(){}[0]
+final fun cobra.ui/cobra_ui_NativePresentationAppearance$stableprop_getter(): kotlin/Int // cobra.ui/cobra_ui_NativePresentationAppearance$stableprop_getter|cobra_ui_NativePresentationAppearance$stableprop_getter(){}[0]
+final fun cobra.ui/cobra_ui_NativePresentationEnvironment$stableprop_getter(): kotlin/Int // cobra.ui/cobra_ui_NativePresentationEnvironment$stableprop_getter|cobra_ui_NativePresentationEnvironment$stableprop_getter(){}[0]
+final fun cobra.ui/cobra_ui_SheetPresentationDriver$stableprop_getter(): kotlin/Int // cobra.ui/cobra_ui_SheetPresentationDriver$stableprop_getter|cobra_ui_SheetPresentationDriver$stableprop_getter(){}[0]
+final fun cobra.ui/createCobraUIContentController(kotlin/Function2<androidx.compose.runtime/Composer, kotlin/Int, kotlin/Unit>): platform.UIKit/UIViewController // cobra.ui/createCobraUIContentController|createCobraUIContentController(kotlin.Function2<androidx.compose.runtime.Composer,kotlin.Int,kotlin.Unit>){}[0]
+final fun cobra.ui/finiteNativeDateBounds(kotlinx.datetime/LocalDate?, kotlinx.datetime/LocalDate?): kotlin.ranges/ClosedRange<kotlinx.datetime/LocalDate>? // cobra.ui/finiteNativeDateBounds|finiteNativeDateBounds(kotlinx.datetime.LocalDate?;kotlinx.datetime.LocalDate?){}[0]
+final fun cobra.ui/nativePresentationAppearance(androidx.compose.runtime/Composer?, kotlin/Int): cobra.ui/NativePresentationAppearance // cobra.ui/nativePresentationAppearance|nativePresentationAppearance(androidx.compose.runtime.Composer?;kotlin.Int){}[0]
+final fun cobra.ui/rememberNativePresentationEnvironment(kotlin/Function3<kotlin/Function2<androidx.compose.runtime/Composer, kotlin/Int, kotlin/Unit>, androidx.compose.runtime/Composer, kotlin/Int, kotlin/Unit>, androidx.compose.runtime/Composer?, kotlin/Int): cobra.ui/NativePresentationEnvironment // cobra.ui/rememberNativePresentationEnvironment|rememberNativePresentationEnvironment(kotlin.Function3<kotlin.Function2<androidx.compose.runtime.Composer,kotlin.Int,kotlin.Unit>,androidx.compose.runtime.Composer,kotlin.Int,kotlin.Unit>;androidx.compose.runtime.Composer?;kotlin.Int){}[0]
+final fun cobra.ui/rememberNativeUses24HourClock(androidx.compose.runtime/Composer?, kotlin/Int): kotlin/Boolean // cobra.ui/rememberNativeUses24HourClock|rememberNativeUses24HourClock(androidx.compose.runtime.Composer?;kotlin.Int){}[0]
+final suspend fun cobra.ui/presentWithRetry(cobra.ui/SheetPresentationDriver, kotlin/Function0<kotlin/Boolean>, kotlin.coroutines/SuspendFunction0<kotlin/Unit>, kotlin/Function0<kotlin/Unit>) // cobra.ui/presentWithRetry|presentWithRetry(cobra.ui.SheetPresentationDriver;kotlin.Function0<kotlin.Boolean>;kotlin.coroutines.SuspendFunction0<kotlin.Unit>;kotlin.Function0<kotlin.Unit>){}[0]

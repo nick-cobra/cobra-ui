@@ -1,0 +1,282 @@
+# Components and navigation
+
+## Sheets and presentation environment
+
+`NativeSheet` remains composed for the lifetime of an open sheet. Its caller
+owns visibility, content state and commands; `onDismissRequest` reports a user
+dismissal or an exhausted presentation retry. `dismissGuarded` vetoes user
+dismissal on the existing surface and can be changed while it is open. Medium
+and Large select a UIKit detent, or Android partial/full expansion. Android
+modifiers and semantics tags apply to its Material surface.
+An iOS dismissal callback is accepted only for the presenter's currently owned
+controller. Disposed, replaced, unrelated and repeated callbacks cannot notify
+the caller or release ownership of a newer presentation.
+
+Supply `NativePresentationEnvironment` with the current feature
+`ViewModelStoreOwner`, `LifecycleOwner` and a composable themed-root function.
+`rememberNativePresentationEnvironment { body -> MyTheme { body() } }` reads the
+current ambient owners; a caller may also construct the explicit environment.
+Both platforms use those owners. On iOS, only these owners and the caller theme
+cross into the new Compose controller. Focus, text input and window information
+belong to the presented root. The library never copies the complete host
+composition-local context. The open presentation reads updated environment and
+content values; the theme function can observe live caller preferences itself.
+Sheet content consumes the presented root's horizontal safe-drawing insets so
+system chrome, including the Duo's trailing rail, cannot cover its text or actions.
+The existing vertical grabber spacing is retained. The presented root consumes
+its keyboard inset so a longer scrolling form can still reach its actions.
+
+`IosPresentationHost` resolves from a supplied scene controller, including
+nested presentations and temporarily dismissing hosts. `SheetPresentationDriver`
+and `presentWithRetry` bound frame retries; success on the last permitted frame
+is still success, and coroutine cancellation reports no user dismissal. These
+mechanisms serve both library sheets and alerts.
+The callback contract is unchanged; no suspend presentation API, business-write
+replay, navigation policy or process-death guarantee is introduced.
+
+## Plain confirmation alerts
+
+`NativeAlertDialog` accepts a title, optional message, a confirm action and up to
+two optional text actions. `NativeDialogAction` carries caller-supplied text,
+role (`Default`, `Cancel` or `Destructive`), enabled state and callback. Callers
+own visibility, permissions and commands. An action invokes its current callback
+once on iOS; the caller removes the composable after accepting a result.
+Callback-only recomposition retains the UIKit controller. Changed visual content
+replaces it, and removed/replaced controllers cannot dispatch obsolete actions.
+A failed bounded presentation attempt reports the current `onDismissRequest`.
+
+Android retains Material 3's alert and action order/colour roles. The container
+and action modifiers apply only there; optional `android*Button` slots preserve
+caller-owned filled/outlined/custom actions verbatim. If a slot is supplied, that
+slot owns its callback and enabled state. iOS uses only the semantic metadata to
+create a real `UIAlertController(.alert)` and at most three `UIAlertAction`s.
+Supply at most one Cancel role, as required by UIKit. A non-destructive confirm
+is preferred; destructive and cancel roles remain native. Outside taps do not
+dismiss the iOS alert. Arbitrary Compose content belongs in a different dialog.
+
+## Date and time pickers
+
+`NativeDatePickerSheet` and `NativeTimePickerSheet` use the same explicit
+`NativePresentationEnvironment` as sheets. iOS applies it to the separate sheet
+root; Android retains the caller's ambient Material theme and owners. Supply
+`NativePickerLabels` with
+your confirm, cancel and Done strings; the library contains no product resources.
+The caller owns visibility and the committed value. Opening changes no caller
+value; `onPicked` reports a confirmed pending choice and `onDismissRequest`
+reports cancellation. Remove the presentation after either outcome.
+
+Android retains its Material calendar and time-input dialogs. `yearRange` is
+the Material calendar's navigation range. The optional
+`androidUses24HourClock` preserves a consumer's live override; otherwise
+`rememberNativeUses24HourClock()` observes the OS preference on lifecycle resume.
+Changing that cycle dismisses an open Android time dialog without committing.
+Saveable pending selection remains compatible with caller-owned state holders.
+
+iOS uses an inline `UIDatePicker` calendar or wheels inside a native sheet,
+with a contextual title and trailing Done action. Ordinary presentation uses a
+medium detent; accessibility text expands the calendar using the existing
+large detent and height. Appearance, native clock convention and Dynamic Type
+come from the current window/device. The stable target/session bridge reads
+current callbacks, ignores the enumerated duplicate terminal actions and retires
+the pending choice on dismissal. Date conversion uses local Gregorian components
+at noon, and time uses wall-clock components on a reference day. Neither is an
+organisation-timezone or instant conversion.
+
+Date selection accepts a nullable initial value, inclusive bounds, a predicate
+and an optional paired `clearActionLabel`/`onClear`. Blank initial values stay
+uncommittable until selection. `finiteNativeDateBounds(earliest, latest)` retains
+one-sided limits using the supported ISO floor/ceiling. A rejected candidate
+requires finite, ordered bounds; reconciliation clamps to them and prefers the
+earlier day on equal-distance ties. No selectable date means no committable
+pending value. UIKit uses explicit bounds rather than Android's year navigation
+range. Business restrictions and clear semantics stay with the consumer.
+
+## Anchored and overflow menus
+
+`NativeMenuItem` carries caller-supplied labels, stable unique IDs, current callbacks,
+selected/disabled/destructive roles, optional subtitles and section dividers.
+Permission filtering and localised copy stay with the consumer. `NativeMenuAnchor`
+accepts a caller-provided trigger; `NativeOverflowMenu` supplies the platform's
+button container and accepts an icon slot. Both require a caller-supplied
+`selectedIndicator`; Android renders it beside the selected item, while UIKit
+uses its system selected state. The library bundles no application icons or tokens.
+Keep the Android overflow icon's accessible label in its supplied slot.
+
+Android retains the Material dropdown and a passive anchor: caller content must
+own its tap and set `expanded`. iOS overlays one primary-menu `UIButton` conforming
+to the Compose content box; it cannot contribute width that displaces siblings.
+By default Compose content retains accessibility ownership; opt into
+`nativeAccessibilityEnabled` only when the caller hides duplicate content semantics
+and wants the labelled UIKit button to own it.
+The Tasks sample opts into that native owner and clears its Compose button's
+semantics only on iOS. Android keeps the Compose button's clickable semantics.
+
+The iOS menu opens when the user taps its native anchor. Setting `expanded=false` can dismiss it. UIKit chooses its display direction and preserves the supplied item and section order.
+
+The UIKit host resolves an action against the current enabled item ID and its
+menu generation at dispatch time. Callback-only replacement retains the menu
+and invokes the latest callback. Changed visual metadata, item order or `menuKey`
+rebuilds its generation; old/removed/disabled actions are rejected, and disposing
+the host retires its actions. Menu callbacks report a choice; application command,
+permission, retry and durable-state ownership stay with the caller.
+
+## Navigation contract
+
+The caller issues opaque context, physical mount, entry and operation identities.
+Keep the context stable during same-context loading; issue a different context
+when retiring it, a new mount for each physical host lifetime, a new entry for
+each opening and a new operation ID for each request. Repeated destination keys
+do not identify the same entry. An optional tab key identifies a host within its
+context. These values carry no account credentials or product permission.
+
+`NavigationRequest` describes one approved push, pop or replacement. A pushed
+entry names its source as parent; a replacement retains the actual parent; a
+pop names the exact returning parent. The caller supplies those entry IDs from
+the owning platform host. `Accepted` reports admission, while `Committed`
+reports the actual visible entry after completion. `Cancelled` and `Rejected`
+are terminal refusals for that request and report no successful transition.
+`committedEntry` returns a recipient only for an exact request identity and
+expected committed entry, including its host. This is correlation, not a live
+ownership check, event-ordering engine or deduplication mechanism. The actual
+host must validate ownership, track pending operations and report native
+completion; a cancelled interactive pop must not emit `Committed`.
+
+Toolbar values belong to an exact entry. Labels are supplied/localised by the
+caller; action IDs are opaque. A renderer must refuse disabled or busy actions.
+`AllowOuterPop` permits an outer exit; `Consumed` retains the entry while its
+existing owner handles or refuses the exit. These declarations do not install
+toolbar callbacks, exit handlers or native receivers.
+
+Both modules' compiler-generated `api/` snapshots contain Android
+and both iOS ABIs. On an Apple Silicon Mac, use
+`gradle :cobra-ui:checkKotlinAbi :cobra-navigation:checkKotlinAbi` to check
+them. After intentionally reviewing an API change, run the affected module's
+`updateKotlinAbi` separately, then run `checkKotlinAbi` in a new invocation.
+Updating and checking the same snapshot in one Gradle invocation is not supported.
+Unsupported targets cannot be inferred from old snapshots. The existing Apple
+extraction lane retains navigation ABI proof; the independent consumer also
+checks the UI snapshots explicitly. The Android-only lane continues to work
+without Apple SDKs.
+
+## Android Navigation 3 host
+
+`AndroidNav3NavigationHost` executes on the exact caller-owned `NavBackStack`
+rendered by a single-pane `NavDisplay`. Its opaque entry resolver and key factory
+are supplied by the caller. Request admission emits `Accepted`; only the actual
+resumed receiving entry emits `Committed`. During animation there is no visible
+settled entry. A cancelled native gesture leaves the key and draft intact and
+publishes no completed pop. The caller continues to own exit policy and writes.
+
+`visibleEntries` exposes the settled receiving address as a read-only `StateFlow`.
+It becomes null before an `Accepted` callback and publishes the receiving address
+before `Committed` is delivered. Hidden, transitioning and retired hosts expose no
+settled address. Consumers can await this renderer-owned signal after their own
+account, source and exit-policy admission.
+
+Construct the host on the main thread with a live containing owner. Retire the
+concrete instance when its composition root is disposed. A successor can adopt the same physical stack;
+retired callbacks cannot modify or acknowledge that successor. Issue a fresh
+mount identity for the successor. The adapter binds descriptors to concrete keys;
+an external replacement cannot inherit authority by copying an entry ID. An
+intentionally replaced external stack needs a new host admission. Entry IDs identify
+lifetimes: a removed entry ID must not be reused within the host's lifetime.
+
+Build entries on each composition with `host.entries { key -> Content(key) }`,
+pass them to `rememberDecoratedNavEntries(entries = ..., entryDecorators = ...)`,
+then to `NavDisplay(entries = ..., onBack = ...)`. Retain the caller's
+`rememberSaveableStateHolderNavEntryDecorator` and
+`rememberViewModelStoreNavEntryDecorator`; the adapter does not replace their
+state or disposal owners. This explicit entries overload also refreshes content
+and lifecycle binding when a successor adopts a retained stack. Nav3's
+`backStack`/`entryProvider` overload caches the provider by keys and is unsuitable
+for that handover. `onBack` calls `host.onBack()` only after caller policy permits
+the completed exit; guarded/dirty/inner exits remain consumer responsibilities.
+
+`ComposeNav3NavigationHost` is shared by Android and iOS Compose fallback hosts.
+Its Compose source set pins `org.jetbrains.androidx.navigation3:navigation3-ui:1.2.0`;
+Android resolves `androidx.navigation3:navigation3-runtime:1.2.0` as its platform runtime.
+The Swift physical host keeps owning its UIKit stack.
+
+The independent Android consumer's normal `PackagingActivity` opens Gallery.
+Tasks uses the extracted Nav3 adapter and per-entry ViewModel ownership. Its
+caller parks the Tasks stack when opening Gallery and retires the outgoing mount
+so old editor actions cannot affect the successor. On return, the caller
+revalidates the retained task against local data and resets a removed task's
+stack to its root. Back from the Tasks root returns to Gallery.
+The sample is synthetic and makes no backend request. Its host tests cover exact
+Save/Cancel return, blank titles, dirty confirmation, refused/consumed exits and
+cancelled/completed predictive Back. Library host tests also cover replacement,
+stale/duplicate requests, successor adoption, entry disposal and fresh re-entry.
+
+## Native host execution
+
+The Swift package exposes equivalent opaque `CobraNavigation*` values without
+requiring a Kotlin framework. `CobraNavigationHost` takes a native controller
+at its single root, a destination factory and an outcome callback. It executes
+approved operations on that controller and observes `willShow`/`didShow` for
+native interactive completion/cancellation. It forwards optional native
+transition-delegate behaviour to the previous delegate and restores that delegate
+on retirement when it still owns the controller. Per-controller metadata and one
+pending request provide correlation; UIKit owns the only stack. Call `retire()`
+when the containing host/context is removed. Do not reuse its mount identity for
+a new physical host.
+
+The Swift host also accepts `replaceAboveRoot(entry)` for an already-approved
+history replacement. The entry names the retained root as its parent. One
+native `setViewControllers` transition replaces the managed history with that
+root and the new entry; it keeps the same host identity and delegate. A wrong
+parent, duplicate live ID or foreign controller rejects the operation. Its
+outcome describes the replacement, rather than inventing successful pops for
+the discarded entries. The caller retires its application route authority and
+maps confirmed outcomes to its feature policy.
+
+`retireReturningToRoot()` additionally returns to the exact original root when
+the live host still owns the whole current native stack. It revokes ownership
+before callbacks, cancels pending work and emits no committed feature result.
+An unmanaged controller or replacement owner prevents removal; an obsolete host
+cannot reset a newer mount. The ordinary `retire()` keeps its existing behaviour
+and does not remove controllers.
+
+For retained SwiftUI hosts, `CobraNavigationStack` uses the caller's native
+path binding and destination content. `CobraControllerHost` retains supplied
+controller content, assigns a mount lifetime and reads the current dismantle
+callback. `CobraEntryLifetime`/`CobraStackLifetime` retain entry metadata
+needed by the caller's teardown; they do not execute navigation.
+
+`CobraSystemBackBridge` receives an opaque entry, current exit callback,
+one-shot permit and a registry owned by that host. Reconfiguration within the
+same host uses current callbacks; replacing the registry permanently retires its
+old handlers before binding the new scope. `CobraChildSystemBackBridge`
+preflights an enclosing child without interpreting the child's command.
+Dismantling permanently retires its native bridge controller and queued work.
+It removes only its own installed Back action, preserving a newer handler.
+A replacement handler also retires the old bridge before any delayed SwiftUI update can reclaim Back.
+`CobraDeferredExitResponse` releases or cancels the exact entry/token pair
+after gesture settlement. Supply release/cancel callbacks and, when necessary,
+a content-gesture integration predicate; the package contains no application
+notification names or recogniser-class guesses.
+
+The bounded Tasks consumer owns local task data, per-editor drafts and exit
+policy. Save normalises its exact task/draft together, even when a caller guard
+retains the editor. Blank titles disable both Save entry points. A child consumes
+Back before its native leaf, and a dirty exit presents the extracted platform
+confirmation after settlement. Real UIKit interactive tests require an active
+`UIWindowScene` and therefore live in the hosted consumer test target; hostless
+Swift-package tests cover nonanimated mechanics and callback/identity lifetimes.
+
+## Native tabs and container canvas
+
+`CobraTabHost` receives a bound selection, `CobraTabDescriptor` values and
+a content factory. Each descriptor supplies a stable caller ID, title, system
+symbol and integer badge. SwiftUI owns the native tabs; the package does not
+choose an available tab or interpret a persona, permission or authentication
+state. Keep descriptor IDs stable across label, badge and appearance updates.
+Caller content can use `CobraControllerHost` to retain its physical
+controller until the tab or containing shell is actually removed. Temporary
+invisibility does not end that lifetime.
+
+`CobraTabBarAppearance` builds and synchronously installs the legacy native
+material using a caller-resolved tint in all three item layouts. Install it
+before the first legacy tab render; `CobraTabBarRenderingMode.resolve`
+distinguishes that path from the system's iOS 26+ floating glass. The package
+does not read application preferences or recreate content to change a colour.

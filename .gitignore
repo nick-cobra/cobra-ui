@@ -1,0 +1,8 @@
+.gradle/
+.kotlin/
+**/build/
+**/.build/
+**/.swiftpm/
+**/Artifacts/
+local.properties
+__pycache__/

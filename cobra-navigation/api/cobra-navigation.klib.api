@@ -1,0 +1,403 @@
+// Klib ABI Dump
+// Targets: [iosArm64, iosSimulatorArm64]
+// Rendering settings:
+// - Signature version: 2
+// - Show manifest properties: true
+// - Show declarations: true
+
+// Library unique name: <io.github.nick-cobra:cobra-navigation>
+final enum class cobra.navigation/NavigationExitDisposition : kotlin/Enum<cobra.navigation/NavigationExitDisposition> { // cobra.navigation/NavigationExitDisposition|null[0]
+    enum entry AllowOuterPop // cobra.navigation/NavigationExitDisposition.AllowOuterPop|null[0]
+    enum entry Consumed // cobra.navigation/NavigationExitDisposition.Consumed|null[0]
+
+    final val entries // cobra.navigation/NavigationExitDisposition.entries|#static{}entries[0]
+        final fun <get-entries>(): kotlin.enums/EnumEntries<cobra.navigation/NavigationExitDisposition> // cobra.navigation/NavigationExitDisposition.entries.<get-entries>|<get-entries>#static(){}[0]
+
+    final fun valueOf(kotlin/String): cobra.navigation/NavigationExitDisposition // cobra.navigation/NavigationExitDisposition.valueOf|valueOf#static(kotlin.String){}[0]
+    final fun values(): kotlin/Array<cobra.navigation/NavigationExitDisposition> // cobra.navigation/NavigationExitDisposition.values|values#static(){}[0]
+}
+
+sealed interface cobra.navigation/NavigationOperation { // cobra.navigation/NavigationOperation|null[0]
+    final class Pop : cobra.navigation/NavigationOperation { // cobra.navigation/NavigationOperation.Pop|null[0]
+        constructor <init>(cobra.navigation/NavigationEntryId) // cobra.navigation/NavigationOperation.Pop.<init>|<init>(cobra.navigation.NavigationEntryId){}[0]
+
+        final val parentId // cobra.navigation/NavigationOperation.Pop.parentId|{}parentId[0]
+            final fun <get-parentId>(): cobra.navigation/NavigationEntryId // cobra.navigation/NavigationOperation.Pop.parentId.<get-parentId>|<get-parentId>(){}[0]
+
+        final fun component1(): cobra.navigation/NavigationEntryId // cobra.navigation/NavigationOperation.Pop.component1|component1(){}[0]
+        final fun copy(cobra.navigation/NavigationEntryId = ...): cobra.navigation/NavigationOperation.Pop // cobra.navigation/NavigationOperation.Pop.copy|copy(cobra.navigation.NavigationEntryId){}[0]
+        final fun equals(kotlin/Any?): kotlin/Boolean // cobra.navigation/NavigationOperation.Pop.equals|equals(kotlin.Any?){}[0]
+        final fun hashCode(): kotlin/Int // cobra.navigation/NavigationOperation.Pop.hashCode|hashCode(){}[0]
+        final fun toString(): kotlin/String // cobra.navigation/NavigationOperation.Pop.toString|toString(){}[0]
+    }
+
+    final class Push : cobra.navigation/NavigationOperation { // cobra.navigation/NavigationOperation.Push|null[0]
+        constructor <init>(cobra.navigation/NavigationEntry) // cobra.navigation/NavigationOperation.Push.<init>|<init>(cobra.navigation.NavigationEntry){}[0]
+
+        final val entry // cobra.navigation/NavigationOperation.Push.entry|{}entry[0]
+            final fun <get-entry>(): cobra.navigation/NavigationEntry // cobra.navigation/NavigationOperation.Push.entry.<get-entry>|<get-entry>(){}[0]
+
+        final fun component1(): cobra.navigation/NavigationEntry // cobra.navigation/NavigationOperation.Push.component1|component1(){}[0]
+        final fun copy(cobra.navigation/NavigationEntry = ...): cobra.navigation/NavigationOperation.Push // cobra.navigation/NavigationOperation.Push.copy|copy(cobra.navigation.NavigationEntry){}[0]
+        final fun equals(kotlin/Any?): kotlin/Boolean // cobra.navigation/NavigationOperation.Push.equals|equals(kotlin.Any?){}[0]
+        final fun hashCode(): kotlin/Int // cobra.navigation/NavigationOperation.Push.hashCode|hashCode(){}[0]
+        final fun toString(): kotlin/String // cobra.navigation/NavigationOperation.Push.toString|toString(){}[0]
+    }
+
+    final class Replace : cobra.navigation/NavigationOperation { // cobra.navigation/NavigationOperation.Replace|null[0]
+        constructor <init>(cobra.navigation/NavigationEntry) // cobra.navigation/NavigationOperation.Replace.<init>|<init>(cobra.navigation.NavigationEntry){}[0]
+
+        final val entry // cobra.navigation/NavigationOperation.Replace.entry|{}entry[0]
+            final fun <get-entry>(): cobra.navigation/NavigationEntry // cobra.navigation/NavigationOperation.Replace.entry.<get-entry>|<get-entry>(){}[0]
+
+        final fun component1(): cobra.navigation/NavigationEntry // cobra.navigation/NavigationOperation.Replace.component1|component1(){}[0]
+        final fun copy(cobra.navigation/NavigationEntry = ...): cobra.navigation/NavigationOperation.Replace // cobra.navigation/NavigationOperation.Replace.copy|copy(cobra.navigation.NavigationEntry){}[0]
+        final fun equals(kotlin/Any?): kotlin/Boolean // cobra.navigation/NavigationOperation.Replace.equals|equals(kotlin.Any?){}[0]
+        final fun hashCode(): kotlin/Int // cobra.navigation/NavigationOperation.Replace.hashCode|hashCode(){}[0]
+        final fun toString(): kotlin/String // cobra.navigation/NavigationOperation.Replace.toString|toString(){}[0]
+    }
+}
+
+sealed interface cobra.navigation/NavigationOutcome { // cobra.navigation/NavigationOutcome|null[0]
+    abstract val request // cobra.navigation/NavigationOutcome.request|{}request[0]
+        abstract fun <get-request>(): cobra.navigation/NavigationRequestIdentity // cobra.navigation/NavigationOutcome.request.<get-request>|<get-request>(){}[0]
+
+    final class Accepted : cobra.navigation/NavigationOutcome { // cobra.navigation/NavigationOutcome.Accepted|null[0]
+        constructor <init>(cobra.navigation/NavigationRequestIdentity) // cobra.navigation/NavigationOutcome.Accepted.<init>|<init>(cobra.navigation.NavigationRequestIdentity){}[0]
+
+        final val request // cobra.navigation/NavigationOutcome.Accepted.request|{}request[0]
+            final fun <get-request>(): cobra.navigation/NavigationRequestIdentity // cobra.navigation/NavigationOutcome.Accepted.request.<get-request>|<get-request>(){}[0]
+
+        final fun component1(): cobra.navigation/NavigationRequestIdentity // cobra.navigation/NavigationOutcome.Accepted.component1|component1(){}[0]
+        final fun copy(cobra.navigation/NavigationRequestIdentity = ...): cobra.navigation/NavigationOutcome.Accepted // cobra.navigation/NavigationOutcome.Accepted.copy|copy(cobra.navigation.NavigationRequestIdentity){}[0]
+        final fun equals(kotlin/Any?): kotlin/Boolean // cobra.navigation/NavigationOutcome.Accepted.equals|equals(kotlin.Any?){}[0]
+        final fun hashCode(): kotlin/Int // cobra.navigation/NavigationOutcome.Accepted.hashCode|hashCode(){}[0]
+        final fun toString(): kotlin/String // cobra.navigation/NavigationOutcome.Accepted.toString|toString(){}[0]
+    }
+
+    final class Cancelled : cobra.navigation/NavigationOutcome { // cobra.navigation/NavigationOutcome.Cancelled|null[0]
+        constructor <init>(cobra.navigation/NavigationRequestIdentity) // cobra.navigation/NavigationOutcome.Cancelled.<init>|<init>(cobra.navigation.NavigationRequestIdentity){}[0]
+
+        final val request // cobra.navigation/NavigationOutcome.Cancelled.request|{}request[0]
+            final fun <get-request>(): cobra.navigation/NavigationRequestIdentity // cobra.navigation/NavigationOutcome.Cancelled.request.<get-request>|<get-request>(){}[0]
+
+        final fun component1(): cobra.navigation/NavigationRequestIdentity // cobra.navigation/NavigationOutcome.Cancelled.component1|component1(){}[0]
+        final fun copy(cobra.navigation/NavigationRequestIdentity = ...): cobra.navigation/NavigationOutcome.Cancelled // cobra.navigation/NavigationOutcome.Cancelled.copy|copy(cobra.navigation.NavigationRequestIdentity){}[0]
+        final fun equals(kotlin/Any?): kotlin/Boolean // cobra.navigation/NavigationOutcome.Cancelled.equals|equals(kotlin.Any?){}[0]
+        final fun hashCode(): kotlin/Int // cobra.navigation/NavigationOutcome.Cancelled.hashCode|hashCode(){}[0]
+        final fun toString(): kotlin/String // cobra.navigation/NavigationOutcome.Cancelled.toString|toString(){}[0]
+    }
+
+    final class Committed : cobra.navigation/NavigationOutcome { // cobra.navigation/NavigationOutcome.Committed|null[0]
+        constructor <init>(cobra.navigation/NavigationRequestIdentity, cobra.navigation/NavigationEntryAddress) // cobra.navigation/NavigationOutcome.Committed.<init>|<init>(cobra.navigation.NavigationRequestIdentity;cobra.navigation.NavigationEntryAddress){}[0]
+
+        final val request // cobra.navigation/NavigationOutcome.Committed.request|{}request[0]
+            final fun <get-request>(): cobra.navigation/NavigationRequestIdentity // cobra.navigation/NavigationOutcome.Committed.request.<get-request>|<get-request>(){}[0]
+        final val visibleEntry // cobra.navigation/NavigationOutcome.Committed.visibleEntry|{}visibleEntry[0]
+            final fun <get-visibleEntry>(): cobra.navigation/NavigationEntryAddress // cobra.navigation/NavigationOutcome.Committed.visibleEntry.<get-visibleEntry>|<get-visibleEntry>(){}[0]
+
+        final fun component1(): cobra.navigation/NavigationRequestIdentity // cobra.navigation/NavigationOutcome.Committed.component1|component1(){}[0]
+        final fun component2(): cobra.navigation/NavigationEntryAddress // cobra.navigation/NavigationOutcome.Committed.component2|component2(){}[0]
+        final fun copy(cobra.navigation/NavigationRequestIdentity = ..., cobra.navigation/NavigationEntryAddress = ...): cobra.navigation/NavigationOutcome.Committed // cobra.navigation/NavigationOutcome.Committed.copy|copy(cobra.navigation.NavigationRequestIdentity;cobra.navigation.NavigationEntryAddress){}[0]
+        final fun equals(kotlin/Any?): kotlin/Boolean // cobra.navigation/NavigationOutcome.Committed.equals|equals(kotlin.Any?){}[0]
+        final fun hashCode(): kotlin/Int // cobra.navigation/NavigationOutcome.Committed.hashCode|hashCode(){}[0]
+        final fun toString(): kotlin/String // cobra.navigation/NavigationOutcome.Committed.toString|toString(){}[0]
+    }
+
+    final class Rejected : cobra.navigation/NavigationOutcome { // cobra.navigation/NavigationOutcome.Rejected|null[0]
+        constructor <init>(cobra.navigation/NavigationRequestIdentity) // cobra.navigation/NavigationOutcome.Rejected.<init>|<init>(cobra.navigation.NavigationRequestIdentity){}[0]
+
+        final val request // cobra.navigation/NavigationOutcome.Rejected.request|{}request[0]
+            final fun <get-request>(): cobra.navigation/NavigationRequestIdentity // cobra.navigation/NavigationOutcome.Rejected.request.<get-request>|<get-request>(){}[0]
+
+        final fun component1(): cobra.navigation/NavigationRequestIdentity // cobra.navigation/NavigationOutcome.Rejected.component1|component1(){}[0]
+        final fun copy(cobra.navigation/NavigationRequestIdentity = ...): cobra.navigation/NavigationOutcome.Rejected // cobra.navigation/NavigationOutcome.Rejected.copy|copy(cobra.navigation.NavigationRequestIdentity){}[0]
+        final fun equals(kotlin/Any?): kotlin/Boolean // cobra.navigation/NavigationOutcome.Rejected.equals|equals(kotlin.Any?){}[0]
+        final fun hashCode(): kotlin/Int // cobra.navigation/NavigationOutcome.Rejected.hashCode|hashCode(){}[0]
+        final fun toString(): kotlin/String // cobra.navigation/NavigationOutcome.Rejected.toString|toString(){}[0]
+    }
+}
+
+final class <#A: androidx.navigation3.runtime/NavKey> cobra.navigation/ComposeNav3NavigationHost { // cobra.navigation/ComposeNav3NavigationHost|null[0]
+    constructor <init>(cobra.navigation/NavigationHostId, androidx.navigation3.runtime/NavBackStack<#A>, androidx.lifecycle/LifecycleOwner, kotlinx.coroutines/CoroutineScope, kotlin/Function1<cobra.navigation/NavigationOutcome, kotlin/Unit>, kotlin/Function1<#A, cobra.navigation/NavigationEntry?>, kotlin/Function1<cobra.navigation/NavigationEntry, #A>) // cobra.navigation/ComposeNav3NavigationHost.<init>|<init>(cobra.navigation.NavigationHostId;androidx.navigation3.runtime.NavBackStack<1:0>;androidx.lifecycle.LifecycleOwner;kotlinx.coroutines.CoroutineScope;kotlin.Function1<cobra.navigation.NavigationOutcome,kotlin.Unit>;kotlin.Function1<1:0,cobra.navigation.NavigationEntry?>;kotlin.Function1<cobra.navigation.NavigationEntry,1:0>){}[0]
+
+    final val identity // cobra.navigation/ComposeNav3NavigationHost.identity|{}identity[0]
+        final fun <get-identity>(): cobra.navigation/NavigationHostId // cobra.navigation/ComposeNav3NavigationHost.identity.<get-identity>|<get-identity>(){}[0]
+    final val visibleEntries // cobra.navigation/ComposeNav3NavigationHost.visibleEntries|{}visibleEntries[0]
+        final fun <get-visibleEntries>(): kotlinx.coroutines.flow/StateFlow<cobra.navigation/NavigationEntryAddress?> // cobra.navigation/ComposeNav3NavigationHost.visibleEntries.<get-visibleEntries>|<get-visibleEntries>(){}[0]
+    final val visibleEntry // cobra.navigation/ComposeNav3NavigationHost.visibleEntry|{}visibleEntry[0]
+        final fun <get-visibleEntry>(): cobra.navigation/NavigationEntryAddress? // cobra.navigation/ComposeNav3NavigationHost.visibleEntry.<get-visibleEntry>|<get-visibleEntry>(){}[0]
+
+    final fun entries(kotlin/Function3<#A, androidx.compose.runtime/Composer, kotlin/Int, kotlin/Unit>): kotlin.collections/List<androidx.navigation3.runtime/NavEntry<#A>> // cobra.navigation/ComposeNav3NavigationHost.entries|entries(kotlin.Function3<1:0,androidx.compose.runtime.Composer,kotlin.Int,kotlin.Unit>){}[0]
+    final fun execute(cobra.navigation/NavigationRequest) // cobra.navigation/ComposeNav3NavigationHost.execute|execute(cobra.navigation.NavigationRequest){}[0]
+    final fun onBack() // cobra.navigation/ComposeNav3NavigationHost.onBack|onBack(){}[0]
+    final fun retire() // cobra.navigation/ComposeNav3NavigationHost.retire|retire(){}[0]
+}
+
+final class cobra.navigation/NavigationActionId { // cobra.navigation/NavigationActionId|null[0]
+    constructor <init>(kotlin/String) // cobra.navigation/NavigationActionId.<init>|<init>(kotlin.String){}[0]
+
+    final val value // cobra.navigation/NavigationActionId.value|{}value[0]
+        final fun <get-value>(): kotlin/String // cobra.navigation/NavigationActionId.value.<get-value>|<get-value>(){}[0]
+
+    final fun component1(): kotlin/String // cobra.navigation/NavigationActionId.component1|component1(){}[0]
+    final fun copy(kotlin/String = ...): cobra.navigation/NavigationActionId // cobra.navigation/NavigationActionId.copy|copy(kotlin.String){}[0]
+    final fun equals(kotlin/Any?): kotlin/Boolean // cobra.navigation/NavigationActionId.equals|equals(kotlin.Any?){}[0]
+    final fun hashCode(): kotlin/Int // cobra.navigation/NavigationActionId.hashCode|hashCode(){}[0]
+    final fun toString(): kotlin/String // cobra.navigation/NavigationActionId.toString|toString(){}[0]
+}
+
+final class cobra.navigation/NavigationContextId { // cobra.navigation/NavigationContextId|null[0]
+    constructor <init>(kotlin/String) // cobra.navigation/NavigationContextId.<init>|<init>(kotlin.String){}[0]
+
+    final val value // cobra.navigation/NavigationContextId.value|{}value[0]
+        final fun <get-value>(): kotlin/String // cobra.navigation/NavigationContextId.value.<get-value>|<get-value>(){}[0]
+
+    final fun component1(): kotlin/String // cobra.navigation/NavigationContextId.component1|component1(){}[0]
+    final fun copy(kotlin/String = ...): cobra.navigation/NavigationContextId // cobra.navigation/NavigationContextId.copy|copy(kotlin.String){}[0]
+    final fun equals(kotlin/Any?): kotlin/Boolean // cobra.navigation/NavigationContextId.equals|equals(kotlin.Any?){}[0]
+    final fun hashCode(): kotlin/Int // cobra.navigation/NavigationContextId.hashCode|hashCode(){}[0]
+    final fun toString(): kotlin/String // cobra.navigation/NavigationContextId.toString|toString(){}[0]
+}
+
+final class cobra.navigation/NavigationDestinationKey { // cobra.navigation/NavigationDestinationKey|null[0]
+    constructor <init>(kotlin/String) // cobra.navigation/NavigationDestinationKey.<init>|<init>(kotlin.String){}[0]
+
+    final val value // cobra.navigation/NavigationDestinationKey.value|{}value[0]
+        final fun <get-value>(): kotlin/String // cobra.navigation/NavigationDestinationKey.value.<get-value>|<get-value>(){}[0]
+
+    final fun component1(): kotlin/String // cobra.navigation/NavigationDestinationKey.component1|component1(){}[0]
+    final fun copy(kotlin/String = ...): cobra.navigation/NavigationDestinationKey // cobra.navigation/NavigationDestinationKey.copy|copy(kotlin.String){}[0]
+    final fun equals(kotlin/Any?): kotlin/Boolean // cobra.navigation/NavigationDestinationKey.equals|equals(kotlin.Any?){}[0]
+    final fun hashCode(): kotlin/Int // cobra.navigation/NavigationDestinationKey.hashCode|hashCode(){}[0]
+    final fun toString(): kotlin/String // cobra.navigation/NavigationDestinationKey.toString|toString(){}[0]
+}
+
+final class cobra.navigation/NavigationEntry { // cobra.navigation/NavigationEntry|null[0]
+    constructor <init>(cobra.navigation/NavigationEntryId, cobra.navigation/NavigationDestinationKey, cobra.navigation/NavigationEntryId?) // cobra.navigation/NavigationEntry.<init>|<init>(cobra.navigation.NavigationEntryId;cobra.navigation.NavigationDestinationKey;cobra.navigation.NavigationEntryId?){}[0]
+
+    final val destination // cobra.navigation/NavigationEntry.destination|{}destination[0]
+        final fun <get-destination>(): cobra.navigation/NavigationDestinationKey // cobra.navigation/NavigationEntry.destination.<get-destination>|<get-destination>(){}[0]
+    final val id // cobra.navigation/NavigationEntry.id|{}id[0]
+        final fun <get-id>(): cobra.navigation/NavigationEntryId // cobra.navigation/NavigationEntry.id.<get-id>|<get-id>(){}[0]
+    final val parentId // cobra.navigation/NavigationEntry.parentId|{}parentId[0]
+        final fun <get-parentId>(): cobra.navigation/NavigationEntryId? // cobra.navigation/NavigationEntry.parentId.<get-parentId>|<get-parentId>(){}[0]
+
+    final fun component1(): cobra.navigation/NavigationEntryId // cobra.navigation/NavigationEntry.component1|component1(){}[0]
+    final fun component2(): cobra.navigation/NavigationDestinationKey // cobra.navigation/NavigationEntry.component2|component2(){}[0]
+    final fun component3(): cobra.navigation/NavigationEntryId? // cobra.navigation/NavigationEntry.component3|component3(){}[0]
+    final fun copy(cobra.navigation/NavigationEntryId = ..., cobra.navigation/NavigationDestinationKey = ..., cobra.navigation/NavigationEntryId? = ...): cobra.navigation/NavigationEntry // cobra.navigation/NavigationEntry.copy|copy(cobra.navigation.NavigationEntryId;cobra.navigation.NavigationDestinationKey;cobra.navigation.NavigationEntryId?){}[0]
+    final fun equals(kotlin/Any?): kotlin/Boolean // cobra.navigation/NavigationEntry.equals|equals(kotlin.Any?){}[0]
+    final fun hashCode(): kotlin/Int // cobra.navigation/NavigationEntry.hashCode|hashCode(){}[0]
+    final fun toString(): kotlin/String // cobra.navigation/NavigationEntry.toString|toString(){}[0]
+}
+
+final class cobra.navigation/NavigationEntryAddress { // cobra.navigation/NavigationEntryAddress|null[0]
+    constructor <init>(cobra.navigation/NavigationHostId, cobra.navigation/NavigationEntryId) // cobra.navigation/NavigationEntryAddress.<init>|<init>(cobra.navigation.NavigationHostId;cobra.navigation.NavigationEntryId){}[0]
+
+    final val entryId // cobra.navigation/NavigationEntryAddress.entryId|{}entryId[0]
+        final fun <get-entryId>(): cobra.navigation/NavigationEntryId // cobra.navigation/NavigationEntryAddress.entryId.<get-entryId>|<get-entryId>(){}[0]
+    final val host // cobra.navigation/NavigationEntryAddress.host|{}host[0]
+        final fun <get-host>(): cobra.navigation/NavigationHostId // cobra.navigation/NavigationEntryAddress.host.<get-host>|<get-host>(){}[0]
+
+    final fun component1(): cobra.navigation/NavigationHostId // cobra.navigation/NavigationEntryAddress.component1|component1(){}[0]
+    final fun component2(): cobra.navigation/NavigationEntryId // cobra.navigation/NavigationEntryAddress.component2|component2(){}[0]
+    final fun copy(cobra.navigation/NavigationHostId = ..., cobra.navigation/NavigationEntryId = ...): cobra.navigation/NavigationEntryAddress // cobra.navigation/NavigationEntryAddress.copy|copy(cobra.navigation.NavigationHostId;cobra.navigation.NavigationEntryId){}[0]
+    final fun equals(kotlin/Any?): kotlin/Boolean // cobra.navigation/NavigationEntryAddress.equals|equals(kotlin.Any?){}[0]
+    final fun hashCode(): kotlin/Int // cobra.navigation/NavigationEntryAddress.hashCode|hashCode(){}[0]
+    final fun toString(): kotlin/String // cobra.navigation/NavigationEntryAddress.toString|toString(){}[0]
+}
+
+final class cobra.navigation/NavigationEntryId { // cobra.navigation/NavigationEntryId|null[0]
+    constructor <init>(kotlin/String) // cobra.navigation/NavigationEntryId.<init>|<init>(kotlin.String){}[0]
+
+    final val value // cobra.navigation/NavigationEntryId.value|{}value[0]
+        final fun <get-value>(): kotlin/String // cobra.navigation/NavigationEntryId.value.<get-value>|<get-value>(){}[0]
+
+    final fun component1(): kotlin/String // cobra.navigation/NavigationEntryId.component1|component1(){}[0]
+    final fun copy(kotlin/String = ...): cobra.navigation/NavigationEntryId // cobra.navigation/NavigationEntryId.copy|copy(kotlin.String){}[0]
+    final fun equals(kotlin/Any?): kotlin/Boolean // cobra.navigation/NavigationEntryId.equals|equals(kotlin.Any?){}[0]
+    final fun hashCode(): kotlin/Int // cobra.navigation/NavigationEntryId.hashCode|hashCode(){}[0]
+    final fun toString(): kotlin/String // cobra.navigation/NavigationEntryId.toString|toString(){}[0]
+}
+
+final class cobra.navigation/NavigationHostId { // cobra.navigation/NavigationHostId|null[0]
+    constructor <init>(cobra.navigation/NavigationContextId, cobra.navigation/NavigationMountId, cobra.navigation/NavigationTabKey? = ...) // cobra.navigation/NavigationHostId.<init>|<init>(cobra.navigation.NavigationContextId;cobra.navigation.NavigationMountId;cobra.navigation.NavigationTabKey?){}[0]
+
+    final val contextId // cobra.navigation/NavigationHostId.contextId|{}contextId[0]
+        final fun <get-contextId>(): cobra.navigation/NavigationContextId // cobra.navigation/NavigationHostId.contextId.<get-contextId>|<get-contextId>(){}[0]
+    final val mountId // cobra.navigation/NavigationHostId.mountId|{}mountId[0]
+        final fun <get-mountId>(): cobra.navigation/NavigationMountId // cobra.navigation/NavigationHostId.mountId.<get-mountId>|<get-mountId>(){}[0]
+    final val tab // cobra.navigation/NavigationHostId.tab|{}tab[0]
+        final fun <get-tab>(): cobra.navigation/NavigationTabKey? // cobra.navigation/NavigationHostId.tab.<get-tab>|<get-tab>(){}[0]
+
+    final fun component1(): cobra.navigation/NavigationContextId // cobra.navigation/NavigationHostId.component1|component1(){}[0]
+    final fun component2(): cobra.navigation/NavigationMountId // cobra.navigation/NavigationHostId.component2|component2(){}[0]
+    final fun component3(): cobra.navigation/NavigationTabKey? // cobra.navigation/NavigationHostId.component3|component3(){}[0]
+    final fun copy(cobra.navigation/NavigationContextId = ..., cobra.navigation/NavigationMountId = ..., cobra.navigation/NavigationTabKey? = ...): cobra.navigation/NavigationHostId // cobra.navigation/NavigationHostId.copy|copy(cobra.navigation.NavigationContextId;cobra.navigation.NavigationMountId;cobra.navigation.NavigationTabKey?){}[0]
+    final fun equals(kotlin/Any?): kotlin/Boolean // cobra.navigation/NavigationHostId.equals|equals(kotlin.Any?){}[0]
+    final fun hashCode(): kotlin/Int // cobra.navigation/NavigationHostId.hashCode|hashCode(){}[0]
+    final fun toString(): kotlin/String // cobra.navigation/NavigationHostId.toString|toString(){}[0]
+}
+
+final class cobra.navigation/NavigationMountId { // cobra.navigation/NavigationMountId|null[0]
+    constructor <init>(kotlin/String) // cobra.navigation/NavigationMountId.<init>|<init>(kotlin.String){}[0]
+
+    final val value // cobra.navigation/NavigationMountId.value|{}value[0]
+        final fun <get-value>(): kotlin/String // cobra.navigation/NavigationMountId.value.<get-value>|<get-value>(){}[0]
+
+    final fun component1(): kotlin/String // cobra.navigation/NavigationMountId.component1|component1(){}[0]
+    final fun copy(kotlin/String = ...): cobra.navigation/NavigationMountId // cobra.navigation/NavigationMountId.copy|copy(kotlin.String){}[0]
+    final fun equals(kotlin/Any?): kotlin/Boolean // cobra.navigation/NavigationMountId.equals|equals(kotlin.Any?){}[0]
+    final fun hashCode(): kotlin/Int // cobra.navigation/NavigationMountId.hashCode|hashCode(){}[0]
+    final fun toString(): kotlin/String // cobra.navigation/NavigationMountId.toString|toString(){}[0]
+}
+
+final class cobra.navigation/NavigationOperationId { // cobra.navigation/NavigationOperationId|null[0]
+    constructor <init>(kotlin/String) // cobra.navigation/NavigationOperationId.<init>|<init>(kotlin.String){}[0]
+
+    final val value // cobra.navigation/NavigationOperationId.value|{}value[0]
+        final fun <get-value>(): kotlin/String // cobra.navigation/NavigationOperationId.value.<get-value>|<get-value>(){}[0]
+
+    final fun component1(): kotlin/String // cobra.navigation/NavigationOperationId.component1|component1(){}[0]
+    final fun copy(kotlin/String = ...): cobra.navigation/NavigationOperationId // cobra.navigation/NavigationOperationId.copy|copy(kotlin.String){}[0]
+    final fun equals(kotlin/Any?): kotlin/Boolean // cobra.navigation/NavigationOperationId.equals|equals(kotlin.Any?){}[0]
+    final fun hashCode(): kotlin/Int // cobra.navigation/NavigationOperationId.hashCode|hashCode(){}[0]
+    final fun toString(): kotlin/String // cobra.navigation/NavigationOperationId.toString|toString(){}[0]
+}
+
+final class cobra.navigation/NavigationRequest { // cobra.navigation/NavigationRequest|null[0]
+    constructor <init>(cobra.navigation/NavigationRequestIdentity, cobra.navigation/NavigationOperation) // cobra.navigation/NavigationRequest.<init>|<init>(cobra.navigation.NavigationRequestIdentity;cobra.navigation.NavigationOperation){}[0]
+
+    final val identity // cobra.navigation/NavigationRequest.identity|{}identity[0]
+        final fun <get-identity>(): cobra.navigation/NavigationRequestIdentity // cobra.navigation/NavigationRequest.identity.<get-identity>|<get-identity>(){}[0]
+    final val operation // cobra.navigation/NavigationRequest.operation|{}operation[0]
+        final fun <get-operation>(): cobra.navigation/NavigationOperation // cobra.navigation/NavigationRequest.operation.<get-operation>|<get-operation>(){}[0]
+
+    final fun committedEntry(cobra.navigation/NavigationOutcome): cobra.navigation/NavigationEntryAddress? // cobra.navigation/NavigationRequest.committedEntry|committedEntry(cobra.navigation.NavigationOutcome){}[0]
+    final fun component1(): cobra.navigation/NavigationRequestIdentity // cobra.navigation/NavigationRequest.component1|component1(){}[0]
+    final fun component2(): cobra.navigation/NavigationOperation // cobra.navigation/NavigationRequest.component2|component2(){}[0]
+    final fun copy(cobra.navigation/NavigationRequestIdentity = ..., cobra.navigation/NavigationOperation = ...): cobra.navigation/NavigationRequest // cobra.navigation/NavigationRequest.copy|copy(cobra.navigation.NavigationRequestIdentity;cobra.navigation.NavigationOperation){}[0]
+    final fun equals(kotlin/Any?): kotlin/Boolean // cobra.navigation/NavigationRequest.equals|equals(kotlin.Any?){}[0]
+    final fun hashCode(): kotlin/Int // cobra.navigation/NavigationRequest.hashCode|hashCode(){}[0]
+    final fun toString(): kotlin/String // cobra.navigation/NavigationRequest.toString|toString(){}[0]
+}
+
+final class cobra.navigation/NavigationRequestIdentity { // cobra.navigation/NavigationRequestIdentity|null[0]
+    constructor <init>(cobra.navigation/NavigationEntryAddress, cobra.navigation/NavigationOperationId) // cobra.navigation/NavigationRequestIdentity.<init>|<init>(cobra.navigation.NavigationEntryAddress;cobra.navigation.NavigationOperationId){}[0]
+
+    final val operationId // cobra.navigation/NavigationRequestIdentity.operationId|{}operationId[0]
+        final fun <get-operationId>(): cobra.navigation/NavigationOperationId // cobra.navigation/NavigationRequestIdentity.operationId.<get-operationId>|<get-operationId>(){}[0]
+    final val source // cobra.navigation/NavigationRequestIdentity.source|{}source[0]
+        final fun <get-source>(): cobra.navigation/NavigationEntryAddress // cobra.navigation/NavigationRequestIdentity.source.<get-source>|<get-source>(){}[0]
+
+    final fun component1(): cobra.navigation/NavigationEntryAddress // cobra.navigation/NavigationRequestIdentity.component1|component1(){}[0]
+    final fun component2(): cobra.navigation/NavigationOperationId // cobra.navigation/NavigationRequestIdentity.component2|component2(){}[0]
+    final fun copy(cobra.navigation/NavigationEntryAddress = ..., cobra.navigation/NavigationOperationId = ...): cobra.navigation/NavigationRequestIdentity // cobra.navigation/NavigationRequestIdentity.copy|copy(cobra.navigation.NavigationEntryAddress;cobra.navigation.NavigationOperationId){}[0]
+    final fun equals(kotlin/Any?): kotlin/Boolean // cobra.navigation/NavigationRequestIdentity.equals|equals(kotlin.Any?){}[0]
+    final fun hashCode(): kotlin/Int // cobra.navigation/NavigationRequestIdentity.hashCode|hashCode(){}[0]
+    final fun toString(): kotlin/String // cobra.navigation/NavigationRequestIdentity.toString|toString(){}[0]
+}
+
+final class cobra.navigation/NavigationTabKey { // cobra.navigation/NavigationTabKey|null[0]
+    constructor <init>(kotlin/String) // cobra.navigation/NavigationTabKey.<init>|<init>(kotlin.String){}[0]
+
+    final val value // cobra.navigation/NavigationTabKey.value|{}value[0]
+        final fun <get-value>(): kotlin/String // cobra.navigation/NavigationTabKey.value.<get-value>|<get-value>(){}[0]
+
+    final fun component1(): kotlin/String // cobra.navigation/NavigationTabKey.component1|component1(){}[0]
+    final fun copy(kotlin/String = ...): cobra.navigation/NavigationTabKey // cobra.navigation/NavigationTabKey.copy|copy(kotlin.String){}[0]
+    final fun equals(kotlin/Any?): kotlin/Boolean // cobra.navigation/NavigationTabKey.equals|equals(kotlin.Any?){}[0]
+    final fun hashCode(): kotlin/Int // cobra.navigation/NavigationTabKey.hashCode|hashCode(){}[0]
+    final fun toString(): kotlin/String // cobra.navigation/NavigationTabKey.toString|toString(){}[0]
+}
+
+final class cobra.navigation/NavigationToolbarAction { // cobra.navigation/NavigationToolbarAction|null[0]
+    constructor <init>(cobra.navigation/NavigationActionId, kotlin/String, kotlin/Boolean = ..., kotlin/Boolean = ...) // cobra.navigation/NavigationToolbarAction.<init>|<init>(cobra.navigation.NavigationActionId;kotlin.String;kotlin.Boolean;kotlin.Boolean){}[0]
+
+    final val busy // cobra.navigation/NavigationToolbarAction.busy|{}busy[0]
+        final fun <get-busy>(): kotlin/Boolean // cobra.navigation/NavigationToolbarAction.busy.<get-busy>|<get-busy>(){}[0]
+    final val enabled // cobra.navigation/NavigationToolbarAction.enabled|{}enabled[0]
+        final fun <get-enabled>(): kotlin/Boolean // cobra.navigation/NavigationToolbarAction.enabled.<get-enabled>|<get-enabled>(){}[0]
+    final val id // cobra.navigation/NavigationToolbarAction.id|{}id[0]
+        final fun <get-id>(): cobra.navigation/NavigationActionId // cobra.navigation/NavigationToolbarAction.id.<get-id>|<get-id>(){}[0]
+    final val label // cobra.navigation/NavigationToolbarAction.label|{}label[0]
+        final fun <get-label>(): kotlin/String // cobra.navigation/NavigationToolbarAction.label.<get-label>|<get-label>(){}[0]
+
+    final fun component1(): cobra.navigation/NavigationActionId // cobra.navigation/NavigationToolbarAction.component1|component1(){}[0]
+    final fun component2(): kotlin/String // cobra.navigation/NavigationToolbarAction.component2|component2(){}[0]
+    final fun component3(): kotlin/Boolean // cobra.navigation/NavigationToolbarAction.component3|component3(){}[0]
+    final fun component4(): kotlin/Boolean // cobra.navigation/NavigationToolbarAction.component4|component4(){}[0]
+    final fun copy(cobra.navigation/NavigationActionId = ..., kotlin/String = ..., kotlin/Boolean = ..., kotlin/Boolean = ...): cobra.navigation/NavigationToolbarAction // cobra.navigation/NavigationToolbarAction.copy|copy(cobra.navigation.NavigationActionId;kotlin.String;kotlin.Boolean;kotlin.Boolean){}[0]
+    final fun equals(kotlin/Any?): kotlin/Boolean // cobra.navigation/NavigationToolbarAction.equals|equals(kotlin.Any?){}[0]
+    final fun hashCode(): kotlin/Int // cobra.navigation/NavigationToolbarAction.hashCode|hashCode(){}[0]
+    final fun toString(): kotlin/String // cobra.navigation/NavigationToolbarAction.toString|toString(){}[0]
+}
+
+final class cobra.navigation/NavigationToolbarState { // cobra.navigation/NavigationToolbarState|null[0]
+    constructor <init>(cobra.navigation/NavigationEntryAddress, kotlin/String, cobra.navigation/NavigationToolbarAction? = ..., kotlin.collections/List<cobra.navigation/NavigationToolbarAction> = ...) // cobra.navigation/NavigationToolbarState.<init>|<init>(cobra.navigation.NavigationEntryAddress;kotlin.String;cobra.navigation.NavigationToolbarAction?;kotlin.collections.List<cobra.navigation.NavigationToolbarAction>){}[0]
+
+    final val actions // cobra.navigation/NavigationToolbarState.actions|{}actions[0]
+        final fun <get-actions>(): kotlin.collections/List<cobra.navigation/NavigationToolbarAction> // cobra.navigation/NavigationToolbarState.actions.<get-actions>|<get-actions>(){}[0]
+    final val backAction // cobra.navigation/NavigationToolbarState.backAction|{}backAction[0]
+        final fun <get-backAction>(): cobra.navigation/NavigationToolbarAction? // cobra.navigation/NavigationToolbarState.backAction.<get-backAction>|<get-backAction>(){}[0]
+    final val entry // cobra.navigation/NavigationToolbarState.entry|{}entry[0]
+        final fun <get-entry>(): cobra.navigation/NavigationEntryAddress // cobra.navigation/NavigationToolbarState.entry.<get-entry>|<get-entry>(){}[0]
+    final val title // cobra.navigation/NavigationToolbarState.title|{}title[0]
+        final fun <get-title>(): kotlin/String // cobra.navigation/NavigationToolbarState.title.<get-title>|<get-title>(){}[0]
+
+    final fun component1(): cobra.navigation/NavigationEntryAddress // cobra.navigation/NavigationToolbarState.component1|component1(){}[0]
+    final fun component2(): kotlin/String // cobra.navigation/NavigationToolbarState.component2|component2(){}[0]
+    final fun component3(): cobra.navigation/NavigationToolbarAction? // cobra.navigation/NavigationToolbarState.component3|component3(){}[0]
+    final fun component4(): kotlin.collections/List<cobra.navigation/NavigationToolbarAction> // cobra.navigation/NavigationToolbarState.component4|component4(){}[0]
+    final fun copy(cobra.navigation/NavigationEntryAddress = ..., kotlin/String = ..., cobra.navigation/NavigationToolbarAction? = ..., kotlin.collections/List<cobra.navigation/NavigationToolbarAction> = ...): cobra.navigation/NavigationToolbarState // cobra.navigation/NavigationToolbarState.copy|copy(cobra.navigation.NavigationEntryAddress;kotlin.String;cobra.navigation.NavigationToolbarAction?;kotlin.collections.List<cobra.navigation.NavigationToolbarAction>){}[0]
+    final fun equals(kotlin/Any?): kotlin/Boolean // cobra.navigation/NavigationToolbarState.equals|equals(kotlin.Any?){}[0]
+    final fun hashCode(): kotlin/Int // cobra.navigation/NavigationToolbarState.hashCode|hashCode(){}[0]
+    final fun toString(): kotlin/String // cobra.navigation/NavigationToolbarState.toString|toString(){}[0]
+}
+
+final val cobra.navigation/cobra_navigation_ComposeNav3NavigationHost$stableprop // cobra.navigation/cobra_navigation_ComposeNav3NavigationHost$stableprop|#static{}cobra_navigation_ComposeNav3NavigationHost$stableprop[0]
+final val cobra.navigation/cobra_navigation_NavigationActionId$stableprop // cobra.navigation/cobra_navigation_NavigationActionId$stableprop|#static{}cobra_navigation_NavigationActionId$stableprop[0]
+final val cobra.navigation/cobra_navigation_NavigationContextId$stableprop // cobra.navigation/cobra_navigation_NavigationContextId$stableprop|#static{}cobra_navigation_NavigationContextId$stableprop[0]
+final val cobra.navigation/cobra_navigation_NavigationDestinationKey$stableprop // cobra.navigation/cobra_navigation_NavigationDestinationKey$stableprop|#static{}cobra_navigation_NavigationDestinationKey$stableprop[0]
+final val cobra.navigation/cobra_navigation_NavigationEntry$stableprop // cobra.navigation/cobra_navigation_NavigationEntry$stableprop|#static{}cobra_navigation_NavigationEntry$stableprop[0]
+final val cobra.navigation/cobra_navigation_NavigationEntryAddress$stableprop // cobra.navigation/cobra_navigation_NavigationEntryAddress$stableprop|#static{}cobra_navigation_NavigationEntryAddress$stableprop[0]
+final val cobra.navigation/cobra_navigation_NavigationEntryId$stableprop // cobra.navigation/cobra_navigation_NavigationEntryId$stableprop|#static{}cobra_navigation_NavigationEntryId$stableprop[0]
+final val cobra.navigation/cobra_navigation_NavigationHostId$stableprop // cobra.navigation/cobra_navigation_NavigationHostId$stableprop|#static{}cobra_navigation_NavigationHostId$stableprop[0]
+final val cobra.navigation/cobra_navigation_NavigationMountId$stableprop // cobra.navigation/cobra_navigation_NavigationMountId$stableprop|#static{}cobra_navigation_NavigationMountId$stableprop[0]
+final val cobra.navigation/cobra_navigation_NavigationOperationId$stableprop // cobra.navigation/cobra_navigation_NavigationOperationId$stableprop|#static{}cobra_navigation_NavigationOperationId$stableprop[0]
+final val cobra.navigation/cobra_navigation_NavigationOperation_Pop$stableprop // cobra.navigation/cobra_navigation_NavigationOperation_Pop$stableprop|#static{}cobra_navigation_NavigationOperation_Pop$stableprop[0]
+final val cobra.navigation/cobra_navigation_NavigationOperation_Push$stableprop // cobra.navigation/cobra_navigation_NavigationOperation_Push$stableprop|#static{}cobra_navigation_NavigationOperation_Push$stableprop[0]
+final val cobra.navigation/cobra_navigation_NavigationOperation_Replace$stableprop // cobra.navigation/cobra_navigation_NavigationOperation_Replace$stableprop|#static{}cobra_navigation_NavigationOperation_Replace$stableprop[0]
+final val cobra.navigation/cobra_navigation_NavigationOutcome_Accepted$stableprop // cobra.navigation/cobra_navigation_NavigationOutcome_Accepted$stableprop|#static{}cobra_navigation_NavigationOutcome_Accepted$stableprop[0]
+final val cobra.navigation/cobra_navigation_NavigationOutcome_Cancelled$stableprop // cobra.navigation/cobra_navigation_NavigationOutcome_Cancelled$stableprop|#static{}cobra_navigation_NavigationOutcome_Cancelled$stableprop[0]
+final val cobra.navigation/cobra_navigation_NavigationOutcome_Committed$stableprop // cobra.navigation/cobra_navigation_NavigationOutcome_Committed$stableprop|#static{}cobra_navigation_NavigationOutcome_Committed$stableprop[0]
+final val cobra.navigation/cobra_navigation_NavigationOutcome_Rejected$stableprop // cobra.navigation/cobra_navigation_NavigationOutcome_Rejected$stableprop|#static{}cobra_navigation_NavigationOutcome_Rejected$stableprop[0]
+final val cobra.navigation/cobra_navigation_NavigationRequest$stableprop // cobra.navigation/cobra_navigation_NavigationRequest$stableprop|#static{}cobra_navigation_NavigationRequest$stableprop[0]
+final val cobra.navigation/cobra_navigation_NavigationRequestIdentity$stableprop // cobra.navigation/cobra_navigation_NavigationRequestIdentity$stableprop|#static{}cobra_navigation_NavigationRequestIdentity$stableprop[0]
+final val cobra.navigation/cobra_navigation_NavigationTabKey$stableprop // cobra.navigation/cobra_navigation_NavigationTabKey$stableprop|#static{}cobra_navigation_NavigationTabKey$stableprop[0]
+final val cobra.navigation/cobra_navigation_NavigationToolbarAction$stableprop // cobra.navigation/cobra_navigation_NavigationToolbarAction$stableprop|#static{}cobra_navigation_NavigationToolbarAction$stableprop[0]
+final val cobra.navigation/cobra_navigation_NavigationToolbarState$stableprop // cobra.navigation/cobra_navigation_NavigationToolbarState$stableprop|#static{}cobra_navigation_NavigationToolbarState$stableprop[0]
+
+final fun cobra.navigation/cobra_navigation_ComposeNav3NavigationHost$stableprop_getter(): kotlin/Int // cobra.navigation/cobra_navigation_ComposeNav3NavigationHost$stableprop_getter|cobra_navigation_ComposeNav3NavigationHost$stableprop_getter(){}[0]
+final fun cobra.navigation/cobra_navigation_NavigationActionId$stableprop_getter(): kotlin/Int // cobra.navigation/cobra_navigation_NavigationActionId$stableprop_getter|cobra_navigation_NavigationActionId$stableprop_getter(){}[0]
+final fun cobra.navigation/cobra_navigation_NavigationContextId$stableprop_getter(): kotlin/Int // cobra.navigation/cobra_navigation_NavigationContextId$stableprop_getter|cobra_navigation_NavigationContextId$stableprop_getter(){}[0]
+final fun cobra.navigation/cobra_navigation_NavigationDestinationKey$stableprop_getter(): kotlin/Int // cobra.navigation/cobra_navigation_NavigationDestinationKey$stableprop_getter|cobra_navigation_NavigationDestinationKey$stableprop_getter(){}[0]
+final fun cobra.navigation/cobra_navigation_NavigationEntry$stableprop_getter(): kotlin/Int // cobra.navigation/cobra_navigation_NavigationEntry$stableprop_getter|cobra_navigation_NavigationEntry$stableprop_getter(){}[0]
+final fun cobra.navigation/cobra_navigation_NavigationEntryAddress$stableprop_getter(): kotlin/Int // cobra.navigation/cobra_navigation_NavigationEntryAddress$stableprop_getter|cobra_navigation_NavigationEntryAddress$stableprop_getter(){}[0]
+final fun cobra.navigation/cobra_navigation_NavigationEntryId$stableprop_getter(): kotlin/Int // cobra.navigation/cobra_navigation_NavigationEntryId$stableprop_getter|cobra_navigation_NavigationEntryId$stableprop_getter(){}[0]
+final fun cobra.navigation/cobra_navigation_NavigationHostId$stableprop_getter(): kotlin/Int // cobra.navigation/cobra_navigation_NavigationHostId$stableprop_getter|cobra_navigation_NavigationHostId$stableprop_getter(){}[0]
+final fun cobra.navigation/cobra_navigation_NavigationMountId$stableprop_getter(): kotlin/Int // cobra.navigation/cobra_navigation_NavigationMountId$stableprop_getter|cobra_navigation_NavigationMountId$stableprop_getter(){}[0]
+final fun cobra.navigation/cobra_navigation_NavigationOperationId$stableprop_getter(): kotlin/Int // cobra.navigation/cobra_navigation_NavigationOperationId$stableprop_getter|cobra_navigation_NavigationOperationId$stableprop_getter(){}[0]
+final fun cobra.navigation/cobra_navigation_NavigationOperation_Pop$stableprop_getter(): kotlin/Int // cobra.navigation/cobra_navigation_NavigationOperation_Pop$stableprop_getter|cobra_navigation_NavigationOperation_Pop$stableprop_getter(){}[0]
+final fun cobra.navigation/cobra_navigation_NavigationOperation_Push$stableprop_getter(): kotlin/Int // cobra.navigation/cobra_navigation_NavigationOperation_Push$stableprop_getter|cobra_navigation_NavigationOperation_Push$stableprop_getter(){}[0]
+final fun cobra.navigation/cobra_navigation_NavigationOperation_Replace$stableprop_getter(): kotlin/Int // cobra.navigation/cobra_navigation_NavigationOperation_Replace$stableprop_getter|cobra_navigation_NavigationOperation_Replace$stableprop_getter(){}[0]
+final fun cobra.navigation/cobra_navigation_NavigationOutcome_Accepted$stableprop_getter(): kotlin/Int // cobra.navigation/cobra_navigation_NavigationOutcome_Accepted$stableprop_getter|cobra_navigation_NavigationOutcome_Accepted$stableprop_getter(){}[0]
+final fun cobra.navigation/cobra_navigation_NavigationOutcome_Cancelled$stableprop_getter(): kotlin/Int // cobra.navigation/cobra_navigation_NavigationOutcome_Cancelled$stableprop_getter|cobra_navigation_NavigationOutcome_Cancelled$stableprop_getter(){}[0]
+final fun cobra.navigation/cobra_navigation_NavigationOutcome_Committed$stableprop_getter(): kotlin/Int // cobra.navigation/cobra_navigation_NavigationOutcome_Committed$stableprop_getter|cobra_navigation_NavigationOutcome_Committed$stableprop_getter(){}[0]
+final fun cobra.navigation/cobra_navigation_NavigationOutcome_Rejected$stableprop_getter(): kotlin/Int // cobra.navigation/cobra_navigation_NavigationOutcome_Rejected$stableprop_getter|cobra_navigation_NavigationOutcome_Rejected$stableprop_getter(){}[0]
+final fun cobra.navigation/cobra_navigation_NavigationRequest$stableprop_getter(): kotlin/Int // cobra.navigation/cobra_navigation_NavigationRequest$stableprop_getter|cobra_navigation_NavigationRequest$stableprop_getter(){}[0]
+final fun cobra.navigation/cobra_navigation_NavigationRequestIdentity$stableprop_getter(): kotlin/Int // cobra.navigation/cobra_navigation_NavigationRequestIdentity$stableprop_getter|cobra_navigation_NavigationRequestIdentity$stableprop_getter(){}[0]
+final fun cobra.navigation/cobra_navigation_NavigationTabKey$stableprop_getter(): kotlin/Int // cobra.navigation/cobra_navigation_NavigationTabKey$stableprop_getter|cobra_navigation_NavigationTabKey$stableprop_getter(){}[0]
+final fun cobra.navigation/cobra_navigation_NavigationToolbarAction$stableprop_getter(): kotlin/Int // cobra.navigation/cobra_navigation_NavigationToolbarAction$stableprop_getter|cobra_navigation_NavigationToolbarAction$stableprop_getter(){}[0]
+final fun cobra.navigation/cobra_navigation_NavigationToolbarState$stableprop_getter(): kotlin/Int // cobra.navigation/cobra_navigation_NavigationToolbarState$stableprop_getter|cobra_navigation_NavigationToolbarState$stableprop_getter(){}[0]

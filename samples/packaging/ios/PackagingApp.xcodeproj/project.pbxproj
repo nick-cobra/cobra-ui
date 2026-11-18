@@ -1,0 +1,415 @@
+// !$*UTF8*$!
+{
+	classes = {
+	};
+	objectVersion = 56;
+	archiveVersion = 1;
+	objects = {
+		584200000000000000000032 = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				GENERATE_INFOPLIST_FILE = YES;
+				FRAMEWORK_SEARCH_PATHS = (
+					"$(inherited)",
+					"$(BUILT_PRODUCTS_DIR)",
+				);
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/PackagingApp.app/PackagingApp";
+				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
+				PRODUCT_BUNDLE_IDENTIFIER = cobra.sample.tests;
+				ENABLE_TESTABILITY = YES;
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				PRODUCT_NAME = "$(TARGET_NAME)";
+			};
+			name = Debug;
+		};
+		584200000000000000000017 = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 584200000000000000000016;
+			remoteGlobalIDString = 584200000000000000000014;
+			remoteInfo = PackagingApp;
+			proxyType = 1;
+		};
+		584200000000000000000011 = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		58420000000000000000004A = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		58420000000000000000000E = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				58420000000000000000000A,
+				58420000000000000000003D,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		58420000000000000000003C = {
+			path = "App/PackagingScene.swift";
+			isa = PBXFileReference;
+			lastKnownFileType = sourcecode.swift;
+			sourceTree = "<group>";
+		};
+		584200000000000000000003 = {
+			path = PackagingApp.app;
+			isa = PBXFileReference;
+			explicitFileType = wrapper.application;
+			sourceTree = BUILT_PRODUCTS_DIR;
+		};
+		584200000000000000000052 = {
+			isa = XCConfigurationList;
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+			buildConfigurations = (
+				584200000000000000000050,
+				584200000000000000000051,
+			);
+		};
+		584200000000000000000016 = {
+			buildConfigurationList = 584200000000000000000020;
+			packageReferences = (
+				584200000000000000000007,
+				58420000000000000000003E,
+			);
+			targets = (
+				584200000000000000000014,
+				584200000000000000000015,
+				58420000000000000000004C,
+			);
+			developmentRegion = en;
+			knownRegions = (
+				en,
+				Base,
+			);
+			isa = PBXProject;
+			compatibilityVersion = "Xcode 14.0";
+			productRefGroup = 584200000000000000000005;
+			projectDirPath = "";
+			attributes = {
+				LastUpgradeCheck = 1600;
+				TargetAttributes = {
+					584200000000000000000015 = {
+						TestTargetID = 584200000000000000000014;
+					};
+					58420000000000000000004C = {
+						TestTargetID = 584200000000000000000014;
+					};
+				};
+			};
+			hasScannedForEncodings = 0;
+			projectRoot = "";
+			mainGroup = 584200000000000000000006;
+		};
+		584200000000000000000010 = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				58420000000000000000000C,
+				584200000000000000000040,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		584200000000000000000029 = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				INFOPLIST_FILE = "App/Info.plist";
+				CODE_SIGN_STYLE = Automatic;
+				SWIFT_OPTIMIZATION_LEVEL = "-O";
+				PRODUCT_BUNDLE_IDENTIFIER = cobra.sample;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+			};
+			name = Release;
+		};
+		584200000000000000000008 = {
+			isa = XCSwiftPackageProductDependency;
+			package = 584200000000000000000007;
+			productName = PackagingSample;
+		};
+		584200000000000000000002 = {
+			path = "Tests/PackagingConsumerTests/PackagingJourneyTests.swift";
+			isa = PBXFileReference;
+			lastKnownFileType = sourcecode.swift;
+			sourceTree = "<group>";
+		};
+		584200000000000000000051 = {
+			isa = XCBuildConfiguration;
+			name = Release;
+			buildSettings = {
+				GENERATE_INFOPLIST_FILE = YES;
+				TEST_TARGET_NAME = PackagingApp;
+				PRODUCT_BUNDLE_IDENTIFIER = cobra.sample.uitests;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+			};
+		};
+		584200000000000000000015 = {
+			productType = "com.apple.product-type.bundle.unit-test";
+			productReference = 584200000000000000000004;
+			buildConfigurationList = 584200000000000000000034;
+			packageProductDependencies = (
+			);
+			productName = PackagingConsumerTests;
+			isa = PBXNativeTarget;
+			buildPhases = (
+				58420000000000000000000F,
+				584200000000000000000011,
+			);
+			dependencies = (
+				584200000000000000000018,
+			);
+			name = PackagingConsumerTests;
+			buildRules = (
+			);
+		};
+		584200000000000000000049 = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				584200000000000000000047,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		584200000000000000000028 = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				INFOPLIST_FILE = "App/Info.plist";
+				CODE_SIGN_STYLE = Automatic;
+				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
+				PRODUCT_BUNDLE_IDENTIFIER = cobra.sample;
+				ENABLE_TESTABILITY = YES;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+			};
+			name = Debug;
+		};
+		58420000000000000000000C = {
+			isa = PBXBuildFile;
+			productRef = 584200000000000000000008;
+		};
+		584200000000000000000007 = {
+			isa = XCLocalSwiftPackageReference;
+			relativePath = .;
+		};
+		584200000000000000000001 = {
+			path = "App/PackagingApp.swift";
+			isa = PBXFileReference;
+			lastKnownFileType = sourcecode.swift;
+			sourceTree = "<group>";
+		};
+		58420000000000000000001F = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ENABLE_USER_SCRIPT_SANDBOXING = YES;
+				CLANG_ENABLE_MODULES = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 16.0;
+				SWIFT_OPTIMIZATION_LEVEL = "-O";
+				SDKROOT = iphoneos;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+				ARCHS = arm64;
+				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
+			};
+			name = Release;
+		};
+		584200000000000000000050 = {
+			isa = XCBuildConfiguration;
+			name = Debug;
+			buildSettings = {
+				GENERATE_INFOPLIST_FILE = YES;
+				TEST_TARGET_NAME = PackagingApp;
+				PRODUCT_BUNDLE_IDENTIFIER = cobra.sample.uitests;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+			};
+		};
+		584200000000000000000014 = {
+			productType = "com.apple.product-type.application";
+			productReference = 584200000000000000000003;
+			buildConfigurationList = 58420000000000000000002A;
+			packageProductDependencies = (
+				584200000000000000000008,
+				58420000000000000000003F,
+			);
+			productName = PackagingApp;
+			isa = PBXNativeTarget;
+			buildPhases = (
+				58420000000000000000000E,
+				584200000000000000000010,
+			);
+			dependencies = (
+			);
+			name = PackagingApp;
+			buildRules = (
+			);
+		};
+		584200000000000000000048 = {
+			path = PackagingUITests.xctest;
+			isa = PBXFileReference;
+			explicitFileType = wrapper.cfbundle;
+			sourceTree = BUILT_PRODUCTS_DIR;
+		};
+		58420000000000000000000B = {
+			isa = PBXBuildFile;
+			fileRef = 584200000000000000000002;
+		};
+		58420000000000000000003F = {
+			isa = XCSwiftPackageProductDependency;
+			package = 58420000000000000000003E;
+			productName = CobraNavigation;
+		};
+		584200000000000000000006 = {
+			isa = PBXGroup;
+			sourceTree = "<group>";
+			children = (
+				584200000000000000000001,
+				58420000000000000000003C,
+				584200000000000000000046,
+				584200000000000000000002,
+				584200000000000000000005,
+			);
+		};
+		58420000000000000000001E = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ENABLE_USER_SCRIPT_SANDBOXING = YES;
+				CLANG_ENABLE_MODULES = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 16.0;
+				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
+				SDKROOT = iphoneos;
+				SWIFT_VERSION = 5.0;
+				ENABLE_TESTABILITY = YES;
+				TARGETED_DEVICE_FAMILY = "1,2";
+				ARCHS = arm64;
+				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
+				ONLY_ACTIVE_ARCH = YES;
+			};
+			name = Debug;
+		};
+		584200000000000000000034 = {
+			isa = XCConfigurationList;
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+			buildConfigurations = (
+				584200000000000000000032,
+				584200000000000000000033,
+			);
+		};
+		58420000000000000000004C = {
+			buildConfigurationList = 584200000000000000000052;
+			productReference = 584200000000000000000048;
+			productType = "com.apple.product-type.bundle.ui-testing";
+			productName = PackagingUITests;
+			isa = PBXNativeTarget;
+			buildPhases = (
+				584200000000000000000049,
+				58420000000000000000004A,
+			);
+			dependencies = (
+				58420000000000000000004B,
+			);
+			name = PackagingUITests;
+			buildRules = (
+			);
+		};
+		584200000000000000000047 = {
+			isa = PBXBuildFile;
+			fileRef = 584200000000000000000046;
+		};
+		58420000000000000000000A = {
+			isa = PBXBuildFile;
+			fileRef = 584200000000000000000001;
+		};
+		584200000000000000000020 = {
+			isa = XCConfigurationList;
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+			buildConfigurations = (
+				58420000000000000000001E,
+				58420000000000000000001F,
+			);
+		};
+		584200000000000000000005 = {
+			isa = PBXGroup;
+			name = Products;
+			children = (
+				584200000000000000000003,
+				584200000000000000000004,
+				584200000000000000000048,
+			);
+			sourceTree = "<group>";
+		};
+		58420000000000000000003E = {
+			isa = XCLocalSwiftPackageReference;
+			relativePath = "../../..";
+		};
+		584200000000000000000033 = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				GENERATE_INFOPLIST_FILE = YES;
+				FRAMEWORK_SEARCH_PATHS = (
+					"$(inherited)",
+					"$(BUILT_PRODUCTS_DIR)",
+				);
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/PackagingApp.app/PackagingApp";
+				SWIFT_OPTIMIZATION_LEVEL = "-O";
+				PRODUCT_BUNDLE_IDENTIFIER = cobra.sample.tests;
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				PRODUCT_NAME = "$(TARGET_NAME)";
+			};
+			name = Release;
+		};
+		584200000000000000000018 = {
+			isa = PBXTargetDependency;
+			target = 584200000000000000000014;
+			targetProxy = 584200000000000000000017;
+		};
+		58420000000000000000004B = {
+			isa = PBXTargetDependency;
+			target = 584200000000000000000014;
+			targetProxy = 584200000000000000000017;
+		};
+		584200000000000000000046 = {
+			path = "UITests/PackagingInteractionTests.swift";
+			isa = PBXFileReference;
+			lastKnownFileType = sourcecode.swift;
+			sourceTree = "<group>";
+		};
+		58420000000000000000002A = {
+			isa = XCConfigurationList;
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+			buildConfigurations = (
+				584200000000000000000028,
+				584200000000000000000029,
+			);
+		};
+		584200000000000000000040 = {
+			isa = PBXBuildFile;
+			productRef = 58420000000000000000003F;
+		};
+		58420000000000000000000F = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				58420000000000000000000B,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		58420000000000000000003D = {
+			isa = PBXBuildFile;
+			fileRef = 58420000000000000000003C;
+		};
+		584200000000000000000004 = {
+			path = PackagingConsumerTests.xctest;
+			isa = PBXFileReference;
+			explicitFileType = wrapper.cfbundle;
+			sourceTree = BUILT_PRODUCTS_DIR;
+		};
+	};
+	rootObject = 584200000000000000000016;
+}

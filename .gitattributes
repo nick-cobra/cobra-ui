@@ -1,0 +1,2 @@
+# Kotlin ABI snapshot generators emit a trailing blank line.
+*.api whitespace=-blank-at-eof

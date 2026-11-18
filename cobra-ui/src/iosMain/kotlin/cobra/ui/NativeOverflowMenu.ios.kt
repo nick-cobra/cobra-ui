@@ -1,0 +1,279 @@
+package cobra.ui
+
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.size
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.ExperimentalComposeUiApi
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.viewinterop.UIKitInteropProperties
+import androidx.compose.ui.viewinterop.UIKitView
+import kotlinx.cinterop.ExperimentalForeignApi
+import platform.CoreGraphics.CGRectMake
+import platform.UIKit.UIAction
+import platform.UIKit.UIBackgroundConfiguration
+import platform.UIKit.UIButton
+import platform.UIKit.UIButtonConfiguration
+import platform.UIKit.UIButtonTypeCustom
+import platform.UIKit.UIColor
+import platform.UIKit.UIControlEventTouchCancel
+import platform.UIKit.UIControlEventTouchDown
+import platform.UIKit.UIMenu
+import platform.UIKit.UIMenuElementAttributesDestructive
+import platform.UIKit.UIMenuElementAttributesDisabled
+import platform.UIKit.UIMenuElementState
+import platform.UIKit.UIMenuOptionsDisplayInline
+import platform.UIKit.accessibilityLabel
+import platform.UIKit.isAccessibilityElement
+
+private const val NATIVE_MENU_BUTTON_SIZE = 48.0
+
+// UIKit chooses element order from presentation direction; preserve the supplied item order.
+
+@OptIn(ExperimentalForeignApi::class)
+@Composable
+actual fun NativeOverflowMenu(
+    icon: @Composable () -> Unit,
+    contentDescription: String,
+    items: List<NativeMenuItem>,
+    selectedIndicator: @Composable () -> Unit,
+    modifier: Modifier,
+    menuKey: String,
+    expanded: Boolean?,
+    onExpandedChange: ((Boolean) -> Unit)?,
+    nativeAccessibilityEnabled: Boolean,
+) {
+    NativeMenuAnchor(
+        contentDescription = contentDescription,
+        items = items,
+        selectedIndicator = selectedIndicator,
+        modifier = modifier.size(48.dp),
+        menuKey = menuKey,
+        expanded = expanded,
+        onExpandedChange = onExpandedChange,
+        nativeAccessibilityEnabled = nativeAccessibilityEnabled,
+    ) {
+        icon()
+    }
+}
+
+@OptIn(ExperimentalForeignApi::class, ExperimentalComposeUiApi::class)
+@Composable
+actual fun NativeMenuAnchor(
+    contentDescription: String,
+    items: List<NativeMenuItem>,
+    selectedIndicator: @Composable () -> Unit,
+    modifier: Modifier,
+    menuKey: String,
+    expanded: Boolean?,
+    onExpandedChange: ((Boolean) -> Unit)?,
+    nativeAccessibilityEnabled: Boolean,
+    content: @Composable () -> Unit,
+) {
+    if (items.isEmpty()) return
+
+    val currentContentDescription = rememberUpdatedState(contentDescription)
+    val currentItems = rememberUpdatedState(items)
+    val currentMenuKey = rememberUpdatedState(menuKey)
+    val currentExpanded = rememberUpdatedState(expanded)
+    val currentOnExpandedChange = rememberUpdatedState(onExpandedChange)
+    val host = remember(nativeAccessibilityEnabled) {
+        IosNativeOverflowMenuHost(
+            nativeAccessibilityEnabled = nativeAccessibilityEnabled,
+            itemProvider = { currentItems.value },
+            menuKeyProvider = { currentMenuKey.value },
+            expandedProvider = { currentExpanded.value },
+            onExpandedChange = { currentOnExpandedChange.value?.invoke(it) },
+        )
+    }
+
+    DisposableEffect(host) {
+        onDispose { host.dispose() }
+    }
+
+    Box(
+        modifier = modifier,
+        contentAlignment = Alignment.Center,
+    ) {
+        content()
+        UIKitView(
+            // An overlay conforms to caller content. Measuring it with fillMaxSize would consume
+            // the row's remaining width before weighted siblings can be measured.
+            modifier = Modifier
+                .matchParentSize()
+                .alpha(0.02f),
+            properties = UIKitInteropProperties(isNativeAccessibilityEnabled = nativeAccessibilityEnabled),
+            factory = { host.view },
+            update = { host.update(currentContentDescription.value) },
+        )
+    }
+}
+
+@OptIn(ExperimentalForeignApi::class)
+internal class IosNativeOverflowMenuHost(
+    private val nativeAccessibilityEnabled: Boolean,
+    private val itemProvider: () -> List<NativeMenuItem>,
+    private val menuKeyProvider: () -> String,
+    private val expandedProvider: () -> Boolean?,
+    private val onExpandedChange: (Boolean) -> Unit,
+) {
+    val button = UIButton.buttonWithType(UIButtonTypeCustom).apply {
+        showsMenuAsPrimaryAction = true
+    }
+    val view = button.apply {
+        backgroundColor = UIColor.clearColor
+        button.setFrame(CGRectMake(0.0, 0.0, NATIVE_MENU_BUTTON_SIZE, NATIVE_MENU_BUTTON_SIZE))
+    }
+
+    private var lastSignature: List<MenuItemSignature> = emptyList()
+    private var currentMenu: UIMenu? = null
+    private var menuGeneration = 0
+    private var menuPresented = false
+
+    init {
+        button.addAction(
+            action = UIAction.actionWithHandler { _ ->
+                menuPresented = true
+                onExpandedChange(true)
+            },
+            forControlEvents = UIControlEventTouchDown,
+        )
+        button.addAction(
+            action = UIAction.actionWithHandler { _ ->
+                menuPresented = false
+                onExpandedChange(false)
+            },
+            forControlEvents = UIControlEventTouchCancel,
+        )
+        update(contentDescription = null)
+    }
+
+    fun update(contentDescription: String?) {
+        if (nativeAccessibilityEnabled) {
+            button.isAccessibilityElement = true
+            button.accessibilityLabel = contentDescription
+        }
+        val currentItems = itemProvider()
+        val currentMenuKey = menuKeyProvider()
+        val signature = currentItems.map { item ->
+            MenuItemSignature(
+                menuKey = currentMenuKey,
+                id = item.id,
+                label = item.label,
+                dividerBefore = item.dividerBefore,
+                destructive = item.destructive,
+                enabled = item.enabled,
+                secondaryLabel = item.secondaryLabel,
+                selected = item.selected,
+            )
+        }
+        if (expandedProvider() == false) {
+            dismissMenu()
+        }
+        if (signature == lastSignature) return
+
+        dismissMenu()
+        menuGeneration += 1
+        val generation = menuGeneration
+        currentMenu = UIMenu.menuWithTitle(
+            title = "",
+            children = menuChildren(currentItems, generation),
+        )
+        button.menu = currentMenu
+        button.configuration = UIButtonConfiguration.plainButtonConfiguration().apply {
+            background = UIBackgroundConfiguration.clearConfiguration()
+            image = null
+            title = contentDescription
+            baseForegroundColor = UIColor.blackColor
+        }
+        button.backgroundColor = UIColor.clearColor
+        lastSignature = signature
+    }
+
+    fun dispose() {
+        menuGeneration += 1
+        dismissMenu()
+        button.menu = null
+        currentMenu = null
+    }
+
+    private fun dismissMenu() {
+        if (!menuPresented) return
+        menuPresented = false
+        button.menu = null
+        button.menu = currentMenu
+        onExpandedChange(false)
+    }
+
+    private fun menuChildren(menuItems: List<NativeMenuItem>, generation: Int): List<*> {
+        val groups = mutableListOf<MutableList<UIAction>>()
+        menuItems.forEachIndexed { index, item ->
+            if (item.dividerBefore && index > 0) {
+                groups.add(mutableListOf())
+            }
+            val action = UIAction.actionWithTitle(
+                title = item.label,
+                image = null,
+                identifier = null,
+                handler = { _ ->
+                    val currentItem = resolveNativeMenuItem(
+                        currentItems = itemProvider(),
+                        actionItemId = item.id,
+                        actionGeneration = generation,
+                        currentGeneration = menuGeneration,
+                    ) ?: return@actionWithTitle
+                    menuPresented = false
+                    onExpandedChange(false)
+                    currentItem.onClick()
+                },
+            )
+            item.secondaryLabel?.let { secondaryLabel ->
+                action.setSubtitle(secondaryLabel)
+            }
+            action.attributes = when {
+                item.destructive && !item.enabled ->
+                    UIMenuElementAttributesDestructive or UIMenuElementAttributesDisabled
+                item.destructive -> UIMenuElementAttributesDestructive
+                !item.enabled -> UIMenuElementAttributesDisabled
+                else -> 0u
+            }
+            action.state = if (item.selected) {
+                UIMenuElementState.UIMenuElementStateOn
+            } else {
+                UIMenuElementState.UIMenuElementStateOff
+            }
+            if (groups.isEmpty()) groups.add(mutableListOf())
+            groups.last().add(action)
+        }
+
+        return if (groups.size == 1) {
+            groups.single()
+        } else {
+            groups.map { group ->
+                UIMenu.menuWithTitle(
+                    title = "",
+                    image = null,
+                    identifier = null,
+                    options = UIMenuOptionsDisplayInline,
+                    children = group,
+                )
+            }
+        }
+    }
+}
+
+private data class MenuItemSignature(
+    val menuKey: String,
+    val id: String,
+    val label: String,
+    val dividerBefore: Boolean,
+    val destructive: Boolean,
+    val enabled: Boolean,
+    val secondaryLabel: String?,
+    val selected: Boolean,
+)
