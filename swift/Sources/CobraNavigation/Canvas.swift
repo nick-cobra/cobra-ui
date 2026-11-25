@@ -23,12 +23,9 @@ public func CobraDetailPageCanvas<Content: View>(
 public func CobraTabContent<Content: View>(_ content: Content, barVisible: Bool) -> some View {
     if #available(iOS 26.0, *) {
         CobraPageCanvas(content)
-            // Compose content inside a tab owns its IME padding; SwiftUI must not shrink the tab host first.
-            .ignoresSafeArea(.keyboard)
             .toolbar(barVisible ? .visible : .hidden, for: .tabBar)
     } else {
         CobraPageCanvas(content)
-            .ignoresSafeArea(.keyboard)
             .toolbar(barVisible ? .visible : .hidden, for: .tabBar)
             .toolbarBackground(barVisible ? .visible : .automatic, for: .tabBar)
     }

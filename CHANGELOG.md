@@ -1,6 +1,11 @@
 # Changelog
 
-## 0.1.1
+## 0.1.2
+
+- Restore `CobraTabContent` in `Canvas.swift` to `0.1.0` behaviour (ignoring `.container` safe area only, preserving SwiftUI keyboard shrinking for consumers whose Compose screens do not apply `imePadding()`).
+- Apply `.ignoresSafeArea(.keyboard)` strictly on the packaging sample tab content in `samples/packaging/ios/App/PackagingScene.swift`, whose `TaskNavigationContent` owns its own `imePadding()`, preventing double keyboard avoidance on compact and iPhone Duo displays (#1).
+
+## 0.1.1 (superseded by 0.1.2)
 
 - Ignore `.keyboard` safe area in `CobraTabContent` so SwiftUI tab hosts do not shrink Compose forms before Compose applies `imePadding()`, preventing double keyboard avoidance on compact and iPhone Duo displays (fixes #1).
 

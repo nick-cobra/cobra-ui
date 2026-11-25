@@ -272,6 +272,8 @@ private struct PackagingTabs: View {
                 }),
                 barVisible: true
             )
+            // This sample's Compose editor owns its IME padding; do not shrink the tab host before Compose.
+            .ignoresSafeArea(.keyboard)
         }
     }
 }
