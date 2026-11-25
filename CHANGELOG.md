@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.1
+
+- Ignore `.keyboard` safe area in `CobraTabContent` so SwiftUI tab hosts do not shrink Compose forms before Compose applies `imePadding()`, preventing double keyboard avoidance on compact and iPhone Duo displays (fixes #1).
+
 ## 0.1.0
 
 - Material Compose and UIKit sheets, confirmation alerts, date and time pickers, and menus.
