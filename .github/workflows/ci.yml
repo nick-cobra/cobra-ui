@@ -39,7 +39,8 @@ jobs:
           cache-read-only: ${{ github.event_name == 'pull_request' }}
       - name: Install the Android SDK platform
         shell: bash
-        run: yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-37" > /dev/null
+        # compileSdk 37 is the "android-37.0" platform package.
+        run: echo y | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-37.0" > /dev/null
       - name: Test the release tooling
         run: python3 -m unittest verify_packaging_test release_ref_test
       - name: Verify packaging
