@@ -1,0 +1,61 @@
+name: CI
+
+# Required checks for the CobraHQ library standard (nick-cobra/cobra#8113):
+# "verify (ubuntu-latest)" runs the Android-only packaging verification and
+# "verify (macos-latest)" the full one, which also links the iOS XCFramework.
+# GitHub-hosted runners only; no secrets.
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    name: verify (${{ matrix.os }})
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: "21"
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.13"
+      - uses: gradle/actions/setup-gradle@8da46b539cd8fe6ab27ca75128919a18d757604c # v6.4.1
+        with:
+          gradle-version: "9.7.0"
+          cache-read-only: ${{ github.event_name == 'pull_request' }}
+      - name: Install the Android SDK platform
+        shell: bash
+        # compileSdk 37 is the "android-37.0" platform package.
+        run: echo y | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-37.0" > /dev/null
+      - name: Test the release tooling
+        run: python3 -m unittest verify_packaging_test release_ref_test
+      - name: Verify packaging
+        shell: bash
+        run: |
+          args=(--check-contracts --output "$RUNNER_TEMP/verify")
+          if [ "$RUNNER_OS" != "macOS" ]; then args+=(--android-only); fi
+          python3 verify_packaging.py "${args[@]}"
+      - name: Show the verifier's logs on failure
+        if: failure()
+        shell: bash
+        run: |
+          for log in "$RUNNER_TEMP"/verify/*.log; do
+            [ -f "$log" ] || continue
+            echo "::group::$log"
+            tail -n 200 "$log"
+            echo "::endgroup::"
+          done
