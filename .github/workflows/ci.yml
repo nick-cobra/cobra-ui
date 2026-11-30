@@ -49,3 +49,13 @@ jobs:
           args=(--check-contracts --output "$RUNNER_TEMP/verify")
           if [ "$RUNNER_OS" != "macOS" ]; then args+=(--android-only); fi
           python3 verify_packaging.py "${args[@]}"
+      - name: Show the verifier's logs on failure
+        if: failure()
+        shell: bash
+        run: |
+          for log in "$RUNNER_TEMP"/verify/*.log; do
+            [ -f "$log" ] || continue
+            echo "::group::$log"
+            tail -n 200 "$log"
+            echo "::endgroup::"
+          done
