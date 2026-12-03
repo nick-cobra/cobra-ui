@@ -17,7 +17,9 @@ kotlin {
     jvmToolchain(21)
     android {
         namespace = "cobra.navigation"
-        compileSdk = 37
+        compileSdk {
+            version = release(37) { minorApiLevel = 1 }
+        }
         minSdk = 26
         compilerOptions { jvmTarget.set(JvmTarget.JVM_17) }
         withHostTest { isIncludeAndroidResources = true }
@@ -31,8 +33,8 @@ kotlin {
             dependsOn(commonMain.get())
             dependencies {
                 api("org.jetbrains.androidx.navigation3:navigation3-ui:1.2.0")
-                api("org.jetbrains.compose.runtime:runtime:1.12.1")
-                api("org.jetbrains.compose.ui:ui:1.12.1")
+                api("org.jetbrains.compose.runtime:runtime:1.13.0")
+                api("org.jetbrains.compose.ui:ui:1.13.0")
                 api("androidx.lifecycle:lifecycle-runtime-compose:2.10.0")
                 api("org.jetbrains.kotlinx:kotlinx-coroutines-core:1.11.0")
             }
@@ -41,8 +43,8 @@ kotlin {
         getByName("iosMain").dependsOn(composeMain)
         getByName("androidHostTest").dependencies {
             implementation(kotlin("test-junit"))
-            implementation("org.jetbrains.compose.ui:ui-test-junit4:1.12.1")
-            implementation("org.jetbrains.compose.material3:material3:1.12.0-alpha03")
+            implementation("org.jetbrains.compose.ui:ui-test-junit4:1.13.0")
+            implementation("org.jetbrains.compose.material3:material3:1.13.0")
             implementation("androidx.activity:activity-compose:1.13.0")
             implementation("org.jetbrains.androidx.lifecycle:lifecycle-viewmodel-navigation3:2.10.0")
             implementation("androidx.test.ext:junit:1.3.0")
@@ -53,5 +55,8 @@ kotlin {
 }
 
 tasks.withType<Test>().configureEach {
+    // Robolectric resolves its instrumented Android runtime outside Gradle's repositories.
+    systemProperty("robolectric.dependency.repo.url", "https://repo.maven.apache.org/maven2")
+    testLogging { exceptionFormat = org.gradle.api.tasks.testing.logging.TestExceptionFormat.FULL }
     jvmArgs("--add-exports=java.base/jdk.internal.access=ALL-UNNAMED")
 }

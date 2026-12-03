@@ -1,6 +1,6 @@
 # Verify and release Cobra UI
 
-Use Gradle 9.7.0, Java 21, the Android API 37 SDK and Xcode 26 or later on an Apple Silicon Mac. Run the metadata and release-recovery tests first.
+Use Gradle 9.7.0, Java 21, the Android API 37.1 SDK and Xcode 26 or later on an Apple Silicon Mac. Run the metadata and release-recovery tests first.
 
 ```sh
 python3 -m unittest verify_packaging_test release_ref_test
