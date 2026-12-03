@@ -3,6 +3,7 @@ package cobra.ui
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
@@ -72,7 +73,33 @@ public actual fun NativeDatePickerSheet(
 ) {
     val usesAccessibilityTextLayout = rememberNativePickerAccessibilityLayout()
     val sheetDetent = nativeDatePickerDetent(usesAccessibilityTextLayout)
-    val pickerHeight = nativeDatePickerHeight(usesAccessibilityTextLayout)
+    val session = rememberNativeDateSession(initial, bounds, selectable, onPicked, onDismissRequest)
+
+    NativePickerContainer(
+        title = title,
+        environment = environment,
+        labels = labels,
+        canCommit = session.presentation.canCommit,
+        clearActionLabel = clearActionLabel,
+        onClear = onClear,
+        onCommit = session::commit,
+        onDismissRequest = session::dismiss,
+        detent = sheetDetent,
+    ) {
+        NativeDateControl(session, bounds, nativeDatePickerHeight(usesAccessibilityTextLayout))
+    }
+}
+
+/** The pending selection and bounds rules shared by the sheet and the embeddable content. */
+@OptIn(ExperimentalForeignApi::class)
+@Composable
+private fun rememberNativeDateSession(
+    initial: LocalDate?,
+    bounds: ClosedRange<LocalDate>?,
+    selectable: (LocalDate) -> Boolean,
+    onPicked: (LocalDate) -> Unit,
+    onDismissRequest: () -> Unit,
+): NativePickerSession<LocalDate> {
     val openingCandidate = remember(initial) {
         initial ?: Clock.System.now()
             .toLocalDateTime(TimeZone.currentSystemDefault())
@@ -110,42 +137,40 @@ public actual fun NativeDatePickerSheet(
         )
     }
 
-    NativePickerContainer(
-        title = title,
-        environment = environment,
-        labels = labels,
-        canCommit = session.presentation.canCommit,
-        clearActionLabel = clearActionLabel,
-        onClear = onClear,
-        onCommit = session::commit,
-        onDismissRequest = session::dismiss,
-        detent = sheetDetent,
-    ) {
-        UIKitView(
-            modifier = Modifier.fillMaxWidth().height(pickerHeight),
-            properties = UIKitInteropProperties(isNativeAccessibilityEnabled = true),
-            factory = {
-                UIDatePicker().apply {
-                    datePickerMode = UIDatePickerMode.UIDatePickerModeDate
-                    preferredDatePickerStyle = UIDatePickerStyle.UIDatePickerStyleInline
-                    addTarget(
-                        target = session.changeTarget,
-                        action = sel_registerName(PICKER_CHANGED_SELECTOR),
-                        forControlEvents = UIControlEventValueChanged,
-                    )
+    return session
+}
+
+@OptIn(ExperimentalForeignApi::class, ExperimentalComposeUiApi::class)
+@Composable
+private fun NativeDateControl(
+    session: NativePickerSession<LocalDate>,
+    bounds: ClosedRange<LocalDate>?,
+    height: Dp,
+) {
+    UIKitView(
+        modifier = Modifier.fillMaxWidth().height(height),
+        properties = UIKitInteropProperties(isNativeAccessibilityEnabled = true),
+        factory = {
+            UIDatePicker().apply {
+                datePickerMode = UIDatePickerMode.UIDatePickerModeDate
+                preferredDatePickerStyle = UIDatePickerStyle.UIDatePickerStyleInline
+                addTarget(
+                    target = session.changeTarget,
+                    action = sel_registerName(PICKER_CHANGED_SELECTOR),
+                    forControlEvents = UIControlEventValueChanged,
+                )
+            }
+        },
+        update = { picker ->
+            picker.minimumDate = bounds?.start?.toNativePickerNSDate()
+            picker.maximumDate = bounds?.endInclusive?.toNativePickerNSDate()
+            session.presentation.pending?.toNativePickerNSDate()?.let { date ->
+                if (picker.date.toNativePickerLocalDate() != session.presentation.pending) {
+                    picker.setDate(date, animated = false)
                 }
-            },
-            update = { picker ->
-                picker.minimumDate = bounds?.start?.toNativePickerNSDate()
-                picker.maximumDate = bounds?.endInclusive?.toNativePickerNSDate()
-                session.presentation.pending?.toNativePickerNSDate()?.let { date ->
-                    if (picker.date.toNativePickerLocalDate() != session.presentation.pending) {
-                        picker.setDate(date, animated = false)
-                    }
-                }
-            },
-        )
-    }
+            }
+        },
+    )
 }
 
 @OptIn(ExperimentalForeignApi::class, ExperimentalComposeUiApi::class)
@@ -159,6 +184,27 @@ public actual fun NativeTimePickerSheet(
     onPicked: (LocalTime) -> Unit,
     onDismissRequest: () -> Unit,
 ) {
+    val session = rememberNativeTimeSession(initial, onPicked, onDismissRequest)
+
+    NativePickerContainer(
+        title = title,
+        environment = environment,
+        labels = labels,
+        canCommit = session.presentation.canCommit,
+        onCommit = session::commit,
+        onDismissRequest = session::dismiss,
+    ) {
+        NativeTimeControl(session, initial)
+    }
+}
+
+@OptIn(ExperimentalForeignApi::class)
+@Composable
+private fun rememberNativeTimeSession(
+    initial: LocalTime,
+    onPicked: (LocalTime) -> Unit,
+    onDismissRequest: () -> Unit,
+): NativePickerSession<LocalTime> {
     val session = remember {
         NativePickerSession(
             candidate = initial,
@@ -185,36 +231,154 @@ public actual fun NativeTimePickerSheet(
         )
     }
 
-    NativePickerContainer(
-        title = title,
-        environment = environment,
-        labels = labels,
-        canCommit = session.presentation.canCommit,
-        onCommit = session::commit,
-        onDismissRequest = session::dismiss,
-    ) {
-        UIKitView(
-            modifier = Modifier.fillMaxWidth().height(TimePickerHeight),
-            properties = UIKitInteropProperties(isNativeAccessibilityEnabled = true),
-            factory = {
-                UIDatePicker().apply {
-                    datePickerMode = UIDatePickerMode.UIDatePickerModeTime
-                    preferredDatePickerStyle = UIDatePickerStyle.UIDatePickerStyleWheels
-                    setDate(initial.toNativePickerNSDate(), animated = false)
-                    addTarget(
-                        target = session.changeTarget,
-                        action = sel_registerName(PICKER_CHANGED_SELECTOR),
-                        forControlEvents = UIControlEventValueChanged,
-                    )
-                }
-            },
-            update = { picker ->
-                val pending = session.presentation.pending
-                if (pending != null && picker.date.toNativePickerLocalTime() != pending) {
-                    picker.setDate(pending.toNativePickerNSDate(), animated = false)
-                }
-            },
+    return session
+}
+
+@OptIn(ExperimentalForeignApi::class, ExperimentalComposeUiApi::class)
+@Composable
+private fun NativeTimeControl(session: NativePickerSession<LocalTime>, initial: LocalTime) {
+    UIKitView(
+        modifier = Modifier.fillMaxWidth().height(TimePickerHeight),
+        properties = UIKitInteropProperties(isNativeAccessibilityEnabled = true),
+        factory = {
+            UIDatePicker().apply {
+                datePickerMode = UIDatePickerMode.UIDatePickerModeTime
+                preferredDatePickerStyle = UIDatePickerStyle.UIDatePickerStyleWheels
+                setDate(initial.toNativePickerNSDate(), animated = false)
+                addTarget(
+                    target = session.changeTarget,
+                    action = sel_registerName(PICKER_CHANGED_SELECTOR),
+                    forControlEvents = UIControlEventValueChanged,
+                )
+            }
+        },
+        update = { picker ->
+            val pending = session.presentation.pending
+            if (pending != null && picker.date.toNativePickerLocalTime() != pending) {
+                picker.setDate(pending.toNativePickerNSDate(), animated = false)
+            }
+        },
+    )
+}
+
+/** The inline calendar and its actions, laid out in the host's own composition. */
+@Composable
+public actual fun NativeDatePickerContent(
+    initial: LocalDate?,
+    labels: NativePickerLabels,
+    bounds: ClosedRange<LocalDate>?,
+    yearRange: IntRange?,
+    selectable: (LocalDate) -> Boolean,
+    clearActionLabel: String?,
+    onClear: (() -> Unit)?,
+    onPicked: (LocalDate) -> Unit,
+    modifier: Modifier,
+) {
+    IosDatePickerContent(initial, labels, bounds, selectable, clearActionLabel, onClear, onPicked, modifier) {
+            session, height ->
+        NativeDateControl(session, bounds, height)
+    }
+}
+
+/** The content without its UIKit view, which only a real iOS host can display. */
+@Composable
+internal fun IosDatePickerContent(
+    initial: LocalDate?,
+    labels: NativePickerLabels,
+    bounds: ClosedRange<LocalDate>? = null,
+    selectable: (LocalDate) -> Boolean = { true },
+    clearActionLabel: String? = null,
+    onClear: (() -> Unit)? = null,
+    onPicked: (LocalDate) -> Unit,
+    modifier: Modifier = Modifier,
+    control: @Composable (NativePickerSession<LocalDate>, Dp) -> Unit,
+) {
+    val usesAccessibilityTextLayout = rememberNativePickerAccessibilityLayout()
+    // There is no cancel action here, so the session's dismissal only closes it to further input.
+    val session = rememberNativeDateSession(initial, bounds, selectable, onPicked, onDismissRequest = {})
+    NativePickerColumn(modifier) {
+        NativePickerContentActions(
+            clearActionLabel = clearActionLabel,
+            onClear = onClear?.let { clear -> { if (session.presentation.dismiss()) clear() } },
+            clearEnabled = session.presentation.acceptsChanges,
+            doneLabel = labels.done,
+            canCommit = session.presentation.canCommit,
+            onCommit = session::commit,
         )
+        control(session, nativeDatePickerHeight(usesAccessibilityTextLayout))
+    }
+}
+
+/** The system wheels and their confirm action; UIKit follows the device's own clock setting. */
+@Composable
+public actual fun NativeTimePickerContent(
+    initial: LocalTime,
+    labels: NativePickerLabels,
+    androidUses24HourClock: Boolean?,
+    onPicked: (LocalTime) -> Unit,
+    modifier: Modifier,
+) {
+    IosTimePickerContent(initial, labels, onPicked, modifier) { session -> NativeTimeControl(session, initial) }
+}
+
+@Composable
+internal fun IosTimePickerContent(
+    initial: LocalTime,
+    labels: NativePickerLabels,
+    onPicked: (LocalTime) -> Unit,
+    modifier: Modifier = Modifier,
+    control: @Composable (NativePickerSession<LocalTime>) -> Unit,
+) {
+    val session = rememberNativeTimeSession(initial, onPicked, onDismissRequest = {})
+    NativePickerColumn(modifier) {
+        NativePickerContentActions(
+            doneLabel = labels.done,
+            canCommit = session.presentation.canCommit,
+            onCommit = session::commit,
+        )
+        control(session)
+    }
+}
+
+@Composable
+private fun NativePickerColumn(modifier: Modifier, content: @Composable () -> Unit) {
+    Column(
+        modifier = modifier.fillMaxWidth().padding(horizontal = 16.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
+    ) { content() }
+}
+
+@Composable
+private fun NativePickerContentActions(
+    doneLabel: String,
+    canCommit: Boolean,
+    onCommit: () -> Unit,
+    clearActionLabel: String? = null,
+    onClear: (() -> Unit)? = null,
+    clearEnabled: Boolean = false,
+) {
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        if (clearActionLabel != null && onClear != null) {
+            TextButton(onClick = onClear, enabled = clearEnabled) { Text(clearActionLabel) }
+        }
+        Spacer(Modifier.weight(1f))
+        NativePickerDoneButton(doneLabel, canCommit, onCommit)
+    }
+}
+
+@Composable
+private fun NativePickerDoneButton(label: String, enabled: Boolean, onClick: () -> Unit) {
+    TextButton(
+        onClick = onClick,
+        enabled = enabled,
+        colors = ButtonDefaults.textButtonColors(
+            disabledContentColor = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.38f),
+        ),
+    ) {
+        Text(label)
     }
 }
 
@@ -250,15 +414,7 @@ private fun NativePickerContainer(
                     modifier = Modifier.weight(1f),
                     style = MaterialTheme.typography.titleLarge,
                 )
-                TextButton(
-                    onClick = onCommit,
-                    enabled = canCommit,
-                    colors = ButtonDefaults.textButtonColors(
-                        disabledContentColor = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.38f),
-                    ),
-                ) {
-                    Text(labels.done)
-                }
+                NativePickerDoneButton(labels.done, canCommit, onCommit)
             }
             if (clearActionLabel != null && onClear != null) {
                 TextButton(onClick = onClear) {

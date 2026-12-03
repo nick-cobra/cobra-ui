@@ -34,6 +34,64 @@ mechanisms serve both library sheets and alerts.
 The callback contract is unchanged; no suspend presentation API, business-write
 replay, navigation policy or process-death guarantee is introduced.
 
+## Step sheets
+
+`NativeStepSheet` presents a flow of steps in one native surface. The caller owns
+the stack: `steps` lists it root first and is never empty. The library mirrors
+that list, keeps no stack of its own and never removes a step by itself. Steps are
+compared by equality, so give each depth a value that stays equal while it is the
+same step. `stepTitle` supplies an optional plain bar title and
+`dismissButtonTitle` names the leading system Close on the root step; null leaves
+it out. `NativePresentationEnvironment` works as for `NativeSheet`.
+`presentation` is `Sheet(detent)` or `FullScreen`.
+
+| Callback or flag | Meaning |
+| --- | --- |
+| `onBackRequested` | A system Back tap or committed edge swipe on a pushed step. Remove the top step, or do something else first. |
+| `popGestureEnabled` | Set false while the caller must intercept Back, such as for an open overlay. The edge swipe cannot begin. |
+| `onDismissRequest` | A user dismissal of the whole flow. Answer `Accepted` if you will end the presentation, or `Refused`. |
+| `confirmBeforeDismiss` | Unsaved changes: a swipe-down keeps the sheet and calls `onDismissAttempt` every time. |
+| `dismissGuarded` | A write in flight: every user exit is refused without a callback. It wins over `confirmBeforeDismiss`. |
+| `presented` | Set false to dismiss with animation while the call stays composed. |
+| `onDismissed` | Runs once after a presentation has left the screen. |
+
+On iOS each step is its own Compose root on a `UINavigationController`. A pushed
+step has no left item, so UIKit shows its system Back; the library sets no back
+image, title or tint. Back does not pop: the caller removes the top step. A
+committed edge swipe has already popped when it is reported, so a caller that
+keeps the step sees it restored without animation. Changing entries below the top
+reconciles without a pop callback.
+
+The root Close disables itself and calls `onDismissRequest` once. `Refused`
+enables it again at once, with no limit on refusals; a caller that asks for
+confirmation answers `Refused`, and must tolerate a repeated request if its
+confirmation does not cover the bar. `Accepted` keeps it disabled until the
+presentation ends. A swipe-down with neither flag set dismisses the sheet, then
+calls `onDismissRequest`, ignoring the answer, and `onDismissed`. A full-screen
+flow has no interactive dismissal.
+
+`onDismissed` is never called for a presentation that was retired: one that left
+composition, whose host was replaced, or which changed between `Sheet` and
+`FullScreen`. Asking to present again during a dismissal starts a new presentation
+after the old one has completed. If the host never accepts a presentation, the
+flow ends with `onDismissRequest` and `onDismissed`; withdrawing the request
+before anything was shown calls `onDismissed` alone. Leaving composition
+dismisses the whole flow without a callback.
+
+Compose a `NativeAlertDialog` for a confirmation inside the step it concerns on
+iOS, so that UIKit presents it from the step. `nativeStepSheetHostsSteps` says
+which platform behaviour applies, and `LocalNativeStepSheetChrome` is true inside
+a step whose platform draws the bar.
+
+Android renders only the top step in one Material `ModalBottomSheet` and draws no
+bar: the step content supplies Back and Close, and intercepts the system Back for
+pushed steps. State that must survive a push or pop belongs to the caller. While
+`dismissGuarded`, Back, scrim and swipe are refused before any animation.
+Otherwise they hide the sheet, then call `onDismissRequest` once and
+`onDismissed`; the answer cannot restore the sheet. A caller that keeps editing
+after such a hide sets `presented` to false and then true. `confirmBeforeDismiss`
+has no effect on Android, and `FullScreen` shows an expanded sheet.
+
 ## Plain confirmation alerts
 
 `NativeAlertDialog` accepts a title, optional message, a confirm action and up to
@@ -90,6 +148,14 @@ requires finite, ordered bounds; reconciliation clamps to them and prefers the
 earlier day on equal-distance ties. No selectable date means no committable
 pending value. UIKit uses explicit bounds rather than Android's year navigation
 range. Business restrictions and clear semantics stay with the consumer.
+
+`NativeDatePickerContent` and `NativeTimePickerContent` put the same control,
+confirm action and, for a date, optional clear action into the current
+composition, for a host that already owns a presentation such as a step. They
+present nothing and have no cancel action: the host dismisses or removes them.
+Confirm or clear runs at most once while the content stays composed, and leaving
+composition reports nothing. On Android a clock-cycle change rebuilds the time
+input instead of dismissing it.
 
 ## Anchored and overflow menus
 

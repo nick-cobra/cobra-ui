@@ -173,6 +173,7 @@
 			buildActionMask = 2147483647;
 			files = (
 				584200000000000000000047,
+				584200000000000000000060,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -269,6 +270,7 @@
 				584200000000000000000001,
 				58420000000000000000003C,
 				584200000000000000000046,
+				584200000000000000000061,
 				584200000000000000000002,
 				584200000000000000000005,
 			);
@@ -319,6 +321,16 @@
 		584200000000000000000047 = {
 			isa = PBXBuildFile;
 			fileRef = 584200000000000000000046;
+		};
+		584200000000000000000060 = {
+			isa = PBXBuildFile;
+			fileRef = 584200000000000000000061;
+		};
+		584200000000000000000061 = {
+			path = "UITests/PackagingStepSheetTests.swift";
+			isa = PBXFileReference;
+			lastKnownFileType = sourcecode.swift;
+			sourceTree = "<group>";
 		};
 		58420000000000000000000A = {
 			isa = PBXBuildFile;

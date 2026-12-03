@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+- Add `NativeStepSheet`: a caller-owned step stack in one native surface, with system Back on iOS, a re-arming root Close, swipe-down confirmation, a dismissal guard, one completion per presentation and a full-screen style (#2).
+- Add `NativeDatePickerContent` and `NativeTimePickerContent`, the picker controls without a presentation of their own.
+
 ## 0.1.3
 
 - Build Cobra UI, Cobra Navigation and the packaging sample against Compose Multiplatform and Material 3 1.13.0 with Android compile SDK 37.1. The Android and iOS deployment minima are unchanged.

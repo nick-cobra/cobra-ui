@@ -24,6 +24,7 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.uikit.LocalUIViewController
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.ComposeUIViewController
 import androidx.lifecycle.compose.LocalLifecycleOwner
@@ -103,6 +104,8 @@ internal fun createSheetContentController(
 @Composable
 internal fun SheetHost(
     environment: State<NativePresentationEnvironment>,
+    topInset: Dp = GrabberInset,
+    insetSides: WindowInsetsSides = WindowInsetsSides.Horizontal,
     content: @Composable () -> Unit,
 ) {
     val current = environment.value
@@ -116,9 +119,9 @@ internal fun SheetHost(
                     Modifier.fillMaxSize()
                         // Consume this root's chrome and keyboard without adding screen-wide
                         // vertical system-bar insets to the existing grabber spacing.
-                        .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal))
+                        .windowInsetsPadding(WindowInsets.safeDrawing.only(insetSides))
                         .imePadding()
-                        .padding(top = GrabberInset),
+                        .padding(top = topInset),
                 ) { content() }
             }
         }
