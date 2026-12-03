@@ -14,7 +14,9 @@ kotlin {
     jvmToolchain(21)
     android {
         namespace = "cobra.sample"
-        compileSdk = 37
+        compileSdk {
+            version = release(37) { minorApiLevel = 1 }
+        }
         minSdk = 26
         compilerOptions { jvmTarget.set(JvmTarget.JVM_17) }
         withHostTest { isIncludeAndroidResources = true }
@@ -24,17 +26,17 @@ kotlin {
         target.binaries.framework {
             baseName = "PackagingSample"
             isStatic = true
-            export("io.github.nick-cobra:cobra-ui:0.1.2")
-            export("io.github.nick-cobra:cobra-navigation:0.1.2")
+            export("io.github.nick-cobra:cobra-ui:0.1.3")
+            export("io.github.nick-cobra:cobra-navigation:0.1.3")
             umbrella.add(this)
         }
     }
     sourceSets {
         commonMain.dependencies {
-            api("io.github.nick-cobra:cobra-ui:0.1.2")
-            api("io.github.nick-cobra:cobra-navigation:0.1.2")
-            implementation("org.jetbrains.compose.foundation:foundation:1.12.1")
-            implementation("org.jetbrains.compose.material3:material3:1.12.0-alpha03")
+            api("io.github.nick-cobra:cobra-ui:0.1.3")
+            api("io.github.nick-cobra:cobra-navigation:0.1.3")
+            implementation("org.jetbrains.compose.foundation:foundation:1.13.0")
+            implementation("org.jetbrains.compose.material3:material3:1.13.0")
         }
         commonTest.dependencies { implementation(kotlin("test")) }
         androidMain.dependencies {
@@ -44,7 +46,7 @@ kotlin {
         }
         getByName("androidHostTest").dependencies {
             implementation(kotlin("test-junit"))
-            implementation("org.jetbrains.compose.ui:ui-test-junit4:1.12.1")
+            implementation("org.jetbrains.compose.ui:ui-test-junit4:1.13.0")
             implementation("androidx.test.ext:junit:1.3.0")
             implementation("org.robolectric:robolectric:4.16.1")
         }

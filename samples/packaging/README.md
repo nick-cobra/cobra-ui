@@ -48,9 +48,9 @@ xcodebuild -project ios/PackagingApp.xcodeproj -scheme PackagingApp \
   -destination 'generic/platform=iOS' build CODE_SIGNING_ALLOWED=NO
 ```
 
-The standalone build pins Kotlin 2.4.20, Compose 1.12.1, Material 3
-1.12.0-alpha03, Navigation 3 1.2.0 and AGP 9.2.1. Its declared build minima are
-Android API 26 and iOS 16; Android compilation targets API 37. Native verification
+The standalone build pins Kotlin 2.4.20, Compose 1.13.0, Material 3
+1.13.0, Navigation 3 1.2.0 and AGP 9.2.1. Its declared build minima are
+Android API 26 and iOS 16. The Android build uses compile SDK 37.1. Native verification
 records the actual device, OS, Xcode/Swift toolchain, source digests and results.
 These build minima do not substitute for that runtime evidence.
 

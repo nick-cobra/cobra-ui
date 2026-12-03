@@ -1,14 +1,14 @@
 plugins {
     kotlin("multiplatform") version "2.4.20" apply false
     kotlin("plugin.compose") version "2.4.20" apply false
-    id("org.jetbrains.compose") version "1.12.1" apply false
+    id("org.jetbrains.compose") version "1.13.0" apply false
     id("com.android.kotlin.multiplatform.library") version "9.2.1" apply false
     id("org.jetbrains.kotlinx.kover") version "0.9.8" apply false
 }
 
 subprojects {
     group = "io.github.nick-cobra"
-    version = "0.1.2"
+    version = "0.1.3"
 
     plugins.withId("maven-publish") {
         extensions.configure<PublishingExtension> {

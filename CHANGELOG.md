@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.3
+
+- Build Cobra UI, Cobra Navigation and the packaging sample against Compose Multiplatform and Material 3 1.13.0 with Android compile SDK 37.1. The Android and iOS deployment minima are unchanged.
+
 ## 0.1.2
 
 - Restore `CobraTabContent` in `Canvas.swift` to `0.1.0` behaviour (ignoring `.container` safe area only, preserving SwiftUI keyboard shrinking for consumers whose Compose screens do not apply `imePadding()`).

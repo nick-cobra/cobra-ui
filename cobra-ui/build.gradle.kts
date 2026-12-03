@@ -17,7 +17,9 @@ kotlin {
     jvmToolchain(21)
     android {
         namespace = "cobra.ui"
-        compileSdk = 37
+        compileSdk {
+            version = release(37) { minorApiLevel = 1 }
+        }
         minSdk = 26
         withHostTest { isIncludeAndroidResources = true }
         compilerOptions { jvmTarget.set(JvmTarget.JVM_17) }
@@ -26,11 +28,11 @@ kotlin {
     iosSimulatorArm64()
     sourceSets {
         commonMain.dependencies {
-            api("org.jetbrains.compose.runtime:runtime:1.12.1")
-            api("org.jetbrains.compose.ui:ui:1.12.1")
+            api("org.jetbrains.compose.runtime:runtime:1.13.0")
+            api("org.jetbrains.compose.ui:ui:1.13.0")
             api("org.jetbrains.kotlinx:kotlinx-datetime:0.8.0")
-            implementation("org.jetbrains.compose.foundation:foundation:1.12.1")
-            implementation("org.jetbrains.compose.material3:material3:1.12.0-alpha03")
+            implementation("org.jetbrains.compose.foundation:foundation:1.13.0")
+            implementation("org.jetbrains.compose.material3:material3:1.13.0")
             api("androidx.lifecycle:lifecycle-runtime-compose:2.10.0")
             api("androidx.lifecycle:lifecycle-viewmodel-compose:2.10.0")
         }
@@ -39,12 +41,12 @@ kotlin {
             implementation("org.jetbrains.kotlinx:kotlinx-coroutines-test:1.11.0")
         }
         iosTest.dependencies {
-            implementation("org.jetbrains.compose.ui:ui-test:1.12.1")
+            implementation("org.jetbrains.compose.ui:ui-test:1.13.0")
         }
         getByName("androidHostTest").dependencies {
             implementation(kotlin("test-junit"))
-            implementation("org.jetbrains.compose.foundation:foundation:1.12.1")
-            implementation("org.jetbrains.compose.ui:ui-test-junit4:1.12.1")
+            implementation("org.jetbrains.compose.foundation:foundation:1.13.0")
+            implementation("org.jetbrains.compose.ui:ui-test-junit4:1.13.0")
             implementation("androidx.activity:activity-compose:1.13.0")
             implementation("androidx.test.ext:junit:1.3.0")
             implementation("org.robolectric:robolectric:4.16.1")
