@@ -54,5 +54,8 @@ kotlin {
 }
 
 tasks.withType<Test>().configureEach {
+    // Robolectric resolves its instrumented Android runtime outside Gradle's repositories.
+    systemProperty("robolectric.dependency.repo.url", "https://repo.maven.apache.org/maven2")
+    testLogging { exceptionFormat = org.gradle.api.tasks.testing.logging.TestExceptionFormat.FULL }
     jvmArgs("--add-exports=java.base/jdk.internal.access=ALL-UNNAMED")
 }
