@@ -7,7 +7,7 @@ python3 -m unittest verify_packaging_test release_ref_test
 python3 verify_packaging.py --check-contracts --output /tmp/cobra-ui-packaging
 ```
 
-Use a new output directory. The verifier builds from a copied source tree, publishes the Kotlin root and target modules into an isolated Maven repository, runs both Android library suites and the sample Android suite, assembles the APK and links an iOS device and simulator XCFramework. It checks the committed compiler-generated ABI snapshots and checksums in the Gradle metadata. On Linux, add `--android-only` for the Android-only subset.
+Use a new output directory. The verifier builds from a copied source tree with Gradle's build cache off, so outputs cached from another checkout are never reused. It publishes the Kotlin root and target modules into an isolated Maven repository, runs both Android library suites and the sample Android suite, assembles the APK and links an iOS device and simulator XCFramework. It checks the committed compiler-generated ABI snapshots and checksums in the Gradle metadata. On Linux, add `--android-only` for the Android-only subset.
 
 Build the iOS sample using the [sample instructions](../samples/packaging/README.md). When checking a new release in a clean iOS consumer, add the library by Git URL at the exact proposed version and build against an XCFramework linked from the publicly available Kotlin coordinates. Use a suitable iOS simulator for the optional simulator suites.
 

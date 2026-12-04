@@ -111,7 +111,8 @@ class ExtractionFailureFixtureTest {
     repository_option = f"-PpackagingRepository={repository}"
 
     def run(name, directory, *tasks):
-        command = [gradle, "-p", str(directory), repository_option, "--console=plain", *tasks]
+        # The repository enables the build cache; outputs cached from another checkout carry its source paths.
+        command = [gradle, "-p", str(directory), repository_option, "--no-build-cache", "--console=plain", *tasks]
         print(f"Running {name}; log: {output / (name + '.log')}", flush=True)
         with (output / f"{name}.log").open("w") as log:
             subprocess.run(command, stdout=log, stderr=subprocess.STDOUT, check=True)

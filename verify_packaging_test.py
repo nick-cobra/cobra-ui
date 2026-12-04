@@ -1,9 +1,12 @@
 """Finite checks for the generated-artifact contract, independent of Gradle caches."""
+import contextlib
 import hashlib
+import io
 import json
 from pathlib import Path
 import tempfile
 import unittest
+from unittest import mock
 
 import verify_packaging
 
@@ -94,6 +97,26 @@ class PublishedContractTest(unittest.TestCase):
         self.alter("cobra-ui", lambda data: data["variants"][0]["files"][0].update(url="../../../../../../outside.bin"))
         with self.assertRaisesRegex(ValueError, "outside"):
             self.check()
+
+
+class IsolatedBuildTest(unittest.TestCase):
+    def test_no_gradle_build_may_reuse_outputs_from_the_build_cache(self):
+        commands = []
+
+        def gradle(command, **_):
+            commands.append(command)
+            if ":shared:assemblePackagingSampleDebugXCFramework" in command:
+                consumer = Path(command[command.index("-p") + 1])
+                (consumer / "shared/build/XCFrameworks/debug/PackagingSample.xcframework").mkdir(parents=True)
+
+        with tempfile.TemporaryDirectory() as directory:
+            arguments = ["verify_packaging.py", "--output", str(Path(directory) / "out")]
+            with mock.patch("sys.argv", arguments), mock.patch("shutil.which", return_value="gradle"), \
+                    mock.patch("subprocess.run", side_effect=gradle), contextlib.redirect_stdout(io.StringIO()):
+                verify_packaging.main()
+        self.assertEqual(len(commands), 3)
+        for command in commands:
+            self.assertIn("--no-build-cache", command)
 
 
 if __name__ == "__main__":
