@@ -30,6 +30,14 @@ public final class cobra/ui/NativeDialogActionStyle : java/lang/Enum {
 	public static fun values ()[Lcobra/ui/NativeDialogActionStyle;
 }
 
+public final class cobra/ui/NativeDismissResult : java/lang/Enum {
+	public static final field Accepted Lcobra/ui/NativeDismissResult;
+	public static final field Refused Lcobra/ui/NativeDismissResult;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public static fun valueOf (Ljava/lang/String;)Lcobra/ui/NativeDismissResult;
+	public static fun values ()[Lcobra/ui/NativeDismissResult;
+}
+
 public final class cobra/ui/NativeMenuItem {
 	public static final field $stable I
 	public fun <init> (Ljava/lang/String;Lkotlin/jvm/functions/Function0;Ljava/lang/String;ZZZZLjava/lang/String;Ljava/lang/String;)V
@@ -85,7 +93,9 @@ public final class cobra/ui/NativePickerSheetsKt {
 }
 
 public final class cobra/ui/NativePickerSheets_androidKt {
+	public static final fun NativeDatePickerContent (Lkotlinx/datetime/LocalDate;Lcobra/ui/NativePickerLabels;Lkotlin/ranges/ClosedRange;Lkotlin/ranges/IntRange;Lkotlin/jvm/functions/Function1;Ljava/lang/String;Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function1;Landroidx/compose/ui/Modifier;Landroidx/compose/runtime/Composer;II)V
 	public static final fun NativeDatePickerSheet (Ljava/lang/String;Lkotlinx/datetime/LocalDate;Lcobra/ui/NativePresentationEnvironment;Lcobra/ui/NativePickerLabels;Lkotlin/ranges/ClosedRange;Lkotlin/ranges/IntRange;Lkotlin/jvm/functions/Function1;Ljava/lang/String;Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function0;Landroidx/compose/runtime/Composer;III)V
+	public static final fun NativeTimePickerContent (Lkotlinx/datetime/LocalTime;Lcobra/ui/NativePickerLabels;Ljava/lang/Boolean;Lkotlin/jvm/functions/Function1;Landroidx/compose/ui/Modifier;Landroidx/compose/runtime/Composer;II)V
 	public static final fun NativeTimePickerSheet (Ljava/lang/String;Lkotlinx/datetime/LocalTime;Lcobra/ui/NativePresentationEnvironment;Lcobra/ui/NativePickerLabels;Ljava/lang/Boolean;Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function0;Landroidx/compose/runtime/Composer;II)V
 }
 
@@ -133,6 +143,38 @@ public final class cobra/ui/NativeSheetKt {
 
 public final class cobra/ui/NativeSheet_androidKt {
 	public static final fun NativeSheet (Lkotlin/jvm/functions/Function0;Lcobra/ui/NativePresentationEnvironment;Lcobra/ui/NativeSheetDetent;ZLandroidx/compose/ui/Modifier;Ljava/lang/String;Lkotlin/jvm/functions/Function2;Landroidx/compose/runtime/Composer;II)V
+}
+
+public abstract interface class cobra/ui/NativeStepPresentation {
+}
+
+public final class cobra/ui/NativeStepPresentation$FullScreen : cobra/ui/NativeStepPresentation {
+	public static final field $stable I
+	public static final field INSTANCE Lcobra/ui/NativeStepPresentation$FullScreen;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class cobra/ui/NativeStepPresentation$Sheet : cobra/ui/NativeStepPresentation {
+	public static final field $stable I
+	public fun <init> (Lcobra/ui/NativeSheetDetent;)V
+	public final fun component1 ()Lcobra/ui/NativeSheetDetent;
+	public final fun copy (Lcobra/ui/NativeSheetDetent;)Lcobra/ui/NativeStepPresentation$Sheet;
+	public static synthetic fun copy$default (Lcobra/ui/NativeStepPresentation$Sheet;Lcobra/ui/NativeSheetDetent;ILjava/lang/Object;)Lcobra/ui/NativeStepPresentation$Sheet;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getDetent ()Lcobra/ui/NativeSheetDetent;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class cobra/ui/NativeStepSheetKt {
+	public static final fun getLocalNativeStepSheetChrome ()Landroidx/compose/runtime/ProvidableCompositionLocal;
+}
+
+public final class cobra/ui/NativeStepSheet_androidKt {
+	public static final fun NativeStepSheet (Ljava/util/List;Lkotlin/jvm/functions/Function0;ZLkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function0;Ljava/lang/String;Lcobra/ui/NativePresentationEnvironment;Lcobra/ui/NativeStepPresentation;ZZLkotlin/jvm/functions/Function0;ZLkotlin/jvm/functions/Function0;Landroidx/compose/ui/Modifier;Lkotlin/jvm/functions/Function3;Landroidx/compose/runtime/Composer;III)V
+	public static final fun getNativeStepSheetHostsSteps ()Z
 }
 
 public final class cobra/ui/SheetPresentationDriver {

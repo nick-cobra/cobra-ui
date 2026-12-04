@@ -29,6 +29,7 @@ class PackagingGalleryState(tasks: PackagingTaskState) {
     val pickers = PackagingPickerState()
     val menus = PackagingMenuState(tasks)
     val sheet = SheetDemonstrationState()
+    val stepFlow = StepFlowDemonstrationState()
 
     fun nextAppearance() {
         appearance = when (appearance) { "System" -> "Light"; "Light" -> "Dark"; else -> "System" }
@@ -49,6 +50,7 @@ internal fun GalleryContent(state: PackagingGalleryState, onAppearanceChanged: (
             SheetDemonstration(state.sheet)
             PickerDemonstration(state.pickers)
             MenuDemonstration(state.menus, onTaskRemoved)
+            StepFlowDemonstration(state.stepFlow)
         }
     }
 }

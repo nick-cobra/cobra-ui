@@ -1,6 +1,7 @@
 package cobra.ui
 
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Modifier
 import kotlinx.datetime.DateTimeUnit
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.LocalTime
@@ -60,6 +61,40 @@ public expect fun NativeTimePickerSheet(
     androidUses24HourClock: Boolean? = null,
     onPicked: (LocalTime) -> Unit,
     onDismissRequest: () -> Unit,
+)
+
+/**
+ * The [NativeDatePickerSheet] control with its confirm and optional clear actions in the current
+ * composition, for a host that already owns a presentation, such as a [NativeStepSheet] step. It
+ * presents nothing and has no cancel action: the host dismisses or removes it.
+ *
+ * Parameters mean what they mean on the sheet picker. [onPicked] or [onClear] runs at most once for
+ * as long as this call remains composed, and leaving composition reports nothing.
+ */
+@Composable
+public expect fun NativeDatePickerContent(
+    initial: LocalDate?,
+    labels: NativePickerLabels,
+    bounds: ClosedRange<LocalDate>? = null,
+    yearRange: IntRange? = null,
+    selectable: (LocalDate) -> Boolean = { true },
+    clearActionLabel: String? = null,
+    onClear: (() -> Unit)? = null,
+    onPicked: (LocalDate) -> Unit,
+    modifier: Modifier = Modifier,
+)
+
+/**
+ * The [NativeTimePickerSheet] control and confirm action in the current composition. [onPicked] runs
+ * at most once for as long as this call remains composed.
+ */
+@Composable
+public expect fun NativeTimePickerContent(
+    initial: LocalTime,
+    labels: NativePickerLabels,
+    androidUses24HourClock: Boolean? = null,
+    onPicked: (LocalTime) -> Unit,
+    modifier: Modifier = Modifier,
 )
 
 /**
