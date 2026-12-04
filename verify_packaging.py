@@ -74,7 +74,7 @@ def main():
     parser.add_argument("--output", type=Path, help="A new directory for source, Maven artifacts and logs")
     parser.add_argument("--android-only", action="store_true", help="Skip Apple compilation on non-macOS hosts")
     parser.add_argument("--coverage", action="store_true", help="Produce module-owned Android XML/HTML coverage")
-    parser.add_argument("--version", default="0.1.3", help="Expected coordinates in this development publication")
+    parser.add_argument("--version", default="0.1.4", help="Expected coordinates in this development publication")
     parser.add_argument("--check-contracts", action="store_true", help="Check compiler ABI snapshots and published metadata/payloads")
     parser.add_argument("--failure-fixture", action="store_true", help="Add an intentionally failing test only to the isolated copy")
     args = parser.parse_args()
