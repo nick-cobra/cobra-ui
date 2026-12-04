@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.1.4
 
 - Add `NativeStepSheet`: a caller-owned step stack in one native surface, with system Back on iOS, a re-arming root Close, swipe-down confirmation, a dismissal guard, one completion per presentation and a full-screen style (#2).
 - Add `NativeDatePickerContent` and `NativeTimePickerContent`, the picker controls without a presentation of their own.
