@@ -26,15 +26,15 @@ kotlin {
         target.binaries.framework {
             baseName = "PackagingSample"
             isStatic = true
-            export("io.github.nick-cobra:cobra-ui:0.1.4")
-            export("io.github.nick-cobra:cobra-navigation:0.1.4")
+            export("io.github.nick-cobra:cobra-ui:0.1.5")
+            export("io.github.nick-cobra:cobra-navigation:0.1.5")
             umbrella.add(this)
         }
     }
     sourceSets {
         commonMain.dependencies {
-            api("io.github.nick-cobra:cobra-ui:0.1.4")
-            api("io.github.nick-cobra:cobra-navigation:0.1.4")
+            api("io.github.nick-cobra:cobra-ui:0.1.5")
+            api("io.github.nick-cobra:cobra-navigation:0.1.5")
             implementation("org.jetbrains.compose.foundation:foundation:1.13.0")
             implementation("org.jetbrains.compose.material3:material3:1.13.0")
         }
