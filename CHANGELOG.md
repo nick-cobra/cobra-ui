@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- Measure `CobraNavigationChrome`'s bar-strip background across the bottom safe area as well as the horizontal edges. The page below the native bar reaches the window's bottom edge, so a caller that mirrors the app screen gradient's radius fraction now receives the same height the page measures; it previously got a height short by the bottom inset, which drew a faint step along the shared edge (nick-cobra/cobra#8280).
+
 ## 0.1.4
 
 - Add `NativeStepSheet`: a caller-owned step stack in one native surface, with system Back on iOS, a re-arming root Close, swipe-down confirmation, a dismissal guard, one completion per presentation and a full-screen style (#2).

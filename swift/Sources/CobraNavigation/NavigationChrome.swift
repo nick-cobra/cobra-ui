@@ -25,7 +25,9 @@ public struct CobraNavigationChrome<BarBackground: View>: ViewModifier {
                         .offset(y: -barHeight)
                 }
             }
-            .ignoresSafeArea(.container, edges: .horizontal)
+            // The caller derives its gradient radius from this height, so it must be the whole area the page
+            // covers: excluding the bottom inset made a mirrored radius fraction shorter than the page's own.
+            .ignoresSafeArea(.container, edges: [.horizontal, .bottom])
             .allowsHitTesting(false)
             .accessibilityHidden(true)
         }
