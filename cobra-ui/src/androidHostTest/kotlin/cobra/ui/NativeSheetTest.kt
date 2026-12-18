@@ -1,6 +1,11 @@
 package cobra.ui
 
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.runtime.key
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.test.swipeUp
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.getValue
@@ -35,6 +40,80 @@ private const val SHEET_BODY = "Sheet body"
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [36])
 class NativeSheetTest {
+
+    @Test
+    fun holdKeepsExpandedActionVisibleUntilReleased() = exerciseHeight(initiallyHeld = false)
+
+    @Test
+    fun heldSheetCanOpenAndReopenAtPartialHeight() = exerciseHeight(initiallyHeld = true)
+
+    @Test
+    fun dismissalGuardAloneStillAllowsCollapse() = exerciseHeight(initiallyHeld = false, legacy = true)
+
+    private fun exerciseHeight(initiallyHeld: Boolean, legacy: Boolean = false) = runComposeUiTest {
+        var generation by mutableStateOf(0)
+        var held by mutableStateOf(initiallyHeld)
+        var dismissals = 0
+        setContent {
+            MaterialTheme {
+                key(generation) {
+                    val environment = rememberNativePresentationEnvironment { it() }
+                    val body: @androidx.compose.runtime.Composable () -> Unit = {
+                        Box(Modifier.fillMaxHeight(0.85f)) {
+                            Text("Header $generation")
+                            Text("Save", Modifier.align(Alignment.BottomCenter))
+                        }
+                    }
+                    val tag = Modifier.testTag(SHEET_TAG)
+                    if (legacy) {
+                        NativeSheet({ dismissals++ }, environment, NativeSheetDetent.Medium, held, tag, content = body)
+                    } else {
+                        NativeSheet(holdDetent = held, onDismissRequest = { dismissals++ },
+                            environment = environment, detent = NativeSheetDetent.Medium, modifier = tag, content = body)
+                    }
+                }
+            }
+        }
+        val sheet = onNodeWithTag(SHEET_TAG)
+        val action = onNodeWithText("Save")
+        action.assertIsNotDisplayed()
+        if (initiallyHeld) {
+            repeat(2) { index ->
+                runOnIdle { generation = index }
+                onNodeWithText("Header $index").assertIsDisplayed()
+                sheet.performTouchInput { swipeUp() }
+                action.assertIsNotDisplayed()
+                pressTheSheetBack()
+                onNodeWithText("Header $index").assertIsDisplayed()
+                assertEquals(0, dismissals)
+            }
+            runOnIdle { held = false }
+            waitForIdle()
+        }
+        sheet.performTouchInput { swipeUp() }
+        action.assertIsDisplayed()
+        runOnIdle { held = true }
+        waitForIdle()
+        pressTheSheetBack()
+        if (legacy) {
+            action.assertIsNotDisplayed()
+            onNodeWithText("Header 0").assertIsDisplayed()
+            assertEquals(0, dismissals)
+            return@runComposeUiTest
+        }
+        action.assertIsDisplayed()
+        sheet.tapTheSheetScrim()
+        action.assertIsDisplayed()
+        sheet.performTouchInput { swipeDown() }
+        action.assertIsDisplayed()
+        assertEquals(0, dismissals)
+        runOnIdle { held = false }
+        waitForIdle()
+        pressTheSheetBack()
+        action.assertIsNotDisplayed()
+        pressTheSheetBack()
+        assertEquals(1, dismissals)
+    }
 
     @Test
     fun sheetPresentsItsContent() = runComposeUiTest {
