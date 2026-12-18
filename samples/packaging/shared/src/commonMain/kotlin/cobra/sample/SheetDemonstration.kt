@@ -74,7 +74,12 @@ internal fun SheetDemonstration(
         Text(if (state.holdDetent) "Open held" else "Open unlocked")
     }
     Button(onClick = { state.saved = false; state.visible = true }) { Text("Show sheet") }
-    if (state.dismissals > 0) Text("Sheet dismissed")
+    if (state.dismissals > 0) {
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Text("Sheet dismissed")
+            Text("Dismissals: ${state.dismissals}")
+        }
+    }
 
     if (state.visible) {
         NativeSheet(

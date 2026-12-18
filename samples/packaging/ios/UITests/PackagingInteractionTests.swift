@@ -190,12 +190,14 @@ final class PackagingInteractionTests: XCTestCase {
         dragSystemGrabber(app)
         XCTAssertTrue(release.isHittable)
         XCTAssertTrue(app.buttons["Save example"].isHittable)
+        XCTAssertFalse(app.staticTexts["Sheet dismissed"].exists)
         capture("Held after drag")
         release.tap()
         XCTAssertTrue(hold.existsWithin(5))
         capture("Released")
         dragSystemGrabber(app)
         XCTAssertTrue(app.staticTexts["Sheet dismissed"].existsWithin(5))
+        XCTAssertTrue(app.staticTexts["Dismissals: 1"].existsWithin(5))
         capture("Dismissed")
     }
 
@@ -219,6 +221,10 @@ final class PackagingInteractionTests: XCTestCase {
         dragSystemGrabber(app)
         XCTAssertTrue(app.staticTexts["Sheet form"].exists)
         XCTAssertEqual(draft.value as? String, "Retained draft")
+        let guarded = XCTAttachment(screenshot: app.screenshot())
+        guarded.name = "Dismissal guard"
+        guarded.lifetime = .keepAlways
+        add(guarded)
         guardSwitch.tap()
         app.buttons["Save example"].tap()
         XCTAssertTrue(app.staticTexts["Saved"].existsWithin(5))

@@ -48,12 +48,13 @@ public actual fun NativeSheet(
     val held by rememberUpdatedState(holdDetent)
     // Material keys its saveable sheet state on the confirmation callback. Keep that
     // callback stable as the caller changes the hold, or the expanded anchor is lost.
-    val activeSheet = remember { mutableStateOf<SheetState?>(null) }
+    val activeSheet = remember(detent) { mutableStateOf<SheetState?>(null) }
     val sheetState = rememberModalBottomSheetState(
         skipPartiallyExpanded = detent.skipPartiallyExpanded,
         confirmValueChange = { target ->
             // Back can collapse without dismissing. Let a new sheet leave Hidden even under a hold.
             when {
+                // Refuse dismissal before the animation so the sheet cannot disappear.
                 target == SheetValue.Hidden -> !guarded && !held
                 held -> activeSheet.value?.currentValue.let { it == null || it == SheetValue.Hidden || target == it }
                 else -> true

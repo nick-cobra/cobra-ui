@@ -3,14 +3,13 @@ package cobra.ui
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxHeight
-import androidx.compose.runtime.key
-import androidx.compose.ui.Alignment
-import androidx.compose.ui.test.swipeUp
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.platform.testTag
@@ -26,6 +25,7 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.runComposeUiTest
 import androidx.compose.ui.test.swipeDown
+import androidx.compose.ui.test.swipeUp
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
@@ -51,6 +51,7 @@ class NativeSheetTest {
     fun dismissalGuardAloneStillAllowsCollapse() = exerciseHeight(initiallyHeld = false, legacy = true)
 
     private fun exerciseHeight(initiallyHeld: Boolean, legacy: Boolean = false) = runComposeUiTest {
+        var detent by mutableStateOf(NativeSheetDetent.Medium)
         var generation by mutableStateOf(0)
         var held by mutableStateOf(initiallyHeld)
         var dismissals = 0
@@ -69,7 +70,7 @@ class NativeSheetTest {
                         NativeSheet({ dismissals++ }, environment, NativeSheetDetent.Medium, held, tag, content = body)
                     } else {
                         NativeSheet(holdDetent = held, onDismissRequest = { dismissals++ },
-                            environment = environment, detent = NativeSheetDetent.Medium, modifier = tag, content = body)
+                            environment = environment, detent = detent, modifier = tag, content = body)
                     }
                 }
             }
@@ -83,10 +84,17 @@ class NativeSheetTest {
                 onNodeWithText("Header $index").assertIsDisplayed()
                 sheet.performTouchInput { swipeUp() }
                 action.assertIsNotDisplayed()
+                sheet.performTouchInput { swipeDown(startY = height * 0.25f, endY = height * 0.60f, durationMillis = 600) }
+                sheet.tapTheSheetScrim()
                 pressTheSheetBack()
                 onNodeWithText("Header $index").assertIsDisplayed()
                 assertEquals(0, dismissals)
             }
+            runOnIdle { detent = NativeSheetDetent.Large }
+            action.assertIsDisplayed()
+            runOnIdle { detent = NativeSheetDetent.Medium }
+            onNodeWithText("Header 1").assertIsDisplayed()
+            action.assertIsNotDisplayed()
             runOnIdle { held = false }
             waitForIdle()
         }
@@ -97,6 +105,7 @@ class NativeSheetTest {
         pressTheSheetBack()
         if (legacy) {
             action.assertIsNotDisplayed()
+            pressTheSheetBack()
             onNodeWithText("Header 0").assertIsDisplayed()
             assertEquals(0, dismissals)
             return@runComposeUiTest
@@ -104,14 +113,22 @@ class NativeSheetTest {
         action.assertIsDisplayed()
         sheet.tapTheSheetScrim()
         action.assertIsDisplayed()
-        sheet.performTouchInput { swipeDown() }
+        sheet.performTouchInput { swipeDown(startY = height * 0.25f, endY = height * 0.60f, durationMillis = 600) }
         action.assertIsDisplayed()
         assertEquals(0, dismissals)
         runOnIdle { held = false }
         waitForIdle()
-        pressTheSheetBack()
-        action.assertIsNotDisplayed()
-        pressTheSheetBack()
+        if (initiallyHeld) {
+            sheet.performTouchInput { swipeDown(startY = height * 0.25f, endY = height * 0.60f, durationMillis = 600) }
+            action.assertIsNotDisplayed()
+            onNodeWithText("Header 1").assertIsDisplayed()
+            sheet.tapTheSheetScrim()
+            waitForIdle()
+        } else {
+            pressTheSheetBack()
+            action.assertIsNotDisplayed()
+            pressTheSheetBack()
+        }
         assertEquals(1, dismissals)
     }
 
