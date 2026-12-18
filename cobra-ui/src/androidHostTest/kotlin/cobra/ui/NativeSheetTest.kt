@@ -1,11 +1,15 @@
 package cobra.ui
 
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.platform.testTag
@@ -21,6 +25,7 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.runComposeUiTest
 import androidx.compose.ui.test.swipeDown
+import androidx.compose.ui.test.swipeUp
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
@@ -35,6 +40,97 @@ private const val SHEET_BODY = "Sheet body"
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [36])
 class NativeSheetTest {
+
+    @Test
+    fun holdKeepsExpandedActionVisibleUntilReleased() = exerciseHeight(initiallyHeld = false)
+
+    @Test
+    fun heldSheetCanOpenAndReopenAtPartialHeight() = exerciseHeight(initiallyHeld = true)
+
+    @Test
+    fun dismissalGuardAloneStillAllowsCollapse() = exerciseHeight(initiallyHeld = false, legacy = true)
+
+    private fun exerciseHeight(initiallyHeld: Boolean, legacy: Boolean = false) = runComposeUiTest {
+        var detent by mutableStateOf(NativeSheetDetent.Medium)
+        var generation by mutableStateOf(0)
+        var held by mutableStateOf(initiallyHeld)
+        var dismissals = 0
+        setContent {
+            MaterialTheme {
+                key(generation) {
+                    val environment = rememberNativePresentationEnvironment { it() }
+                    val body: @androidx.compose.runtime.Composable () -> Unit = {
+                        Box(Modifier.fillMaxHeight(0.85f)) {
+                            Text("Header $generation")
+                            Text("Save", Modifier.align(Alignment.BottomCenter))
+                        }
+                    }
+                    val tag = Modifier.testTag(SHEET_TAG)
+                    if (legacy) {
+                        NativeSheet({ dismissals++ }, environment, NativeSheetDetent.Medium, held, tag, content = body)
+                    } else {
+                        NativeSheet(holdDetent = held, onDismissRequest = { dismissals++ },
+                            environment = environment, detent = detent, modifier = tag, content = body)
+                    }
+                }
+            }
+        }
+        val sheet = onNodeWithTag(SHEET_TAG)
+        val action = onNodeWithText("Save")
+        action.assertIsNotDisplayed()
+        if (initiallyHeld) {
+            repeat(2) { index ->
+                runOnIdle { generation = index }
+                onNodeWithText("Header $index").assertIsDisplayed()
+                sheet.performTouchInput { swipeUp() }
+                action.assertIsNotDisplayed()
+                sheet.performTouchInput { swipeDown(startY = height * 0.25f, endY = height * 0.60f, durationMillis = 600) }
+                sheet.tapTheSheetScrim()
+                pressTheSheetBack()
+                onNodeWithText("Header $index").assertIsDisplayed()
+                assertEquals(0, dismissals)
+            }
+            runOnIdle { detent = NativeSheetDetent.Large }
+            action.assertIsDisplayed()
+            runOnIdle { detent = NativeSheetDetent.Medium }
+            onNodeWithText("Header 1").assertIsDisplayed()
+            action.assertIsNotDisplayed()
+            runOnIdle { held = false }
+            waitForIdle()
+        }
+        sheet.performTouchInput { swipeUp() }
+        action.assertIsDisplayed()
+        runOnIdle { held = true }
+        waitForIdle()
+        pressTheSheetBack()
+        if (legacy) {
+            action.assertIsNotDisplayed()
+            pressTheSheetBack()
+            onNodeWithText("Header 0").assertIsDisplayed()
+            assertEquals(0, dismissals)
+            return@runComposeUiTest
+        }
+        action.assertIsDisplayed()
+        sheet.tapTheSheetScrim()
+        action.assertIsDisplayed()
+        sheet.performTouchInput { swipeDown(startY = height * 0.25f, endY = height * 0.60f, durationMillis = 600) }
+        action.assertIsDisplayed()
+        assertEquals(0, dismissals)
+        runOnIdle { held = false }
+        waitForIdle()
+        if (initiallyHeld) {
+            sheet.performTouchInput { swipeDown(startY = height * 0.25f, endY = height * 0.60f, durationMillis = 600) }
+            action.assertIsNotDisplayed()
+            onNodeWithText("Header 1").assertIsDisplayed()
+            sheet.tapTheSheetScrim()
+            waitForIdle()
+        } else {
+            pressTheSheetBack()
+            action.assertIsNotDisplayed()
+            pressTheSheetBack()
+        }
+        assertEquals(1, dismissals)
+    }
 
     @Test
     fun sheetPresentsItsContent() = runComposeUiTest {

@@ -237,3 +237,17 @@ internal class IosSheetPresenter(
         if (!dismissalRequested) onDismissedByUser()
     }
 }
+
+@Composable
+public actual fun NativeSheet(
+    holdDetent: Boolean,
+    onDismissRequest: () -> Unit,
+    environment: NativePresentationEnvironment,
+    detent: NativeSheetDetent,
+    dismissGuarded: Boolean,
+    modifier: Modifier,
+    dismissButtonTitle: String?,
+    content: @Composable () -> Unit,
+) {
+    NativeSheet(onDismissRequest, environment, detent, dismissGuarded || holdDetent, modifier, dismissButtonTitle, content)
+}

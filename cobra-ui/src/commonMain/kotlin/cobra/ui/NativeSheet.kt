@@ -28,3 +28,20 @@ public expect fun NativeSheet(
     dismissButtonTitle: String? = null,
     content: @Composable () -> Unit,
 )
+
+/**
+ * While [holdDetent] is true, allow initial presentation but refuse user changes of
+ * resting height and dismissal. On iOS the single detent only needs a dismissal guard.
+ * Releasing the hold leaves [dismissGuarded] in effect independently.
+ */
+@Composable
+public expect fun NativeSheet(
+    holdDetent: Boolean,
+    onDismissRequest: () -> Unit,
+    environment: NativePresentationEnvironment,
+    detent: NativeSheetDetent = NativeSheetDetent.Large,
+    dismissGuarded: Boolean = false,
+    modifier: Modifier = Modifier,
+    dismissButtonTitle: String? = null,
+    content: @Composable () -> Unit,
+)

@@ -3,6 +3,7 @@ package cobra.sample
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
@@ -34,6 +35,7 @@ import cobra.ui.rememberNativePresentationEnvironment
 
 public class SheetDemonstrationState {
     public var visible: Boolean by mutableStateOf(false)
+    public var holdDetent: Boolean by mutableStateOf(false)
     public var guarded: Boolean by mutableStateOf(false)
     public var appearance: String by mutableStateOf("System")
     public var medium: Boolean by mutableStateOf(false)
@@ -68,8 +70,16 @@ internal fun SheetDemonstration(
         }
         TextButton(onClick = state::nextAppearance) { Text("Appearance: ${state.appearance}") }
     }
+    TextButton(onClick = { state.holdDetent = !state.holdDetent }) {
+        Text(if (state.holdDetent) "Open held" else "Open unlocked")
+    }
     Button(onClick = { state.saved = false; state.visible = true }) { Text("Show sheet") }
-    if (state.dismissals > 0) Text("Sheet dismissed")
+    if (state.dismissals > 0) {
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Text("Sheet dismissed")
+            Text("Dismissals: ${state.dismissals}")
+        }
+    }
 
     if (state.visible) {
         NativeSheet(
@@ -80,10 +90,16 @@ internal fun SheetDemonstration(
             },
             detent = if (state.medium) NativeSheetDetent.Medium else NativeSheetDetent.Large,
             dismissGuarded = state.guarded,
+            holdDetent = state.holdDetent,
         ) {
             inspectSheet()
-            Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(24.dp)) {
+            // Provide both Android anchors even on tall screens.
+            val height = if (state.medium) Modifier.fillMaxHeight(0.8f) else Modifier
+            Column(height.fillMaxWidth().verticalScroll(rememberScrollState()).padding(24.dp)) {
                 Text(if (state.saved) "Saved" else "Sheet form", style = MaterialTheme.typography.headlineSmall)
+                TextButton(onClick = { state.holdDetent = !state.holdDetent }) {
+                    Text(if (state.holdDetent) "Release height" else "Hold height")
+                }
                 if (!state.saved) {
                     OutlinedTextField(
                         value = state.draft,
@@ -108,7 +124,7 @@ internal fun SheetDemonstration(
                     Text("Prevent dismissal")
                 }
                 TextButton(onClick = state::nextAppearance) { Text("Sheet appearance: ${state.appearance}") }
-                TextButton(onClick = state::dismiss, enabled = !state.guarded) { Text("Close sheet") }
+                TextButton(onClick = state::dismiss, enabled = !state.guarded && !state.holdDetent) { Text("Close sheet") }
             }
         }
     }
