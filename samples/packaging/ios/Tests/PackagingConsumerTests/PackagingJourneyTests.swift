@@ -449,6 +449,31 @@ final class PackagingJourneyTests: XCTestCase {
         XCTAssertTrue(page === probe.presentedController)
         XCTAssertTrue(probe.ownersMatch)
         XCTAssertEqual(probe.observedDraft, "Weekend")
+
+        // Keep the feature mounted while its real Compose root shrinks and expands.
+        let original = page.view.frame
+        let initialRight = probe.contentRight
+        let presented = try XCTUnwrap(host.presentedViewController)
+        let narrower = original.width - 112
+        XCTAssertGreaterThan(narrower, 0)
+        for width in [narrower, original.width] {
+            var frame = original
+            frame.size.width = width
+            page.view.frame = frame
+            page.view.setNeedsLayout()
+            page.view.layoutIfNeeded()
+            try await eventually {
+                let rightMoved = abs(probe.contentRight - initialRight) > 1
+                return abs(page.view.bounds.width - width) <= 1 &&
+                    rightMoved == (width == narrower) && aligned()
+            }
+            XCTAssertTrue(host.presentedViewController === presented)
+            XCTAssertTrue(page === probe.presentedController)
+            XCTAssertTrue(page.view.window === window)
+            XCTAssertTrue(probe.ownersMatch)
+            XCTAssertEqual(probe.observedDraft, "Weekend")
+            XCTAssertEqual(steps ? probe.flow.draft : probe.state.draft, "Weekend")
+        }
     }
 
     func testSheetContentUsesItsPresentedControllersSafeArea() async throws {
