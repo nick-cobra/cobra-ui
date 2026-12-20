@@ -12,6 +12,14 @@ An iOS dismissal callback is accepted only for the presenter's currently owned
 controller. Disposed, replaced, unrelated and repeated callbacks cannot notify
 the caller or release ownership of a newer presentation.
 
+Pass `holdDetent = saving` to keep an open sheet at its current resting height
+and prevent user dismissal during a write. Android ignores drag, Back and scrim
+dismissal while held. A new or recreated sheet can still open at its configured
+height. iOS uses its existing dismissal guard because there is only one detent.
+Clearing the hold restores normal movement without remounting. If
+`dismissGuarded` remains true, movement is allowed but dismissal stays blocked.
+Callers still own their own buttons and whether the sheet stays composed.
+
 Supply `NativePresentationEnvironment` with the current feature
 `ViewModelStoreOwner`, `LifecycleOwner` and a composable themed-root function.
 `rememberNativePresentationEnvironment { body -> MyTheme { body() } }` reads the

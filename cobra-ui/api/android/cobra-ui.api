@@ -143,6 +143,7 @@ public final class cobra/ui/NativeSheetKt {
 
 public final class cobra/ui/NativeSheet_androidKt {
 	public static final fun NativeSheet (Lkotlin/jvm/functions/Function0;Lcobra/ui/NativePresentationEnvironment;Lcobra/ui/NativeSheetDetent;ZLandroidx/compose/ui/Modifier;Ljava/lang/String;Lkotlin/jvm/functions/Function2;Landroidx/compose/runtime/Composer;II)V
+	public static final fun NativeSheet (ZLkotlin/jvm/functions/Function0;Lcobra/ui/NativePresentationEnvironment;Lcobra/ui/NativeSheetDetent;ZLandroidx/compose/ui/Modifier;Ljava/lang/String;Lkotlin/jvm/functions/Function2;Landroidx/compose/runtime/Composer;II)V
 }
 
 public abstract interface class cobra/ui/NativeStepPresentation {

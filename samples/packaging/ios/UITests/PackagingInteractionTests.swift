@@ -168,6 +168,39 @@ final class PackagingInteractionTests: XCTestCase {
         hour.adjust(toPickerWheelValue: String(count == 3 ? twelveHour : twentyFourHour))
     }
 
+    func testSheetHoldsItsSingleDetentUntilRelease() {
+        let app = XCUIApplication(bundleIdentifier: "cobra.sample")
+        func capture(_ name: String) {
+            let frame = XCTAttachment(screenshot: app.screenshot())
+            frame.name = name
+            frame.lifetime = .keepAlways
+            add(frame)
+        }
+
+        app.launch()
+        let show = app.buttons["Show sheet"]
+        XCTAssertTrue(show.existsWithin(10))
+        show.tap()
+        let hold = app.buttons["Hold height"]
+        XCTAssertTrue(hold.existsWithin(5))
+        capture("Before hold")
+        hold.tap()
+        let release = app.buttons["Release height"]
+        XCTAssertTrue(release.existsWithin(5))
+        dragSystemGrabber(app)
+        XCTAssertTrue(release.isHittable)
+        XCTAssertTrue(app.buttons["Save example"].isHittable)
+        XCTAssertFalse(app.staticTexts["Sheet dismissed"].exists)
+        capture("Held after drag")
+        release.tap()
+        XCTAssertTrue(hold.existsWithin(5))
+        capture("Released")
+        dragSystemGrabber(app)
+        XCTAssertTrue(app.staticTexts["Sheet dismissed"].existsWithin(5))
+        XCTAssertTrue(app.staticTexts["Dismissals: 1"].existsWithin(5))
+        capture("Dismissed")
+    }
+
     func testSheetTypingLiveThemeGuardAndDismissal() {
         let app = XCUIApplication(bundleIdentifier: "cobra.sample")
         app.launch()
@@ -188,6 +221,10 @@ final class PackagingInteractionTests: XCTestCase {
         dragSystemGrabber(app)
         XCTAssertTrue(app.staticTexts["Sheet form"].exists)
         XCTAssertEqual(draft.value as? String, "Retained draft")
+        let guarded = XCTAttachment(screenshot: app.screenshot())
+        guarded.name = "Dismissal guard"
+        guarded.lifetime = .keepAlways
+        add(guarded)
         guardSwitch.tap()
         app.buttons["Save example"].tap()
         XCTAssertTrue(app.staticTexts["Saved"].existsWithin(5))
