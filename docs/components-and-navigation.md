@@ -29,8 +29,13 @@ cross into the new Compose controller. Focus, text input and window information
 belong to the presented root. The library never copies the complete host
 composition-local context. The open presentation reads updated environment and
 content values; the theme function can observe live caller preferences itself.
-Sheet content consumes the presented root's horizontal safe-drawing insets so
-system chrome, including the Duo's trailing rail, cannot cover its text or actions.
+On iOS, plain and step sheets use the presented content view’s left and right
+safe area, including any additional insets set on its controller. UIKit accounts
+for the part of the side rail that overlaps the view. A centred sheet clear of
+the rail therefore gets no extra side padding. The same view follows changes
+in size and safe area without rebuilding the form. Before attachment or with
+empty bounds, the sheet uses Compose’s horizontal safe drawing insets. The
+sheet consumes those insets so children do not apply them again.
 The existing vertical grabber spacing is retained. The presented root consumes
 its keyboard inset so a longer scrolling form can still reach its actions.
 

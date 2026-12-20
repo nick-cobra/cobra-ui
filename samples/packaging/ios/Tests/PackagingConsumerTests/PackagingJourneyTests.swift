@@ -390,6 +390,67 @@ final class PackagingJourneyTests: XCTestCase {
         XCTAssertEqual(probe.state.dismissals, 1)
     }
 
+    func testLargeSheetUsesLocalHorizontalClearance() async throws {
+        try await checkHorizontalClearance(steps: false)
+    }
+
+    func testPushedItemsUsesLocalHorizontalClearance() async throws {
+        try await checkHorizontalClearance(steps: true)
+    }
+
+    private func checkHorizontalClearance(steps: Bool) async throws {
+        let probe = SheetControllerProbe()
+        let host = steps ? probe.createStepController() : probe.createController()
+        let window = try makeWindow()
+        window.rootViewController = host
+        window.makeKeyAndVisible()
+        defer {
+            host.dismiss(animated: false)
+            window.isHidden = true
+        }
+        if steps {
+            probe.openFlow()
+            try await eventually {
+                guard let nav = host.presentedViewController as? UINavigationController else { return false }
+                return nav.view.window != nil && nav.transitionCoordinator == nil
+            }
+            probe.pushItems()
+            probe.flow.draft = "Weekend"
+        } else {
+            probe.state.draft = "Weekend"
+            probe.state.visible = true
+        }
+        try await eventually {
+            guard let page = probe.presentedController else { return false }
+            return page.view.window === window && page.transitionCoordinator == nil &&
+                probe.contentRight > probe.contentLeft && probe.observedDraft == "Weekend"
+        }
+        let page = try XCTUnwrap(probe.presentedController)
+        func aligned() -> Bool {
+            let local = page.view.safeAreaInsets
+            return abs(probe.contentLeft - Double(local.left)) <= 1 &&
+                abs(probe.contentRight - Double(page.view.bounds.width - local.right)) <= 1 &&
+                abs(probe.childLeft - probe.contentLeft) <= 1 && abs(probe.childRight - probe.contentRight) <= 1
+        }
+        try await eventually { aligned() }
+        let bounds = window.bounds
+        let image = UIGraphicsImageRenderer(bounds: bounds).image { _ in
+            XCTAssertTrue(window.drawHierarchy(in: bounds, afterScreenUpdates: true))
+        }
+        let attachment = XCTAttachment(image: image)
+        attachment.name = steps ? "Pushed Items" : "Large sheet"
+        attachment.lifetime = .keepAlways
+        add(attachment)
+        print("Sheet edges", steps, page.view.bounds, page.view.safeAreaInsets, probe.contentLeft, probe.contentRight)
+        page.additionalSafeAreaInsets = UIEdgeInsets(top: 0, left: 18, bottom: 0, right: 34)
+        page.view.setNeedsLayout()
+        page.view.layoutIfNeeded()
+        try await eventually { page.view.safeAreaInsets.left >= 18 && aligned() }
+        XCTAssertTrue(page === probe.presentedController)
+        XCTAssertTrue(probe.ownersMatch)
+        XCTAssertEqual(probe.observedDraft, "Weekend")
+    }
+
     func testSheetContentUsesItsPresentedControllersSafeArea() async throws {
         let probe = SheetControllerProbe()
         let host = probe.createController()
