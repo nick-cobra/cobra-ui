@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.1.6
 
 - Add a `NativeSheet` overload with `holdDetent` to keep the current height and prevent user dismissal during an operation (#14).
 
