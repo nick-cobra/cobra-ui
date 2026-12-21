@@ -75,12 +75,13 @@ class ComposeNav3NavigationHost<K : NavKey>(
     /** The actual resumed top entry, or null while hidden, transitioning or retired. */
     val visibleEntry: NavigationEntryAddress?
         get() {
+            if (applying || pending != null) return null
             val actual = backStack.lastOrNull() ?: return null
             if (!resumed(actual)) return null
             val description = resolve(actual) ?: return null
             if (bound[actual] != description) return null
             return NavigationEntryAddress(identity, description.id).takeIf {
-                backStack.lastOrNull() === actual && resumed(actual)
+                !applying && pending == null && backStack.lastOrNull() === actual && resumed(actual)
             }
         }
 

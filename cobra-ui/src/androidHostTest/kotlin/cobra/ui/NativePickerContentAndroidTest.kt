@@ -40,13 +40,13 @@ class NativePickerContentAndroidTest {
     }
 
     @Test
-    fun theDateContentPresentsNothingAndConfirmsTheReconciledValueOnce() = runComposeUiTest {
+    fun theDateContentPresentsNothingAndConfirmsAValidValueOnce() = runComposeUiTest {
         val picked = mutableListOf<LocalDate>()
         ShadowDialog.reset()
         setContent {
             MaterialTheme {
                 NativeDatePickerContent(
-                    initial = LocalDate(2026, 8, 15), labels = labels, bounds = bounds,
+                    initial = LocalDate(2026, 8, 14), labels = labels, bounds = bounds,
                     selectable = weekdays, onPicked = { picked += it },
                 )
             }
@@ -59,6 +59,21 @@ class NativePickerContentAndroidTest {
 
         assertEquals(listOf(LocalDate(2026, 8, 14)), picked)
         assertNull(ShadowDialog.getLatestDialog())
+    }
+
+    @Test
+    fun aDisallowedInitialDateLeavesConfirmDisabledWithoutSnapping() = runComposeUiTest {
+        val picked = mutableListOf<LocalDate>()
+        setContent {
+            MaterialTheme {
+                NativeDatePickerContent(
+                    initial = LocalDate(2026, 8, 15), labels = labels, bounds = bounds,
+                    selectable = weekdays, onPicked = { picked += it },
+                )
+            }
+        }
+        onNodeWithText("Use selection").assertIsNotEnabled()
+        assertEquals(emptyList(), picked)
     }
 
     @Test

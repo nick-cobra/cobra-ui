@@ -1,0 +1,192 @@
+package cobra.ui
+
+import androidx.compose.material3.ColorScheme
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.darkColorScheme
+import androidx.compose.material3.lightColorScheme
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.Immutable
+import androidx.compose.runtime.ProvidableCompositionLocal
+import androidx.compose.runtime.staticCompositionLocalOf
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.luminance
+
+/**
+ * Platform-adaptive semantic colors exposed to shared Compose UI.
+ *
+ * On iOS these resolve dynamically from UIKit semantic colors against the hosting view controller's
+ * live `UITraitCollection` (light/dark, elevated modal level, increased contrast). On Android they
+ * map from Material 3 dynamic colors (API 31+) or standard Material 3 light/dark palettes.
+ */
+@Immutable
+public data class CobraColors(
+    public val background: Color,
+    public val secondaryBackground: Color,
+    public val tertiaryBackground: Color,
+    public val groupedBackground: Color,
+    public val secondaryGroupedBackground: Color,
+    public val tertiaryGroupedBackground: Color,
+    public val label: Color,
+    public val secondaryLabel: Color,
+    public val tertiaryLabel: Color,
+    public val placeholderLabel: Color,
+    public val separator: Color,
+    public val opaqueSeparator: Color,
+    public val fill: Color,
+    public val secondaryFill: Color,
+    public val tertiaryFill: Color,
+    public val quaternaryFill: Color,
+    public val accent: Color,
+    public val onAccent: Color,
+    public val destructive: Color,
+    public val onDestructive: Color,
+)
+
+/** Live platform appearance and accessibility traits observed in the current presentation root. */
+@Immutable
+public data class CobraAppearance(
+    public val isDark: Boolean,
+    public val isHighContrast: Boolean,
+    public val reduceTransparency: Boolean,
+    public val isElevated: Boolean,
+    public val fontScale: Float,
+)
+
+/** Default light fallback when [CobraTheme] has not been installed higher in the tree. */
+private val DefaultCobraColors = CobraColors(
+    background = Color(0xFFFFFFFF),
+    secondaryBackground = Color(0xFFF2F2F7),
+    tertiaryBackground = Color(0xFFFFFFFF),
+    groupedBackground = Color(0xFFF2F2F7),
+    secondaryGroupedBackground = Color(0xFFFFFFFF),
+    tertiaryGroupedBackground = Color(0xFFF2F2F7),
+    label = Color(0xFF000000),
+    secondaryLabel = Color(0x993C3C43),
+    tertiaryLabel = Color(0x4D3C3C43),
+    placeholderLabel = Color(0x4D3C3C43),
+    separator = Color(0x4A3C3C43),
+    opaqueSeparator = Color(0xFFC6C6C8),
+    fill = Color(0x33787880),
+    secondaryFill = Color(0x29787880),
+    tertiaryFill = Color(0x1F767680),
+    quaternaryFill = Color(0x14747480),
+    accent = Color(0xFF007AFF),
+    onAccent = Color(0xFFFFFFFF),
+    destructive = Color(0xFFFF3B30),
+    onDestructive = Color(0xFFFFFFFF),
+)
+
+private val DefaultCobraAppearance = CobraAppearance(
+    isDark = false,
+    isHighContrast = false,
+    reduceTransparency = false,
+    isElevated = false,
+    fontScale = 1f,
+)
+
+public val LocalCobraColors: ProvidableCompositionLocal<CobraColors> =
+    staticCompositionLocalOf { DefaultCobraColors }
+
+public val LocalCobraAppearance: ProvidableCompositionLocal<CobraAppearance> =
+    staticCompositionLocalOf { DefaultCobraAppearance }
+
+/** Accessor for the current platform-adaptive [CobraColors] and [CobraAppearance]. */
+public object CobraTheme {
+    public val colors: CobraColors
+        @Composable get() = LocalCobraColors.current
+
+    public val appearance: CobraAppearance
+        @Composable get() = LocalCobraAppearance.current
+}
+
+/**
+ * Optional platform-adaptive semantic theme for shared Compose Multiplatform screens.
+ *
+ * - [darkTheme]: `null` follows the hosting view controller / system appearance; `true`/`false`
+ *   forces dark or light resolution at runtime.
+ * - [accent]: overrides the platform accent tint while preserving native backgrounds, labels,
+ *   separators, fills, dark mode, and contrast adaptations.
+ * - [applyMaterialTheme]: when `true` (default), bridges [CobraColors] into Material 3's
+ *   [MaterialTheme]; set `false` to keep an existing custom [MaterialTheme] while still reading
+ *   [CobraTheme.colors] and [CobraTheme.appearance].
+ */
+@Composable
+public fun CobraTheme(
+    darkTheme: Boolean? = null,
+    accent: Color? = null,
+    applyMaterialTheme: Boolean = true,
+    content: @Composable () -> Unit,
+) {
+    val state = rememberPlatformCobraThemeState(darkTheme = darkTheme, accent = accent)
+    CompositionLocalProvider(
+        LocalCobraColors provides state.colors,
+        LocalCobraAppearance provides state.appearance,
+    ) {
+        if (applyMaterialTheme) {
+            MaterialTheme(
+                colorScheme = cobraMaterialColorScheme(state.colors, state.appearance.isDark),
+                content = content,
+            )
+        } else {
+            content()
+        }
+    }
+}
+
+internal data class CobraThemeState(
+    val colors: CobraColors,
+    val appearance: CobraAppearance,
+)
+
+@Composable
+internal expect fun rememberPlatformCobraThemeState(
+    darkTheme: Boolean?,
+    accent: Color?,
+): CobraThemeState
+
+internal fun contrastingForeground(color: Color): Color =
+    if (color.luminance() > 0.5f) Color.Black else Color.White
+
+internal fun cobraMaterialColorScheme(colors: CobraColors, isDark: Boolean): ColorScheme =
+    if (isDark) {
+        darkColorScheme(
+            primary = colors.accent,
+            onPrimary = colors.onAccent,
+            background = colors.background,
+            onBackground = colors.label,
+            surface = colors.secondaryBackground,
+            onSurface = colors.label,
+            surfaceVariant = colors.tertiaryBackground,
+            onSurfaceVariant = colors.secondaryLabel,
+            surfaceContainerLowest = colors.background,
+            surfaceContainerLow = colors.secondaryGroupedBackground,
+            surfaceContainer = colors.secondaryBackground,
+            surfaceContainerHigh = colors.tertiaryBackground,
+            surfaceContainerHighest = colors.tertiaryGroupedBackground,
+            outline = colors.opaqueSeparator,
+            outlineVariant = colors.separator,
+            error = colors.destructive,
+            onError = colors.onDestructive,
+        )
+    } else {
+        lightColorScheme(
+            primary = colors.accent,
+            onPrimary = colors.onAccent,
+            background = colors.background,
+            onBackground = colors.label,
+            surface = colors.secondaryBackground,
+            onSurface = colors.label,
+            surfaceVariant = colors.tertiaryBackground,
+            onSurfaceVariant = colors.secondaryLabel,
+            surfaceContainerLowest = colors.background,
+            surfaceContainerLow = colors.secondaryGroupedBackground,
+            surfaceContainer = colors.secondaryBackground,
+            surfaceContainerHigh = colors.tertiaryBackground,
+            surfaceContainerHighest = colors.tertiaryGroupedBackground,
+            outline = colors.opaqueSeparator,
+            outlineVariant = colors.separator,
+            error = colors.destructive,
+            onError = colors.onDestructive,
+        )
+    }

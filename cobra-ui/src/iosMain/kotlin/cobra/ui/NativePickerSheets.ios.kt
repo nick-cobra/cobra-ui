@@ -42,6 +42,7 @@ import platform.Foundation.NSDate
 import platform.Foundation.NSDateComponents
 import platform.Foundation.NSTimeZone
 import platform.Foundation.localTimeZone
+import platform.Foundation.timeZoneForSecondsFromGMT
 import platform.UIKit.UIControlEventValueChanged
 import platform.UIKit.UIDatePicker
 import platform.UIKit.UIDatePickerMode
@@ -121,9 +122,22 @@ private fun rememberNativeDateSession(
             onDismissRequest = onDismissRequest,
         )
     }
-    LaunchedEffect(initial, bounds, selectable) {
-        val reconciled = initialNativeDateSelection(initial, bounds, selectable)
-        session.reseed(reconciled ?: initial ?: session.presentation.candidate, reconciled)
+    var lastInitial by remember { mutableStateOf(initial) }
+    LaunchedEffect(initial) {
+        if (initial != lastInitial) {
+            lastInitial = initial
+            val reconciled = initialNativeDateSelection(initial, bounds, selectable)
+            session.reseed(reconciled ?: initial ?: session.presentation.candidate, reconciled)
+        }
+    }
+    LaunchedEffect(bounds, selectable) {
+        val pending = session.presentation.pending
+        if (pending != null) {
+            val reconciled = reconcileNativeDateSelection(pending, bounds, selectable)
+            if (reconciled != pending) {
+                session.reseed(reconciled ?: pending, reconciled)
+            }
+        }
     }
     SideEffect {
         session.updateCallbacks(
@@ -152,6 +166,8 @@ private fun NativeDateControl(
         properties = UIKitInteropProperties(isNativeAccessibilityEnabled = true),
         factory = {
             UIDatePicker().apply {
+                calendar = nativeDatePickerCalendar()
+                timeZone = nativeDatePickerTimeZone()
                 datePickerMode = UIDatePickerMode.UIDatePickerModeDate
                 preferredDatePickerStyle = UIDatePickerStyle.UIDatePickerStyleInline
                 addTarget(
@@ -592,12 +608,12 @@ internal fun LocalDate.toNativePickerNSDate(): NSDate {
         day = this@toNativePickerNSDate.dayOfMonth.toLong()
         hour = DATE_NOON_HOUR
     }
-    return checkNotNull(nativePickerCalendar().dateFromComponents(components))
+    return checkNotNull(nativeDatePickerCalendar().dateFromComponents(components))
 }
 
 @OptIn(ExperimentalForeignApi::class)
 internal fun NSDate.toNativePickerLocalDate(): LocalDate {
-    val calendar = nativePickerCalendar()
+    val calendar = nativeDatePickerCalendar()
     return LocalDate(
         year = calendar.component(NSCalendarUnitYear, this).toInt(),
         monthNumber = calendar.component(NSCalendarUnitMonth, this).toInt(),
@@ -624,6 +640,17 @@ internal fun NSDate.toNativePickerLocalTime(): LocalTime {
         hour = calendar.component(NSCalendarUnitHour, this).toInt(),
         minute = calendar.component(NSCalendarUnitMinute, this).toInt(),
     )
+}
+
+@OptIn(ExperimentalForeignApi::class)
+private fun nativeDatePickerTimeZone(): NSTimeZone = NSTimeZone.timeZoneForSecondsFromGMT(0)
+
+@OptIn(ExperimentalForeignApi::class)
+private fun nativeDatePickerCalendar(): NSCalendar {
+    val utc = nativeDatePickerTimeZone()
+    return NSCalendar(NSCalendarIdentifierGregorian).apply {
+        timeZone = utc
+    }
 }
 
 @OptIn(ExperimentalForeignApi::class)

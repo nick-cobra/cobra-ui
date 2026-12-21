@@ -53,7 +53,7 @@ expect fun NativeOverflowMenu(
     menuKey: String = "",
     expanded: Boolean? = null,
     onExpandedChange: ((Boolean) -> Unit)? = null,
-    nativeAccessibilityEnabled: Boolean = false,
+    nativeAccessibilityEnabled: Boolean = true,
 )
 
 /**

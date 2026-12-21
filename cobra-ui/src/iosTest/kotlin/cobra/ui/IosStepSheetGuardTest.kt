@@ -109,4 +109,27 @@ class IosStepSheetGuardTest {
 
         assertEquals(listOf("request", "back"), sheet.events)
     }
+
+    @Test
+    fun liveDismissGuardVetoesSwipeAtAdmissionWithoutRecomposition() {
+        val sheet = StepSheetFixture()
+        sheet.show()
+
+        assertTrue(sheet.presenter.presentationControllerShouldDismiss(
+            platform.UIKit.UIPresentationController(sheet.navigation, sheet.host),
+        ))
+
+        sheet.liveGuard = true
+        assertFalse(sheet.presenter.presentationControllerShouldDismiss(
+            platform.UIKit.UIPresentationController(sheet.navigation, sheet.host),
+        ))
+        sheet.systemDidAttemptToDismiss()
+        sheet.activate(sheet.closeAction)
+        assertEquals(emptyList(), sheet.events)
+
+        sheet.liveGuard = false
+        assertTrue(sheet.presenter.presentationControllerShouldDismiss(
+            platform.UIKit.UIPresentationController(sheet.navigation, sheet.host),
+        ))
+    }
 }

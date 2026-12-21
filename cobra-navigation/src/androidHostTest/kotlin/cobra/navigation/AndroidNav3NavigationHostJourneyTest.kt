@@ -265,9 +265,9 @@ class AndroidNav3NavigationHostJourneyTest {
 
     @Test fun callbacksObservePendingAndCommittedVisibilityInTheSameExecution() {
         mount()
-        val callbacks = mutableListOf<Pair<NavigationOutcome, NavigationEntryAddress?>>()
+        val callbacks = mutableListOf<Triple<NavigationOutcome, NavigationEntryAddress?, NavigationEntryAddress?>>()
         receive = { outcome ->
-            callbacks += outcome to host.visibleEntries.value
+            callbacks += Triple(outcome, host.visibleEntries.value, host.visibleEntry)
             outcomes += outcome
         }
         compose.runOnIdle { host.execute(request(root.id, NavigationOperation.Push(detail), "visible-callbacks")) }
@@ -275,8 +275,10 @@ class AndroidNav3NavigationHostJourneyTest {
         compose.runOnIdle {
             assertIs<NavigationOutcome.Accepted>(callbacks.first().first)
             assertNull(callbacks.first().second)
+            assertNull(callbacks.first().third, "visibleEntry must agree with visibleEntries.value inside Accepted")
             val committed = assertIs<NavigationOutcome.Committed>(callbacks.last().first)
             assertEquals(committed.visibleEntry, callbacks.last().second)
+            assertEquals(committed.visibleEntry, callbacks.last().third)
         }
     }
 

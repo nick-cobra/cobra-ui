@@ -88,14 +88,13 @@ class NativePickerContentTest {
     }
 
     @Test
-    fun theDateContentPresentsNothingAndConfirmsTheReconciledValueOnce() = withSpyHost { spy ->
+    fun theDateContentPresentsNothingAndConfirmsAValidValueOnce() = withSpyHost { spy ->
         runComposeUiTest {
             val picked = mutableListOf<LocalDate>()
             setContent {
                 Hosted(spy) {
-                    // Saturday 15 August is refused; the earlier Friday is the nearest allowed day.
                     DateContent(
-                        initial = LocalDate(2026, 8, 15), labels = labels, bounds = bounds,
+                        initial = LocalDate(2026, 8, 14), labels = labels, bounds = bounds,
                         selectable = weekdays, onPicked = { picked += it },
                     )
                 }
@@ -106,6 +105,24 @@ class NativePickerContentTest {
             onNodeWithText("Done").assertIsNotEnabled()
             onNodeWithText("Cancel").assertDoesNotExist()
             assertEquals(listOf(LocalDate(2026, 8, 14)), picked)
+            assertEquals(0, spy.presentations)
+        }
+    }
+
+    @Test
+    fun aDisallowedInitialDateLeavesDoneDisabledWithoutSnapping() = withSpyHost { spy ->
+        runComposeUiTest {
+            val picked = mutableListOf<LocalDate>()
+            setContent {
+                Hosted(spy) {
+                    DateContent(
+                        initial = LocalDate(2026, 8, 15), labels = labels, bounds = bounds,
+                        selectable = weekdays, onPicked = { picked += it },
+                    )
+                }
+            }
+            onNodeWithText("Done").assertIsNotEnabled()
+            assertEquals(emptyList(), picked)
             assertEquals(0, spy.presentations)
         }
     }

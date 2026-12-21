@@ -154,6 +154,60 @@ class NativePickerSheetsAndroidTest {
     }
 
     @Test
+    fun dateConfirmDisablesAndRefusesPickWhenAvailabilityChangesWhileOpen() = runComposeUiTest {
+        var allowed by mutableStateOf(true)
+        var picked: LocalDate? = null
+        val target = LocalDate(2026, 9, 18)
+        setContent {
+            MaterialTheme {
+                NativeDatePickerSheet(
+                    environment = rememberNativePresentationEnvironment { it() },
+                    labels = NativePickerLabels("Use selection", "Dismiss", "Done"),
+                    title = "Date",
+                    initial = target,
+                    selectable = { allowed },
+                    onPicked = { picked = it },
+                    onDismissRequest = {},
+                )
+            }
+        }
+        waitForIdle()
+
+        allowed = false
+        waitForIdle()
+        onNodeWithText("Use selection").assertIsNotEnabled()
+        assertNull(picked)
+    }
+
+    @Test
+    fun extendingBoundsPreservesValidPendingDateSelection() = runComposeUiTest {
+        var bounds by mutableStateOf(LocalDate(2026, 9, 1)..LocalDate(2026, 9, 20))
+        var picked: LocalDate? = null
+        val target = LocalDate(2026, 9, 18)
+        setContent {
+            MaterialTheme {
+                NativeDatePickerSheet(
+                    environment = rememberNativePresentationEnvironment { it() },
+                    labels = NativePickerLabels("Use selection", "Dismiss", "Done"),
+                    title = "Date",
+                    initial = target,
+                    bounds = bounds,
+                    onPicked = { picked = it },
+                    onDismissRequest = {},
+                )
+            }
+        }
+        waitForIdle()
+
+        bounds = LocalDate(2026, 9, 1)..LocalDate(2026, 9, 30)
+        waitForIdle()
+        onNodeWithText("Use selection").performClick()
+        waitForIdle()
+
+        assertEquals(target, picked)
+    }
+
+    @Test
     fun timeOkEmitsThePendingTimeOnceAndKeepsMaterialTitle() = runComposeUiTest {
         var picked: LocalTime? = null
         var pickCount = 0

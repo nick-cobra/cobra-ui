@@ -128,6 +128,22 @@ class IosNativeMenuHostTest {
         assertEquals(0, calls)
     }
 
+    @Test
+    fun disposeRemovesBothTouchActionsToBreakTheRetainCycle() {
+        val events = mutableListOf<Boolean>()
+        val host = IosNativeOverflowMenuHost(
+            nativeAccessibilityEnabled = false,
+            itemProvider = { listOf(NativeMenuItem("Open", {})) },
+            menuKeyProvider = { "" },
+            expandedProvider = { null },
+            onExpandedChange = events::add,
+        )
+        host.dispose()
+        host.button.sendActionsForControlEvents(platform.UIKit.UIControlEventTouchDown)
+        host.button.sendActionsForControlEvents(platform.UIKit.UIControlEventTouchCancel)
+        assertTrue(events.isEmpty(), "disposed button must no longer retain or invoke host touch actions")
+    }
+
     private fun host(items: () -> List<NativeMenuItem>) =
         IosNativeOverflowMenuHost(false, items, { "" }, { null }, {})
 }

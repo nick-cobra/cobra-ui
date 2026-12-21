@@ -24,7 +24,9 @@ class IosSheetDismissalTest {
             presentationHost = IosPresentationHost(
                 root = host, presentedController = { null }, isDismissing = { false }, isAttachedToWindow = { true },
             ),
+            presentController = { _, _, onPresented -> onPresented() },
         )
+        assertFalse(presenter.present(NativeSheetDetent.Large))
         assertTrue(presenter.present(NativeSheetDetent.Large))
         val navigation = assertNotNull(content.single().navigationController, "Close belongs to the native navigation bar")
         val item = assertNotNull(
@@ -47,6 +49,7 @@ class IosSheetDismissalTest {
         button.sendActionsForControlEvents(UIControlEventPrimaryActionTriggered)
         assertEquals(1, dismissals)
         presenter.dispose()
+        assertFalse(presenter.present(NativeSheetDetent.Large))
         assertTrue(presenter.present(NativeSheetDetent.Large))
         button.sendActionsForControlEvents(UIControlEventPrimaryActionTriggered)
         assertEquals(1, dismissals, "An old bar action cannot close a replacement sheet")

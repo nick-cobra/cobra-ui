@@ -165,6 +165,38 @@ final class NavigationHostJourneyTests: XCTestCase {
         XCTAssertEqual(navigation.viewControllers.count, 1)
     }
 
+    func testCompletedRequestAndPoppedEntryIDCannotBeReplayedOnTheSameHost() async throws {
+        let root = UIViewController()
+        let navigation = makeCobraNavigationController(root: root)
+        var outcomes: [CobraNavigationOutcome] = []
+        let host = CobraNavigationHost(
+            identity: identity, navigationController: navigation, rootEntry: rootEntry,
+            makeController: { entry in let value = UIViewController(); value.title = entry.id; return value },
+            onOutcome: { outcomes.append($0) }
+        )
+        let window = show(navigation)
+        defer { host.retire(); window.isHidden = true; window.rootViewController = nil }
+
+        let push = request("list", .push(detail))
+        host.execute(push, animated: false)
+        try await until { outcomes.last == .committed(push.identity, visible: self.address("task-a")) }
+
+        let pop = request("task-a", .pop(parentID: "list"))
+        host.execute(pop, animated: false)
+        try await until { outcomes.last == .committed(pop.identity, visible: self.address("list")) }
+        XCTAssertTrue(navigation.topViewController === root)
+
+        outcomes.removeAll()
+        host.execute(push, animated: false)
+        XCTAssertEqual(outcomes, [.rejected(push.identity)], "a completed request identity must not replay")
+        XCTAssertTrue(navigation.topViewController === root)
+
+        let reusedEntry = request("list", .push(detail))
+        host.execute(reusedEntry, animated: false)
+        XCTAssertEqual(outcomes.last, .rejected(reusedEntry.identity), "a popped entry ID must not be reused")
+        XCTAssertTrue(navigation.topViewController === root)
+    }
+
     func testRetirementReturnsOnlyItsManagedEntriesToTheirExactRoot() async throws {
         let root = UIViewController()
         let navigation = makeCobraNavigationController(root: root)

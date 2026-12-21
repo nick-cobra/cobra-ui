@@ -43,7 +43,15 @@ import kotlin.time.Clock
 import kotlin.time.Instant
 
 @OptIn(ExperimentalMaterial3Api::class)
-private class NativeDatePending(val state: DatePickerState, val openingMillis: Long?)
+private class NativeDatePending(
+    val state: DatePickerState,
+    val openingMillis: Long?,
+    private val bounds: ClosedRange<LocalDate>?,
+    private val isSelectable: (LocalDate) -> Boolean,
+) {
+    fun isAllowed(date: LocalDate): Boolean =
+        (bounds == null || date in bounds) && isSelectable(date)
+}
 
 @OptIn(ExperimentalMaterial3Api::class)
 private fun DatePickerState.selectedDate(): LocalDate? = selectedDateMillis?.let { millis ->
@@ -64,37 +72,32 @@ private fun rememberNativeDatePending(
             .toLocalDateTime(TimeZone.currentSystemDefault())
             .date
     }
-    val openingSelection = remember(initial, bounds, selectable) {
-        initialNativeDateSelection(initial, bounds, selectable)
+    val currentBounds = rememberUpdatedState(bounds)
+    val currentSelectable = rememberUpdatedState(selectable)
+    val initialSelection = remember(initial) {
+        initialNativeDateSelection(initial, currentBounds.value, currentSelectable.value)
     }
     val openingDisplayMillis = remember(openingCandidate) {
         openingCandidate.atStartOfDayIn(TimeZone.UTC).toEpochMilliseconds()
     }
-    val initialDateMillis = remember(openingSelection) {
-        if (openingSelection == null) {
-            null
-        } else {
-            openingSelection.atStartOfDayIn(TimeZone.UTC).toEpochMilliseconds()
-        }
+    val initialDateMillis = remember(initialSelection) {
+        initialSelection?.atStartOfDayIn(TimeZone.UTC)?.toEpochMilliseconds()
     }
-    var pendingDateMillis by rememberSaveable(
-        initialDateMillis,
-        bounds?.start,
-        bounds?.endInclusive,
-        yearRange,
-    ) { mutableStateOf(initialDateMillis) }
-    val currentSelectable = rememberUpdatedState(selectable)
-    val selectableDates = remember(bounds) {
+    var pendingDateMillis by rememberSaveable(initial, yearRange) {
+        mutableStateOf(initialDateMillis)
+    }
+    val selectableDates = remember {
         object : SelectableDates {
             override fun isSelectableDate(utcTimeMillis: Long): Boolean {
                 val date = Instant.fromEpochMilliseconds(utcTimeMillis)
                     .toLocalDateTime(TimeZone.UTC)
                     .date
-                return (bounds == null || date in bounds) && currentSelectable.value(date)
+                val activeBounds = currentBounds.value
+                return (activeBounds == null || date in activeBounds) && currentSelectable.value(date)
             }
         }
     }
-    val state = key(initialDateMillis, bounds, yearRange) {
+    val state = key(initial, yearRange) {
         rememberDatePickerState(
             initialSelectedDateMillis = pendingDateMillis,
             initialDisplayedMonthMillis = initialDateMillis ?: openingDisplayMillis,
@@ -105,7 +108,7 @@ private fun rememberNativeDatePending(
     LaunchedEffect(state.selectedDateMillis) {
         pendingDateMillis = state.selectedDateMillis
     }
-    return NativeDatePending(state, initialDateMillis)
+    return NativeDatePending(state, initialDateMillis, bounds, selectable)
 }
 
 /** The Material calendar and its actions, laid out in the host's own composition. */
@@ -122,7 +125,10 @@ public actual fun NativeDatePickerContent(
     onPicked: (LocalDate) -> Unit,
     modifier: Modifier,
 ) {
-    val state = rememberNativeDatePending(initial, bounds, yearRange, selectable).state
+    val pending = rememberNativeDatePending(initial, bounds, yearRange, selectable)
+    val state = pending.state
+    val selectedDate = state.selectedDate()
+    val canConfirm = selectedDate != null && pending.isAllowed(selectedDate)
     var finished by remember { mutableStateOf(false) }
     BoxWithConstraints(modifier) {
         // A bounded host keeps the actions on screen and scrolls the calendar above them; a host
@@ -145,9 +151,9 @@ public actual fun NativeDatePickerContent(
                         }
                     }
                 }
-                NativePickerAction(labels.confirm, enabled = state.selectedDateMillis != null && !finished) {
+                NativePickerAction(labels.confirm, enabled = canConfirm && !finished) {
                     val picked = state.selectedDate()
-                    if (picked != null && !finished) {
+                    if (picked != null && pending.isAllowed(picked) && !finished) {
                         finished = true
                         onPicked(picked)
                     }
@@ -226,19 +232,21 @@ public actual fun NativeDatePickerSheet(
 ) {
     val pending = rememberNativeDatePending(initial, bounds, yearRange, selectable)
     val state = pending.state
-    var committed by remember(pending.openingMillis, bounds, yearRange) { mutableStateOf(false) }
+    val selectedDate = state.selectedDate()
+    val canConfirm = selectedDate != null && pending.isAllowed(selectedDate)
+    var committed by remember(pending.openingMillis, yearRange) { mutableStateOf(false) }
 
     DatePickerDialog(
         onDismissRequest = onDismissRequest,
         confirmButton = {
             TextButton(
-                enabled = state.selectedDateMillis != null && !committed,
+                enabled = canConfirm && !committed,
                 colors = ButtonDefaults.textButtonColors(
                     contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
                 ),
                 onClick = {
                     val picked = state.selectedDate()
-                    if (picked != null && !committed) {
+                    if (picked != null && pending.isAllowed(picked) && !committed) {
                         committed = true
                         onPicked(picked)
                     }

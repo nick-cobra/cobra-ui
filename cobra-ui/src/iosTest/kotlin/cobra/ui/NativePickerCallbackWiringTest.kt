@@ -45,19 +45,20 @@ class NativePickerCallbackWiringTest {
     }
 
     @Test
-    fun dateWiringDrivesNativeChangeSnappingAndLatestExactlyOnceCommit() {
+    fun dateWiringRejectsDisallowedDayAndCommitsOnceWhenValid() {
         val opening = LocalDate(2026, 9, 13)
-        val snapped = LocalDate(2026, 9, 14)
+        val allowed = LocalDate(2026, 9, 14)
+        val disallowed = LocalDate(2026, 9, 15)
         val presentation = NativePickerPresentationState(candidate = opening, pending = opening)
         val firstPicks = mutableListOf<LocalDate>()
         val latestPicks = mutableListOf<LocalDate>()
-        val picker = UIDatePicker().apply { setDate(LocalDate(2026, 9, 15).toNativePickerNSDate(), false) }
+        val picker = UIDatePicker().apply { setDate(disallowed.toNativePickerNSDate(), false) }
         val wiring = NativePickerCallbackWiring(
             presentation = presentation,
             candidateFromPicker = { it.date.toNativePickerLocalDate() },
             reconcile = { candidate ->
-                reconcileNativeDateSelection(candidate, opening..LocalDate(2026, 9, 16)) {
-                    it == snapped
+                reconcileNativeDateSelection(candidate, bounds = null) {
+                    it == allowed
                 }
             },
             writePendingToPicker = { nativePicker, pending ->
@@ -69,13 +70,20 @@ class NativePickerCallbackWiringTest {
 
         wiring.updateCallbacks(onPicked = latestPicks::add, onDismissRequest = {})
         wiring.changeTarget.pickerChanged(picker)
+        assertEquals(disallowed, presentation.candidate)
+        assertNull(presentation.pending)
+        assertFalse(presentation.canCommit)
+        wiring.commit()
+        assertEquals(emptyList(), latestPicks)
+
+        picker.setDate(allowed.toNativePickerNSDate(), false)
+        wiring.changeTarget.pickerChanged(picker)
         wiring.commit()
         wiring.commit()
 
-        assertEquals(snapped, presentation.candidate)
-        assertEquals(snapped, picker.date.toNativePickerLocalDate())
+        assertEquals(allowed, presentation.candidate)
         assertEquals(emptyList(), firstPicks)
-        assertEquals(listOf(snapped), latestPicks)
+        assertEquals(listOf(allowed), latestPicks)
         assertFalse(presentation.canCommit)
     }
 

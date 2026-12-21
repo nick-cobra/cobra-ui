@@ -65,6 +65,7 @@ internal class StepSheetFixture(
     val built = mutableListOf<Pair<Any, UIViewController>>()
     val events = mutableListOf<String>()
     var answer = NativeDismissResult.Accepted
+    var liveGuard = false
     var hostReady = true
     var presentationsNeeded = 0
     var settlesNeeded = 0
@@ -76,7 +77,7 @@ internal class StepSheetFixture(
             isDismissing = { false },
             isAttachedToWindow = { hostReady },
         ),
-        controllerFactory = { step -> UIViewController(nibName = null, bundle = null).also { built += step to it } },
+        controllerFactory = { step, _ -> UIViewController(nibName = null, bundle = null).also { built += step to it } },
         callbacks = IosStepSheetCallbacks(
             onBackRequested = { events += "back" },
             onDismissRequest = { events += "request"; answer },
@@ -84,6 +85,7 @@ internal class StepSheetFixture(
             onDismissed = { events += "dismissed" },
             onPresentationNeeded = { presentationsNeeded++ },
             onSettleNeeded = { settlesNeeded++ },
+            isDismissGuarded = { liveGuard },
         ),
         driver = driver,
     )

@@ -36,6 +36,7 @@ import cobra.ui.NativeDialogAction
 import cobra.ui.NativeDialogActionStyle
 import cobra.ui.NativeDismissResult
 import cobra.ui.NativePickerLabels
+import cobra.ui.NativeSheetBackground
 import cobra.ui.NativeSheetDetent
 import cobra.ui.NativeStepPresentation
 import cobra.ui.NativeStepSheet
@@ -56,6 +57,7 @@ public class StepFlowDemonstrationState {
     internal var presented: Boolean by mutableStateOf(false)
     internal var confirming: Boolean by mutableStateOf(false)
     public var fullScreen: Boolean by mutableStateOf(false)
+    public var systemMaterial: Boolean by mutableStateOf(false)
     public var guarded: Boolean by mutableStateOf(false)
     public var draft: String by mutableStateOf("")
     public var date: LocalDate? by mutableStateOf(LocalDate(2026, 7, 14))
@@ -119,6 +121,9 @@ internal fun StepFlowDemonstration(
     TextButton(onClick = { state.fullScreen = !state.fullScreen }) {
         Text(if (state.fullScreen) "Step flow style: Full screen" else "Step flow style: Sheet")
     }
+    TextButton(onClick = { state.systemMaterial = !state.systemMaterial }) {
+        Text(if (state.systemMaterial) "Step flow material: System glass" else "Step flow material: Opaque")
+    }
     Button(onClick = state::open) { Text("Show step flow") }
     Text("Step flow closed: ${state.closed}")
     if (!state.composed) return
@@ -145,6 +150,11 @@ internal fun StepFlowDemonstration(
         presented = state.presented,
         onDismissed = state::dismissed,
         modifier = Modifier.testTag(STEP_FLOW_SHEET_TAG),
+        background = if (state.systemMaterial) {
+            NativeSheetBackground.SystemMaterial
+        } else {
+            NativeSheetBackground.Opaque
+        },
     ) { step ->
         if (step == FlowStep.Items) inspectItems()
         FlowStepContent(state, step)

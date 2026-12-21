@@ -9,6 +9,7 @@ import platform.UIKit.UIViewController
 import platform.UIKit.UIWindow
 import platform.UIKit.navigationController
 import kotlin.test.Test
+import kotlin.test.assertFalse
 import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
 
@@ -30,7 +31,9 @@ class IosSheetNavigationLayoutTest {
                 presentationHost = IosPresentationHost(
                     root = host, presentedController = { null }, isDismissing = { false }, isAttachedToWindow = { true },
                 ),
+                presentController = { _, _, onPresented -> onPresented() },
             )
+            assertFalse(presenter.present(NativeSheetDetent.Large))
             assertTrue(presenter.present(NativeSheetDetent.Large))
             val navigation = assertNotNull(content.navigationController)
             val window = UIWindow(frame = CGRectMake(0.0, 0.0, width, 669.0))

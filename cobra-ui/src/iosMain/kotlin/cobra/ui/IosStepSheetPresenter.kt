@@ -5,6 +5,7 @@ import platform.UIKit.UIAdaptivePresentationControllerDelegateProtocol
 import platform.UIKit.UIAction
 import platform.UIKit.UIBarButtonItem
 import platform.UIKit.UIBarButtonSystemItem.UIBarButtonSystemItemClose
+import platform.UIKit.UIColor
 import platform.UIKit.UIGestureRecognizer
 import platform.UIKit.UIModalPresentationFullScreen
 import platform.UIKit.UINavigationController
@@ -71,6 +72,8 @@ internal object UIKitStepPresentationDriver : IosStepPresentationDriver {
     }
 }
 
+private const val STEP_PRESENT_ACCEPTANCE_GRACE_FRAMES = 60
+
 /** What the caller currently asks of a step flow; one value per committed composition. */
 internal data class IosStepSheetState(
     val steps: List<Any>,
@@ -81,7 +84,11 @@ internal data class IosStepSheetState(
     val dismissGuarded: Boolean = false,
     val confirmBeforeDismiss: Boolean = false,
     val presented: Boolean = true,
-)
+    val background: NativeSheetBackground = NativeSheetBackground.Opaque,
+) {
+    val usesTransparentSheet: Boolean
+        get() = background == NativeSheetBackground.SystemMaterial && presentation is NativeStepPresentation.Sheet
+}
 
 internal class IosStepSheetCallbacks(
     val onBackRequested: () -> Unit,
@@ -92,6 +99,8 @@ internal class IosStepSheetCallbacks(
     val onPresentationNeeded: () -> Unit,
     /** A swipe popped a step: [IosStepSheetPresenter.settlePop] is due once the caller has answered. */
     val onSettleNeeded: () -> Unit,
+    /** Live dismissal guard consulted at swipe, close, and Back admission. */
+    val isDismissGuarded: () -> Boolean = { false },
 )
 
 /**
@@ -103,14 +112,19 @@ internal class IosStepSheetCallbacks(
 @OptIn(ExperimentalForeignApi::class)
 internal class IosStepSheetPresenter(
     private val presentationHost: IosPresentationHost,
-    private val controllerFactory: (Any) -> UIViewController,
+    private val controllerFactory: (Any, Boolean) -> UIViewController,
     private val callbacks: IosStepSheetCallbacks,
     private val driver: IosStepPresentationDriver = UIKitStepPresentationDriver,
+    private val useLegacyMaterial: () -> Boolean = { !isIos26OrLater() },
 ) : NSObject(), UINavigationControllerDelegateProtocol, UIAdaptivePresentationControllerDelegateProtocol {
 
     private class Step(val value: Any, val controller: UIViewController)
 
-    private class Presentation(val navigation: UINavigationController, val fullScreen: Boolean) {
+    private class Presentation(
+        val navigation: UINavigationController,
+        val fullScreen: Boolean,
+        val transparent: Boolean,
+    ) {
         /** The stack as last mirrored onto [navigation]. */
         var stack: List<Step> = emptyList()
 
@@ -126,6 +140,8 @@ internal class IosStepSheetPresenter(
 
     private var state: IosStepSheetState? = null
     private var current: Presentation? = null
+    private var pendingSheet: Presentation? = null
+    private var pendingGraceFrames: Int = 0
 
     /** A superseded presentation that has not yet left the screen. */
     private var departing: Presentation? = null
@@ -147,6 +163,7 @@ internal class IosStepSheetPresenter(
             sheet.dismissing -> Unit
             !next.presented -> beginDismissal(sheet)
             (next.presentation == NativeStepPresentation.FullScreen) != sheet.fullScreen -> supersede(sheet)
+            next.usesTransparentSheet != sheet.transparent -> supersede(sheet)
             else -> {
                 if (sheet.awaitingPop && next.steps == sheet.stack.map { it.value }) endSwipe(sheet)
                 if (previous?.presentation != next.presentation) applyDetent(sheet, next.presentation)
@@ -155,11 +172,30 @@ internal class IosStepSheetPresenter(
         }
     }
 
-    /** False only while UIKit cannot accept a wanted presentation, so that the caller retries. */
+    /** False only while UIKit cannot accept or has not yet confirmed a wanted presentation. */
     fun present(): Boolean {
         val request = state
-        if (disposed || current != null) return true
+        if (disposed) return true
         if (departing != null) return false
+        pendingSheet?.let { awaiting ->
+            if (awaiting !== current || awaiting.dismissing) {
+                pendingSheet = null
+            } else if (awaiting.appeared || presentationHost.containsPresentedController(awaiting.navigation)) {
+                pendingSheet = null
+                return true
+            } else if (pendingGraceFrames > 0) {
+                pendingGraceFrames--
+                return false
+            } else {
+                // UIKit silently declined this attempt; retire it locally and allow a retry.
+                pendingSheet = null
+                current = null
+                release(awaiting)
+                requested = true
+                return false
+            }
+        }
+        if (current != null) return true
         if (!requested || request == null) return true
         if (!request.presented) {
             // Withdrawn before anything reached the screen; the caller still waits for its completion.
@@ -171,15 +207,28 @@ internal class IosStepSheetPresenter(
         requested = false
         val sheet = createPresentation(request)
         current = sheet
+        pendingSheet = sheet
+        pendingGraceFrames = STEP_PRESENT_ACCEPTANCE_GRACE_FRAMES
         refresh(sheet)
         driver.present(target, sheet.navigation) { arrived(sheet) }
-        return true
+        if (sheet.appeared || presentationHost.containsPresentedController(sheet.navigation)) {
+            if (pendingSheet === sheet) pendingSheet = null
+            return true
+        }
+        return false
     }
 
     /** The host never accepted the presentation, so the flow ends as a user dismissal would. */
     fun presentationGaveUp() {
-        if (disposed || !requested || departing != null) return
+        if (disposed || departing != null) return
+        val unaccepted = pendingSheet
+        if (!requested && unaccepted == null) return
         requested = false
+        pendingSheet = null
+        if (unaccepted != null && current === unaccepted) {
+            current = null
+            release(unaccepted)
+        }
         spent = true
         if (state?.presented == true) callbacks.onDismissRequest()
         callbacks.onDismissed()
@@ -197,6 +246,7 @@ internal class IosStepSheetPresenter(
         if (disposed) return
         disposed = true
         requested = false
+        pendingSheet = null
         current?.let { sheet ->
             current = null
             retire(sheet)
@@ -219,10 +269,20 @@ internal class IosStepSheetPresenter(
         val sheet = current ?: return
         if (presentationController.presentedViewController != sheet.navigation) return
         current = null
+        if (pendingSheet === sheet) pendingSheet = null
         spent = true
         release(sheet)
         if (!sheet.closeAccepted) callbacks.onDismissRequest()
         callbacks.onDismissed()
+    }
+
+    override fun presentationControllerShouldDismiss(presentationController: UIPresentationController): Boolean {
+        val sheet = current ?: return true
+        val request = state ?: return true
+        if (presentationController.presentedViewController != sheet.navigation) return true
+        if (sheet.fullScreen || sheet.dismissing) return true
+        if (isGuarded(request)) return false
+        return !request.confirmBeforeDismiss || sheet.closeAccepted
     }
 
     override fun presentationControllerDidAttemptToDismiss(presentationController: UIPresentationController) {
@@ -230,8 +290,11 @@ internal class IosStepSheetPresenter(
         val request = state ?: return
         if (presentationController.presentedViewController != sheet.navigation) return
         if (sheet.fullScreen || sheet.dismissing || sheet.closeAccepted) return
-        if (request.confirmBeforeDismiss && !request.dismissGuarded) callbacks.onDismissAttempt()
+        if (request.confirmBeforeDismiss && !isGuarded(request)) callbacks.onDismissAttempt()
     }
+
+    private fun isGuarded(request: IosStepSheetState): Boolean =
+        request.dismissGuarded || callbacks.isDismissGuarded()
 
     private fun requestPresentation() {
         val request = state ?: return
@@ -243,10 +306,18 @@ internal class IosStepSheetPresenter(
     private fun createPresentation(request: IosStepSheetState): Presentation {
         val navigation = UINavigationController(nibName = null, bundle = null)
         val fullScreen = request.presentation == NativeStepPresentation.FullScreen
+        val transparent = request.usesTransparentSheet
         if (fullScreen) navigation.modalPresentationStyle = UIModalPresentationFullScreen
+        if (transparent) {
+            navigation.view.backgroundColor = UIColor.clearColor
+            navigation.view.opaque = false
+        }
         navigation.loadViewIfNeeded()
-        val sheet = Presentation(navigation, fullScreen)
-        sheet.stack = request.steps.map { Step(it, controllerFactory(it)) }
+        if (transparent) {
+            configureTransparentSheetController(navigation, installLegacyMaterial = useLegacyMaterial())
+        }
+        val sheet = Presentation(navigation, fullScreen, transparent)
+        sheet.stack = request.steps.map { Step(it, controllerFactory(it, transparent)) }
         applyChrome(sheet, request)
         navigation.setViewControllers(sheet.stack.map { it.controller }, animated = false)
         navigation.delegate = this
@@ -270,18 +341,21 @@ internal class IosStepSheetPresenter(
 
     private fun arrived(sheet: Presentation) {
         sheet.appeared = true
+        if (pendingSheet === sheet) pendingSheet = null
         // A dismissal asked for during the animation, or a retirement, waits until here.
         if (sheet !== current || sheet.dismissing) startDismissal(sheet)
     }
 
     private fun beginDismissal(sheet: Presentation) {
         sheet.dismissing = true
+        if (pendingSheet === sheet) pendingSheet = null
         refresh(sheet)
         if (sheet.appeared) startDismissal(sheet)
     }
 
     private fun supersede(sheet: Presentation) {
         current = null
+        if (pendingSheet === sheet) pendingSheet = null
         departing = sheet
         spent = false
         requested = true
@@ -348,7 +422,7 @@ internal class IosStepSheetPresenter(
         sheet.stack = request.steps.mapIndexed { index, value ->
             kept[index]
                 ?: available.firstOrNull { it.value == value }?.also { available.remove(it) }
-                ?: Step(value, controllerFactory(value))
+                ?: Step(value, controllerFactory(value, sheet.transparent))
         }
         sheet.swipedAway = emptyList()
         applyChrome(sheet, request)
@@ -374,7 +448,7 @@ internal class IosStepSheetPresenter(
         if (shown != sheet.stack.take(shown.size).map { it.controller }) return
         sheet.swipedAway = sheet.stack.drop(shown.size) + sheet.swipedAway
         sheet.stack = sheet.stack.take(shown.size)
-        if (state?.dismissGuarded == true) {
+        if (state?.let(::isGuarded) == true) {
             reconcile(sheet, animated = false)
             return
         }
@@ -416,7 +490,7 @@ internal class IosStepSheetPresenter(
 
     private fun requestClose(sheet: Presentation) {
         val request = state ?: return
-        if (sheet !== current || sheet.dismissing || sheet.closeAccepted || request.dismissGuarded) return
+        if (sheet !== current || sheet.dismissing || sheet.closeAccepted || isGuarded(request)) return
         sheet.closeAccepted = true
         refresh(sheet)
         if (callbacks.onDismissRequest() == NativeDismissResult.Refused) {
@@ -427,7 +501,7 @@ internal class IosStepSheetPresenter(
 
     private fun requestBack(sheet: Presentation) {
         val request = state ?: return
-        if (sheet !== current || sheet.dismissing || sheet.awaitingPop || request.dismissGuarded) return
+        if (sheet !== current || sheet.dismissing || sheet.awaitingPop || isGuarded(request)) return
         callbacks.onBackRequested()
     }
 

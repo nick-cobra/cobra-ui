@@ -119,7 +119,8 @@ class IosStepSheetCompletionTest {
     fun aDismissalAskedForWhileTheSheetIsStillAppearingWaitsForIt() {
         val sheet = StepSheetFixture()
         sheet.driver.holdPresentations = true
-        sheet.show()
+        sheet.presenter.update(sheet.state)
+        assertFalse(sheet.presenter.present(), "held presentation must wait for acceptance")
 
         sheet.change { copy(presented = false) }
         assertEquals(emptyList(), sheet.driver.dismissed)
@@ -128,6 +129,34 @@ class IosStepSheetCompletionTest {
         sheet.driver.completeDismissals()
 
         assertEquals(listOf("dismissed"), sheet.events)
+    }
+
+    @Test
+    fun switchingBetweenOpaqueAndSystemMaterialSupersedesTheSheet() {
+        val sheet = StepSheetFixture()
+        sheet.show()
+        val first = sheet.navigation
+
+        sheet.change { copy(background = NativeSheetBackground.SystemMaterial) }
+
+        assertEquals(listOf(first), sheet.driver.dismissed.map { it as UINavigationController })
+        assertFalse(sheet.presenter.present())
+        sheet.driver.completeDismissals()
+        assertTrue(sheet.presenter.present())
+        assertNotEquals(first, sheet.navigation)
+        assertFalse(sheet.navigation.view.opaque)
+    }
+
+    @Test
+    fun fullScreenAlwaysStaysOpaqueEvenWithSystemMaterialRequested() {
+        val sheet = StepSheetFixture(
+            stepState("lists").copy(
+                presentation = NativeStepPresentation.FullScreen,
+                background = NativeSheetBackground.SystemMaterial,
+            ),
+        )
+        sheet.show()
+        assertTrue(sheet.navigation.view.opaque)
     }
 
     @Test
@@ -198,7 +227,8 @@ class IosStepSheetCompletionTest {
     fun removalWhileTheSheetIsStillAppearingTakesItDownWhenItArrives() {
         val sheet = StepSheetFixture()
         sheet.driver.holdPresentations = true
-        sheet.show()
+        sheet.presenter.update(sheet.state)
+        assertFalse(sheet.presenter.present(), "held presentation must wait for acceptance")
 
         sheet.presenter.dispose()
         sheet.driver.completePresentations()

@@ -93,6 +93,20 @@ class PublishedContractTest(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "coordinate"):
             self.check()
 
+    def test_root_missing_all_platform_redirects_is_refused(self):
+        for family in ("cobra-ui", "cobra-navigation"):
+            self.alter(family, lambda data: data.update(
+                variants=[v for v in data["variants"] if "available-at" not in v]))
+        with self.assertRaisesRegex(ValueError, "Missing target redirects"):
+            self.check()
+
+    def test_root_missing_one_platform_redirect_is_refused(self):
+        self.alter("cobra-ui", lambda data: data.update(
+            variants=[v for v in data["variants"]
+                      if v.get("available-at", {}).get("module") != "cobra-ui-iosarm64"]))
+        with self.assertRaisesRegex(ValueError, "cobra-ui-iosarm64"):
+            self.check()
+
     def test_artifact_reference_cannot_escape_repository(self):
         self.alter("cobra-ui", lambda data: data["variants"][0]["files"][0].update(url="../../../../../../outside.bin"))
         with self.assertRaisesRegex(ValueError, "outside"):

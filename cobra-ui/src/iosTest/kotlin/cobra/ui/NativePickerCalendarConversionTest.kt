@@ -26,9 +26,10 @@ class NativePickerCalendarConversionTest {
     }
 
     @Test
-    fun calendarDatesRoundTripByComponentsAcrossDstBoundaryDays() {
+    fun calendarDatesRoundTripByComponentsAcrossDstAndSkippedDays() {
         listOf(
             LocalDate(1, 1, 1),
+            LocalDate(2011, 12, 30),
             LocalDate(2026, 4, 5),
             LocalDate(2026, 10, 4),
             LocalDate(2026, 12, 31),
@@ -36,6 +37,19 @@ class NativePickerCalendarConversionTest {
         ).forEach { date ->
             assertEquals(date, date.toNativePickerNSDate().toNativePickerLocalDate())
         }
+    }
+
+    @Test
+    fun clockFormatPatternDetects12And24HourCyclesIncludingFlexibleDayPeriod() {
+        assertFalse(is24HourDateFormatPattern(null))
+        assertFalse(is24HourDateFormatPattern("h a"))
+        assertFalse(is24HourDateFormatPattern("K a"))
+        assertFalse(is24HourDateFormatPattern("Bh時"))
+        assertFalse(is24HourDateFormatPattern("B h"))
+        assertFalse(is24HourDateFormatPattern("'H' h"))
+        assertTrue(is24HourDateFormatPattern("HH"))
+        assertTrue(is24HourDateFormatPattern("HH 'h'"))
+        assertTrue(is24HourDateFormatPattern("k"))
     }
 
     @Test

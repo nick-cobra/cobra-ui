@@ -30,6 +30,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import cobra.ui.NativeSheet
+import cobra.ui.NativeSheetBackground
 import cobra.ui.NativeSheetDetent
 import cobra.ui.rememberNativePresentationEnvironment
 
@@ -39,6 +40,7 @@ public class SheetDemonstrationState {
     public var guarded: Boolean by mutableStateOf(false)
     public var appearance: String by mutableStateOf("System")
     public var medium: Boolean by mutableStateOf(false)
+    public var systemMaterial: Boolean by mutableStateOf(false)
     public var saved: Boolean by mutableStateOf(false)
     public var draft: String by mutableStateOf("")
     public var dismissals: Int by mutableStateOf(0)
@@ -73,6 +75,9 @@ internal fun SheetDemonstration(
     TextButton(onClick = { state.holdDetent = !state.holdDetent }) {
         Text(if (state.holdDetent) "Open held" else "Open unlocked")
     }
+    TextButton(onClick = { state.systemMaterial = !state.systemMaterial }) {
+        Text(if (state.systemMaterial) "Sheet material: System glass" else "Sheet material: Opaque")
+    }
     Button(onClick = { state.saved = false; state.visible = true }) { Text("Show sheet") }
     if (state.dismissals > 0) {
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -91,6 +96,11 @@ internal fun SheetDemonstration(
             detent = if (state.medium) NativeSheetDetent.Medium else NativeSheetDetent.Large,
             dismissGuarded = state.guarded,
             holdDetent = state.holdDetent,
+            background = if (state.systemMaterial) {
+                NativeSheetBackground.SystemMaterial
+            } else {
+                NativeSheetBackground.Opaque
+            },
         ) {
             inspectSheet()
             // Provide both Android anchors even on tall screens.
