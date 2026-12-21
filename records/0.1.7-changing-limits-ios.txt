@@ -1,31 +1,35 @@
 0.1.7 source 510a665 with the new tests, iPhone Duo simulator, iOS 27.2
-10 passed, 9 failed
+10 passed, 11 failed
 
 Passed: NativeDatePickerChangingLimitsTest.widerLimitsKeepTheSelectedDay
 Passed: NativeDatePickerChangingLimitsTest.aDayThatWiderLimitsAllowCanBeChosen
 Passed: NativeDatePickerChangingLimitsTest.anEarlierLastDayMovesTheSelectionToIt
 Passed: NativeDatePickerChangingLimitsTest.aLaterFirstDayMovesTheSelectionToIt
 Passed: NativeDatePickerChangingLimitsTest.aSelectionMovedToAnotherMonthIsShown
+Passed: NativeDatePickerChangingLimitsTest.aDayOutsideTheNewLimitsCannotBeChosen
+Passed: NativeDatePickerChangingLimitsTest.aDayTheSameRuleStartsToAllowCanBeChosen
+Passed: NativeDatePickerChangingLimitsTest.reopeningOnAnExpiredInitialDayMovesToTheNearestAllowedDay
+Passed: NativeDatePickerChangingLimitsTest.reopeningAfterTheChosenDayExpiredNeverReturnsIt
+Passed: NativeDatePickerChangingLimitsTest.aClearActionThatArrivesAndLeavesKeepsTheChoice
 Failed: NativeDatePickerChangingLimitsTest.aChoiceTheNewLimitsStillAllowIsKept
     kotlin.AssertionError: Expected <2026-09-05>, actual <2026-09-10>.
-Passed: NativeDatePickerChangingLimitsTest.aDayOutsideTheNewLimitsCannotBeChosen
+Failed: NativeDatePickerChangingLimitsTest.aChoiceANewRuleStillAllowsIsKept
+    kotlin.AssertionError: Expected <2026-09-05>, actual <2026-09-17>.
 Failed: NativeDatePickerChangingLimitsTest.aDayANewRuleRefusesIsNeverReturned
-    kotlin.AssertionError: Done is enabled
+    kotlin.AssertionError: Expected <2026-09-18>, actual <2026-09-17>.
 Failed: NativeDatePickerChangingLimitsTest.aDayTheSameRuleNowRefusesIsNeverReturned
     kotlin.AssertionError: Done is enabled
 Failed: NativeDatePickerChangingLimitsTest.aDayRefusedWithoutNoticeIsNeverReturned
     kotlin.AssertionError: Expected <[]>, actual <[2026-09-18]>.
-Passed: NativeDatePickerChangingLimitsTest.aDayTheSameRuleStartsToAllowCanBeChosen
 Failed: NativeDatePickerChangingLimitsTest.aDayTheSameRuleNowRefusesCannotBeChosen
-    kotlin.AssertionError: Done is enabled
+    kotlin.AssertionError: Expected <2026-09-19>, actual <2026-09-18>.
 Failed: NativeDatePickerChangingLimitsTest.aSelectionThatIsAllowedAgainCanBeConfirmed
     kotlin.AssertionError: Done is enabled
 Failed: NativeDatePickerChangingLimitsTest.aSelectionMovesToALimitThatTheRuleRefuses
     kotlin.AssertionError: Expected <2026-09-10>, actual <2026-09-09>.
 Failed: NativeDatePickerChangingLimitsTest.aRefusedDayThatWasTappedCanBeConfirmedOnceAllowed
-    kotlin.AssertionError: Done is enabled
+    kotlin.AssertionError: Expected <2026-09-12>, actual <2026-09-11>.
+Failed: NativeDatePickerChangingLimitsTest.aRefusalThatEndsBeforeTheNextFrameLeavesTheDayConfirmable
+    kotlin.AssertionError: Expected <2026-09-18>, actual <2026-09-17>.
 Failed: NativeDatePickerChangingLimitsTest.severalChangesInARowEachApply
     kotlin.AssertionError: Expected <2026-09-10>, actual <2026-09-18>.
-Passed: NativeDatePickerChangingLimitsTest.reopeningOnAnExpiredInitialDayMovesToTheNearestAllowedDay
-Passed: NativeDatePickerChangingLimitsTest.reopeningAfterTheChosenDayExpiredNeverReturnsIt
-Passed: NativeDatePickerChangingLimitsTest.aClearActionThatArrivesAndLeavesKeepsTheChoice

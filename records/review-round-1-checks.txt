@@ -1,0 +1,18 @@
+The three stronger iOS checks, each run against broken code. iPhone Duo simulator, iOS 27.2. NativeDatePickerChangingLimitsTest had 20 cases at the time; one more was added after these runs.
+
+1. A refusal that ends before the next frame. The picker source of 27c0c4b, before the repair:
+Failed: aRefusalThatEndsBeforeTheNextFrameLeavesTheDayConfirmable (cobra.ui.NativeDatePickerChangingLimitsTest).
+    kotlin.AssertionError: Done is disabled
+   The other 19 passed. With the repair, all 20 pass.
+
+2. The month on screen. Temporary fault: after the limits change, the calendar is moved to June while 31 July stays selected.
+Failed: aSelectionMovedToAnotherMonthIsShown (cobra.ui.NativeDatePickerChangingLimitsTest).
+    kotlin.AssertionError: Expected <(2026, 7)>, actual <(2026, 6)>.
+   The other 19 passed. The selected-day check before it passed, so the month check alone found the fault.
+
+3. The day left selected. Temporary fault: UIKit's last day is not set and an excluded day is not written back. The test's own check of that last day was taken out for this run, so that the new check was reached:
+Failed: aDayOutsideTheNewLimitsCannotBeChosen (cobra.ui.NativeDatePickerChangingLimitsTest).
+    kotlin.AssertionError: Expected <2026-09-10>, actual <2026-09-15>.
+   aDayThatWiderLimitsAllowCanBeChosen also failed, because it reads the missing last day. The other 18 passed.
+
+The temporary faults are not in the pull request.

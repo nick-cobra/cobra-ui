@@ -1,3 +1,3 @@
 # Evidence for #29
 
-Test records and pictures for Cobra UI and Cobra Navigation 0.2.2 at commit 27c0c4b9e8d87c2e0f4f13e94a0d771d6a394a86. Synthetic content only.
+Test records and pictures for Cobra UI and Cobra Navigation 0.2.2 at commit 72257d6449babdc5b7d41f773757a8e566b29f7a. The iOS picture uses packages built on c5e62a3; only tests and the guide have changed since. The Android pictures use packages built on 27c0c4b, which has the same Android library code. Synthetic content only.

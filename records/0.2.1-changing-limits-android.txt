@@ -1,26 +1,36 @@
 0.2.1 source c51943002 with the new tests, Android host tests
-16 passed, 22 failed
+18 passed, 22 failed
 
 Passed: NativeDatePickerContentChangingLimitsAndroidTest.aDayANewRuleRefusesIsNeverReturned
 Passed: NativeDatePickerContentChangingLimitsAndroidTest.reopeningRestoresAChoiceThatIsStillAllowed
 Passed: NativeDatePickerContentChangingLimitsAndroidTest.aDayRefusedWithoutNoticeIsNeverReturned
+Passed: NativeDatePickerContentChangingLimitsAndroidTest.aChoiceTheNewLimitsStillAllowIsKept
+Passed: NativeDatePickerContentChangingLimitsAndroidTest.aDayTheSameRuleNowRefusesIsNeverReturned
+Passed: NativeDatePickerContentChangingLimitsAndroidTest.aChoiceANewRuleStillAllowsIsKept
+Passed: NativeDatePickerContentChangingLimitsAndroidTest.aClearActionThatArrivesAndLeavesKeepsTheChoice
+Passed: NativeDatePickerContentChangingLimitsAndroidTest.aSelectionThatIsAllowedAgainCanBeConfirmed
+Passed: NativeDatePickerContentChangingLimitsAndroidTest.widerLimitsKeepTheSelectedDay
+Passed: NativeDatePickerSheetChangingLimitsAndroidTest.aDayANewRuleRefusesIsNeverReturned
+Passed: NativeDatePickerSheetChangingLimitsAndroidTest.reopeningRestoresAChoiceThatIsStillAllowed
+Passed: NativeDatePickerSheetChangingLimitsAndroidTest.aDayRefusedWithoutNoticeIsNeverReturned
+Passed: NativeDatePickerSheetChangingLimitsAndroidTest.aChoiceTheNewLimitsStillAllowIsKept
+Passed: NativeDatePickerSheetChangingLimitsAndroidTest.aDayTheSameRuleNowRefusesIsNeverReturned
+Passed: NativeDatePickerSheetChangingLimitsAndroidTest.aChoiceANewRuleStillAllowsIsKept
+Passed: NativeDatePickerSheetChangingLimitsAndroidTest.aClearActionThatArrivesAndLeavesKeepsTheChoice
+Passed: NativeDatePickerSheetChangingLimitsAndroidTest.aSelectionThatIsAllowedAgainCanBeConfirmed
+Passed: NativeDatePickerSheetChangingLimitsAndroidTest.widerLimitsKeepTheSelectedDay
 Failed: NativeDatePickerContentChangingLimitsAndroidTest.aDayThatWiderLimitsAllowCanBeChosen
     java.lang.AssertionError: Failed to assert the following: (is enabled)
-Passed: NativeDatePickerContentChangingLimitsAndroidTest.aChoiceTheNewLimitsStillAllowIsKept
 Failed: NativeDatePickerContentChangingLimitsAndroidTest.aDayTheSameRuleNowRefusesCannotBeChosen
     java.lang.AssertionError: Failed to assert the following: (is not enabled)
 Failed: NativeDatePickerContentChangingLimitsAndroidTest.aLaterFirstDayMovesTheSelectionToIt
     java.lang.AssertionError: Failed to assert the following: (Selected = 'true')
 Failed: NativeDatePickerContentChangingLimitsAndroidTest.aSelectionMovedToAnotherMonthIsShown
     java.lang.AssertionError: Assert failed: The component with Text + InputText + EditableText contains 'Friday, July 31, 2026' (ignoreCase: false) as substring is not displayed!
-Passed: NativeDatePickerContentChangingLimitsAndroidTest.aDayTheSameRuleNowRefusesIsNeverReturned
-Passed: NativeDatePickerContentChangingLimitsAndroidTest.aClearActionThatArrivesAndLeavesKeepsTheChoice
 Failed: NativeDatePickerContentChangingLimitsAndroidTest.aDayTheSameRuleStartsToAllowCanBeChosen
     java.lang.AssertionError: Failed to assert the following: (is not enabled)
-Passed: NativeDatePickerContentChangingLimitsAndroidTest.aSelectionThatIsAllowedAgainCanBeConfirmed
 Failed: NativeDatePickerContentChangingLimitsAndroidTest.reopeningOnAnExpiredInitialDayMovesToTheNearestAllowedDay
     java.lang.AssertionError: Failed to assert the following: (Selected = 'true')
-Passed: NativeDatePickerContentChangingLimitsAndroidTest.widerLimitsKeepTheSelectedDay
 Failed: NativeDatePickerContentChangingLimitsAndroidTest.severalChangesInARowEachApply
     java.lang.AssertionError: Failed to assert the following: (Selected = 'true')
 Failed: NativeDatePickerContentChangingLimitsAndroidTest.aDayOutsideTheNewLimitsCannotBeChosen
@@ -31,26 +41,18 @@ Failed: NativeDatePickerContentChangingLimitsAndroidTest.reopeningAfterTheChosen
     java.lang.AssertionError: Failed to assert the following: (Selected = 'true')
 Failed: NativeDatePickerContentChangingLimitsAndroidTest.anEarlierLastDayMovesTheSelectionToIt
     java.lang.AssertionError: Failed to assert the following: (Selected = 'true')
-Passed: NativeDatePickerSheetChangingLimitsAndroidTest.aDayANewRuleRefusesIsNeverReturned
-Passed: NativeDatePickerSheetChangingLimitsAndroidTest.reopeningRestoresAChoiceThatIsStillAllowed
-Passed: NativeDatePickerSheetChangingLimitsAndroidTest.aDayRefusedWithoutNoticeIsNeverReturned
 Failed: NativeDatePickerSheetChangingLimitsAndroidTest.aDayThatWiderLimitsAllowCanBeChosen
     java.lang.AssertionError: Failed to assert the following: (is enabled)
-Passed: NativeDatePickerSheetChangingLimitsAndroidTest.aChoiceTheNewLimitsStillAllowIsKept
 Failed: NativeDatePickerSheetChangingLimitsAndroidTest.aDayTheSameRuleNowRefusesCannotBeChosen
     java.lang.AssertionError: Failed to assert the following: (is not enabled)
 Failed: NativeDatePickerSheetChangingLimitsAndroidTest.aLaterFirstDayMovesTheSelectionToIt
     java.lang.AssertionError: Failed to assert the following: (Selected = 'true')
 Failed: NativeDatePickerSheetChangingLimitsAndroidTest.aSelectionMovedToAnotherMonthIsShown
     java.lang.AssertionError: Assert failed: The component with Text + InputText + EditableText contains 'Friday, July 31, 2026' (ignoreCase: false) as substring is not displayed!
-Passed: NativeDatePickerSheetChangingLimitsAndroidTest.aDayTheSameRuleNowRefusesIsNeverReturned
-Passed: NativeDatePickerSheetChangingLimitsAndroidTest.aClearActionThatArrivesAndLeavesKeepsTheChoice
 Failed: NativeDatePickerSheetChangingLimitsAndroidTest.aDayTheSameRuleStartsToAllowCanBeChosen
     java.lang.AssertionError: Failed to assert the following: (is not enabled)
-Passed: NativeDatePickerSheetChangingLimitsAndroidTest.aSelectionThatIsAllowedAgainCanBeConfirmed
 Failed: NativeDatePickerSheetChangingLimitsAndroidTest.reopeningOnAnExpiredInitialDayMovesToTheNearestAllowedDay
     java.lang.AssertionError: Failed to assert the following: (Selected = 'true')
-Passed: NativeDatePickerSheetChangingLimitsAndroidTest.widerLimitsKeepTheSelectedDay
 Failed: NativeDatePickerSheetChangingLimitsAndroidTest.severalChangesInARowEachApply
     java.lang.AssertionError: Failed to assert the following: (Selected = 'true')
 Failed: NativeDatePickerSheetChangingLimitsAndroidTest.aDayOutsideTheNewLimitsCannotBeChosen
