@@ -1,0 +1,219 @@
+package cobra.ui
+
+import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.uikit.LocalUIViewController
+import kotlinx.cinterop.ExperimentalForeignApi
+import kotlinx.cinterop.alloc
+import kotlinx.cinterop.memScoped
+import kotlinx.cinterop.ptr
+import kotlinx.cinterop.readValue
+import kotlinx.cinterop.value
+import platform.CoreGraphics.CGFloatVar
+import platform.CoreGraphics.CGRectZero
+import platform.Foundation.NSNotification
+import platform.Foundation.NSNotificationCenter
+import platform.Foundation.NSOperationQueue
+import platform.UIKit.UIAccessibilityContrastHigh
+import platform.UIKit.UIAccessibilityDarkerSystemColorsEnabled
+import platform.UIKit.UIAccessibilityDarkerSystemColorsStatusDidChangeNotification
+import platform.UIKit.UIAccessibilityIsReduceTransparencyEnabled
+import platform.UIKit.UIAccessibilityReduceTransparencyStatusDidChangeNotification
+import platform.UIKit.UIColor
+import platform.UIKit.UIContentSizeCategoryDidChangeNotification
+import platform.UIKit.UITraitCollection
+import platform.UIKit.UIUserInterfaceLevelElevated
+import platform.UIKit.UIUserInterfaceStyle
+import platform.UIKit.UIView
+import platform.UIKit.isAccessibilityElement
+import platform.UIKit.labelColor
+import platform.UIKit.opaqueSeparatorColor
+import platform.UIKit.placeholderTextColor
+import platform.UIKit.quaternarySystemFillColor
+import platform.UIKit.resolvedColorWithTraitCollection
+import platform.UIKit.secondaryLabelColor
+import platform.UIKit.secondarySystemBackgroundColor
+import platform.UIKit.secondarySystemFillColor
+import platform.UIKit.secondarySystemGroupedBackgroundColor
+import platform.UIKit.separatorColor
+import platform.UIKit.systemBackgroundColor
+import platform.UIKit.systemBlueColor
+import platform.UIKit.systemFillColor
+import platform.UIKit.systemGroupedBackgroundColor
+import platform.UIKit.systemRedColor
+import platform.UIKit.tertiaryLabelColor
+import platform.UIKit.tertiarySystemBackgroundColor
+import platform.UIKit.tertiarySystemFillColor
+import platform.UIKit.tertiarySystemGroupedBackgroundColor
+
+@OptIn(ExperimentalForeignApi::class)
+private class CobraTraitObserverView(
+    private var onChange: (() -> Unit)?,
+) : UIView(frame = CGRectZero.readValue()) {
+    init {
+        hidden = true
+        userInteractionEnabled = false
+        isAccessibilityElement = false
+    }
+
+    override fun traitCollectionDidChange(previousTraitCollection: UITraitCollection?) {
+        super.traitCollectionDidChange(previousTraitCollection)
+        onChange?.invoke()
+    }
+
+    fun detach() {
+        onChange = null
+        removeFromSuperview()
+    }
+}
+
+@OptIn(ExperimentalForeignApi::class)
+@Composable
+internal actual fun rememberPlatformCobraThemeState(
+    darkTheme: Boolean?,
+    accent: Color?,
+): CobraThemeState {
+    val controller = LocalUIViewController.current
+    val systemDark = isSystemInDarkTheme()
+    val fontScale = LocalDensity.current.fontScale
+    var revision by remember { mutableIntStateOf(0) }
+
+    DisposableEffect(controller) {
+        val observerView = CobraTraitObserverView { revision++ }
+        controller.viewIfLoaded?.addSubview(observerView)
+        val center = NSNotificationCenter.defaultCenter
+        val names = listOf(
+            UIAccessibilityDarkerSystemColorsStatusDidChangeNotification,
+            UIAccessibilityReduceTransparencyStatusDidChangeNotification,
+            UIContentSizeCategoryDidChangeNotification,
+        )
+        val tokens = names.map { name ->
+            center.addObserverForName(
+                name = name,
+                `object` = null,
+                queue = NSOperationQueue.mainQueue,
+            ) { _: NSNotification? -> revision++ }
+        }
+        onDispose {
+            tokens.forEach(center::removeObserver)
+            observerView.detach()
+        }
+    }
+
+    return remember(controller, darkTheme, accent, systemDark, fontScale, revision) {
+        val baseTraits = controller.traitCollection
+        val effectiveTraits = when (darkTheme) {
+            null -> baseTraits
+            true -> UITraitCollection.traitCollectionWithTraitsFromCollections(
+                listOf(
+                    baseTraits,
+                    UITraitCollection.traitCollectionWithUserInterfaceStyle(
+                        UIUserInterfaceStyle.UIUserInterfaceStyleDark,
+                    ),
+                ),
+            )
+            false -> UITraitCollection.traitCollectionWithTraitsFromCollections(
+                listOf(
+                    baseTraits,
+                    UITraitCollection.traitCollectionWithUserInterfaceStyle(
+                        UIUserInterfaceStyle.UIUserInterfaceStyleLight,
+                    ),
+                ),
+            )
+        }
+        val tintFallback = controller.viewIfLoaded?.tintColor
+        resolveIosCobraThemeState(
+            traits = effectiveTraits,
+            accentOverride = accent,
+            tintColor = tintFallback,
+            darkerSystemColorsEnabled = UIAccessibilityDarkerSystemColorsEnabled(),
+            reduceTransparencyEnabled = UIAccessibilityIsReduceTransparencyEnabled(),
+            fontScale = fontScale,
+        )
+    }
+}
+
+@OptIn(ExperimentalForeignApi::class)
+internal fun resolveIosCobraThemeState(
+    traits: UITraitCollection,
+    accentOverride: Color? = null,
+    tintColor: UIColor? = null,
+    darkerSystemColorsEnabled: Boolean = false,
+    reduceTransparencyEnabled: Boolean = false,
+    fontScale: Float = 1f,
+): CobraThemeState {
+    fun UIColor.resolve(): Color = toComposeColor(traits)
+
+    val resolvedAccent = accentOverride
+        ?: tintColor?.resolve()
+        ?: UIColor.systemBlueColor.resolve()
+    val resolvedDestructive = UIColor.systemRedColor.resolve()
+
+    val colors = CobraColors(
+        background = UIColor.systemBackgroundColor.resolve(),
+        secondaryBackground = UIColor.secondarySystemBackgroundColor.resolve(),
+        tertiaryBackground = UIColor.tertiarySystemBackgroundColor.resolve(),
+        groupedBackground = UIColor.systemGroupedBackgroundColor.resolve(),
+        secondaryGroupedBackground = UIColor.secondarySystemGroupedBackgroundColor.resolve(),
+        tertiaryGroupedBackground = UIColor.tertiarySystemGroupedBackgroundColor.resolve(),
+        label = UIColor.labelColor.resolve(),
+        secondaryLabel = UIColor.secondaryLabelColor.resolve(),
+        tertiaryLabel = UIColor.tertiaryLabelColor.resolve(),
+        placeholderLabel = UIColor.placeholderTextColor.resolve(),
+        separator = UIColor.separatorColor.resolve(),
+        opaqueSeparator = UIColor.opaqueSeparatorColor.resolve(),
+        fill = UIColor.systemFillColor.resolve(),
+        secondaryFill = UIColor.secondarySystemFillColor.resolve(),
+        tertiaryFill = UIColor.tertiarySystemFillColor.resolve(),
+        quaternaryFill = UIColor.quaternarySystemFillColor.resolve(),
+        accent = resolvedAccent,
+        onAccent = contrastingForeground(resolvedAccent),
+        destructive = resolvedDestructive,
+        onDestructive = contrastingForeground(resolvedDestructive),
+    )
+
+    val appearance = CobraAppearance(
+        isDark = traits.userInterfaceStyle == UIUserInterfaceStyle.UIUserInterfaceStyleDark,
+        isHighContrast = darkerSystemColorsEnabled ||
+            traits.accessibilityContrast == UIAccessibilityContrastHigh,
+        reduceTransparency = reduceTransparencyEnabled,
+        isElevated = traits.userInterfaceLevel == UIUserInterfaceLevelElevated,
+        fontScale = fontScale,
+    )
+    return CobraThemeState(colors = colors, appearance = appearance)
+}
+
+@OptIn(ExperimentalForeignApi::class)
+internal fun UIColor.toComposeColor(traits: UITraitCollection): Color {
+    val resolved = resolvedColorWithTraitCollection(traits)
+    return memScoped {
+        val r = alloc<CGFloatVar>()
+        val g = alloc<CGFloatVar>()
+        val b = alloc<CGFloatVar>()
+        val a = alloc<CGFloatVar>()
+        if (resolved.getRed(r.ptr, g.ptr, b.ptr, a.ptr)) {
+            Color(
+                red = r.value.toFloat().coerceIn(0f, 1f),
+                green = g.value.toFloat().coerceIn(0f, 1f),
+                blue = b.value.toFloat().coerceIn(0f, 1f),
+                alpha = a.value.toFloat().coerceIn(0f, 1f),
+            )
+        } else {
+            val w = alloc<CGFloatVar>()
+            val wa = alloc<CGFloatVar>()
+            if (resolved.getWhite(w.ptr, wa.ptr)) {
+                val gray = w.value.toFloat().coerceIn(0f, 1f)
+                Color(gray, gray, gray, wa.value.toFloat().coerceIn(0f, 1f))
+            } else {
+                Color.Unspecified
+            }
+        }
+    }
+}

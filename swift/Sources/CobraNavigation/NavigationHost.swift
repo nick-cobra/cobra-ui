@@ -67,6 +67,8 @@ public final class CobraNavigationHost: NSObject, UINavigationControllerDelegate
     private weak var previousDelegate: UINavigationControllerDelegate?
     private weak var lastShown: UIViewController?
     private let entries = NSMapTable<UIViewController, EntryRecord>.weakToStrongObjects()
+    private var usedEntryIDs: Set<String> = []
+    private var usedRequests: Set<CobraNavigationRequestIdentity> = []
     private let makeController: (CobraNavigationEntry) -> UIViewController?
     private let onOutcome: (CobraNavigationOutcome) -> Void
     private var retired = false
@@ -90,6 +92,7 @@ public final class CobraNavigationHost: NSObject, UINavigationControllerDelegate
         self.lastShown = navigationController.topViewController
         self.makeController = makeController
         self.onOutcome = onOutcome
+        self.usedEntryIDs = [rootEntry.id]
         super.init()
         entries.setObject(EntryRecord(rootEntry), forKey: navigationController.viewControllers[0])
         navigationController.delegate = self
@@ -104,7 +107,8 @@ public final class CobraNavigationHost: NSObject, UINavigationControllerDelegate
     }
 
     public func execute(_ request: CobraNavigationRequest, animated: Bool = true) {
-        guard live, pending == nil, let navigation = navigationController,
+        guard live, pending == nil, !usedRequests.contains(request.identity),
+              let navigation = navigationController,
               let source = navigation.topViewController,
               let current = entries.object(forKey: source)?.entry,
               request.identity.source == CobraNavigationEntryAddress(host: identity, entryID: current.id)
@@ -115,14 +119,15 @@ public final class CobraNavigationHost: NSObject, UINavigationControllerDelegate
         let createdEntry: CobraNavigationEntry?
         switch request.operation {
         case .push(let entry):
-            guard entry.parentID == current.id, unused(entry.id, in: before),
+            guard entry.parentID == current.id, !usedEntryIDs.contains(entry.id), unused(entry.id, in: before),
                   let controller = makeController(entry), !before.contains(where: { $0 === controller })
             else { onOutcome(.rejected(request.identity)); return }
             target = controller
             createdEntry = entry
             expected = before + [controller]
         case .replace(let entry):
-            guard before.count > 1, entry.parentID == current.parentID, unused(entry.id, in: before),
+            guard before.count > 1, entry.parentID == current.parentID,
+                  !usedEntryIDs.contains(entry.id), unused(entry.id, in: before),
                   let controller = makeController(entry), !before.contains(where: { $0 === controller })
             else { onOutcome(.rejected(request.identity)); return }
             target = controller
@@ -132,7 +137,7 @@ public final class CobraNavigationHost: NSObject, UINavigationControllerDelegate
             guard let root = before.first, root === rootController,
                   before.allSatisfy({ entries.object(forKey: $0) != nil }),
                   let retained = entries.object(forKey: root)?.entry,
-                  entry.parentID == retained.id, unused(entry.id, in: before),
+                  entry.parentID == retained.id, !usedEntryIDs.contains(entry.id), unused(entry.id, in: before),
                   let controller = makeController(entry), !before.contains(where: { $0 === controller })
             else { onOutcome(.rejected(request.identity)); return }
             target = controller
@@ -147,13 +152,15 @@ public final class CobraNavigationHost: NSObject, UINavigationControllerDelegate
             createdEntry = nil
             expected = Array(before.dropLast())
         }
-        guard live, pending == nil, sameStack(before, navigation.viewControllers),
+        guard live, pending == nil, !usedRequests.contains(request.identity),
+              sameStack(before, navigation.viewControllers),
               entries.object(forKey: source)?.entry == current else {
             onOutcome(.rejected(request.identity)); return
         }
         if let createdEntry { entries.setObject(EntryRecord(createdEntry), forKey: target) }
         let admitted = Pending(request: request, source: source, target: target, expected: expected)
         pending = admitted
+        usedRequests.insert(request.identity)
         applying = true
         onOutcome(.accepted(request.identity))
         guard live, pending === admitted, sameStack(before, navigation.viewControllers) else {
@@ -161,6 +168,7 @@ public final class CobraNavigationHost: NSObject, UINavigationControllerDelegate
             if pending === admitted { finish(.cancelled(request.identity)) }
             return
         }
+        if let createdEntry { usedEntryIDs.insert(createdEntry.id) }
         switch request.operation {
         case .push: navigation.pushViewController(target, animated: animated)
         case .replace, .replaceAboveRoot: navigation.setViewControllers(expected, animated: animated)

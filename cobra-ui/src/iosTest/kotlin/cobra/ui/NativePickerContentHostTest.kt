@@ -50,11 +50,10 @@ class NativePickerContentHostTest {
     }
 
     @Test
-    fun theDateContentDisplaysTheReconciledSystemCalendarAndPresentsNothing() = hosted(
+    fun theDateContentDisplaysTheSystemCalendarAndPresentsNothing() = hosted(
         content = {
-            // Saturday 15 August is refused; the earlier Friday is the nearest allowed day.
             NativeDatePickerContent(
-                initial = LocalDate(2026, 8, 15), labels = labels,
+                initial = LocalDate(2026, 8, 14), labels = labels,
                 bounds = LocalDate(2026, 8, 1)..LocalDate(2026, 8, 31),
                 selectable = { it.dayOfWeek != DayOfWeek.SATURDAY && it.dayOfWeek != DayOfWeek.SUNDAY },
                 onPicked = {},

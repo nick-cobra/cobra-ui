@@ -21,8 +21,9 @@ class NativeSheetArchitectureTest {
     @Test
     fun thePresentedRootReceivesOnlyExplicitThemeAndFeatureOwners() {
         val code = source("iosMain", "NativeSheet.ios.kt")
-        assertTrue(code.contains("ComposeUIViewController {"))
-        assertTrue(code.contains("SheetHost(environment) { content.value() }"))
+        assertTrue(code.contains("ComposeUIViewController("))
+        assertTrue(code.contains("opaque = !transparent"))
+        assertTrue(code.contains("SheetHost(environment, transparent = transparent) { content.value() }"))
         assertTrue(code.contains("LocalNativeSheetDismissButton provides hasDismissButton"))
         assertTrue(code.contains("current.themedRoot {"))
         assertTrue(code.contains("LocalViewModelStoreOwner provides current.viewModelStoreOwner"))
@@ -52,7 +53,7 @@ class NativeSheetArchitectureTest {
         listOf("commonMain", "androidMain", "iosMain").forEach { set ->
             File("src/$set").walkTopDown().filter { it.extension == "kt" }.forEach { file ->
                 val code = file.readText()
-                listOf("app.cobrahq", "AppContainer", "CobraTheme", "ThemeMode", "cobrahq.shared.generated.resources", "ContextSelectorOption", "CobraIcons")
+                listOf("app.cobrahq", "AppContainer", "ThemeMode", "cobrahq.shared.generated.resources", "ContextSelectorOption", "CobraIcons")
                     .forEach { forbidden -> assertTrue(!code.contains(forbidden), "$file contains $forbidden") }
             }
         }

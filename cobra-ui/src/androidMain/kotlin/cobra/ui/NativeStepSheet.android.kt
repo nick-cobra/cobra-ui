@@ -51,11 +51,14 @@ public actual fun <S : Any> NativeStepSheet(
     presented: Boolean,
     onDismissed: () -> Unit,
     modifier: Modifier,
+    background: NativeSheetBackground,
+    dismissGuard: () -> Boolean,
     stepContent: @Composable (S) -> Unit,
 ) {
     require(steps.isNotEmpty()) { "A step flow needs at least its root step" }
     // Live holders: Material asks about a gesture outside recomposition.
     val guarded by rememberUpdatedState(dismissGuarded)
+    val liveDismissGuard by rememberUpdatedState(dismissGuard)
     val wanted by rememberUpdatedState(presented)
     val currentOnDismissRequest by rememberUpdatedState(onDismissRequest)
     val currentOnDismissed by rememberUpdatedState(onDismissed)
@@ -92,7 +95,9 @@ public actual fun <S : Any> NativeStepSheet(
                 is NativeStepPresentation.Sheet -> presentation.detent.skipPartiallyExpanded
                 NativeStepPresentation.FullScreen -> true
             },
-            confirmValueChange = { target -> target != SheetValue.Hidden || surface.hiding || !guarded },
+            confirmValueChange = { target ->
+                target != SheetValue.Hidden || surface.hiding || (!guarded && !liveDismissGuard())
+            },
         )
         surface.state = sheetState
         environment.themedRoot {
@@ -111,6 +116,7 @@ public actual fun <S : Any> NativeStepSheet(
                 CompositionLocalProvider(
                     LocalViewModelStoreOwner provides environment.viewModelStoreOwner,
                     LocalLifecycleOwner provides environment.lifecycleOwner,
+                    LocalNativeSheetBackground provides background,
                 ) {
                     val top = steps.last()
                     key(top) { stepContent(top) }

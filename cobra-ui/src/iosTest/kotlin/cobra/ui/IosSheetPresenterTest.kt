@@ -1,11 +1,13 @@
 package cobra.ui
 
 import kotlinx.cinterop.ExperimentalForeignApi
+import platform.UIKit.UIColor
 import platform.UIKit.UIPresentationController
 import platform.UIKit.UIViewController
 import platform.UIKit.modalInPresentation
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertSame
 import kotlin.test.assertTrue
 
@@ -15,33 +17,76 @@ class IosSheetPresenterTest {
     private fun presenter(
         host: UIViewController = UIViewController(nibName = null, bundle = null),
         built: MutableList<UIViewController> = mutableListOf(),
+        transparent: Boolean = false,
+        useLegacyMaterial: Boolean = false,
         onDismissedByUser: () -> Unit = {},
+        presentController: (UIViewController, UIViewController, () -> Unit) -> Unit = { _, _, onPresented -> onPresented() },
     ) = IosSheetPresenter(
         host = host,
         onDismissedByUser = onDismissedByUser,
         controllerFactory = {
             UIViewController(nibName = null, bundle = null).also { built += it }
         },
+        transparent = transparent,
         presentationHost = IosPresentationHost(
             root = host,
             presentedController = { null },
             isDismissing = { false },
             isAttachedToWindow = { true },
         ),
+        presentController = presentController,
+        useLegacyMaterial = { useLegacyMaterial },
     ) to built
 
+    private fun IosSheetPresenter.presentAndConfirm(detent: NativeSheetDetent): Boolean {
+        assertFalse(present(detent), "async UIKit acceptance is observed on a following frame")
+        return present(detent)
+    }
+
     @Test
-    fun presentingBuildsExactlyOneControllerAndReportsAcceptance() {
+    fun presentingBuildsExactlyOneControllerAndReportsAcceptanceOnlyAfterConfirmation() {
         val (presenter, built) = presenter()
 
-        assertTrue(presenter.present(NativeSheetDetent.Large), "a free host must accept the sheet")
+        assertTrue(presenter.presentAndConfirm(NativeSheetDetent.Large), "a free host must accept the sheet")
         assertEquals(1, built.size)
+    }
+
+    @Test
+    fun refusedFirstPresentationRetriesAndReportsSuccessOnceAccepted() {
+        val built = mutableListOf<UIViewController>()
+        val (presenter, _) = presenter(
+            built = built,
+            presentController = { _, _, onPresented ->
+                if (built.size >= 2) onPresented()
+            },
+        )
+
+        assertFalse(presenter.present(NativeSheetDetent.Large))
+        repeat(61) {
+            assertFalse(presenter.present(NativeSheetDetent.Large))
+        }
+        assertEquals(2, built.size, "a declined presentation must expire its grace window and retry")
+        assertTrue(presenter.present(NativeSheetDetent.Large))
+    }
+
+    @Test
+    fun systemMaterialClearsBackgroundWithoutChangingDefaultOpaqueSheet() {
+        val (transparentPresenter, transparentBuilt) = presenter(transparent = true, useLegacyMaterial = false)
+        assertTrue(transparentPresenter.presentAndConfirm(NativeSheetDetent.Large))
+        assertEquals(UIColor.clearColor, transparentBuilt.single().view.backgroundColor)
+        assertFalse(transparentBuilt.single().view.opaque)
+        assertEquals(0, transparentBuilt.single().view.subviews.size)
+
+        val (legacyPresenter, legacyBuilt) = presenter(transparent = true, useLegacyMaterial = true)
+        assertTrue(legacyPresenter.presentAndConfirm(NativeSheetDetent.Large))
+        assertEquals(UIColor.clearColor, legacyBuilt.single().view.backgroundColor)
+        assertEquals(1, legacyBuilt.single().view.subviews.size)
     }
 
     @Test
     fun presentingAgainWhileOwnedReusesTheControllerInsteadOfBuildingASecond() {
         val (presenter, built) = presenter()
-        presenter.present(NativeSheetDetent.Large)
+        presenter.presentAndConfirm(NativeSheetDetent.Large)
 
         assertTrue(presenter.present(NativeSheetDetent.Medium), "still presented, so still accepted")
         assertEquals(1, built.size, "a detent change re-applies; it must not present a second sheet")
@@ -50,10 +95,10 @@ class IosSheetPresenterTest {
     @Test
     fun dismissingReleasesOwnershipSoTheNextPresentBuildsAfresh() {
         val (presenter, built) = presenter()
-        presenter.present(NativeSheetDetent.Large)
+        presenter.presentAndConfirm(NativeSheetDetent.Large)
 
         presenter.dismiss()
-        presenter.present(NativeSheetDetent.Large)
+        presenter.presentAndConfirm(NativeSheetDetent.Large)
 
         assertEquals(2, built.size, "after a dismissal the presenter must not reuse the old controller")
     }
@@ -61,10 +106,10 @@ class IosSheetPresenterTest {
     @Test
     fun disposeAlsoReleasesOwnership() {
         val (presenter, built) = presenter()
-        presenter.present(NativeSheetDetent.Large)
+        presenter.presentAndConfirm(NativeSheetDetent.Large)
 
         presenter.dispose()
-        presenter.present(NativeSheetDetent.Large)
+        presenter.presentAndConfirm(NativeSheetDetent.Large)
 
         assertEquals(2, built.size, "dispose must take the presented controller with it")
     }
@@ -74,7 +119,7 @@ class IosSheetPresenterTest {
         val (presenter, built) = presenter()
 
         presenter.setGuarded(true)
-        presenter.present(NativeSheetDetent.Large)
+        presenter.presentAndConfirm(NativeSheetDetent.Large)
 
         assertEquals(1, built.size)
         assertTrue(built.single().modalInPresentation, "the guard must survive into the new controller")
@@ -83,7 +128,7 @@ class IosSheetPresenterTest {
     @Test
     fun aGuardFlippedWhilePresentedReachesTheLiveController() {
         val (presenter, built) = presenter()
-        presenter.present(NativeSheetDetent.Large)
+        presenter.presentAndConfirm(NativeSheetDetent.Large)
 
         presenter.setGuarded(true)
         assertTrue(built.single().modalInPresentation, "raising the guard must reach the live sheet")
@@ -97,7 +142,7 @@ class IosSheetPresenterTest {
         var reported = 0
         val host = UIViewController(nibName = null, bundle = null)
         val (presenter, built) = presenter(host = host, onDismissedByUser = { reported++ })
-        presenter.present(NativeSheetDetent.Large)
+        presenter.presentAndConfirm(NativeSheetDetent.Large)
 
         // The one path Compose never sees: UIKit tells the delegate the sheet went away. The
         // controller is built here rather than read off the sheet, because `presentationController`
@@ -110,7 +155,7 @@ class IosSheetPresenterTest {
         )
 
         assertEquals(1, reported, "an interactive dismissal must reach the caller exactly once")
-        presenter.present(NativeSheetDetent.Large)
+        presenter.presentAndConfirm(NativeSheetDetent.Large)
         assertEquals(2, built.size, "and must release ownership, so a reopen builds a fresh controller")
     }
 
@@ -119,7 +164,7 @@ class IosSheetPresenterTest {
         var reported = 0
         val host = UIViewController(nibName = null, bundle = null)
         val (presenter, built) = presenter(host = host, onDismissedByUser = { reported++ })
-        presenter.present(NativeSheetDetent.Large)
+        presenter.presentAndConfirm(NativeSheetDetent.Large)
         presenter.presentationControllerDidDismiss(
             UIPresentationController(presentedViewController = built.single(), presentingViewController = host),
         )
@@ -133,7 +178,7 @@ class IosSheetPresenterTest {
         var reported = 0
         val host = UIViewController(nibName = null, bundle = null)
         val (presenter, built) = presenter(host = host, onDismissedByUser = { reported++ })
-        presenter.present(NativeSheetDetent.Large)
+        presenter.presentAndConfirm(NativeSheetDetent.Large)
         val callback = UIPresentationController(built.single(), host)
 
         presenter.dispose()
@@ -147,10 +192,10 @@ class IosSheetPresenterTest {
         var reported = 0
         val host = UIViewController(nibName = null, bundle = null)
         val (presenter, built) = presenter(host = host, onDismissedByUser = { reported++ })
-        presenter.present(NativeSheetDetent.Large)
+        presenter.presentAndConfirm(NativeSheetDetent.Large)
         val oldCallback = UIPresentationController(built.single(), host)
         presenter.dismiss()
-        presenter.present(NativeSheetDetent.Large)
+        presenter.presentAndConfirm(NativeSheetDetent.Large)
         val replacement = built.last()
 
         presenter.presentationControllerDidDismiss(oldCallback)
@@ -168,7 +213,7 @@ class IosSheetPresenterTest {
         var reported = 0
         val host = UIViewController(nibName = null, bundle = null)
         val (presenter, built) = presenter(host = host, onDismissedByUser = { reported++ })
-        presenter.present(NativeSheetDetent.Large)
+        presenter.presentAndConfirm(NativeSheetDetent.Large)
 
         presenter.presentationControllerDidDismiss(
             UIPresentationController(UIViewController(nibName = null, bundle = null), host),
@@ -186,7 +231,7 @@ class IosSheetPresenterTest {
         var reported = 0
         val host = UIViewController(nibName = null, bundle = null)
         val (presenter, built) = presenter(host = host, onDismissedByUser = { reported++ })
-        presenter.present(NativeSheetDetent.Large)
+        presenter.presentAndConfirm(NativeSheetDetent.Large)
         val callback = UIPresentationController(built.single(), host)
 
         presenter.presentationControllerDidDismiss(callback)

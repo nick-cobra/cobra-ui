@@ -40,6 +40,7 @@ class NativeStepSheetTest {
         var composed by mutableStateOf(true)
         var presented by mutableStateOf(true)
         var guarded by mutableStateOf(false)
+        var liveGuard = false
         var confirm by mutableStateOf(false)
         var answer = NativeDismissResult.Accepted
         val events = mutableListOf<String>()
@@ -58,6 +59,7 @@ class NativeStepSheetTest {
                         environment = rememberNativePresentationEnvironment { it() },
                         dismissGuarded = caller.guarded,
                         confirmBeforeDismiss = caller.confirm,
+                        dismissGuard = { caller.liveGuard },
                         onDismissAttempt = { caller.events += "attempt" },
                         presented = caller.presented,
                         onDismissed = { caller.events += "dismissed" },
@@ -137,6 +139,23 @@ class NativeStepSheetTest {
         runOnIdle { caller.guarded = false }
         swipe()
 
+        assertEquals(listOf("request", "dismissed"), caller.events)
+    }
+
+    @Test
+    fun liveDismissGuardVetoesDismissalWithoutRecomposition() = runComposeUiTest {
+        val caller = Caller()
+        show(caller)
+
+        caller.liveGuard = true
+        swipe()
+        scrim()
+        systemBack()
+        onNodeWithText("Step Lists").assertIsDisplayed()
+        assertEquals(emptyList(), caller.events)
+
+        caller.liveGuard = false
+        swipe()
         assertEquals(listOf("request", "dismissed"), caller.events)
     }
 

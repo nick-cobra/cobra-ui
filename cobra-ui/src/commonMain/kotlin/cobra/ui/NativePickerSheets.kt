@@ -2,11 +2,8 @@ package cobra.ui
 
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
-import kotlinx.datetime.DateTimeUnit
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.LocalTime
-import kotlinx.datetime.minus
-import kotlinx.datetime.plus
 
 private const val NATIVE_PICKER_CEILING_YEAR = 9999
 private const val LAST_MONTH_OF_YEAR = 12
@@ -111,11 +108,11 @@ public fun finiteNativeDateBounds(
 }
 
 /**
- * Reconciles a calendar candidate with a predicate UIKit cannot represent.
+ * Validates a calendar candidate against inclusive bounds and [selectable].
  *
- * Bounds are inclusive. Equal-distance ties deliberately prefer the earlier day. A rejected candidate
- * needs a finite domain; otherwise proving that no selectable day exists would require an unbounded
- * search.
+ * Out-of-bounds candidates are clamped to [bounds] before evaluating [selectable]. A rejected
+ * candidate returns null so Done/Confirm remains disabled rather than walking an unbounded domain
+ * or throwing from a platform callback.
  */
 internal fun reconcileNativeDateSelection(
     candidate: LocalDate,
@@ -127,12 +124,7 @@ internal fun reconcileNativeDateSelection(
     }
 
     val clamped = clampNativeDateCandidate(candidate, bounds)
-    if (selectable(clamped)) return clamped
-
-    val finiteBounds = requireNotNull(bounds) {
-        "A restrictive date predicate requires finite bounds"
-    }
-    return nearestSelectableNativeDate(clamped, finiteBounds, selectable)
+    return clamped.takeIf(selectable)
 }
 
 /** A blank owner value remains blank until the user explicitly selects a calendar day. */
@@ -150,25 +142,4 @@ private fun clampNativeDateCandidate(
     candidate < bounds.start -> bounds.start
     candidate > bounds.endInclusive -> bounds.endInclusive
     else -> candidate
-}
-
-private fun nearestSelectableNativeDate(
-    candidate: LocalDate,
-    bounds: ClosedRange<LocalDate>,
-    selectable: (LocalDate) -> Boolean,
-): LocalDate? {
-    var earlier = candidate
-    var later = candidate
-    var result: LocalDate? = null
-    while (result == null && (earlier > bounds.start || later < bounds.endInclusive)) {
-        if (earlier > bounds.start) {
-            earlier = earlier.minus(1, DateTimeUnit.DAY)
-            if (selectable(earlier)) result = earlier
-        }
-        if (result == null && later < bounds.endInclusive) {
-            later = later.plus(1, DateTimeUnit.DAY)
-            if (selectable(later)) result = later
-        }
-    }
-    return result
 }

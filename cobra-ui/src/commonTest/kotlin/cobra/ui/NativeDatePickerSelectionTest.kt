@@ -3,7 +3,6 @@ package cobra.ui
 import kotlinx.datetime.LocalDate
 import kotlin.test.Test
 import kotlin.test.assertEquals
-import kotlin.test.assertFailsWith
 import kotlin.test.assertNull
 
 class NativeDatePickerSelectionTest {
@@ -54,26 +53,23 @@ class NativeDatePickerSelectionTest {
     }
 
     @Test
-    fun equallyNearSelectableDatesChooseTheEarlierDay() {
-        val bounds = LocalDate(2026, 9, 18)..LocalDate(2026, 9, 22)
+    fun rejectedCandidateIsUncommittableWithASinglePredicateEvaluation() {
+        val bounds = finiteNativeDateBounds(LocalDate(2026, 1, 1), null)
+        var calls = 0
 
-        assertEquals(
-            LocalDate(2026, 9, 19),
-            reconcileNativeDateSelection(LocalDate(2026, 9, 20), bounds) {
-                it == LocalDate(2026, 9, 19) || it == LocalDate(2026, 9, 21)
+        assertNull(
+            reconcileNativeDateSelection(LocalDate(2026, 1, 15), bounds) {
+                calls++
+                false
             },
         )
+        assertEquals(1, calls, "rejected date must not walk an open-ended range on the UI thread")
     }
 
     @Test
-    fun reconciliationSearchesOnlyTheAvailableSideAtABoundary() {
-        val bounds = LocalDate(2026, 9, 18)..LocalDate(2026, 9, 21)
-
-        assertEquals(
-            LocalDate(2026, 9, 20),
-            reconcileNativeDateSelection(LocalDate(2026, 9, 18), bounds) {
-                it == LocalDate(2026, 9, 20)
-            },
+    fun rejectedCandidateWithoutBoundsReturnsNullInsteadOfThrowing() {
+        assertNull(
+            reconcileNativeDateSelection(LocalDate(2026, 9, 20), bounds = null) { false },
         )
     }
 
@@ -84,12 +80,5 @@ class NativeDatePickerSelectionTest {
         assertNull(
             reconcileNativeDateSelection(LocalDate(2026, 9, 20), bounds) { false },
         )
-    }
-
-    @Test
-    fun rejectedCandidateRequiresTheTicketsFiniteSearchDomain() {
-        assertFailsWith<IllegalArgumentException> {
-            reconcileNativeDateSelection(LocalDate(2026, 9, 20), bounds = null) { false }
-        }
     }
 }

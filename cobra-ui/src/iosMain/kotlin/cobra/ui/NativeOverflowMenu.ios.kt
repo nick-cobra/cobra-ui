@@ -10,6 +10,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.UIKitInteropProperties
 import androidx.compose.ui.viewinterop.UIKitView
@@ -58,7 +59,11 @@ actual fun NativeOverflowMenu(
         onExpandedChange = onExpandedChange,
         nativeAccessibilityEnabled = nativeAccessibilityEnabled,
     ) {
-        icon()
+        if (nativeAccessibilityEnabled) {
+            Box(Modifier.clearAndSetSemantics {}) { icon() }
+        } else {
+            icon()
+        }
     }
 }
 
@@ -134,20 +139,22 @@ internal class IosNativeOverflowMenuHost(
     private var currentMenu: UIMenu? = null
     private var menuGeneration = 0
     private var menuPresented = false
+    private val touchDownAction: UIAction = UIAction.actionWithHandler { _ ->
+        menuPresented = true
+        onExpandedChange(true)
+    }
+    private val touchCancelAction: UIAction = UIAction.actionWithHandler { _ ->
+        menuPresented = false
+        onExpandedChange(false)
+    }
 
     init {
         button.addAction(
-            action = UIAction.actionWithHandler { _ ->
-                menuPresented = true
-                onExpandedChange(true)
-            },
+            action = touchDownAction,
             forControlEvents = UIControlEventTouchDown,
         )
         button.addAction(
-            action = UIAction.actionWithHandler { _ ->
-                menuPresented = false
-                onExpandedChange(false)
-            },
+            action = touchCancelAction,
             forControlEvents = UIControlEventTouchCancel,
         )
         update(contentDescription = null)
@@ -198,6 +205,8 @@ internal class IosNativeOverflowMenuHost(
     fun dispose() {
         menuGeneration += 1
         dismissMenu()
+        button.removeAction(touchDownAction, forControlEvents = UIControlEventTouchDown)
+        button.removeAction(touchCancelAction, forControlEvents = UIControlEventTouchCancel)
         button.menu = null
         currentMenu = null
     }

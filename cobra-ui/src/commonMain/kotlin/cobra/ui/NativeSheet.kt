@@ -1,14 +1,29 @@
 package cobra.ui
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.ProvidableCompositionLocal
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Modifier
 
 /** Native resting height on iOS; whether Android offers a partially expanded anchor. */
 public enum class NativeSheetDetent { Medium, Large }
 
+/**
+ * Surface backing for native sheets.
+ *
+ * [Opaque] keeps the caller's Material container colour (the default).
+ * [SystemMaterial] clears the Compose and controller backing on iOS so the platform's native sheet
+ * material (Liquid Glass on iOS 26+; system material blur on iOS 16–25) shows through. Android
+ * retains its standard Material 3 bottom-sheet container.
+ */
+public enum class NativeSheetBackground { Opaque, SystemMaterial }
+
 /** True inside a sheet whose platform controller supplies its dismissal button. */
 public val LocalNativeSheetDismissButton = staticCompositionLocalOf { false }
+
+/** The [NativeSheetBackground] mode applied to the enclosing sheet presentation. */
+public val LocalNativeSheetBackground: ProvidableCompositionLocal<NativeSheetBackground> =
+    staticCompositionLocalOf { NativeSheetBackground.Opaque }
 
 /**
  * Present shared content for as long as this call remains composed.
@@ -17,6 +32,7 @@ public val LocalNativeSheetDismissButton = staticCompositionLocalOf { false }
  * [modifier] applies to the Android surface; iOS presents a separate native controller.
  * [dismissButtonTitle] opts into iOS's standard Close item; Android content keeps its own control.
  * [LocalNativeSheetDismissButton] tells the presented content when the platform supplies that item.
+ * [background] selects opaque container backing or transparent system material on iOS.
  */
 @Composable
 public expect fun NativeSheet(
@@ -26,6 +42,7 @@ public expect fun NativeSheet(
     dismissGuarded: Boolean = false,
     modifier: Modifier = Modifier,
     dismissButtonTitle: String? = null,
+    background: NativeSheetBackground = NativeSheetBackground.Opaque,
     content: @Composable () -> Unit,
 )
 
@@ -43,5 +60,6 @@ public expect fun NativeSheet(
     dismissGuarded: Boolean = false,
     modifier: Modifier = Modifier,
     dismissButtonTitle: String? = null,
+    background: NativeSheetBackground = NativeSheetBackground.Opaque,
     content: @Composable () -> Unit,
 )

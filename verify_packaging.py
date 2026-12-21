@@ -35,6 +35,9 @@ def check_repository(repository, version, android_only=False):
         if component.get("url") and (path.parent / component["url"]).resolve() != metadata_paths[family].resolve():
             raise ValueError(f"Published component coordinate points to unexpected metadata: {module}")
         payloads = 0
+        is_root = module == family
+        required_targets = {family + suffix for suffix in suffixes if suffix}
+        seen_targets = set()
         for variant in data.get("variants", []):
             for dependency in variant.get("dependencies", []):
                 group = dependency.get("group", "")
@@ -52,6 +55,8 @@ def check_repository(repository, version, android_only=False):
                 expected_target = repository / "io/github/nick-cobra" / target_module / version / f"{target_module}-{version}.module"
                 if (path.parent / target["url"]).resolve() != expected_target.resolve():
                     raise ValueError(f"Target coordinate resolves to unexpected metadata: {module}")
+                if is_root:
+                    seen_targets.add(target_module)
             for artifact in variant.get("files", []):
                 payload = (path.parent / artifact["url"]).resolve()
                 if not payload.is_relative_to(repository):
@@ -63,6 +68,10 @@ def check_repository(repository, version, android_only=False):
                     raise ValueError(f"Published payload digest mismatch: {module}")
                 digests[str(payload.relative_to(repository))] = digest
                 payloads += 1
+        if is_root:
+            missing_targets = sorted(required_targets - seen_targets)
+            if missing_targets:
+                raise ValueError(f"Missing target redirects in {module}: {', '.join(missing_targets)}")
         if not payloads:
             raise ValueError(f"Missing published payload variants: {module}")
     return {"version": version, "androidOnly": android_only, "modules": modules, "payloads": digests}
@@ -74,7 +83,7 @@ def main():
     parser.add_argument("--output", type=Path, help="A new directory for source, Maven artifacts and logs")
     parser.add_argument("--android-only", action="store_true", help="Skip Apple compilation on non-macOS hosts")
     parser.add_argument("--coverage", action="store_true", help="Produce module-owned Android XML/HTML coverage")
-    parser.add_argument("--version", default="0.1.7", help="Expected coordinates in this development publication")
+    parser.add_argument("--version", default="0.2.0", help="Expected coordinates in this development publication")
     parser.add_argument("--check-contracts", action="store_true", help="Check compiler ABI snapshots and published metadata/payloads")
     parser.add_argument("--failure-fixture", action="store_true", help="Add an intentionally failing test only to the isolated copy")
     args = parser.parse_args()

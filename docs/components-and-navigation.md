@@ -47,6 +47,14 @@ mechanisms serve both library sheets and alerts.
 The callback contract is unchanged; no suspend presentation API, business-write
 replay, navigation policy or process-death guarantee is introduced.
 
+`NativeSheet` and `NativeStepSheet` default to `NativeSheetBackground.Opaque`, keeping the caller's Material container color and opaque Compose rendering. Pass `NativeSheetBackground.SystemMaterial` to clear the Compose `Surface`, `ComposeUIViewController(configure = { opaque = false })`, and hosting `UIViewController`/`UINavigationController` view backgrounds on iOS so native Liquid Glass shows through on iOS 26+ (with a `UIBlurEffectStyleSystemMaterial` backdrop on iOS 16–25). `NativeStepPresentation.FullScreen` always stays opaque. `LocalNativeSheetBackground` lets nested content adapt its own fills.
+
+## Platform-adaptive theming
+
+`CobraTheme` resolves platform semantic colors (`CobraTheme.colors`: `background`, `secondaryBackground`, `tertiaryBackground`, grouped background variants, `label`, `secondaryLabel`, `tertiaryLabel`, `placeholderLabel`, `separator`, `opaqueSeparator`, system fills, `accent`/`onAccent`, and `destructive`/`onDestructive`) and live traits (`CobraTheme.appearance`: `isDark`, `isHighContrast`, `reduceTransparency`, `isElevated`, and `fontScale`).
+
+On iOS, dynamic `UIColor` values resolve against the hosting `UIViewController`'s live `traitCollection` (including `overrideUserInterfaceStyle`, modal elevation, and high contrast) and recompose automatically when traits or accessibility notifications change. On Android, colors map from Material 3 dynamic colors (API 31+) or standard Material 3 light/dark schemes, with API 34+ contrast detection. Pass `applyMaterialTheme = false` to coexist with an existing custom `MaterialTheme`.
+
 ## Step sheets
 
 `NativeStepSheet` presents a flow of steps in one native surface. The caller owns
@@ -65,6 +73,7 @@ it out. `NativePresentationEnvironment` works as for `NativeSheet`.
 | `onDismissRequest` | A user dismissal of the whole flow. Answer `Accepted` if you will end the presentation, or `Refused`. |
 | `confirmBeforeDismiss` | Unsaved changes: a swipe-down keeps the sheet and calls `onDismissAttempt` every time. |
 | `dismissGuarded` | A write in flight: every user exit is refused without a callback. It wins over `confirmBeforeDismiss`. |
+| `dismissGuard` | A live `() -> Boolean` check consulted at swipe, close, and Back admission so a guard raised after the last composed frame still vetoes dismissal (#12). |
 | `presented` | Set false to dismiss with animation while the call stays composed. |
 | `onDismissed` | Runs once after a presentation has left the screen. |
 
@@ -362,11 +371,11 @@ before the first legacy tab render; `CobraTabBarRenderingMode.resolve`
 distinguishes that path from the system's iOS 26+ floating glass. The package
 does not read application preferences or recreate content to change a colour.
 
-## Integration limits in 0.1.0
+## Integration notes
 
-- Keep the selectability rules stable during an Android date picker session. Revalidate the chosen date in the app's confirm handler before applying it.
-- Open iOS sheets from a settled presentation host and avoid overlapping presentation requests. UIKit can decline a request during another controller's transition.
+- Date selection leaves rejected or out-of-bounds candidates uncommittable (Done/Confirm disabled) without searching open-ended ranges or throwing when bounds are absent. Updating `bounds` or `selectable` keeps a valid in-progress selection intact.
+- iOS sheet and step-sheet presenters track UIKit presentation acceptance across frames and retry when UIKit declines during an overlapping transition.
 - Treat iOS menu expansion callbacks as touch feedback. An outside tap can dismiss an open menu without a corresponding callback.
 - Apply iOS navigation results from the committed outcome. The visible-entry lookup reflects UIKit's top controller, which can change during an interactive transition.
 - Keep the iOS system Back bridge mounted for the full lifetime of its active navigation item. The child edge-swipe veto on iOS 16–25 targets left-to-right layouts. Test your own guarded exits before using it for right-to-left navigation.
-- The release build verifies the Swift package and Kotlin framework together. Retention when repeatedly presenting and dismissing iOS alerts and menus needs additional runtime verification.
+- Both `ComposeNav3NavigationHost` and Swift `CobraNavigationHost` reject replayed request identities and reused entry IDs for the lifetime of the host.

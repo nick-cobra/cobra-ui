@@ -48,11 +48,14 @@ public expect val nativeStepSheetHostsSteps: Boolean
  * supplies its own Back and close controls. Back, scrim and swipe hide the sheet and then call
  * [onDismissRequest] once, ignoring its answer. [confirmBeforeDismiss] has no effect there.
  *
- * [dismissGuarded] refuses every user exit and wins over [confirmBeforeDismiss]. Setting
- * [presented] to false dismisses with animation while the caller stays composed, and [onDismissed]
- * runs once after a presentation has left the screen. Leaving composition dismisses without it.
- * [environment] supplies the live theme and feature owners; [modifier] applies to the Android
- * surface.
+ * [dismissGuarded] refuses every user exit and wins over [confirmBeforeDismiss]. [dismissGuard] is
+ * consulted live at swipe, close, and Back admission so a guard raised after the last composed frame
+ * still vetoes dismissal. Setting [presented] to false dismisses with animation while the caller
+ * stays composed, and [onDismissed] runs once after a presentation has left the screen. Leaving
+ * composition dismisses without it. [environment] supplies the live theme and feature owners;
+ * [modifier] applies to the Android surface. [background] selects opaque backing or transparent
+ * system material for [NativeStepPresentation.Sheet]; [NativeStepPresentation.FullScreen] always
+ * stays opaque.
  */
 @Composable
 public expect fun <S : Any> NativeStepSheet(
@@ -70,6 +73,8 @@ public expect fun <S : Any> NativeStepSheet(
     presented: Boolean = true,
     onDismissed: () -> Unit = {},
     modifier: Modifier = Modifier,
+    background: NativeSheetBackground = NativeSheetBackground.Opaque,
+    dismissGuard: () -> Boolean = { false },
     stepContent: @Composable (S) -> Unit,
 )
 

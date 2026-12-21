@@ -1,0 +1,72 @@
+package cobra.ui
+
+import android.app.UiModeManager
+import android.content.Context
+import android.os.Build
+import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.material3.darkColorScheme
+import androidx.compose.material3.dynamicDarkColorScheme
+import androidx.compose.material3.dynamicLightColorScheme
+import androidx.compose.material3.lightColorScheme
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
+
+@Composable
+internal actual fun rememberPlatformCobraThemeState(
+    darkTheme: Boolean?,
+    accent: Color?,
+): CobraThemeState {
+    val context = LocalContext.current
+    val isDark = darkTheme ?: isSystemInDarkTheme()
+    val fontScale = LocalDensity.current.fontScale
+
+    return remember(context, isDark, accent, fontScale) {
+        val scheme = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+            if (isDark) dynamicDarkColorScheme(context) else dynamicLightColorScheme(context)
+        } else {
+            if (isDark) darkColorScheme() else lightColorScheme()
+        }
+        val resolvedAccent = accent ?: scheme.primary
+        val colors = CobraColors(
+            background = scheme.background,
+            secondaryBackground = scheme.surfaceContainer,
+            tertiaryBackground = scheme.surfaceContainerHigh,
+            groupedBackground = scheme.surfaceContainerLow,
+            secondaryGroupedBackground = scheme.surface,
+            tertiaryGroupedBackground = scheme.surfaceContainerHighest,
+            label = scheme.onBackground,
+            secondaryLabel = scheme.onSurfaceVariant,
+            tertiaryLabel = scheme.onSurfaceVariant.copy(alpha = 0.65f),
+            placeholderLabel = scheme.onSurfaceVariant.copy(alpha = 0.55f),
+            separator = scheme.outlineVariant,
+            opaqueSeparator = scheme.outline,
+            fill = scheme.surfaceContainerHighest.copy(alpha = 0.72f),
+            secondaryFill = scheme.surfaceContainerHigh.copy(alpha = 0.64f),
+            tertiaryFill = scheme.surfaceContainer.copy(alpha = 0.56f),
+            quaternaryFill = scheme.surfaceContainerLow.copy(alpha = 0.48f),
+            accent = resolvedAccent,
+            onAccent = contrastingForeground(resolvedAccent),
+            destructive = scheme.error,
+            onDestructive = scheme.onError,
+        )
+        val highContrast = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
+            runCatching {
+                val manager = context.getSystemService(Context.UI_MODE_SERVICE) as? UiModeManager
+                (manager?.contrast ?: 0f) >= 0.5f
+            }.getOrDefault(false)
+        } else {
+            false
+        }
+        val appearance = CobraAppearance(
+            isDark = isDark,
+            isHighContrast = highContrast,
+            reduceTransparency = false,
+            isElevated = false,
+            fontScale = fontScale,
+        )
+        CobraThemeState(colors = colors, appearance = appearance)
+    }
+}

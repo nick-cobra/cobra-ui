@@ -25,9 +25,10 @@ public actual fun NativeSheet(
     dismissGuarded: Boolean,
     modifier: Modifier,
     dismissButtonTitle: String?,
+    background: NativeSheetBackground,
     content: @Composable () -> Unit,
 ) {
-    NativeSheet(false, onDismissRequest, environment, detent, dismissGuarded, modifier, dismissButtonTitle, content)
+    NativeSheet(false, onDismissRequest, environment, detent, dismissGuarded, modifier, dismissButtonTitle, background, content)
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -40,6 +41,7 @@ public actual fun NativeSheet(
     dismissGuarded: Boolean,
     modifier: Modifier,
     dismissButtonTitle: String?,
+    background: NativeSheetBackground,
     content: @Composable () -> Unit,
 ) {
     // Read through a live holder: `confirmValueChange` is invoked by the drag gesture, not by
@@ -79,6 +81,7 @@ public actual fun NativeSheet(
             CompositionLocalProvider(
                 LocalViewModelStoreOwner provides environment.viewModelStoreOwner,
                 LocalLifecycleOwner provides environment.lifecycleOwner,
+                LocalNativeSheetBackground provides background,
             ) {
                 content()
             }

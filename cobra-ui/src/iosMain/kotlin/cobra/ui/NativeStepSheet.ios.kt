@@ -12,10 +12,13 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.withFrameNanos
+import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.uikit.LocalUIViewController
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.ComposeUIViewController
+import kotlinx.cinterop.ExperimentalForeignApi
+import platform.UIKit.UIColor
 import platform.UIKit.UIViewController
 
 private const val STEP_PRESENT_RETRY_FRAMES = 120
@@ -41,6 +44,8 @@ public actual fun <S : Any> NativeStepSheet(
     presented: Boolean,
     onDismissed: () -> Unit,
     modifier: Modifier,
+    background: NativeSheetBackground,
+    dismissGuard: () -> Boolean,
     stepContent: @Composable (S) -> Unit,
 ) {
     val hostController = LocalUIViewController.current
@@ -48,7 +53,7 @@ public actual fun <S : Any> NativeStepSheet(
         presentationHost = remember(hostController) { IosPresentationHost(hostController) },
         driver = UIKitStepPresentationDriver,
         controllerFactory = { liveEnvironment, liveContent ->
-            { step -> createStepContentController(liveEnvironment, liveContent, step) }
+            { step, transparent -> createStepContentController(liveEnvironment, liveContent, step, transparent) }
         },
         steps = steps,
         onBackRequested = onBackRequested,
@@ -63,6 +68,8 @@ public actual fun <S : Any> NativeStepSheet(
         onDismissAttempt = onDismissAttempt,
         presented = presented,
         onDismissed = onDismissed,
+        background = background,
+        dismissGuard = dismissGuard,
         stepContent = stepContent,
     )
 }
@@ -72,7 +79,7 @@ public actual fun <S : Any> NativeStepSheet(
 internal fun <S : Any> IosNativeStepSheet(
     presentationHost: IosPresentationHost,
     driver: IosStepPresentationDriver,
-    controllerFactory: (State<NativePresentationEnvironment>, State<@Composable (Any) -> Unit>) -> (Any) -> UIViewController,
+    controllerFactory: (State<NativePresentationEnvironment>, State<@Composable (Any) -> Unit>) -> (Any, Boolean) -> UIViewController,
     steps: List<S>,
     onBackRequested: () -> Unit,
     popGestureEnabled: Boolean,
@@ -86,6 +93,8 @@ internal fun <S : Any> IosNativeStepSheet(
     onDismissAttempt: () -> Unit,
     presented: Boolean,
     onDismissed: () -> Unit,
+    background: NativeSheetBackground = NativeSheetBackground.Opaque,
+    dismissGuard: () -> Boolean = { false },
     stepContent: @Composable (S) -> Unit,
 ) {
     require(steps.isNotEmpty()) { "A step flow needs at least its root step" }
@@ -93,6 +102,8 @@ internal fun <S : Any> IosNativeStepSheet(
     val currentOnDismissRequest = rememberUpdatedState(onDismissRequest)
     val currentOnDismissAttempt = rememberUpdatedState(onDismissAttempt)
     val currentOnDismissed = rememberUpdatedState(onDismissed)
+    val currentDismissGuarded = rememberUpdatedState(dismissGuarded)
+    val currentDismissGuard = rememberUpdatedState(dismissGuard)
     val currentEnvironment = rememberUpdatedState(environment)
     val latestStepContent = remember { mutableStateOf(stepContent) }
     SideEffect { latestStepContent.value = stepContent }
@@ -116,6 +127,7 @@ internal fun <S : Any> IosNativeStepSheet(
                 onDismissed = { currentOnDismissed.value() },
                 onPresentationNeeded = { presentationRequest.intValue++ },
                 onSettleNeeded = { settleRequest.intValue++ },
+                isDismissGuarded = { currentDismissGuarded.value || currentDismissGuard.value() },
             ),
             driver = driver,
         )
@@ -131,6 +143,7 @@ internal fun <S : Any> IosNativeStepSheet(
         dismissGuarded = dismissGuarded,
         confirmBeforeDismiss = confirmBeforeDismiss,
         presented = presented,
+        background = background,
     )
     DisposableEffect(presenter) { onDispose { presenter.dispose() } }
     SideEffect { presenter.update(state) }
@@ -153,14 +166,28 @@ internal fun <S : Any> IosNativeStepSheet(
 }
 
 /** Each step is its own Compose root, laid out below the bar that UIKit draws for it. */
+@OptIn(ExperimentalForeignApi::class, ExperimentalComposeUiApi::class)
 private fun createStepContentController(
     environment: State<NativePresentationEnvironment>,
     content: State<@Composable (Any) -> Unit>,
     step: Any,
-): UIViewController = ComposeUIViewController {
+    transparent: Boolean,
+): UIViewController = ComposeUIViewController(
+    configure = { opaque = !transparent },
+) {
     CompositionLocalProvider(LocalNativeStepSheetChrome provides true) {
-        SheetHost(environment, topInset = 0.dp, insetSides = WindowInsetsSides.Horizontal + WindowInsetsSides.Top) {
+        SheetHost(
+            environment = environment,
+            topInset = 0.dp,
+            insetSides = WindowInsetsSides.Horizontal + WindowInsetsSides.Top,
+            transparent = transparent,
+        ) {
             content.value(step)
         }
+    }
+}.also { controller ->
+    if (transparent) {
+        controller.view.backgroundColor = UIColor.clearColor
+        controller.view.opaque = false
     }
 }

@@ -1,8 +1,18 @@
 # Changelog
 
-## 0.1.7
+## 0.2.0
 
 - Use the presented view's safe area for iOS sheet content (#18, #19).
+- Add `NativeSheetBackground.SystemMaterial` and `LocalNativeSheetBackground` on both `NativeSheet` overloads and `NativeStepSheet`: clears Compose, `ComposeUIViewController`, and navigation controller backing on iOS so native Liquid Glass sheet material shows through on iOS 26+ (with a `UIBlurEffectStyleSystemMaterial` backdrop on iOS 16–25). `Opaque` remains the default, and `NativeStepPresentation.FullScreen` always stays opaque.
+- Add `CobraTheme`, `CobraColors`, and `CobraAppearance` for optional platform-adaptive semantic theming with live light/dark, elevated modal level, increased contrast, and reduce-transparency updates. Supports custom accents and `applyMaterialTheme = false` alongside existing `MaterialTheme`s.
+- Add live `dismissGuard: () -> Boolean` on `NativeStepSheet`, consulted at swipe and close admission so guards raised after the last composed frame still veto dismissal (#12).
+- Track UIKit presentation acceptance in `IosSheetPresenter` and `IosStepSheetPresenter` (matching `IosAlertPresenter`) so declined presentations retry and exhaust cleanly instead of reporting success without appearing.
+- Leave rejected date-picker candidates uncommittable without day-by-day searching or throwing when bounds are absent; revalidate Android Confirm against current bounds and `selectable`; preserve valid in-progress choices when bounds/predicate update on both platforms; use UTC Gregorian calendar conversion on iOS date-only pickers so skipped civil days cannot shift.
+- Fix Android `NativeMenuAnchor` dropdown placement by removing the redundant inner `Box`, default `NativeOverflowMenu` to native VoiceOver button ownership on iOS (clearing duplicate icon semantics), and remove both touch `UIAction` handles on `dispose()` to break the menu host retain cycle.
+- Fix iOS 12-hour clock detection for locales using flexible day period `B` (e.g. `zh_TW`, `hi_IN`).
+- Enforce host-lifetime request replay and entry-ID reuse rejection in Swift `CobraNavigationHost` to match `ComposeNav3NavigationHost`, and align `ComposeNav3NavigationHost.visibleEntry` with `visibleEntries.value` inside `Accepted`.
+- Require each root module in `verify_packaging.py` to declare `available-at` redirects for all expected target modules.
+- Update `samples/packaging` Gallery with transparent sheet toggles and an interactive `CobraTheme` + Liquid Glass step-sheet showcase.
 
 ## 0.1.6
 

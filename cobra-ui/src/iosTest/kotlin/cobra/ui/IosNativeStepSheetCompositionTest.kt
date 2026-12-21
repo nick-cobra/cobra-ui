@@ -51,7 +51,7 @@ class IosNativeStepSheetCompositionTest {
             },
             driver = caller.driver,
             controllerFactory = { _: State<NativePresentationEnvironment>, _: State<@androidx.compose.runtime.Composable (Any) -> Unit> ->
-                { _: Any -> UIViewController(nibName = null, bundle = null) }
+                { _: Any, _: Boolean -> UIViewController(nibName = null, bundle = null) }
             },
             steps = caller.steps,
             onBackRequested = {
