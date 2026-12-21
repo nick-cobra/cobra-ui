@@ -11,6 +11,16 @@ Use a new output directory. The verifier builds from a copied source tree with G
 
 Build the iOS sample using the [sample instructions](../samples/packaging/README.md). When checking a new release in a clean iOS consumer, add the library by Git URL at the exact proposed version and build against an XCFramework linked from the publicly available Kotlin coordinates. Use a suitable iOS simulator for the optional simulator suites.
 
+### Compare behaviour with the released version
+
+Before a review that changes a component's state or presentation code, compare it with the release that consumers use, not only with the new intent:
+
+1. Read the diff of each changed component from that release's tag. List every behaviour the change removes or replaces, on each platform.
+2. For each one, name a test that fails if it is lost, or say in the changelog that the change is intended. Add a missing test on both platforms, under the same name.
+3. Run those tests against that release's source as well. A test that passes there and fails on the new version is a regression. A test that fails there marks a change to explain.
+
+Put the list and both runs in the pull request.
+
 ## Publish the initial release
 
 1. Review a clean source commit. Record the full SHA and the isolated build's artifact hashes before public publication. The source root contains the Swift package manifest.
