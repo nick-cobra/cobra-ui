@@ -25,7 +25,12 @@ kotlin {
         compilerOptions { jvmTarget.set(JvmTarget.JVM_17) }
     }
     iosArm64()
-    iosSimulatorArm64()
+    iosSimulatorArm64 {
+        // iOS gives a process the th_TH locale only when its bundle declares Thai.
+        binaries.getTest("DEBUG").linkerOpts(
+            "-sectcreate", "__TEXT", "__info_plist", file("src/iosTest/Info.plist").path,
+        )
+    }
     sourceSets {
         commonMain.dependencies {
             api("org.jetbrains.compose.runtime:runtime:1.13.0")

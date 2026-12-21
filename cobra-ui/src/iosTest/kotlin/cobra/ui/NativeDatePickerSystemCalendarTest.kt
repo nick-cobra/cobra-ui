@@ -50,6 +50,8 @@ import kotlin.test.assertNotEquals
 import kotlin.test.assertNotNull
 
 private const val REGION_KEY = "AppleLocale"
+private const val LANGUAGES_KEY = "AppleLanguages"
+private val LOCALE_KEYS = listOf(REGION_KEY, LANGUAGES_KEY)
 private const val REGION_CHANGED = "AppleDatePreferencesChangedNotification"
 private const val MONDAY = 2uL
 private const val HOUR = 3600L
@@ -60,7 +62,7 @@ class NativeDatePickerSystemCalendarTest {
     private val labels = NativePickerLabels(confirm = "Apply", cancel = "Cancel", done = "Done")
 
     @Test
-    fun theWeekAndLocaleAreTheSystemCalendars() = withRegion("AU") {
+    fun theWeekAndLocaleAreTheSystemCalendars() = withLocale("en_AU") {
         hosted(initial = LocalDate(2026, 12, 10)) { picker ->
             assertEquals(MONDAY, picker.calendar.firstWeekday)
             assertEquals(NSCalendar.currentCalendar.calendarIdentifier, picker.calendar.calendarIdentifier)
@@ -69,23 +71,14 @@ class NativeDatePickerSystemCalendarTest {
     }
 
     @Test
-    fun aRegionSavedForTheAppIsPutBack() {
-        val defaults = NSUserDefaults.standardUserDefaults
-        val previous = regionCode()
-        val original = explicitRegion()
-        defaults.setObject("en_NZ", REGION_KEY)
-        try {
-            awaitRegion("NZ")
-            withRegion("TH") {}
-            assertEquals("en_NZ", explicitRegion())
-        } finally {
-            if (original == null) defaults.removeObjectForKey(REGION_KEY) else defaults.setObject(original, REGION_KEY)
-            awaitRegion(previous)
-        }
+    fun aLocaleSavedForTheAppIsPutBack() = withLocale("en_NZ") {
+        withLocale("th_TH") {}
+        assertEquals("en_NZ", savedForTheApp(REGION_KEY))
+        assertEquals(listOf("en-NZ"), savedForTheApp(LANGUAGES_KEY))
     }
 
     @Test
-    fun aBuddhistCalendarIsShownWhileTheConfirmedDateStaysIso() = withRegion("TH") {
+    fun aBuddhistCalendarIsShownWhileTheConfirmedDateStaysIso() = withLocale("th_TH") {
         withZone(zone("Asia/Bangkok")) {
             val picked = mutableListOf<LocalDate>()
             hosted(initial = LocalDate(2026, 12, 10), confirmed = picked) { picker ->
@@ -147,11 +140,14 @@ class NativeDatePickerSystemCalendarTest {
                 ).forEach { date ->
                     val before = LocalDate.fromEpochDays(date.toEpochDays() - 3)
                     val after = LocalDate.fromEpochDays(date.toEpochDays() + 3)
-                    hosted(initial = date, bounds = before..after) { picker ->
+                    val picked = mutableListOf<LocalDate>()
+                    hosted(initial = date, bounds = before..after, confirmed = picked) { picker ->
                         assertEquals(date, picker.shownDay(), name)
                         assertEquals(before, picker.dayOf(assertNotNull(picker.minimumDate)), name)
                         assertEquals(after, picker.dayOf(assertNotNull(picker.maximumDate)), name)
+                        picker.reportValueChanged()
                     }
+                    assertEquals(listOf(date), picked, name)
                 }
             }
         }
@@ -271,38 +267,37 @@ class NativeDatePickerSystemCalendarTest {
         }
     }
 
-    /** Runs [test] with the device region set; the app bundle decides the language, so only the region is checked. */
-    private fun withRegion(region: String, test: () -> Unit) {
-        val previous = regionCode()
-        val explicit = explicitRegion()
+    /** Runs [test] with [locale], such as `th_TH`, as the current locale, then puts back what the app had saved. */
+    private fun withLocale(locale: String, test: () -> Unit) {
+        val defaults = NSUserDefaults.standardUserDefaults
+        val previous = currentLocale()
+        val saved = LOCALE_KEYS.associateWith(::savedForTheApp)
         try {
-            NSUserDefaults.standardUserDefaults.setObject("en_$region", REGION_KEY)
-            awaitRegion(region)
+            defaults.setObject(locale, REGION_KEY)
+            defaults.setObject(listOf(locale.replace('_', '-')), LANGUAGES_KEY)
+            awaitLocale(locale)
             test()
         } finally {
-            if (explicit == null) {
-                NSUserDefaults.standardUserDefaults.removeObjectForKey(REGION_KEY)
-            } else {
-                NSUserDefaults.standardUserDefaults.setObject(explicit, REGION_KEY)
+            saved.forEach { (key, value) ->
+                if (value == null) defaults.removeObjectForKey(key) else defaults.setObject(value, key)
             }
-            awaitRegion(previous)
+            awaitLocale(previous)
         }
     }
 
-    /** The region saved for this app itself, leaving out the device-wide one that `objectForKey` would also find. */
-    private fun explicitRegion(): Any? {
+    /** The value saved for this app itself, leaving out the device-wide one that `objectForKey` would also find. */
+    private fun savedForTheApp(key: String): Any? {
         val domain = NSBundle.mainBundle.bundleIdentifier ?: NSProcessInfo.processInfo.processName
-        return NSUserDefaults.standardUserDefaults.persistentDomainForName(domain)?.get(REGION_KEY)
+        return NSUserDefaults.standardUserDefaults.persistentDomainForName(domain)?.get(key)
     }
 
-    private fun regionCode(): String =
-        NSLocale.currentLocale.localeIdentifier.substringBefore('@').substringAfterLast('_')
+    private fun currentLocale(): String = NSLocale.currentLocale.localeIdentifier.substringBefore('@')
 
-    private fun awaitRegion(region: String) {
+    private fun awaitLocale(locale: String) {
         val name = CFStringCreateWithCString(null, REGION_CHANGED, kCFStringEncodingUTF8)
         CFNotificationCenterPostNotification(CFNotificationCenterGetDarwinNotifyCenter(), name, null, null, true)
-        repeat(20) { if (regionCode() != region) settle() }
-        assertEquals(region, regionCode(), "the region did not change")
+        repeat(20) { if (currentLocale() != locale) settle() }
+        assertEquals(locale, currentLocale(), "the locale did not change")
     }
 
     private fun settle() = NSRunLoop.mainRunLoop.runUntilDate(NSDate.dateWithTimeIntervalSinceNow(0.05))
