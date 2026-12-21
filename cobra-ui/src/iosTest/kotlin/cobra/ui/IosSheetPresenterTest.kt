@@ -141,6 +141,28 @@ class IosSheetPresenterTest {
     }
 
     @Test
+    fun aSheetConfirmedDuringTheLastAttemptIsKept() = runTest {
+        val built = mutableListOf<UIViewController>()
+        var dismissals = 0
+        // The host never records the controller, so the completion is the only sign of acceptance.
+        val (presenter, _) = presenter(
+            built = built,
+            onDismissedByUser = { dismissals++ },
+            presentController = { _, _, onPresented -> onPresented() },
+        )
+        presentWithRetry(
+            driver = SheetPresentationDriver(retryBudget = 0),
+            present = { presenter.present(NativeSheetDetent.Large) },
+            awaitFrame = {},
+            onGaveUp = presenter::presentationGaveUp,
+        )
+
+        assertEquals(0, dismissals)
+        presenter.setGuarded(true)
+        assertTrue(built.single().modalInPresentation, "the presenter still owns the sheet")
+    }
+
+    @Test
     fun aSheetUIKitKeepsRefusingIsRetriedAndThenReportedOnce() = runTest {
         val built = mutableListOf<UIViewController>()
         val (presenter, _) = presenter(built = built, presentController = { _, _, _ -> })

@@ -9,6 +9,7 @@ import platform.CoreFoundation.CFNotificationCenterPostNotification
 import platform.CoreFoundation.CFStringCreateWithCString
 import platform.CoreFoundation.kCFStringEncodingUTF8
 import platform.CoreGraphics.CGRectMake
+import platform.Foundation.NSBundle
 import platform.Foundation.NSCalendar
 import platform.Foundation.NSCalendarIdentifierBuddhist
 import platform.Foundation.NSCalendarIdentifierGregorian
@@ -20,6 +21,7 @@ import platform.Foundation.NSDate
 import platform.Foundation.NSDateComponents
 import platform.Foundation.NSLocale
 import platform.Foundation.NSNotificationCenter
+import platform.Foundation.NSProcessInfo
 import platform.Foundation.NSRunLoop
 import platform.Foundation.NSTimeZone
 import platform.Foundation.NSUserDefaults
@@ -63,6 +65,22 @@ class NativeDatePickerSystemCalendarTest {
             assertEquals(MONDAY, picker.calendar.firstWeekday)
             assertEquals(NSCalendar.currentCalendar.calendarIdentifier, picker.calendar.calendarIdentifier)
             assertEquals(NSLocale.currentLocale.localeIdentifier, picker.calendar.locale?.localeIdentifier)
+        }
+    }
+
+    @Test
+    fun aRegionSavedForTheAppIsPutBack() {
+        val defaults = NSUserDefaults.standardUserDefaults
+        val previous = regionCode()
+        val original = explicitRegion()
+        defaults.setObject("en_NZ", REGION_KEY)
+        try {
+            awaitRegion("NZ")
+            withRegion("TH") {}
+            assertEquals("en_NZ", explicitRegion())
+        } finally {
+            if (original == null) defaults.removeObjectForKey(REGION_KEY) else defaults.setObject(original, REGION_KEY)
+            awaitRegion(previous)
         }
     }
 
@@ -256,14 +274,25 @@ class NativeDatePickerSystemCalendarTest {
     /** Runs [test] with the device region set; the app bundle decides the language, so only the region is checked. */
     private fun withRegion(region: String, test: () -> Unit) {
         val previous = regionCode()
+        val explicit = explicitRegion()
         try {
             NSUserDefaults.standardUserDefaults.setObject("en_$region", REGION_KEY)
             awaitRegion(region)
             test()
         } finally {
-            NSUserDefaults.standardUserDefaults.removeObjectForKey(REGION_KEY)
+            if (explicit == null) {
+                NSUserDefaults.standardUserDefaults.removeObjectForKey(REGION_KEY)
+            } else {
+                NSUserDefaults.standardUserDefaults.setObject(explicit, REGION_KEY)
+            }
             awaitRegion(previous)
         }
+    }
+
+    /** The region saved for this app itself, leaving out the device-wide one that `objectForKey` would also find. */
+    private fun explicitRegion(): Any? {
+        val domain = NSBundle.mainBundle.bundleIdentifier ?: NSProcessInfo.processInfo.processName
+        return NSUserDefaults.standardUserDefaults.persistentDomainForName(domain)?.get(REGION_KEY)
     }
 
     private fun regionCode(): String =

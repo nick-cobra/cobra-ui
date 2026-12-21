@@ -124,7 +124,7 @@ public actual fun NativeSheet(
             driver = SheetPresentationDriver(retryBudget = PRESENT_RETRY_FRAMES),
             present = { presenter.present(detent) },
             awaitFrame = { withFrameNanos { } },
-            onGaveUp = { currentOnDismissRequest.value() },
+            onGaveUp = presenter::presentationGaveUp,
         )
     }
     LaunchedEffect(presenter, dismissGuarded) { presenter.setGuarded(dismissGuarded) }
@@ -275,6 +275,11 @@ internal class IosSheetPresenter(
         pending = null
         presented = controller
         return true
+    }
+
+    /** The retries ran out. A sheet that UIKit has confirmed by now stays; otherwise it ends as a user dismissal would. */
+    fun presentationGaveUp() {
+        if (pendingPresentationState() != PendingPresentationState.Accepted) onDismissedByUser()
     }
 
     private fun pendingPresentationState(): PendingPresentationState {
