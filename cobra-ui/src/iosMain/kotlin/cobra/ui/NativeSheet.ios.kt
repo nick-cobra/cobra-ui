@@ -3,6 +3,7 @@ package cobra.ui
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.only
@@ -119,7 +120,9 @@ internal fun SheetHost(
                     Modifier.fillMaxSize()
                         // Consume this root's chrome and keyboard without adding screen-wide
                         // vertical system-bar insets to the existing grabber spacing.
-                        .windowInsetsPadding(WindowInsets.safeDrawing.only(insetSides))
+                        .windowInsetsPadding(sheetHorizontalInsets())
+                        .consumeWindowInsets(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal))
+                        .windowInsetsPadding(WindowInsets.safeDrawing.only(insetSides).only(WindowInsetsSides.Vertical))
                         .imePadding()
                         .padding(top = topInset),
                 ) { content() }

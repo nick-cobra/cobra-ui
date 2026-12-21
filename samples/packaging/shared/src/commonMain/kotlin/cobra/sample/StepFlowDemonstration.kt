@@ -110,7 +110,10 @@ public class StepFlowDemonstrationState {
 
 /** A two-step "Lists → Items" flow with a local draft, with no product command or network access. */
 @Composable
-internal fun StepFlowDemonstration(state: StepFlowDemonstrationState) {
+internal fun StepFlowDemonstration(
+    state: StepFlowDemonstrationState,
+    inspectItems: @Composable () -> Unit = {},
+) {
     val colours = MaterialTheme.colorScheme
     val fontScale = LocalDensity.current.fontScale
     TextButton(onClick = { state.fullScreen = !state.fullScreen }) {
@@ -143,6 +146,7 @@ internal fun StepFlowDemonstration(state: StepFlowDemonstrationState) {
         onDismissed = state::dismissed,
         modifier = Modifier.testTag(STEP_FLOW_SHEET_TAG),
     ) { step ->
+        if (step == FlowStep.Items) inspectItems()
         FlowStepContent(state, step)
         if (nativeStepSheetHostsSteps && state.confirming && step == state.steps.last()) DiscardConfirmation(state)
     }

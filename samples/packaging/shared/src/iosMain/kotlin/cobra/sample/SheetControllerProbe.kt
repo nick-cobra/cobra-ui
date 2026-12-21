@@ -2,7 +2,9 @@ package cobra.sample
 
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
@@ -77,48 +79,68 @@ public class SheetControllerProbe {
         observedController = null
     }
 
-    public fun createController(): UIViewController = createCobraUIContentController {
+    public val flow: StepFlowDemonstrationState = StepFlowDemonstrationState()
+    public fun openFlow() { flow.open() }
+    public fun pushItems() { flow.steps.add(FlowStep.Items) }
+
+    public fun createController(): UIViewController = controller(false)
+    public fun createStepController(): UIViewController = controller(true)
+
+    private fun controller(steps: Boolean): UIViewController = createCobraUIContentController {
         if (active) CompositionLocalProvider(
             LocalViewModelStoreOwner provides owner,
             LocalLifecycleOwner provides owner,
         ) {
-            SheetDemonstration(
+            if (steps) {
+                StepFlowDemonstration(flow) { MeasureContent(flow.draft) }
+            } else SheetDemonstration(
                 state = state,
                 inspectHost = {
                     hostFocus = WeakReference(LocalFocusManager.current)
                     hostWindow = WeakReference(LocalWindowInfo.current)
                 },
-                inspectSheet = {
-                    val density = LocalDensity.current.density
-                    Box(Modifier.fillMaxSize().onGloballyPositioned {
-                        contentLeft = (it.positionInRoot().x / density).toDouble()
-                        contentRight = ((it.positionInRoot().x + it.size.width) / density).toDouble()
-                        contentBottom = ((it.positionInRoot().y + it.size.height) / density).toDouble()
-                    })
-                    val storeOwner = LocalViewModelStoreOwner.current
-                    val lifecycleOwner = LocalLifecycleOwner.current
-                    val focus = LocalFocusManager.current
-                    val window = LocalWindowInfo.current
-                    val controller = WeakReference(LocalUIViewController.current)
-                    val primary = MaterialTheme.colorScheme.primary.toString()
-                    val currentOwner = owner
-                    val draft = state.draft
-                    val saved = state.saved
-                    val sameOwners = storeOwner === currentOwner && lifecycleOwner === currentOwner
-                    val ownFocus = focus !== hostFocus?.get()
-                    val ownWindow = window !== hostWindow?.get()
-                    SideEffect {
-                        observedController = controller
-                        ownersMatch = sameOwners
-                        separateFocus = ownFocus
-                        separateWindow = ownWindow
-                        observedPrimary = primary
-                        observedDraft = draft
-                        observedSaved = saved
-                        observations++
-                    }
-                },
+                inspectSheet = { MeasureContent(state.draft) },
             )
+        }
+    }
+
+    public var childLeft: Double = 0.0
+        private set
+    public var childRight: Double = 0.0
+        private set
+
+    @Composable
+    private fun MeasureContent(draft: String) {
+        val density = LocalDensity.current.density
+        Box(Modifier.fillMaxSize().onGloballyPositioned {
+            contentLeft = (it.positionInRoot().x / density).toDouble()
+            contentRight = ((it.positionInRoot().x + it.size.width) / density).toDouble()
+            contentBottom = ((it.positionInRoot().y + it.size.height) / density).toDouble()
+        })
+        Box(Modifier.fillMaxSize().safeDrawingPadding().onGloballyPositioned {
+            childLeft = (it.positionInRoot().x / density).toDouble()
+            childRight = ((it.positionInRoot().x + it.size.width) / density).toDouble()
+        })
+        val storeOwner = LocalViewModelStoreOwner.current
+        val lifecycleOwner = LocalLifecycleOwner.current
+        val focus = LocalFocusManager.current
+        val window = LocalWindowInfo.current
+        val controller = WeakReference(LocalUIViewController.current)
+        val primary = MaterialTheme.colorScheme.primary.toString()
+        val currentOwner = owner
+        val saved = state.saved
+        val sameOwners = storeOwner === currentOwner && lifecycleOwner === currentOwner
+        val ownFocus = focus !== hostFocus?.get()
+        val ownWindow = window !== hostWindow?.get()
+        SideEffect {
+            observedController = controller
+            ownersMatch = sameOwners
+            separateFocus = ownFocus
+            separateWindow = ownWindow
+            observedPrimary = primary
+            observedDraft = draft
+            observedSaved = saved
+            observations++
         }
     }
 

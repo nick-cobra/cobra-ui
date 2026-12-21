@@ -3,14 +3,18 @@ package cobra.ui
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.lightColorScheme
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.runComposeUiTest
+import androidx.compose.ui.uikit.LocalUIViewController
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleOwner
 import androidx.lifecycle.LifecycleRegistry
@@ -18,6 +22,7 @@ import androidx.lifecycle.ViewModelStore
 import androidx.lifecycle.ViewModelStoreOwner
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.viewmodel.compose.LocalViewModelStoreOwner
+import platform.UIKit.UIViewController
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNotEquals
@@ -25,6 +30,12 @@ import kotlin.test.assertSame
 
 @OptIn(ExperimentalTestApi::class)
 class NativeSheetPresentedRootTest {
+
+    // The headless Compose scene has no UIKit controller. A detached view exercises the fallback.
+    private fun ComposeUiTest.setSheetContent(content: @Composable () -> Unit) {
+        val host = UIViewController(nibName = null, bundle = null)
+        setContent { CompositionLocalProvider(LocalUIViewController provides host, content = content) }
+    }
 
     private class TestOwner : ViewModelStoreOwner, LifecycleOwner {
         override val viewModelStore = ViewModelStore()
@@ -35,7 +46,7 @@ class NativeSheetPresentedRootTest {
     @Test
     fun thePresentedRootRendersTheContentItIsGiven() = runComposeUiTest {
         val owner = TestOwner()
-        setContent {
+        setSheetContent {
             MaterialTheme(colorScheme = lightColorScheme(primary = Color(0xFF008577))) {
                 SheetHost(
                     environment = rememberUpdatedState(NativePresentationEnvironment(owner, owner) { it() }),
@@ -52,7 +63,7 @@ class NativeSheetPresentedRootTest {
     fun hostStateChangedWhileThePresentedRootIsUpReachesItsContent() = runComposeUiTest {
         val owner = TestOwner()
         var caption by mutableStateOf("form")
-        setContent {
+        setSheetContent {
             MaterialTheme(colorScheme = lightColorScheme(primary = Color(0xFF008577))) {
                 SheetHost(
                     environment = rememberUpdatedState(NativePresentationEnvironment(owner, owner) { it() }),
@@ -76,7 +87,7 @@ class NativeSheetPresentedRootTest {
         var seenViewModelStoreOwner: ViewModelStoreOwner? = null
         var seenLifecycleOwner: LifecycleOwner? = null
 
-        setContent {
+        setSheetContent {
             MaterialTheme(colorScheme = lightColorScheme(primary = Color(0xFF008577))) {
                 SheetHost(
                     environment = rememberUpdatedState(NativePresentationEnvironment(owner, owner) { it() }),
@@ -100,7 +111,7 @@ class NativeSheetPresentedRootTest {
         var seenSurface: Color? = null
         var callerPrimary: Color? = null
 
-        setContent {
+        setSheetContent {
             MaterialTheme(colorScheme = lightColorScheme(primary = Color(0xFF008577))) {
                 callerPrimary = MaterialTheme.colorScheme.primary
                 SheetHost(
@@ -133,7 +144,7 @@ class NativeSheetPresentedRootTest {
         var seenPrimary: Color? = null
         var seenStore: ViewModelStoreOwner? = null
         var seenLifecycle: LifecycleOwner? = null
-        setContent {
+        setSheetContent {
             SheetHost(environment) {
                 seenPrimary = MaterialTheme.colorScheme.primary
                 seenStore = LocalViewModelStoreOwner.current
