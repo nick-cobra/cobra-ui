@@ -1,0 +1,186 @@
+{
+  "formatVersion": "1.1",
+  "component": {
+    "url": "../../cobra-ui/0.2.0/cobra-ui-0.2.0.module",
+    "group": "io.github.nick-cobra",
+    "module": "cobra-ui",
+    "version": "0.2.0",
+    "attributes": {
+      "org.gradle.status": "release"
+    }
+  },
+  "createdBy": {
+    "gradle": {
+      "version": "9.7.0"
+    }
+  },
+  "variants": [
+    {
+      "name": "androidApiElements-published",
+      "attributes": {
+        "org.gradle.category": "library",
+        "org.gradle.jvm.environment": "android",
+        "org.gradle.libraryelements": "aar",
+        "org.gradle.usage": "java-api",
+        "org.jetbrains.kotlin.platform.type": "androidJvm"
+      },
+      "dependencies": [
+        {
+          "group": "org.jetbrains.compose.runtime",
+          "module": "runtime",
+          "version": {
+            "requires": "1.13.0"
+          }
+        },
+        {
+          "group": "org.jetbrains.compose.ui",
+          "module": "ui",
+          "version": {
+            "requires": "1.13.0"
+          }
+        },
+        {
+          "group": "org.jetbrains.kotlinx",
+          "module": "kotlinx-datetime",
+          "version": {
+            "requires": "0.8.0"
+          }
+        },
+        {
+          "group": "androidx.lifecycle",
+          "module": "lifecycle-runtime-compose",
+          "version": {
+            "requires": "2.10.0"
+          }
+        },
+        {
+          "group": "androidx.lifecycle",
+          "module": "lifecycle-viewmodel-compose",
+          "version": {
+            "requires": "2.10.0"
+          }
+        },
+        {
+          "group": "org.jetbrains.kotlin",
+          "module": "kotlin-stdlib",
+          "version": {
+            "requires": "2.4.20"
+          }
+        }
+      ],
+      "files": [
+        {
+          "name": "cobra-ui.aar",
+          "url": "cobra-ui-android-0.2.0.aar",
+          "size": 145130,
+          "sha512": "a4613dec50cc00d3504b6ad4749a12302a9e0a740d79873fc68726e1ddec244528ffc3c36ba75345659e5c72bd486b7f6b6d4b0a9b9247b57c731198b6e3a7e7",
+          "sha256": "96131a3728e9bba35a0a0d7b4fd565f28e01c7aa2790ce9914e2271ed08dd149",
+          "sha1": "b6247f290811a634985129fd39a41e041e78bed5",
+          "md5": "6f1953749b140cb8f66c9d0c71788e19"
+        }
+      ]
+    },
+    {
+      "name": "androidRuntimeElements-published",
+      "attributes": {
+        "org.gradle.category": "library",
+        "org.gradle.jvm.environment": "android",
+        "org.gradle.libraryelements": "aar",
+        "org.gradle.usage": "java-runtime",
+        "org.jetbrains.kotlin.platform.type": "androidJvm"
+      },
+      "dependencies": [
+        {
+          "group": "org.jetbrains.compose.runtime",
+          "module": "runtime",
+          "version": {
+            "requires": "1.13.0"
+          }
+        },
+        {
+          "group": "org.jetbrains.compose.ui",
+          "module": "ui",
+          "version": {
+            "requires": "1.13.0"
+          }
+        },
+        {
+          "group": "org.jetbrains.kotlinx",
+          "module": "kotlinx-datetime",
+          "version": {
+            "requires": "0.8.0"
+          }
+        },
+        {
+          "group": "androidx.lifecycle",
+          "module": "lifecycle-runtime-compose",
+          "version": {
+            "requires": "2.10.0"
+          }
+        },
+        {
+          "group": "androidx.lifecycle",
+          "module": "lifecycle-viewmodel-compose",
+          "version": {
+            "requires": "2.10.0"
+          }
+        },
+        {
+          "group": "org.jetbrains.kotlin",
+          "module": "kotlin-stdlib",
+          "version": {
+            "requires": "2.4.20"
+          }
+        },
+        {
+          "group": "org.jetbrains.compose.foundation",
+          "module": "foundation",
+          "version": {
+            "requires": "1.13.0"
+          }
+        },
+        {
+          "group": "org.jetbrains.compose.material3",
+          "module": "material3",
+          "version": {
+            "requires": "1.13.0"
+          }
+        }
+      ],
+      "files": [
+        {
+          "name": "cobra-ui.aar",
+          "url": "cobra-ui-android-0.2.0.aar",
+          "size": 145130,
+          "sha512": "a4613dec50cc00d3504b6ad4749a12302a9e0a740d79873fc68726e1ddec244528ffc3c36ba75345659e5c72bd486b7f6b6d4b0a9b9247b57c731198b6e3a7e7",
+          "sha256": "96131a3728e9bba35a0a0d7b4fd565f28e01c7aa2790ce9914e2271ed08dd149",
+          "sha1": "b6247f290811a634985129fd39a41e041e78bed5",
+          "md5": "6f1953749b140cb8f66c9d0c71788e19"
+        }
+      ]
+    },
+    {
+      "name": "androidSourcesElements-published",
+      "attributes": {
+        "org.gradle.category": "documentation",
+        "org.gradle.dependency.bundling": "external",
+        "org.gradle.docstype": "sources",
+        "org.gradle.jvm.environment": "android",
+        "org.gradle.libraryelements": "jar",
+        "org.gradle.usage": "java-runtime",
+        "org.jetbrains.kotlin.platform.type": "androidJvm"
+      },
+      "files": [
+        {
+          "name": "cobra-ui-android-0.2.0-sources.jar",
+          "url": "cobra-ui-android-0.2.0-sources.jar",
+          "size": 23506,
+          "sha512": "1b22ee919079ee707f76013003d48b6d87147d4565925f166b6436a20914fd14082c17cd3a03604e55e3f85fdca2a24df6c042f8b9b297e3dcff33383a106554",
+          "sha256": "ff8f8ac51118f8b09c5749e851b095b6c6b0e50d44cdc5f10eac96827ff311c3",
+          "sha1": "4accf352aacc9b48d36fe5f12f7dd923067f9b2b",
+          "md5": "58b2a93f9bc3a22af5fecf4efbd907ad"
+        }
+      ]
+    }
+  ]
+}
