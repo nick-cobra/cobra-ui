@@ -180,7 +180,7 @@ internal class IosStepSheetPresenter(
         pendingSheet?.let { awaiting ->
             if (awaiting !== current || awaiting.dismissing) {
                 pendingSheet = null
-            } else if (awaiting.appeared || presentationHost.containsPresentedController(awaiting.navigation)) {
+            } else if (awaiting.appeared || presentationHost.hasTaken(awaiting.navigation)) {
                 pendingSheet = null
                 return true
             } else if (pendingGraceFrames > 0) {
@@ -211,7 +211,7 @@ internal class IosStepSheetPresenter(
         pendingGraceFrames = STEP_PRESENT_ACCEPTANCE_GRACE_FRAMES
         refresh(sheet)
         driver.present(target, sheet.navigation) { arrived(sheet) }
-        if (sheet.appeared || presentationHost.containsPresentedController(sheet.navigation)) {
+        if (sheet.appeared || presentationHost.hasTaken(sheet.navigation)) {
             if (pendingSheet === sheet) pendingSheet = null
             return true
         }

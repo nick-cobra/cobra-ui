@@ -124,7 +124,7 @@ public actual fun NativeSheet(
             driver = SheetPresentationDriver(retryBudget = PRESENT_RETRY_FRAMES),
             present = { presenter.present(detent) },
             awaitFrame = { withFrameNanos { } },
-            onGaveUp = { currentOnDismissRequest.value() },
+            onGaveUp = presenter::presentationGaveUp,
         )
     }
     LaunchedEffect(presenter, dismissGuarded) { presenter.setGuarded(dismissGuarded) }
@@ -224,9 +224,9 @@ internal class IosSheetPresenter(
     private var dismissalRequested = false
 
     /**
-     * True once UIKit has accepted this presenter's controller (via completion callback or visibility
-     * in the presentation host). Returns false while waiting on UIKit or while another transition
-     * blocks acceptance, so [presentWithRetry] can keep polling and retry if UIKit declines.
+     * True once UIKit has taken this presenter's controller, however long it then needs to show it.
+     * Returns false while waiting on UIKit or while another transition blocks acceptance, so
+     * [presentWithRetry] can keep polling and retry if UIKit declines.
      */
     fun present(detent: NativeSheetDetent): Boolean {
         val pendingState = pendingPresentationState()
@@ -271,13 +271,21 @@ internal class IosSheetPresenter(
         presentController(target, controller) {
             pending?.takeIf { it.controller === controller }?.accepted = true
         }
-        return false
+        if (!presentationHost.hasTaken(controller)) return false
+        pending = null
+        presented = controller
+        return true
+    }
+
+    /** The retries ran out. A sheet that UIKit has confirmed by now stays; otherwise it ends as a user dismissal would. */
+    fun presentationGaveUp() {
+        if (pendingPresentationState() != PendingPresentationState.Accepted) onDismissedByUser()
     }
 
     private fun pendingPresentationState(): PendingPresentationState {
         val attempt = pending ?: return PendingPresentationState.None
         return when {
-            attempt.accepted || presentationHost.containsPresentedController(attempt.controller) -> {
+            attempt.accepted || presentationHost.hasTaken(attempt.controller) -> {
                 pending = null
                 presented = attempt.controller
                 PendingPresentationState.Accepted

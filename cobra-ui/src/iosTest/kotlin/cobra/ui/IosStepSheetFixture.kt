@@ -67,15 +67,19 @@ internal class StepSheetFixture(
     var answer = NativeDismissResult.Accepted
     var liveGuard = false
     var hostReady = true
+
+    /** UIKit records a presentation it takes at once, before its view is on screen. */
+    var hostTakesPresentations = false
+    var presentationsOnScreen = true
     var presentationsNeeded = 0
     var settlesNeeded = 0
 
     val presenter = IosStepSheetPresenter(
         presentationHost = IosPresentationHost(
             root = host,
-            presentedController = { null },
+            presentedController = { if (hostTakesPresentations && it === host) driver.presented.lastOrNull() else null },
             isDismissing = { false },
-            isAttachedToWindow = { hostReady },
+            isAttachedToWindow = { hostReady && (it === host || presentationsOnScreen) },
         ),
         controllerFactory = { step, _ -> UIViewController(nibName = null, bundle = null).also { built += step to it } },
         callbacks = IosStepSheetCallbacks(

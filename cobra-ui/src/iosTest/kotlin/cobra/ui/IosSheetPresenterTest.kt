@@ -1,6 +1,7 @@
 package cobra.ui
 
 import kotlinx.cinterop.ExperimentalForeignApi
+import kotlinx.coroutines.test.runTest
 import platform.UIKit.UIColor
 import platform.UIKit.UIPresentationController
 import platform.UIKit.UIViewController
@@ -81,6 +82,104 @@ class IosSheetPresenterTest {
         assertTrue(legacyPresenter.presentAndConfirm(NativeSheetDetent.Large))
         assertEquals(UIColor.clearColor, legacyBuilt.single().view.backgroundColor)
         assertEquals(1, legacyBuilt.single().view.subviews.size)
+    }
+
+    /** UIKit records a presentation it takes at once; its view and completion follow later. */
+    private class SlowUIKit {
+        val host = UIViewController(nibName = null, bundle = null)
+        val built = mutableListOf<UIViewController>()
+        var hostReady = true
+        var onScreen = false
+        var dismissals = 0
+        private var taken: UIViewController? = null
+        private var completion: (() -> Unit)? = null
+
+        val presenter = IosSheetPresenter(
+            host = host,
+            onDismissedByUser = { dismissals++ },
+            controllerFactory = { UIViewController(nibName = null, bundle = null).also { built += it } },
+            presentationHost = IosPresentationHost(
+                root = host,
+                presentedController = { if (it === host) taken else null },
+                isDismissing = { false },
+                isAttachedToWindow = { if (it === host) hostReady else onScreen },
+            ),
+            presentController = { _, controller, onPresented -> taken = controller; completion = onPresented },
+        )
+
+        fun confirm() {
+            onScreen = true
+            completion?.invoke()
+        }
+    }
+
+    @Test
+    fun aSlowSheetThatUIKitTookIsNeitherRepeatedNorLost() {
+        val uiKit = SlowUIKit()
+        repeat(SLOW_FRAMES) { uiKit.presenter.present(NativeSheetDetent.Large) }
+        uiKit.confirm()
+
+        assertTrue(uiKit.presenter.present(NativeSheetDetent.Large))
+        assertEquals(1, uiKit.built.size)
+        uiKit.presenter.setGuarded(true)
+        assertTrue(uiKit.built.single().modalInPresentation, "the presenter still owns the sheet on screen")
+    }
+
+    @Test
+    fun aSheetTakenOnTheLastAllowedFrameIsNotReportedAsGivenUp() = runTest {
+        val uiKit = SlowUIKit().apply { hostReady = false }
+        var frames = 0
+        presentWithRetry(
+            driver = SheetPresentationDriver(retryBudget = 10),
+            present = { uiKit.presenter.present(NativeSheetDetent.Large) },
+            awaitFrame = { if (++frames == 10) uiKit.hostReady = true },
+            onGaveUp = uiKit.presenter::presentationGaveUp,
+        )
+
+        assertEquals(1, uiKit.built.size)
+        assertEquals(0, uiKit.dismissals)
+    }
+
+    @Test
+    fun aSheetConfirmedDuringTheLastAttemptIsKept() = runTest {
+        val built = mutableListOf<UIViewController>()
+        var dismissals = 0
+        // The host never records the controller, so the completion is the only sign of acceptance.
+        val (presenter, _) = presenter(
+            built = built,
+            onDismissedByUser = { dismissals++ },
+            presentController = { _, _, onPresented -> onPresented() },
+        )
+        presentWithRetry(
+            driver = SheetPresentationDriver(retryBudget = 0),
+            present = { presenter.present(NativeSheetDetent.Large) },
+            awaitFrame = {},
+            onGaveUp = presenter::presentationGaveUp,
+        )
+
+        assertEquals(0, dismissals)
+        presenter.setGuarded(true)
+        assertTrue(built.single().modalInPresentation, "the presenter still owns the sheet")
+    }
+
+    @Test
+    fun aSheetUIKitKeepsRefusingIsRetriedAndThenReportedOnce() = runTest {
+        val built = mutableListOf<UIViewController>()
+        var dismissals = 0
+        val (presenter, _) = presenter(
+            built = built,
+            onDismissedByUser = { dismissals++ },
+            presentController = { _, _, _ -> },
+        )
+        presentWithRetry(
+            driver = SheetPresentationDriver(retryBudget = 120),
+            present = { presenter.present(NativeSheetDetent.Large) },
+            awaitFrame = {},
+            onGaveUp = presenter::presentationGaveUp,
+        )
+
+        assertEquals(2, built.size, "a refused sheet is asked for again")
+        assertEquals(1, dismissals)
     }
 
     @Test

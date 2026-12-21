@@ -44,6 +44,15 @@ public class IosPresentationHost(
         }
     }
 
+    /**
+     * True once UIKit has taken [controller]. UIKit records that when it accepts the presentation,
+     * before the view is on screen, and never for one it declines.
+     */
+    internal fun hasTaken(controller: UIViewController): Boolean =
+        generateSequence(root) { parentController(it) }.any { owner ->
+            generateSequence(presentedController(owner)) { presentedController(it) }.any { it === controller }
+        }
+
     fun containsPresentedController(controller: UIViewController): Boolean {
         var owner: UIViewController? = root
         while (true) {

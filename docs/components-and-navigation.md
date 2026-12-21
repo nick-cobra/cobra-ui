@@ -158,8 +158,11 @@ medium detent; accessibility text expands the calendar using the existing
 large detent and height. Appearance, native clock convention and Dynamic Type
 come from the current window/device. The stable target/session bridge reads
 current callbacks, ignores the enumerated duplicate terminal actions and retires
-the pending choice on dismissal. Date conversion uses local Gregorian components
-at noon, and time uses wall-clock components on a reference day. Neither is an
+the pending choice on dismissal. The calendar keeps the person's own week start,
+calendar system and locale. It shows days in a fixed time zone at the device's
+offset when the picker is created, so today is the local day and a day the device's
+time zone once skipped is still shown and returned. Date conversion uses Gregorian
+components at noon in that zone, and time uses wall-clock components on a reference day. Neither is an
 organisation-timezone or instant conversion.
 
 Date selection accepts a nullable initial value, inclusive bounds, a predicate

@@ -1,6 +1,7 @@
 package cobra.ui
 
 import kotlinx.cinterop.ExperimentalForeignApi
+import kotlinx.coroutines.test.runTest
 import platform.UIKit.UIModalPresentationFullScreen
 import platform.UIKit.UINavigationController
 import platform.UIKit.modalInPresentation
@@ -9,6 +10,9 @@ import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertNotEquals
 import kotlin.test.assertTrue
+
+/** More frames than either presenter waits before it treats a presentation as declined. */
+internal const val SLOW_FRAMES = 200
 
 /** Dismissal completion and disposal. */
 @OptIn(ExperimentalForeignApi::class)
@@ -181,6 +185,67 @@ class IosStepSheetCompletionTest {
         sheet.presenter.update(sheet.state)
 
         assertEquals(0, sheet.presentationsNeeded)
+        assertEquals(emptyList(), sheet.events)
+    }
+
+    @Test
+    fun aSlowSheetThatUIKitTookIsNeitherRepeatedNorReplaced() {
+        val sheet = StepSheetFixture()
+        sheet.driver.holdPresentations = true
+        sheet.hostTakesPresentations = true
+        sheet.presentationsOnScreen = false
+        sheet.presenter.update(sheet.state)
+
+        repeat(SLOW_FRAMES) { sheet.presenter.present() }
+        sheet.presentationsOnScreen = true
+        sheet.presenter.present()
+        sheet.driver.completePresentations()
+
+        assertTrue(sheet.presenter.present())
+        assertEquals(1, sheet.driver.presented.size)
+        assertEquals(emptyList(), sheet.driver.dismissed)
+        sheet.activate(sheet.closeAction)
+        assertEquals(listOf("request"), sheet.events, "the sheet on screen still answers its Close button")
+    }
+
+    @Test
+    fun aSheetUIKitKeepsRefusingIsRetriedAndThenEndsTheFlowOnce() = runTest {
+        val sheet = StepSheetFixture()
+        sheet.driver.holdPresentations = true
+        sheet.presenter.update(sheet.state)
+
+        presentWithRetry(
+            driver = SheetPresentationDriver(retryBudget = 120),
+            present = sheet.presenter::present,
+            awaitFrame = {},
+            onGaveUp = sheet.presenter::presentationGaveUp,
+        )
+
+        assertEquals(2, sheet.driver.presented.size, "a refused sheet is asked for again")
+        assertEquals(listOf("request", "dismissed"), sheet.events)
+    }
+
+    @Test
+    fun aSheetTakenOnTheLastAllowedFrameDoesNotEndTheFlow() = runTest {
+        val sheet = StepSheetFixture()
+        sheet.driver.holdPresentations = true
+        sheet.hostTakesPresentations = true
+        sheet.presentationsOnScreen = false
+        sheet.hostReady = false
+        sheet.presenter.update(sheet.state)
+        var frames = 0
+
+        presentWithRetry(
+            driver = SheetPresentationDriver(retryBudget = 10),
+            present = sheet.presenter::present,
+            awaitFrame = { if (++frames == 10) sheet.hostReady = true },
+            onGaveUp = sheet.presenter::presentationGaveUp,
+        )
+        sheet.presentationsOnScreen = true
+        sheet.driver.completePresentations()
+
+        assertEquals(1, sheet.driver.presented.size)
+        assertEquals(emptyList(), sheet.driver.dismissed)
         assertEquals(emptyList(), sheet.events)
     }
 
