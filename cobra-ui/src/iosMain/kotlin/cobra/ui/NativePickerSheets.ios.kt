@@ -41,7 +41,9 @@ import platform.Foundation.NSCalendarUnitYear
 import platform.Foundation.NSDate
 import platform.Foundation.NSDateComponents
 import platform.Foundation.NSTimeZone
+import platform.Foundation.defaultTimeZone
 import platform.Foundation.localTimeZone
+import platform.Foundation.secondsFromGMT
 import platform.Foundation.timeZoneForSecondsFromGMT
 import platform.UIKit.UIControlEventValueChanged
 import platform.UIKit.UIDatePicker
@@ -113,10 +115,10 @@ private fun rememberNativeDateSession(
         NativePickerSession(
             candidate = openingCandidate,
             pending = openingSelection,
-            candidateFromPicker = { picker -> picker.date.toNativePickerLocalDate() },
+            candidateFromPicker = UIDatePicker::nativePickerLocalDate,
             reconcile = { candidate -> reconcileNativeDateSelection(candidate, bounds, selectable) },
             writePendingToPicker = { picker, pending ->
-                picker.setDate(pending.toNativePickerNSDate(), animated = true)
+                picker.setDate(pending.toNativePickerNSDate(picker.nativePickerTimeZone()), animated = true)
             },
             onPicked = onPicked,
             onDismissRequest = onDismissRequest,
@@ -141,10 +143,10 @@ private fun rememberNativeDateSession(
     }
     SideEffect {
         session.updateCallbacks(
-            candidateFromPicker = { picker -> picker.date.toNativePickerLocalDate() },
+            candidateFromPicker = UIDatePicker::nativePickerLocalDate,
             reconcile = { candidate -> reconcileNativeDateSelection(candidate, bounds, selectable) },
             writePendingToPicker = { picker, pending ->
-                picker.setDate(pending.toNativePickerNSDate(), animated = true)
+                picker.setDate(pending.toNativePickerNSDate(picker.nativePickerTimeZone()), animated = true)
             },
             onPicked = onPicked,
             onDismissRequest = onDismissRequest,
@@ -166,7 +168,7 @@ private fun NativeDateControl(
         properties = UIKitInteropProperties(isNativeAccessibilityEnabled = true),
         factory = {
             UIDatePicker().apply {
-                calendar = nativeDatePickerCalendar()
+                // The calendar stays UIKit's own, so the week start and calendar system are the person's.
                 timeZone = nativeDatePickerTimeZone()
                 datePickerMode = UIDatePickerMode.UIDatePickerModeDate
                 preferredDatePickerStyle = UIDatePickerStyle.UIDatePickerStyleInline
@@ -178,11 +180,12 @@ private fun NativeDateControl(
             }
         },
         update = { picker ->
-            picker.minimumDate = bounds?.start?.toNativePickerNSDate()
-            picker.maximumDate = bounds?.endInclusive?.toNativePickerNSDate()
-            session.presentation.pending?.toNativePickerNSDate()?.let { date ->
-                if (picker.date.toNativePickerLocalDate() != session.presentation.pending) {
-                    picker.setDate(date, animated = false)
+            val zone = picker.nativePickerTimeZone()
+            picker.minimumDate = bounds?.start?.toNativePickerNSDate(zone)
+            picker.maximumDate = bounds?.endInclusive?.toNativePickerNSDate(zone)
+            session.presentation.pending?.let { pending ->
+                if (picker.nativePickerLocalDate() != pending) {
+                    picker.setDate(pending.toNativePickerNSDate(zone), animated = false)
                 }
             }
         },
@@ -601,19 +604,19 @@ internal class NativePickerPresentationState<T>(
 }
 
 @OptIn(ExperimentalForeignApi::class)
-internal fun LocalDate.toNativePickerNSDate(): NSDate {
+internal fun LocalDate.toNativePickerNSDate(zone: NSTimeZone = nativeDatePickerTimeZone()): NSDate {
     val components = NSDateComponents().apply {
         year = this@toNativePickerNSDate.year.toLong()
         month = this@toNativePickerNSDate.monthNumber.toLong()
         day = this@toNativePickerNSDate.dayOfMonth.toLong()
         hour = DATE_NOON_HOUR
     }
-    return checkNotNull(nativeDatePickerCalendar().dateFromComponents(components))
+    return checkNotNull(nativeDatePickerCalendar(zone).dateFromComponents(components))
 }
 
 @OptIn(ExperimentalForeignApi::class)
-internal fun NSDate.toNativePickerLocalDate(): LocalDate {
-    val calendar = nativeDatePickerCalendar()
+internal fun NSDate.toNativePickerLocalDate(zone: NSTimeZone = nativeDatePickerTimeZone()): LocalDate {
+    val calendar = nativeDatePickerCalendar(zone)
     return LocalDate(
         year = calendar.component(NSCalendarUnitYear, this).toInt(),
         monthNumber = calendar.component(NSCalendarUnitMonth, this).toInt(),
@@ -642,16 +645,25 @@ internal fun NSDate.toNativePickerLocalTime(): LocalTime {
     )
 }
 
+/**
+ * The device's current offset as a fixed zone. UIKit's "today" is then the local day, and every civil day exists: in a
+ * real zone that skipped one, UIDatePicker shifts the date and throws while laying out that month.
+ */
 @OptIn(ExperimentalForeignApi::class)
-private fun nativeDatePickerTimeZone(): NSTimeZone = NSTimeZone.timeZoneForSecondsFromGMT(0)
+private fun nativeDatePickerTimeZone(): NSTimeZone =
+    NSTimeZone.timeZoneForSecondsFromGMT(NSTimeZone.defaultTimeZone.secondsFromGMT)
+
+/** The zone a picker shows dates in, which its dates must be read and written in. */
+@OptIn(ExperimentalForeignApi::class)
+private fun UIDatePicker.nativePickerTimeZone(): NSTimeZone = timeZone ?: nativeDatePickerTimeZone()
 
 @OptIn(ExperimentalForeignApi::class)
-private fun nativeDatePickerCalendar(): NSCalendar {
-    val utc = nativeDatePickerTimeZone()
-    return NSCalendar(NSCalendarIdentifierGregorian).apply {
-        timeZone = utc
-    }
-}
+private fun UIDatePicker.nativePickerLocalDate(): LocalDate = date.toNativePickerLocalDate(nativePickerTimeZone())
+
+/** ISO dates are Gregorian whichever calendar the picker displays. */
+@OptIn(ExperimentalForeignApi::class)
+private fun nativeDatePickerCalendar(zone: NSTimeZone): NSCalendar =
+    NSCalendar(NSCalendarIdentifierGregorian).apply { timeZone = zone }
 
 @OptIn(ExperimentalForeignApi::class)
 private fun nativePickerCalendar(): NSCalendar {

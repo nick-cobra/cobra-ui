@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- Show the iOS date picker in the person's own calendar, week start and local day again, while still returning days that a time zone skipped. 0.2.0 showed a UTC Gregorian calendar with no locale (#23).
+
 ## 0.2.0
 
 - Use the presented view's safe area for iOS sheet content (#18, #19).
