@@ -1,0 +1,27 @@
+0.2.1 source c51943002 with the new tests, iPhone Duo simulator, iOS 27.2
+14 passed, 5 failed
+
+Passed: NativeDatePickerChangingLimitsTest.widerLimitsKeepTheSelectedDay
+Passed: NativeDatePickerChangingLimitsTest.aDayThatWiderLimitsAllowCanBeChosen
+Passed: NativeDatePickerChangingLimitsTest.anEarlierLastDayMovesTheSelectionToIt
+Passed: NativeDatePickerChangingLimitsTest.aLaterFirstDayMovesTheSelectionToIt
+Passed: NativeDatePickerChangingLimitsTest.aSelectionMovedToAnotherMonthIsShown
+Passed: NativeDatePickerChangingLimitsTest.aChoiceTheNewLimitsStillAllowIsKept
+Passed: NativeDatePickerChangingLimitsTest.aDayOutsideTheNewLimitsCannotBeChosen
+Passed: NativeDatePickerChangingLimitsTest.aDayANewRuleRefusesIsNeverReturned
+Failed: NativeDatePickerChangingLimitsTest.aDayTheSameRuleNowRefusesIsNeverReturned
+    kotlin.AssertionError: Done is enabled
+Failed: NativeDatePickerChangingLimitsTest.aDayRefusedWithoutNoticeIsNeverReturned
+    kotlin.AssertionError: Expected <[]>, actual <[2026-09-18]>.
+Passed: NativeDatePickerChangingLimitsTest.aDayTheSameRuleStartsToAllowCanBeChosen
+Passed: NativeDatePickerChangingLimitsTest.aDayTheSameRuleNowRefusesCannotBeChosen
+Failed: NativeDatePickerChangingLimitsTest.aSelectionThatIsAllowedAgainCanBeConfirmed
+    kotlin.AssertionError: Done is enabled
+Failed: NativeDatePickerChangingLimitsTest.aSelectionMovesToALimitThatTheRuleRefuses
+    kotlin.AssertionError: Done is disabled
+Failed: NativeDatePickerChangingLimitsTest.aRefusedDayThatWasTappedCanBeConfirmedOnceAllowed
+    kotlin.AssertionError: Done is disabled
+Passed: NativeDatePickerChangingLimitsTest.severalChangesInARowEachApply
+Passed: NativeDatePickerChangingLimitsTest.reopeningOnAnExpiredInitialDayMovesToTheNearestAllowedDay
+Passed: NativeDatePickerChangingLimitsTest.reopeningAfterTheChosenDayExpiredNeverReturnsIt
+Passed: NativeDatePickerChangingLimitsTest.aClearActionThatArrivesAndLeavesKeepsTheChoice

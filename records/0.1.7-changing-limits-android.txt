@@ -1,0 +1,63 @@
+0.1.7 source 510a665 with the new tests, Android host tests
+16 passed, 22 failed
+
+Failed: NativeDatePickerContentChangingLimitsAndroidTest.aDayANewRuleRefusesIsNeverReturned
+    java.lang.AssertionError: Failed to assert the following: (is not enabled)
+Passed: NativeDatePickerContentChangingLimitsAndroidTest.reopeningRestoresAChoiceThatIsStillAllowed
+Failed: NativeDatePickerContentChangingLimitsAndroidTest.aDayRefusedWithoutNoticeIsNeverReturned
+    java.lang.AssertionError: expected:<[]> but was:<[2026-09-18]>
+Passed: NativeDatePickerContentChangingLimitsAndroidTest.aDayThatWiderLimitsAllowCanBeChosen
+Failed: NativeDatePickerContentChangingLimitsAndroidTest.aChoiceTheNewLimitsStillAllowIsKept
+    java.lang.AssertionError: Failed to assert the following: (Selected = 'true')
+Failed: NativeDatePickerContentChangingLimitsAndroidTest.aDayTheSameRuleNowRefusesCannotBeChosen
+    java.lang.AssertionError: Failed to assert the following: (is not enabled)
+Passed: NativeDatePickerContentChangingLimitsAndroidTest.aLaterFirstDayMovesTheSelectionToIt
+Passed: NativeDatePickerContentChangingLimitsAndroidTest.aSelectionMovedToAnotherMonthIsShown
+Failed: NativeDatePickerContentChangingLimitsAndroidTest.aDayTheSameRuleNowRefusesIsNeverReturned
+    java.lang.AssertionError: Failed to assert the following: (is not enabled)
+Passed: NativeDatePickerContentChangingLimitsAndroidTest.aClearActionThatArrivesAndLeavesKeepsTheChoice
+Failed: NativeDatePickerContentChangingLimitsAndroidTest.aDayTheSameRuleStartsToAllowCanBeChosen
+    java.lang.AssertionError: Failed to assert the following: (is not enabled)
+Failed: NativeDatePickerContentChangingLimitsAndroidTest.aSelectionThatIsAllowedAgainCanBeConfirmed
+    java.lang.AssertionError: Failed to assert the following: (is not enabled)
+Failed: NativeDatePickerContentChangingLimitsAndroidTest.reopeningOnAnExpiredInitialDayMovesToTheNearestAllowedDay
+    java.lang.AssertionError: Failed to assert the following: (Selected = 'true')
+Passed: NativeDatePickerContentChangingLimitsAndroidTest.widerLimitsKeepTheSelectedDay
+Failed: NativeDatePickerContentChangingLimitsAndroidTest.severalChangesInARowEachApply
+    java.lang.AssertionError: Failed to assert the following: (Selected = 'true')
+Passed: NativeDatePickerContentChangingLimitsAndroidTest.aDayOutsideTheNewLimitsCannotBeChosen
+Failed: NativeDatePickerContentChangingLimitsAndroidTest.aSelectionMovesToALimitThatTheRuleRefuses
+    java.lang.AssertionError: Failed to assert the following: (Selected = 'true')
+Failed: NativeDatePickerContentChangingLimitsAndroidTest.reopeningAfterTheChosenDayExpiredNeverReturnsIt
+    java.lang.AssertionError: Failed to assert the following: (Selected = 'true')
+Passed: NativeDatePickerContentChangingLimitsAndroidTest.anEarlierLastDayMovesTheSelectionToIt
+Failed: NativeDatePickerSheetChangingLimitsAndroidTest.aDayANewRuleRefusesIsNeverReturned
+    java.lang.AssertionError: Failed to assert the following: (is not enabled)
+Passed: NativeDatePickerSheetChangingLimitsAndroidTest.reopeningRestoresAChoiceThatIsStillAllowed
+Failed: NativeDatePickerSheetChangingLimitsAndroidTest.aDayRefusedWithoutNoticeIsNeverReturned
+    java.lang.AssertionError: expected:<[]> but was:<[2026-09-18]>
+Passed: NativeDatePickerSheetChangingLimitsAndroidTest.aDayThatWiderLimitsAllowCanBeChosen
+Failed: NativeDatePickerSheetChangingLimitsAndroidTest.aChoiceTheNewLimitsStillAllowIsKept
+    java.lang.AssertionError: Failed to assert the following: (Selected = 'true')
+Failed: NativeDatePickerSheetChangingLimitsAndroidTest.aDayTheSameRuleNowRefusesCannotBeChosen
+    java.lang.AssertionError: Failed to assert the following: (is not enabled)
+Passed: NativeDatePickerSheetChangingLimitsAndroidTest.aLaterFirstDayMovesTheSelectionToIt
+Passed: NativeDatePickerSheetChangingLimitsAndroidTest.aSelectionMovedToAnotherMonthIsShown
+Failed: NativeDatePickerSheetChangingLimitsAndroidTest.aDayTheSameRuleNowRefusesIsNeverReturned
+    java.lang.AssertionError: Failed to assert the following: (is not enabled)
+Passed: NativeDatePickerSheetChangingLimitsAndroidTest.aClearActionThatArrivesAndLeavesKeepsTheChoice
+Failed: NativeDatePickerSheetChangingLimitsAndroidTest.aDayTheSameRuleStartsToAllowCanBeChosen
+    java.lang.AssertionError: Failed to assert the following: (is not enabled)
+Failed: NativeDatePickerSheetChangingLimitsAndroidTest.aSelectionThatIsAllowedAgainCanBeConfirmed
+    java.lang.AssertionError: Failed to assert the following: (is not enabled)
+Failed: NativeDatePickerSheetChangingLimitsAndroidTest.reopeningOnAnExpiredInitialDayMovesToTheNearestAllowedDay
+    java.lang.AssertionError: Failed to assert the following: (Selected = 'true')
+Passed: NativeDatePickerSheetChangingLimitsAndroidTest.widerLimitsKeepTheSelectedDay
+Failed: NativeDatePickerSheetChangingLimitsAndroidTest.severalChangesInARowEachApply
+    java.lang.AssertionError: Failed to assert the following: (Selected = 'true')
+Passed: NativeDatePickerSheetChangingLimitsAndroidTest.aDayOutsideTheNewLimitsCannotBeChosen
+Failed: NativeDatePickerSheetChangingLimitsAndroidTest.aSelectionMovesToALimitThatTheRuleRefuses
+    java.lang.AssertionError: Failed to assert the following: (Selected = 'true')
+Failed: NativeDatePickerSheetChangingLimitsAndroidTest.reopeningAfterTheChosenDayExpiredNeverReturnsIt
+    java.lang.AssertionError: Failed to assert the following: (Selected = 'true')
+Passed: NativeDatePickerSheetChangingLimitsAndroidTest.anEarlierLastDayMovesTheSelectionToIt
