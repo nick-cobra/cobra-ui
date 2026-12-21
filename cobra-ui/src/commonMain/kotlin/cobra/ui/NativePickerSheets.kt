@@ -134,7 +134,7 @@ internal fun initialNativeDateSelection(
     selectable: (LocalDate) -> Boolean,
 ): LocalDate? = initial?.let { reconcileNativeDateSelection(it, bounds, selectable) }
 
-private fun clampNativeDateCandidate(
+internal fun clampNativeDateCandidate(
     candidate: LocalDate,
     bounds: ClosedRange<LocalDate>?,
 ): LocalDate = when {

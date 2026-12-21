@@ -1,0 +1,345 @@
+package cobra.ui
+
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveableStateHolder
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.test.ComposeUiTest
+import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.SemanticsNodeInteraction
+import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsEnabled
+import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.assertIsSelected
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.runComposeUiTest
+import kotlinx.datetime.LocalDate
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
+import java.time.format.DateTimeFormatter
+import java.util.Locale
+import kotlin.test.Test
+import kotlin.test.assertEquals
+
+private val september = LocalDate(2026, 9, 1)..LocalDate(2026, 9, 20)
+
+private fun day(dayOfMonth: Int) = LocalDate(2026, 9, dayOfMonth)
+
+/**
+ * A date picker's limits and rule can change while it is open. Every case here has a twin with the same name in
+ * `NativeDatePickerChangingLimitsTest` for iOS, so the two platforms keep the same rules.
+ */
+@OptIn(ExperimentalTestApi::class)
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [36], qualifiers = "w411dp-h891dp")
+abstract class NativeDatePickerChangingLimitsCases {
+    protected class Picker {
+        var shown by mutableStateOf(true)
+        val initial = day(18)
+        var bounds by mutableStateOf(september)
+        var selectable by mutableStateOf<(LocalDate) -> Boolean>({ true })
+        var clearLabel by mutableStateOf<String?>(null)
+        var cleared = 0
+        val picked = mutableListOf<LocalDate>()
+    }
+
+    protected val labels = NativePickerLabels(confirm = "Apply", cancel = "Cancel", done = "Done")
+
+    @Composable
+    protected abstract fun Content(picker: Picker)
+
+    private fun picking(test: ComposeUiTest.(Picker) -> Unit) = runComposeUiTest {
+        val picker = Picker()
+        setContent {
+            MaterialTheme {
+                val saved = rememberSaveableStateHolder()
+                if (picker.shown) saved.SaveableStateProvider("date") { Content(picker) }
+            }
+        }
+        test(picker)
+    }
+
+    private fun ComposeUiTest.dayNode(date: LocalDate): SemanticsNodeInteraction = onNodeWithText(
+        java.time.LocalDate.parse(date.toString())
+            .format(DateTimeFormatter.ofPattern("EEEE, MMMM d, yyyy", Locale.US)),
+        substring = true,
+    )
+
+    private fun ComposeUiTest.change(change: () -> Unit) {
+        runOnIdle(change)
+        waitForIdle()
+    }
+
+    private fun ComposeUiTest.confirm() {
+        onNodeWithText(labels.confirm).assertIsEnabled().performClick()
+        waitForIdle()
+        onNodeWithText(labels.confirm).assertIsNotEnabled()
+    }
+
+    @Test
+    fun widerLimitsKeepTheSelectedDay() = picking { picker ->
+        change { picker.bounds = day(1)..day(30) }
+
+        dayNode(day(18)).assertIsSelected()
+        confirm()
+        assertEquals(listOf(day(18)), picker.picked)
+    }
+
+    @Test
+    fun aDayThatWiderLimitsAllowCanBeChosen() = picking { picker ->
+        dayNode(day(25)).assertIsNotEnabled()
+        change { picker.bounds = day(1)..day(30) }
+
+        dayNode(day(25)).assertIsEnabled().performClick()
+        waitForIdle()
+        confirm()
+        assertEquals(listOf(day(25)), picker.picked)
+    }
+
+    @Test
+    fun anEarlierLastDayMovesTheSelectionToIt() = picking { picker ->
+        change { picker.bounds = day(1)..day(10) }
+
+        dayNode(day(10)).assertIsSelected()
+        confirm()
+        assertEquals(listOf(day(10)), picker.picked)
+    }
+
+    /** The case of a first day that is always today, with today selected when midnight passes. */
+    @Test
+    fun aLaterFirstDayMovesTheSelectionToIt() = picking { picker ->
+        change { picker.bounds = day(19)..day(20) }
+
+        dayNode(day(19)).assertIsSelected()
+        confirm()
+        assertEquals(listOf(day(19)), picker.picked)
+    }
+
+    @Test
+    fun aSelectionMovedToAnotherMonthIsShown() = picking { picker ->
+        change { picker.bounds = LocalDate(2026, 7, 1)..LocalDate(2026, 7, 31) }
+
+        dayNode(LocalDate(2026, 7, 31)).assertIsDisplayed().assertIsSelected()
+        confirm()
+        assertEquals(listOf(LocalDate(2026, 7, 31)), picker.picked)
+    }
+
+    @Test
+    fun aChoiceTheNewLimitsStillAllowIsKept() = picking { picker ->
+        dayNode(day(5)).performClick()
+        change { picker.bounds = day(1)..day(10) }
+
+        dayNode(day(5)).assertIsSelected()
+        confirm()
+        assertEquals(listOf(day(5)), picker.picked)
+    }
+
+    @Test
+    fun aDayOutsideTheNewLimitsCannotBeChosen() = picking { picker ->
+        dayNode(day(15)).assertIsEnabled()
+        change { picker.bounds = day(1)..day(10) }
+
+        dayNode(day(15)).assertIsNotEnabled().performClick()
+        waitForIdle()
+        confirm()
+        assertEquals(listOf(day(10)), picker.picked)
+    }
+
+    @Test
+    fun aDayANewRuleRefusesIsNeverReturned() = picking { picker ->
+        change { picker.selectable = { it != day(18) } }
+
+        onNodeWithText(labels.confirm).assertIsNotEnabled().performClick()
+        waitForIdle()
+        assertEquals(emptyList(), picker.picked)
+
+        dayNode(day(17)).performClick()
+        waitForIdle()
+        confirm()
+        assertEquals(listOf(day(17)), picker.picked)
+    }
+
+    @Test
+    fun aDayTheSameRuleNowRefusesIsNeverReturned() {
+        var refused by mutableStateOf<LocalDate?>(null)
+        picking { picker ->
+            change { picker.selectable = { it != refused } }
+            onNodeWithText(labels.confirm).assertIsEnabled()
+            change { refused = day(18) }
+
+            onNodeWithText(labels.confirm).assertIsNotEnabled().performClick()
+            waitForIdle()
+            assertEquals(emptyList(), picker.picked)
+        }
+    }
+
+    /** The rule reads a plain variable, so nothing tells the open picker that its answer changed. */
+    @Test
+    fun aDayRefusedWithoutNoticeIsNeverReturned() {
+        var refused: LocalDate? = null
+        picking { picker ->
+            change { picker.selectable = { it != refused } }
+            onNodeWithText(labels.confirm).assertIsEnabled()
+            refused = day(18)
+
+            onNodeWithText(labels.confirm).performClick()
+            waitForIdle()
+            assertEquals(emptyList(), picker.picked)
+        }
+    }
+
+    @Test
+    fun aDayTheSameRuleStartsToAllowCanBeChosen() {
+        var last by mutableStateOf(day(18))
+        picking { picker ->
+            change { picker.selectable = { it <= last } }
+            dayNode(day(19)).assertIsNotEnabled()
+            change { last = day(20) }
+
+            dayNode(day(19)).assertIsEnabled().performClick()
+            confirm()
+            assertEquals(listOf(day(19)), picker.picked)
+        }
+    }
+
+    @Test
+    fun aDayTheSameRuleNowRefusesCannotBeChosen() {
+        var last by mutableStateOf(day(20))
+        picking { picker ->
+            change { picker.selectable = { it <= last } }
+            dayNode(day(19)).assertIsEnabled()
+            change { last = day(18) }
+
+            dayNode(day(19)).assertIsNotEnabled().performClick()
+            confirm()
+            assertEquals(listOf(day(18)), picker.picked)
+        }
+    }
+
+    @Test
+    fun aSelectionThatIsAllowedAgainCanBeConfirmed() {
+        var refused by mutableStateOf<LocalDate?>(null)
+        picking { picker ->
+            change { picker.selectable = { it != refused } }
+            change { refused = day(18) }
+            onNodeWithText(labels.confirm).assertIsNotEnabled()
+            change { picker.selectable = { true } }
+            onNodeWithText(labels.confirm).assertIsEnabled()
+
+            change { picker.selectable = { it != day(18) } }
+            onNodeWithText(labels.confirm).assertIsNotEnabled()
+            change { picker.selectable = { true } }
+
+            dayNode(day(18)).assertIsSelected()
+            confirm()
+            assertEquals(listOf(day(18)), picker.picked)
+        }
+    }
+
+    @Test
+    fun aSelectionMovesToALimitThatTheRuleRefuses() = picking { picker ->
+        change {
+            picker.selectable = { it != day(10) }
+            picker.bounds = day(1)..day(10)
+        }
+        dayNode(day(10)).assertIsSelected()
+        onNodeWithText(labels.confirm).assertIsNotEnabled()
+        change { picker.selectable = { true } }
+
+        dayNode(day(10)).assertIsSelected()
+        confirm()
+        assertEquals(listOf(day(10)), picker.picked)
+    }
+
+    @Test
+    fun severalChangesInARowEachApply() = picking { picker ->
+        change { picker.bounds = day(1)..day(10) }
+        dayNode(day(10)).assertIsSelected()
+        change { picker.bounds = day(1)..day(30) }
+        dayNode(day(10)).assertIsSelected()
+        change { picker.bounds = day(12)..day(30) }
+        dayNode(day(12)).assertIsSelected()
+        dayNode(day(10)).assertIsNotEnabled()
+        change { picker.bounds = day(12)..day(28) }
+
+        dayNode(day(28)).assertIsEnabled().performClick()
+        waitForIdle()
+        confirm()
+        assertEquals(listOf(day(28)), picker.picked)
+    }
+
+    @Test
+    fun reopeningOnAnExpiredInitialDayMovesToTheNearestAllowedDay() = picking { picker ->
+        change { picker.shown = false }
+        change { picker.bounds = day(1)..day(10) }
+        change { picker.shown = true }
+
+        dayNode(day(10)).assertIsSelected()
+        confirm()
+        assertEquals(listOf(day(10)), picker.picked)
+    }
+
+    /** Android restores the choice made before the picker closed; iOS starts again from the initial day. */
+    @Test
+    fun reopeningAfterTheChosenDayExpiredNeverReturnsIt() = picking { picker ->
+        dayNode(day(5)).performClick()
+        change { picker.shown = false }
+        change { picker.bounds = day(8)..day(20) }
+        change { picker.shown = true }
+
+        dayNode(day(8)).assertIsSelected()
+        confirm()
+        assertEquals(listOf(day(8)), picker.picked)
+    }
+
+    /** iOS does not save a choice, so this case has no twin. */
+    @Test
+    fun reopeningRestoresAChoiceThatIsStillAllowed() = picking { picker ->
+        dayNode(day(5)).performClick()
+        change { picker.shown = false }
+        change { picker.bounds = day(1)..day(10) }
+        change { picker.shown = true }
+
+        dayNode(day(5)).assertIsSelected()
+        confirm()
+        assertEquals(listOf(day(5)), picker.picked)
+    }
+
+    @Test
+    fun aClearActionThatArrivesAndLeavesKeepsTheChoice() = picking { picker ->
+        dayNode(day(5)).performClick()
+        change { picker.clearLabel = "Clear" }
+        onNodeWithText("Clear").assertIsEnabled()
+        change { picker.clearLabel = null }
+
+        onNodeWithText("Clear").assertDoesNotExist()
+        dayNode(day(5)).assertIsSelected()
+        confirm()
+        assertEquals(listOf(day(5)), picker.picked)
+        assertEquals(0, picker.cleared)
+    }
+}
+
+class NativeDatePickerContentChangingLimitsAndroidTest : NativeDatePickerChangingLimitsCases() {
+    @Composable
+    override fun Content(picker: Picker) = NativeDatePickerContent(
+        initial = picker.initial, labels = labels, bounds = picker.bounds, selectable = picker.selectable,
+        clearActionLabel = picker.clearLabel, onClear = picker.clearLabel?.let { { picker.cleared++ } },
+        onPicked = { picker.picked += it },
+    )
+}
+
+class NativeDatePickerSheetChangingLimitsAndroidTest : NativeDatePickerChangingLimitsCases() {
+    @Composable
+    override fun Content(picker: Picker) = NativeDatePickerSheet(
+        environment = rememberNativePresentationEnvironment { it() },
+        labels = labels, title = "Date", initial = picker.initial, bounds = picker.bounds,
+        selectable = picker.selectable, clearActionLabel = picker.clearLabel,
+        onClear = picker.clearLabel?.let { { picker.cleared++ } },
+        onPicked = { picker.picked += it }, onDismissRequest = {},
+    )
+}
