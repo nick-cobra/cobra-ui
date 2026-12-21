@@ -72,11 +72,13 @@ internal fun SheetDemonstration(
         }
         TextButton(onClick = state::nextAppearance) { Text("Appearance: ${state.appearance}") }
     }
-    TextButton(onClick = { state.holdDetent = !state.holdDetent }) {
-        Text(if (state.holdDetent) "Open held" else "Open unlocked")
-    }
-    TextButton(onClick = { state.systemMaterial = !state.systemMaterial }) {
-        Text(if (state.systemMaterial) "Sheet material: System glass" else "Sheet material: Opaque")
+    Row {
+        TextButton(onClick = { state.holdDetent = !state.holdDetent }) {
+            Text(if (state.holdDetent) "Open held" else "Open unlocked")
+        }
+        TextButton(onClick = { state.systemMaterial = !state.systemMaterial }) {
+            Text(if (state.systemMaterial) "Glass" else "Opaque")
+        }
     }
     Button(onClick = { state.saved = false; state.visible = true }) { Text("Show sheet") }
     if (state.dismissals > 0) {

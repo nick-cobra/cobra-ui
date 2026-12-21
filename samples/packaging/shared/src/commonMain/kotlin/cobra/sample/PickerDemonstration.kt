@@ -38,7 +38,7 @@ private const val TASK_TIME_PICKER_STATE = "task-time"
 @Composable
 internal fun PickerDemonstration(state: PackagingPickerState) {
     val pendingStates = rememberSaveableStateHolder()
-    val bounds = if (state.augustOnly) LocalDate(2026, 8, 1)..LocalDate(2026, 8, 31) else SampleDateBounds
+    val bounds = if (state.augustOnly) LocalDate(2026, 8, 3)..LocalDate(2026, 8, 31) else SampleDateBounds
     val colours = MaterialTheme.colorScheme
     val fontScale = LocalDensity.current.fontScale
     val environment = rememberNativePresentationEnvironment { body ->
