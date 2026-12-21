@@ -1,3 +1,4 @@
+Commit afe11402fb70c745ba0231fe6a81380158ca45f1, iPhone Duo simulator, iOS 27.2
 Passed: repeatedDestinationsHaveIndependentEntriesAndRequests (cobra.navigation.NavigationContractTest)
 Passed: onlyAnExactCommittedRecipientCompletesEachOperation (cobra.navigation.NavigationContractTest)
 Passed: lateOutcomeCannotAliasAnotherContextMountTabEntryOrRequest (cobra.navigation.NavigationContractTest)

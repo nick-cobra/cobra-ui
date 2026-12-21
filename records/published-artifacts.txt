@@ -1,0 +1,10 @@
+Published files built from 4be9b914d (before) and afe11402 (after) with verify_packaging.py --check-contracts.
+Both publications hold the same 50 files, not counting checksum files. Archives were compared entry by entry.
+
+- 34 files are identical, including the Android libraries and all sources.
+- 4 iOS libraries (.klib) differ in one entry each, default/ir/strings.knt. It holds the absolute path of the build folder,
+  which was s5 before and s9 after. With that folder name made equal, the entry is byte for byte the same.
+- 4 iOS .module files differ only in the checksums of those 4 libraries.
+- 8 maven-metadata.xml files differ only in their time stamp.
+
+No published file or archive entry is named Info.plist.

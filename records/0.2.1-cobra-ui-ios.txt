@@ -1,3 +1,4 @@
+Commit afe11402fb70c745ba0231fe6a81380158ca45f1, iPhone Duo simulator, iOS 27.2
 Passed: blankInitialValueHasNoCommittableSelection (cobra.ui.NativeDatePickerSelectionTest)
 Passed: oneSidedLimitsBecomeExplicitFinitePickerBounds (cobra.ui.NativeDatePickerSelectionTest)
 Passed: selectableCandidateIsPreservedInsideInclusiveBounds (cobra.ui.NativeDatePickerSelectionTest)
@@ -146,7 +147,7 @@ Passed: leavingTheCompositionInvalidatesItsOldActions (cobra.ui.NativeAlertPrese
 Passed: replacingTheVisualSpecInvalidatesOnlyTheOldController (cobra.ui.NativeAlertPresentationTest)
 Test suite finished: cobra.ui.NativeAlertPresentationTest
 Passed: theWeekAndLocaleAreTheSystemCalendars (cobra.ui.NativeDatePickerSystemCalendarTest)
-Passed: aRegionSavedForTheAppIsPutBack (cobra.ui.NativeDatePickerSystemCalendarTest)
+Passed: aLocaleSavedForTheAppIsPutBack (cobra.ui.NativeDatePickerSystemCalendarTest)
 Passed: aBuddhistCalendarIsShownWhileTheConfirmedDateStaysIso (cobra.ui.NativeDatePickerSystemCalendarTest)
 Passed: theDayIsLocalOnASydneyMorning (cobra.ui.NativeDatePickerSystemCalendarTest)
 Passed: theDayIsLocalOnALosAngelesEvening (cobra.ui.NativeDatePickerSystemCalendarTest)

@@ -1,3 +1,4 @@
+The frame tests ran on commit afe11402. The sample's own iPhone tests ran on 4be9b914d, whose production and sample sources are identical.
 == 0.2.1 duo-folded
 PackagingUITests.PackagingStepSheetTests testFrameStepSheetOpensOnceAndCloses passed
 PackagingUITests.ReleaseFrameTests testCalendarOtherDay passed
