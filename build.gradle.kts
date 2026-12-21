@@ -8,7 +8,7 @@ plugins {
 
 subprojects {
     group = "io.github.nick-cobra"
-    version = "0.1.6"
+    version = "0.1.7"
 
     plugins.withId("maven-publish") {
         extensions.configure<PublishingExtension> {

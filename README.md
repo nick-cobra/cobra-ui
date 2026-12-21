@@ -16,13 +16,13 @@ The app supplies routes, views, labels, theme, data and rules for leaving a scre
 
 ## Install
 
-These instructions apply to 0.1.6 once published. For the latest available version, open the [latest release](https://github.com/nick-cobra/cobra-ui/releases/latest) and follow the README at its source tag.
+These instructions apply to 0.1.7 once published. For the latest available version, open the [latest release](https://github.com/nick-cobra/cobra-ui/releases/latest) and follow the README at its source tag.
 
-Cobra UI 0.1.6 supports Android API 26+ and iOS 16+. The sample uses Kotlin 2.4.20, Compose Multiplatform 1.13.0, Navigation 3 1.2.0, Gradle 9.7.0 and Java 21. The Swift package requires Xcode 26 or later and uses Swift 5 language mode. We verified the sample with Xcode 27.3.
+Cobra UI 0.1.7 supports Android API 26+ and iOS 16+. The sample uses Kotlin 2.4.20, Compose Multiplatform 1.13.0, Navigation 3 1.2.0, Gradle 9.7.0 and Java 21. The Swift package requires Xcode 26 or later and uses Swift 5 language mode. We verified the sample with Xcode 27.3.
 
 ### Kotlin
 
-Get the `mavenRepository` value from the [v0.1.6 release manifest](https://github.com/nick-cobra/cobra-ui/releases/tag/v0.1.6). Set it as `cobraUiMavenRepository` in your Gradle properties. Add the following inside the existing `dependencyResolutionManagement.repositories` block in `settings.gradle.kts`.
+Get the `mavenRepository` value from the [v0.1.7 release manifest](https://github.com/nick-cobra/cobra-ui/releases/tag/v0.1.7). Set it as `cobraUiMavenRepository` in your Gradle properties. Add the following inside the existing `dependencyResolutionManagement.repositories` block in `settings.gradle.kts`.
 
 ```kotlin
 exclusiveContent {
@@ -36,15 +36,15 @@ exclusiveContent {
 Add either or both dependencies to your shared module's `commonMain.dependencies`.
 
 ```kotlin
-implementation("io.github.nick-cobra:cobra-ui:0.1.6")
-implementation("io.github.nick-cobra:cobra-navigation:0.1.6")
+implementation("io.github.nick-cobra:cobra-ui:0.1.7")
+implementation("io.github.nick-cobra:cobra-navigation:0.1.7")
 ```
 
 UI APIs are under `cobra.ui`. Navigation APIs are under `cobra.navigation`. Keep your usual Google and Maven Central repositories for Android and Compose dependencies.
 
 ### Swift
 
-In Xcode, add `https://github.com/nick-cobra/cobra-ui` as a package with the **Exact Version** rule set to `0.1.6`, add the `CobraNavigation` product to your target, and `import CobraNavigation`. The package accepts caller-supplied view controllers and also works on its own in a Swift app.
+In Xcode, add `https://github.com/nick-cobra/cobra-ui` as a package with the **Exact Version** rule set to `0.1.7`, add the `CobraNavigation` product to your target, and `import CobraNavigation`. The package accepts caller-supplied view controllers and also works on its own in a Swift app.
 
 ## Learn with the sample
 

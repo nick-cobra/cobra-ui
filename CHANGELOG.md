@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.7
+
+- Use the presented view's safe area for iOS sheet content (#18, #19).
+
 ## 0.1.6
 
 - Add a `NativeSheet` overload with `holdDetent` to keep the current height and prevent user dismissal during an operation (#14).
