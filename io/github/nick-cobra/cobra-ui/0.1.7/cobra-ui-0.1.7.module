@@ -1,0 +1,304 @@
+{
+  "formatVersion": "1.1",
+  "component": {
+    "group": "io.github.nick-cobra",
+    "module": "cobra-ui",
+    "version": "0.1.7",
+    "attributes": {
+      "org.gradle.status": "release"
+    }
+  },
+  "createdBy": {
+    "gradle": {
+      "version": "9.7.0"
+    }
+  },
+  "variants": [
+    {
+      "name": "metadataApiElements",
+      "attributes": {
+        "org.gradle.category": "library",
+        "org.gradle.jvm.environment": "non-jvm",
+        "org.gradle.usage": "kotlin-metadata",
+        "org.jetbrains.kotlin.platform.type": "common"
+      },
+      "dependencies": [
+        {
+          "group": "org.jetbrains.compose.runtime",
+          "module": "runtime",
+          "version": {
+            "requires": "1.13.0"
+          }
+        },
+        {
+          "group": "org.jetbrains.compose.ui",
+          "module": "ui",
+          "version": {
+            "requires": "1.13.0"
+          }
+        },
+        {
+          "group": "org.jetbrains.kotlinx",
+          "module": "kotlinx-datetime",
+          "version": {
+            "requires": "0.8.0"
+          }
+        },
+        {
+          "group": "androidx.lifecycle",
+          "module": "lifecycle-runtime-compose",
+          "version": {
+            "requires": "2.10.0"
+          }
+        },
+        {
+          "group": "androidx.lifecycle",
+          "module": "lifecycle-viewmodel-compose",
+          "version": {
+            "requires": "2.10.0"
+          }
+        },
+        {
+          "group": "org.jetbrains.kotlin",
+          "module": "kotlin-stdlib",
+          "version": {
+            "requires": "2.4.20"
+          }
+        },
+        {
+          "group": "org.jetbrains.compose.foundation",
+          "module": "foundation",
+          "version": {
+            "requires": "1.13.0"
+          }
+        },
+        {
+          "group": "org.jetbrains.compose.material3",
+          "module": "material3",
+          "version": {
+            "requires": "1.13.0"
+          }
+        }
+      ],
+      "files": [
+        {
+          "name": "cobra-ui-metadata-0.1.7.jar",
+          "url": "cobra-ui-0.1.7.jar",
+          "size": 9037,
+          "sha512": "389df26c19c9760b1f5932507e2f42bc8f2877289c90e3f49db1f5a036f5520adc0ab3bf74099a6a664b3c01a85321c93aba54888759db399cf9a1d78448a4b7",
+          "sha256": "76b8d2d1291912dc0d42771d35349827e4d133eaf89f0b0dceb50c5319664bf2",
+          "sha1": "85ef6c473e8bcd4cb66e1495ee868a5764039f44",
+          "md5": "61708a045da864b4d116fa91ff13d83b"
+        }
+      ]
+    },
+    {
+      "name": "metadataSourcesElements",
+      "attributes": {
+        "org.gradle.category": "documentation",
+        "org.gradle.dependency.bundling": "external",
+        "org.gradle.docstype": "sources",
+        "org.gradle.jvm.environment": "non-jvm",
+        "org.gradle.usage": "kotlin-runtime",
+        "org.jetbrains.kotlin.platform.type": "common"
+      },
+      "files": [
+        {
+          "name": "cobra-ui-kotlin-0.1.7-sources.jar",
+          "url": "cobra-ui-0.1.7-sources.jar",
+          "size": 34963,
+          "sha512": "440d1d47dbff716442d641238411afedc26572435c4bf5cbfa3f3ec8c27cf9f207bc79d0bdf727db140d7fe6ebd6c94faaa1810fb1eb33463ceb44a574b8bd23",
+          "sha256": "457ef5d820792ff942f060468ab630e713e09ee64148dd1b4f165bfb40257f32",
+          "sha1": "62bf83629237ebaddc9225729b5bb5ccde010fe7",
+          "md5": "6f12c1f33af11325cd2c2df633d05f77"
+        }
+      ]
+    },
+    {
+      "name": "androidApiElements-published",
+      "attributes": {
+        "org.gradle.category": "library",
+        "org.gradle.jvm.environment": "android",
+        "org.gradle.libraryelements": "aar",
+        "org.gradle.usage": "java-api",
+        "org.jetbrains.kotlin.platform.type": "androidJvm"
+      },
+      "available-at": {
+        "url": "../../cobra-ui-android/0.1.7/cobra-ui-android-0.1.7.module",
+        "group": "io.github.nick-cobra",
+        "module": "cobra-ui-android",
+        "version": "0.1.7"
+      }
+    },
+    {
+      "name": "androidRuntimeElements-published",
+      "attributes": {
+        "org.gradle.category": "library",
+        "org.gradle.jvm.environment": "android",
+        "org.gradle.libraryelements": "aar",
+        "org.gradle.usage": "java-runtime",
+        "org.jetbrains.kotlin.platform.type": "androidJvm"
+      },
+      "available-at": {
+        "url": "../../cobra-ui-android/0.1.7/cobra-ui-android-0.1.7.module",
+        "group": "io.github.nick-cobra",
+        "module": "cobra-ui-android",
+        "version": "0.1.7"
+      }
+    },
+    {
+      "name": "androidSourcesElements-published",
+      "attributes": {
+        "org.gradle.category": "documentation",
+        "org.gradle.dependency.bundling": "external",
+        "org.gradle.docstype": "sources",
+        "org.gradle.jvm.environment": "android",
+        "org.gradle.libraryelements": "jar",
+        "org.gradle.usage": "java-runtime",
+        "org.jetbrains.kotlin.platform.type": "androidJvm"
+      },
+      "available-at": {
+        "url": "../../cobra-ui-android/0.1.7/cobra-ui-android-0.1.7.module",
+        "group": "io.github.nick-cobra",
+        "module": "cobra-ui-android",
+        "version": "0.1.7"
+      }
+    },
+    {
+      "name": "iosArm64ApiElements-published",
+      "attributes": {
+        "org.gradle.category": "library",
+        "org.gradle.jvm.environment": "non-jvm",
+        "org.gradle.usage": "kotlin-api",
+        "org.jetbrains.kotlin.native.target": "ios_arm64",
+        "org.jetbrains.kotlin.platform.type": "native"
+      },
+      "available-at": {
+        "url": "../../cobra-ui-iosarm64/0.1.7/cobra-ui-iosarm64-0.1.7.module",
+        "group": "io.github.nick-cobra",
+        "module": "cobra-ui-iosarm64",
+        "version": "0.1.7"
+      }
+    },
+    {
+      "name": "iosArm64SourcesElements-published",
+      "attributes": {
+        "org.gradle.category": "documentation",
+        "org.gradle.dependency.bundling": "external",
+        "org.gradle.docstype": "sources",
+        "org.gradle.jvm.environment": "non-jvm",
+        "org.gradle.usage": "kotlin-runtime",
+        "org.jetbrains.kotlin.native.target": "ios_arm64",
+        "org.jetbrains.kotlin.platform.type": "native"
+      },
+      "available-at": {
+        "url": "../../cobra-ui-iosarm64/0.1.7/cobra-ui-iosarm64-0.1.7.module",
+        "group": "io.github.nick-cobra",
+        "module": "cobra-ui-iosarm64",
+        "version": "0.1.7"
+      }
+    },
+    {
+      "name": "iosArm64ResourcesElements-published",
+      "attributes": {
+        "org.gradle.category": "library",
+        "org.gradle.dependency.bundling": "external",
+        "org.gradle.jvm.environment": "non-jvm",
+        "org.gradle.libraryelements": "kotlin-multiplatformresources",
+        "org.gradle.usage": "kotlin-multiplatformresources",
+        "org.jetbrains.kotlin.native.target": "ios_arm64",
+        "org.jetbrains.kotlin.platform.type": "native"
+      },
+      "available-at": {
+        "url": "../../cobra-ui-iosarm64/0.1.7/cobra-ui-iosarm64-0.1.7.module",
+        "group": "io.github.nick-cobra",
+        "module": "cobra-ui-iosarm64",
+        "version": "0.1.7"
+      }
+    },
+    {
+      "name": "iosArm64MetadataElements-published",
+      "attributes": {
+        "org.gradle.category": "library",
+        "org.gradle.jvm.environment": "non-jvm",
+        "org.gradle.usage": "kotlin-metadata",
+        "org.jetbrains.kotlin.native.target": "ios_arm64",
+        "org.jetbrains.kotlin.platform.type": "native"
+      },
+      "available-at": {
+        "url": "../../cobra-ui-iosarm64/0.1.7/cobra-ui-iosarm64-0.1.7.module",
+        "group": "io.github.nick-cobra",
+        "module": "cobra-ui-iosarm64",
+        "version": "0.1.7"
+      }
+    },
+    {
+      "name": "iosSimulatorArm64ApiElements-published",
+      "attributes": {
+        "org.gradle.category": "library",
+        "org.gradle.jvm.environment": "non-jvm",
+        "org.gradle.usage": "kotlin-api",
+        "org.jetbrains.kotlin.native.target": "ios_simulator_arm64",
+        "org.jetbrains.kotlin.platform.type": "native"
+      },
+      "available-at": {
+        "url": "../../cobra-ui-iossimulatorarm64/0.1.7/cobra-ui-iossimulatorarm64-0.1.7.module",
+        "group": "io.github.nick-cobra",
+        "module": "cobra-ui-iossimulatorarm64",
+        "version": "0.1.7"
+      }
+    },
+    {
+      "name": "iosSimulatorArm64SourcesElements-published",
+      "attributes": {
+        "org.gradle.category": "documentation",
+        "org.gradle.dependency.bundling": "external",
+        "org.gradle.docstype": "sources",
+        "org.gradle.jvm.environment": "non-jvm",
+        "org.gradle.usage": "kotlin-runtime",
+        "org.jetbrains.kotlin.native.target": "ios_simulator_arm64",
+        "org.jetbrains.kotlin.platform.type": "native"
+      },
+      "available-at": {
+        "url": "../../cobra-ui-iossimulatorarm64/0.1.7/cobra-ui-iossimulatorarm64-0.1.7.module",
+        "group": "io.github.nick-cobra",
+        "module": "cobra-ui-iossimulatorarm64",
+        "version": "0.1.7"
+      }
+    },
+    {
+      "name": "iosSimulatorArm64ResourcesElements-published",
+      "attributes": {
+        "org.gradle.category": "library",
+        "org.gradle.dependency.bundling": "external",
+        "org.gradle.jvm.environment": "non-jvm",
+        "org.gradle.libraryelements": "kotlin-multiplatformresources",
+        "org.gradle.usage": "kotlin-multiplatformresources",
+        "org.jetbrains.kotlin.native.target": "ios_simulator_arm64",
+        "org.jetbrains.kotlin.platform.type": "native"
+      },
+      "available-at": {
+        "url": "../../cobra-ui-iossimulatorarm64/0.1.7/cobra-ui-iossimulatorarm64-0.1.7.module",
+        "group": "io.github.nick-cobra",
+        "module": "cobra-ui-iossimulatorarm64",
+        "version": "0.1.7"
+      }
+    },
+    {
+      "name": "iosSimulatorArm64MetadataElements-published",
+      "attributes": {
+        "org.gradle.category": "library",
+        "org.gradle.jvm.environment": "non-jvm",
+        "org.gradle.usage": "kotlin-metadata",
+        "org.jetbrains.kotlin.native.target": "ios_simulator_arm64",
+        "org.jetbrains.kotlin.platform.type": "native"
+      },
+      "available-at": {
+        "url": "../../cobra-ui-iossimulatorarm64/0.1.7/cobra-ui-iossimulatorarm64-0.1.7.module",
+        "group": "io.github.nick-cobra",
+        "module": "cobra-ui-iossimulatorarm64",
+        "version": "0.1.7"
+      }
+    }
+  ]
+}
