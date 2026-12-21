@@ -1,0 +1,172 @@
+{
+  "formatVersion": "1.1",
+  "component": {
+    "url": "../../cobra-navigation/0.2.2/cobra-navigation-0.2.2.module",
+    "group": "io.github.nick-cobra",
+    "module": "cobra-navigation",
+    "version": "0.2.2",
+    "attributes": {
+      "org.gradle.status": "release"
+    }
+  },
+  "createdBy": {
+    "gradle": {
+      "version": "9.7.0"
+    }
+  },
+  "variants": [
+    {
+      "name": "androidApiElements-published",
+      "attributes": {
+        "org.gradle.category": "library",
+        "org.gradle.jvm.environment": "android",
+        "org.gradle.libraryelements": "aar",
+        "org.gradle.usage": "java-api",
+        "org.jetbrains.kotlin.platform.type": "androidJvm"
+      },
+      "dependencies": [
+        {
+          "group": "org.jetbrains.kotlin",
+          "module": "kotlin-stdlib",
+          "version": {
+            "requires": "2.4.20"
+          }
+        },
+        {
+          "group": "org.jetbrains.androidx.navigation3",
+          "module": "navigation3-ui",
+          "version": {
+            "requires": "1.2.0"
+          }
+        },
+        {
+          "group": "org.jetbrains.compose.runtime",
+          "module": "runtime",
+          "version": {
+            "requires": "1.13.0"
+          }
+        },
+        {
+          "group": "org.jetbrains.compose.ui",
+          "module": "ui",
+          "version": {
+            "requires": "1.13.0"
+          }
+        },
+        {
+          "group": "androidx.lifecycle",
+          "module": "lifecycle-runtime-compose",
+          "version": {
+            "requires": "2.10.0"
+          }
+        },
+        {
+          "group": "org.jetbrains.kotlinx",
+          "module": "kotlinx-coroutines-core",
+          "version": {
+            "requires": "1.11.0"
+          }
+        }
+      ],
+      "files": [
+        {
+          "name": "cobra-navigation.aar",
+          "url": "cobra-navigation-android-0.2.2.aar",
+          "size": 61455,
+          "sha512": "9e67034a515235e584cfa31c737244fc98229b8f33fe26c50c556769e5a8b312754804e537460c74e7fd2b614bd0205f93e5d9b3d1cc08f1a4789db1a3aacb33",
+          "sha256": "cb3a67b939ab5967b4b4a2265d75493d5e09ec079af9db360ce901e304f50e27",
+          "sha1": "dab40c3db7494463a1ef2abe316d100699fb8a6b",
+          "md5": "e763bfb3b689f4ae10f19a0cb48f1ad0"
+        }
+      ]
+    },
+    {
+      "name": "androidRuntimeElements-published",
+      "attributes": {
+        "org.gradle.category": "library",
+        "org.gradle.jvm.environment": "android",
+        "org.gradle.libraryelements": "aar",
+        "org.gradle.usage": "java-runtime",
+        "org.jetbrains.kotlin.platform.type": "androidJvm"
+      },
+      "dependencies": [
+        {
+          "group": "org.jetbrains.kotlin",
+          "module": "kotlin-stdlib",
+          "version": {
+            "requires": "2.4.20"
+          }
+        },
+        {
+          "group": "org.jetbrains.androidx.navigation3",
+          "module": "navigation3-ui",
+          "version": {
+            "requires": "1.2.0"
+          }
+        },
+        {
+          "group": "org.jetbrains.compose.runtime",
+          "module": "runtime",
+          "version": {
+            "requires": "1.13.0"
+          }
+        },
+        {
+          "group": "org.jetbrains.compose.ui",
+          "module": "ui",
+          "version": {
+            "requires": "1.13.0"
+          }
+        },
+        {
+          "group": "androidx.lifecycle",
+          "module": "lifecycle-runtime-compose",
+          "version": {
+            "requires": "2.10.0"
+          }
+        },
+        {
+          "group": "org.jetbrains.kotlinx",
+          "module": "kotlinx-coroutines-core",
+          "version": {
+            "requires": "1.11.0"
+          }
+        }
+      ],
+      "files": [
+        {
+          "name": "cobra-navigation.aar",
+          "url": "cobra-navigation-android-0.2.2.aar",
+          "size": 61455,
+          "sha512": "9e67034a515235e584cfa31c737244fc98229b8f33fe26c50c556769e5a8b312754804e537460c74e7fd2b614bd0205f93e5d9b3d1cc08f1a4789db1a3aacb33",
+          "sha256": "cb3a67b939ab5967b4b4a2265d75493d5e09ec079af9db360ce901e304f50e27",
+          "sha1": "dab40c3db7494463a1ef2abe316d100699fb8a6b",
+          "md5": "e763bfb3b689f4ae10f19a0cb48f1ad0"
+        }
+      ]
+    },
+    {
+      "name": "androidSourcesElements-published",
+      "attributes": {
+        "org.gradle.category": "documentation",
+        "org.gradle.dependency.bundling": "external",
+        "org.gradle.docstype": "sources",
+        "org.gradle.jvm.environment": "android",
+        "org.gradle.libraryelements": "jar",
+        "org.gradle.usage": "java-runtime",
+        "org.jetbrains.kotlin.platform.type": "androidJvm"
+      },
+      "files": [
+        {
+          "name": "cobra-navigation-android-0.2.2-sources.jar",
+          "url": "cobra-navigation-android-0.2.2-sources.jar",
+          "size": 7309,
+          "sha512": "50ef13127647bd378dbb9a4268f4e504067e6a62fa2d6b40428b81a93a78e254f54833c7b6e425a3603f9aa1c399dfef59088ea48d3de30bcc51cb9222fb69ab",
+          "sha256": "b105be15205b2777849175669475d56b88193bae3122e535b5dd93ad1f906051",
+          "sha1": "d21a05d68b977634333976b9c0b255d27a3f403a",
+          "md5": "e56d87351e948d5a9430792c56993638"
+        }
+      ]
+    }
+  ]
+}
