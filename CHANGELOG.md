@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.2.2
+
+- Follow limits and rules that change while the Android date picker is open. Since 0.2.0 a selected day that the new limits excluded stayed selected instead of moving to the nearest limit, and the calendar kept the old days available (#29).
+- Update the Android calendar when Compose state that `selectable` reads changes, as well as when another function is passed (#29).
+- Keep a selection that `selectable` refuses in the iOS date picker, so that it can be confirmed once it is allowed again. Android already kept it (#29).
+- Ask `selectable` again when Done is pressed in the iOS date picker. A day that the same rule had started to refuse could still be returned (#29).
+
 ## 0.2.1
 
 - Show the iOS date picker in the person's own calendar, week start and local day again, while still returning days that a time zone skipped. 0.2.0 showed a UTC Gregorian calendar with no locale (#23).

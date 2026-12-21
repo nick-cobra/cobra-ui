@@ -168,10 +168,33 @@ organisation-timezone or instant conversion.
 Date selection accepts a nullable initial value, inclusive bounds, a predicate
 and an optional paired `clearActionLabel`/`onClear`. Blank initial values stay
 uncommittable until selection. `finiteNativeDateBounds(earliest, latest)` retains
-one-sided limits using the supported ISO floor/ceiling. A rejected candidate
-requires finite, ordered bounds; reconciliation clamps to them and prefers the
-earlier day on equal-distance ties. No selectable date means no committable
-pending value. UIKit uses explicit bounds rather than Android's year navigation
+one-sided limits using the supported ISO floor/ceiling. A candidate
+outside the bounds moves to the nearest one. A candidate the predicate refuses
+is not replaced: nothing can be confirmed until it is allowed or an allowed day
+is selected. An initial day the predicate refuses opens with no day chosen. The
+iOS calendar then still highlights a day (today, or the nearest limit), as it
+does with no initial value, and Done stays disabled.
+
+The same rules apply while the picker is open and the bounds or predicate
+change. A selection they still allow is kept. A selection that moves to another
+month brings that month into view.
+
+The days on offer follow changed bounds at once on both platforms. A single day
+that the predicate refuses is greyed out on Android. UIKit cannot grey out a
+single day, so on iOS that day can still be tapped: it is selected, and Done is
+disabled while the predicate refuses it.
+
+An open picker learns of a change when it receives other bounds, when it
+receives another predicate, or when Compose snapshot state that the predicate
+reads changes. If the predicate reads something else, such as a plain variable
+or a clock, the display can stay as it was. Confirm and Done always ask the
+predicate again and return nothing for a day it now refuses.
+
+A picker that leaves composition and returns starts from `initial`. On Android,
+a host that wraps it in a `SaveableStateProvider` restores the pending choice
+instead. Either day then follows the same rules.
+
+UIKit uses explicit bounds rather than Android's year navigation
 range. Business restrictions and clear semantics stay with the consumer.
 
 `NativeDatePickerContent` and `NativeTimePickerContent` put the same control,

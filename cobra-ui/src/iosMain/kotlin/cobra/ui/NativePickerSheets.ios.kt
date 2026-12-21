@@ -82,7 +82,7 @@ public actual fun NativeDatePickerSheet(
         title = title,
         environment = environment,
         labels = labels,
-        canCommit = session.presentation.canCommit,
+        canCommit = session.canCommit(bounds, selectable),
         clearActionLabel = clearActionLabel,
         onClear = onClear,
         onCommit = session::commit,
@@ -132,14 +132,14 @@ private fun rememberNativeDateSession(
             session.reseed(reconciled ?: initial ?: session.presentation.candidate, reconciled)
         }
     }
-    LaunchedEffect(bounds, selectable) {
-        val pending = session.presentation.pending
-        if (pending != null) {
-            val reconciled = reconcileNativeDateSelection(pending, bounds, selectable)
-            if (reconciled != pending) {
-                session.reseed(reconciled ?: pending, reconciled)
-            }
-        }
+    // A selection outside the limits goes to the nearest one. One the rule refuses stays, but cannot be confirmed.
+    val nearest = session.presentation.selection?.let { clampNativeDateCandidate(it, bounds) }
+    // The effect applies the answer this composition read. If it asked again, an answer that changed and changed
+    // back before the next composition would leave the two disagreeing, with no key to run the effect again.
+    val committable = nearest?.takeIf(selectable)
+    LaunchedEffect(bounds, selectable, nearest, committable, session.presentation.pending) {
+        val selection = session.presentation.selection?.let { clampNativeDateCandidate(it, bounds) }
+        if (nearest != null && nearest == selection) session.presentation.update(nearest, committable, nearest)
     }
     SideEffect {
         session.updateCallbacks(
@@ -155,6 +155,13 @@ private fun rememberNativeDateSession(
 
     return session
 }
+
+/** Whether Done is offered under the limits and rule of the current composition. */
+private fun NativePickerSession<LocalDate>.canCommit(
+    bounds: ClosedRange<LocalDate>?,
+    selectable: (LocalDate) -> Boolean,
+): Boolean = presentation.canCommit &&
+    presentation.pending?.let { reconcileNativeDateSelection(it, bounds, selectable) == it } == true
 
 @OptIn(ExperimentalForeignApi::class, ExperimentalComposeUiApi::class)
 @Composable
@@ -183,9 +190,9 @@ private fun NativeDateControl(
             val zone = picker.nativePickerTimeZone()
             picker.minimumDate = bounds?.start?.toNativePickerNSDate(zone)
             picker.maximumDate = bounds?.endInclusive?.toNativePickerNSDate(zone)
-            session.presentation.pending?.let { pending ->
-                if (picker.nativePickerLocalDate() != pending) {
-                    picker.setDate(pending.toNativePickerNSDate(zone), animated = false)
+            session.presentation.selection?.let { selection ->
+                if (picker.nativePickerLocalDate() != selection) {
+                    picker.setDate(selection.toNativePickerNSDate(zone), animated = false)
                 }
             }
         },
@@ -321,7 +328,7 @@ internal fun IosDatePickerContent(
             onClear = onClear?.let { clear -> { if (session.presentation.dismiss()) clear() } },
             clearEnabled = session.presentation.acceptsChanges,
             doneLabel = labels.done,
-            canCommit = session.presentation.canCommit,
+            canCommit = session.canCommit(bounds, selectable),
             onCommit = session::commit,
         )
         control(session, nativeDatePickerHeight(usesAccessibilityTextLayout))
@@ -549,7 +556,9 @@ internal class NativePickerCallbackWiring<T>(
     }
 
     fun commit() {
-        presentation.commit()?.let(currentOnPicked)
+        // The rule may have changed its answer since the value was chosen.
+        val pending = presentation.pending ?: return
+        if (currentReconcile(pending) == pending) presentation.commit()?.let(currentOnPicked)
     }
 
     fun dismiss() {
@@ -560,7 +569,7 @@ internal class NativePickerCallbackWiring<T>(
         if (!presentation.acceptsChanges) return
         val candidate = currentCandidateFromPicker(picker)
         val pending = currentReconcile(candidate)
-        presentation.update(pending ?: candidate, pending)
+        presentation.update(pending ?: candidate, pending, selection = pending ?: candidate)
         if (pending != null && pending != candidate) {
             currentWritePendingToPicker(picker, pending)
         }
@@ -576,6 +585,10 @@ internal class NativePickerPresentationState<T>(
         private set
     var pending by mutableStateOf(pending)
         private set
+
+    /** The chosen value, kept while the rule refuses it. [pending] is null then. */
+    var selection by mutableStateOf(pending)
+        private set
     private var terminated by mutableStateOf(false)
 
     val canCommit: Boolean
@@ -584,10 +597,11 @@ internal class NativePickerPresentationState<T>(
     val acceptsChanges: Boolean
         get() = !terminated
 
-    fun update(candidate: T, pending: T?) {
+    fun update(candidate: T, pending: T?, selection: T? = pending) {
         if (terminated) return
         this.candidate = candidate
         this.pending = pending
+        this.selection = selection
     }
 
     fun commit(): T? {
