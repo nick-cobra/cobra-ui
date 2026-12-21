@@ -1,3 +1,86 @@
+public final class cobra/ui/CobraAppearance {
+	public static final field $stable I
+	public fun <init> (ZZZZF)V
+	public final fun component1 ()Z
+	public final fun component2 ()Z
+	public final fun component3 ()Z
+	public final fun component4 ()Z
+	public final fun component5 ()F
+	public final fun copy (ZZZZF)Lcobra/ui/CobraAppearance;
+	public static synthetic fun copy$default (Lcobra/ui/CobraAppearance;ZZZZFILjava/lang/Object;)Lcobra/ui/CobraAppearance;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getFontScale ()F
+	public final fun getReduceTransparency ()Z
+	public fun hashCode ()I
+	public final fun isDark ()Z
+	public final fun isElevated ()Z
+	public final fun isHighContrast ()Z
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class cobra/ui/CobraColors {
+	public static final field $stable I
+	public synthetic fun <init> (JJJJJJJJJJJJJJJJJJJJLkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1-0d7_KjU ()J
+	public final fun component10-0d7_KjU ()J
+	public final fun component11-0d7_KjU ()J
+	public final fun component12-0d7_KjU ()J
+	public final fun component13-0d7_KjU ()J
+	public final fun component14-0d7_KjU ()J
+	public final fun component15-0d7_KjU ()J
+	public final fun component16-0d7_KjU ()J
+	public final fun component17-0d7_KjU ()J
+	public final fun component18-0d7_KjU ()J
+	public final fun component19-0d7_KjU ()J
+	public final fun component2-0d7_KjU ()J
+	public final fun component20-0d7_KjU ()J
+	public final fun component3-0d7_KjU ()J
+	public final fun component4-0d7_KjU ()J
+	public final fun component5-0d7_KjU ()J
+	public final fun component6-0d7_KjU ()J
+	public final fun component7-0d7_KjU ()J
+	public final fun component8-0d7_KjU ()J
+	public final fun component9-0d7_KjU ()J
+	public final fun copy-Cmkg8xs (JJJJJJJJJJJJJJJJJJJJ)Lcobra/ui/CobraColors;
+	public static synthetic fun copy-Cmkg8xs$default (Lcobra/ui/CobraColors;JJJJJJJJJJJJJJJJJJJJILjava/lang/Object;)Lcobra/ui/CobraColors;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getAccent-0d7_KjU ()J
+	public final fun getBackground-0d7_KjU ()J
+	public final fun getDestructive-0d7_KjU ()J
+	public final fun getFill-0d7_KjU ()J
+	public final fun getGroupedBackground-0d7_KjU ()J
+	public final fun getLabel-0d7_KjU ()J
+	public final fun getOnAccent-0d7_KjU ()J
+	public final fun getOnDestructive-0d7_KjU ()J
+	public final fun getOpaqueSeparator-0d7_KjU ()J
+	public final fun getPlaceholderLabel-0d7_KjU ()J
+	public final fun getQuaternaryFill-0d7_KjU ()J
+	public final fun getSecondaryBackground-0d7_KjU ()J
+	public final fun getSecondaryFill-0d7_KjU ()J
+	public final fun getSecondaryGroupedBackground-0d7_KjU ()J
+	public final fun getSecondaryLabel-0d7_KjU ()J
+	public final fun getSeparator-0d7_KjU ()J
+	public final fun getTertiaryBackground-0d7_KjU ()J
+	public final fun getTertiaryFill-0d7_KjU ()J
+	public final fun getTertiaryGroupedBackground-0d7_KjU ()J
+	public final fun getTertiaryLabel-0d7_KjU ()J
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class cobra/ui/CobraTheme {
+	public static final field $stable I
+	public static final field INSTANCE Lcobra/ui/CobraTheme;
+	public final fun getAppearance (Landroidx/compose/runtime/Composer;I)Lcobra/ui/CobraAppearance;
+	public final fun getColors (Landroidx/compose/runtime/Composer;I)Lcobra/ui/CobraColors;
+}
+
+public final class cobra/ui/CobraThemeKt {
+	public static final fun CobraTheme-bWB7cM8 (Ljava/lang/Boolean;Landroidx/compose/ui/graphics/Color;ZLkotlin/jvm/functions/Function2;Landroidx/compose/runtime/Composer;II)V
+	public static final fun getLocalCobraAppearance ()Landroidx/compose/runtime/ProvidableCompositionLocal;
+	public static final fun getLocalCobraColors ()Landroidx/compose/runtime/ProvidableCompositionLocal;
+}
+
 public final class cobra/ui/CobraUIContentViewKt {
 	public static final fun createCobraUIContentView (Landroid/content/Context;Lkotlin/jvm/functions/Function2;)Landroidx/compose/ui/platform/ComposeView;
 }
@@ -129,6 +212,14 @@ public final class cobra/ui/NativePresentationEnvironmentKt {
 	public static final fun rememberNativePresentationEnvironment (Lkotlin/jvm/functions/Function3;Landroidx/compose/runtime/Composer;I)Lcobra/ui/NativePresentationEnvironment;
 }
 
+public final class cobra/ui/NativeSheetBackground : java/lang/Enum {
+	public static final field Opaque Lcobra/ui/NativeSheetBackground;
+	public static final field SystemMaterial Lcobra/ui/NativeSheetBackground;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public static fun valueOf (Ljava/lang/String;)Lcobra/ui/NativeSheetBackground;
+	public static fun values ()[Lcobra/ui/NativeSheetBackground;
+}
+
 public final class cobra/ui/NativeSheetDetent : java/lang/Enum {
 	public static final field Large Lcobra/ui/NativeSheetDetent;
 	public static final field Medium Lcobra/ui/NativeSheetDetent;
@@ -138,12 +229,13 @@ public final class cobra/ui/NativeSheetDetent : java/lang/Enum {
 }
 
 public final class cobra/ui/NativeSheetKt {
+	public static final fun getLocalNativeSheetBackground ()Landroidx/compose/runtime/ProvidableCompositionLocal;
 	public static final fun getLocalNativeSheetDismissButton ()Landroidx/compose/runtime/ProvidableCompositionLocal;
 }
 
 public final class cobra/ui/NativeSheet_androidKt {
-	public static final fun NativeSheet (Lkotlin/jvm/functions/Function0;Lcobra/ui/NativePresentationEnvironment;Lcobra/ui/NativeSheetDetent;ZLandroidx/compose/ui/Modifier;Ljava/lang/String;Lkotlin/jvm/functions/Function2;Landroidx/compose/runtime/Composer;II)V
-	public static final fun NativeSheet (ZLkotlin/jvm/functions/Function0;Lcobra/ui/NativePresentationEnvironment;Lcobra/ui/NativeSheetDetent;ZLandroidx/compose/ui/Modifier;Ljava/lang/String;Lkotlin/jvm/functions/Function2;Landroidx/compose/runtime/Composer;II)V
+	public static final fun NativeSheet (Lkotlin/jvm/functions/Function0;Lcobra/ui/NativePresentationEnvironment;Lcobra/ui/NativeSheetDetent;ZLandroidx/compose/ui/Modifier;Ljava/lang/String;Lcobra/ui/NativeSheetBackground;Lkotlin/jvm/functions/Function2;Landroidx/compose/runtime/Composer;II)V
+	public static final fun NativeSheet (ZLkotlin/jvm/functions/Function0;Lcobra/ui/NativePresentationEnvironment;Lcobra/ui/NativeSheetDetent;ZLandroidx/compose/ui/Modifier;Ljava/lang/String;Lcobra/ui/NativeSheetBackground;Lkotlin/jvm/functions/Function2;Landroidx/compose/runtime/Composer;II)V
 }
 
 public abstract interface class cobra/ui/NativeStepPresentation {
@@ -174,7 +266,7 @@ public final class cobra/ui/NativeStepSheetKt {
 }
 
 public final class cobra/ui/NativeStepSheet_androidKt {
-	public static final fun NativeStepSheet (Ljava/util/List;Lkotlin/jvm/functions/Function0;ZLkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function0;Ljava/lang/String;Lcobra/ui/NativePresentationEnvironment;Lcobra/ui/NativeStepPresentation;ZZLkotlin/jvm/functions/Function0;ZLkotlin/jvm/functions/Function0;Landroidx/compose/ui/Modifier;Lkotlin/jvm/functions/Function3;Landroidx/compose/runtime/Composer;III)V
+	public static final fun NativeStepSheet (Ljava/util/List;Lkotlin/jvm/functions/Function0;ZLkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function0;Ljava/lang/String;Lcobra/ui/NativePresentationEnvironment;Lcobra/ui/NativeStepPresentation;ZZLkotlin/jvm/functions/Function0;ZLkotlin/jvm/functions/Function0;Landroidx/compose/ui/Modifier;Lcobra/ui/NativeSheetBackground;Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function3;Landroidx/compose/runtime/Composer;III)V
 	public static final fun getNativeStepSheetHostsSteps ()Z
 }
 
