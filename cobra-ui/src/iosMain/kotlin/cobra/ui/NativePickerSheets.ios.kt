@@ -134,10 +134,12 @@ private fun rememberNativeDateSession(
     }
     // A selection outside the limits goes to the nearest one. One the rule refuses stays, but cannot be confirmed.
     val nearest = session.presentation.selection?.let { clampNativeDateCandidate(it, bounds) }
-    val nearestIsAllowed = nearest?.let(selectable)
-    LaunchedEffect(bounds, selectable, nearest, nearestIsAllowed) {
+    // The effect applies the answer this composition read. If it asked again, an answer that changed and changed
+    // back before the next composition would leave the two disagreeing, with no key to run the effect again.
+    val committable = nearest?.takeIf(selectable)
+    LaunchedEffect(bounds, selectable, nearest, committable, session.presentation.pending) {
         val selection = session.presentation.selection?.let { clampNativeDateCandidate(it, bounds) }
-        if (selection != null) session.presentation.update(selection, selection.takeIf(selectable), selection)
+        if (nearest != null && nearest == selection) session.presentation.update(nearest, committable, nearest)
     }
     SideEffect {
         session.updateCallbacks(

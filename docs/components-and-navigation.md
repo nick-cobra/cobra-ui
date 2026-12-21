@@ -171,12 +171,18 @@ uncommittable until selection. `finiteNativeDateBounds(earliest, latest)` retain
 one-sided limits using the supported ISO floor/ceiling. A candidate
 outside the bounds moves to the nearest one. A candidate the predicate refuses
 is not replaced: nothing can be confirmed until it is allowed or an allowed day
-is selected. An initial day the predicate refuses opens with nothing selected.
+is selected. An initial day the predicate refuses opens with no day chosen. The
+iOS calendar then still highlights a day (today, or the nearest limit), as it
+does with no initial value, and Done stays disabled.
 
 The same rules apply while the picker is open and the bounds or predicate
 change. A selection they still allow is kept. A selection that moves to another
-month brings that month into view. Android's calendar shows the days on offer
-at once.
+month brings that month into view.
+
+The days on offer follow changed bounds at once on both platforms. A single day
+that the predicate refuses is greyed out on Android. UIKit cannot grey out a
+single day, so on iOS that day can still be tapped: it is selected, and Done is
+disabled while the predicate refuses it.
 
 An open picker learns of a change when it receives other bounds, when it
 receives another predicate, or when Compose snapshot state that the predicate

@@ -1,6 +1,9 @@
 package cobra.ui
 
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -13,6 +16,7 @@ import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import kotlinx.cinterop.ExperimentalForeignApi
 import kotlinx.datetime.LocalDate
+import kotlinx.datetime.LocalDateRange
 import platform.CoreGraphics.CGRectMake
 import platform.Foundation.NSCalendar
 import platform.Foundation.NSCalendarIdentifierGregorian
@@ -25,6 +29,7 @@ import platform.Foundation.NSRunLoop
 import platform.Foundation.dateWithTimeIntervalSinceNow
 import platform.Foundation.runUntilDate
 import platform.UIKit.UIAccessibilityTraitNotEnabled
+import platform.UIKit.UICalendarView
 import platform.UIKit.UIDatePicker
 import platform.UIKit.UIView
 import platform.UIKit.UIWindow
@@ -50,6 +55,8 @@ class NativeDatePickerChangingLimitsTest {
     private var clearLabel by mutableStateOf<String?>(null)
     private var cleared = 0
     private val picked = mutableListOf<LocalDate>()
+    private var beforePicker by mutableStateOf<(@Composable () -> Unit)?>(null)
+    private var afterPicker by mutableStateOf<(@Composable () -> Unit)?>(null)
 
     @Test
     fun widerLimitsKeepTheSelectedDay() = picking { view ->
@@ -92,9 +99,11 @@ class NativeDatePickerChangingLimitsTest {
 
     @Test
     fun aSelectionMovedToAnotherMonthIsShown() = picking { view ->
-        change { bounds = LocalDate(2026, 7, 1)..LocalDate(2026, 7, 31) }
+        assertEquals(2026 to 9, view.picker().shownMonth())
+        change { bounds = LocalDate(2026, 6, 1)..LocalDate(2026, 7, 31) }
 
         assertEquals(LocalDate(2026, 7, 31), view.picker().shownDay())
+        assertEquals(2026 to 7, view.picker().shownMonth())
         view.confirm()
         assertEquals(listOf(LocalDate(2026, 7, 31)), picked)
     }
@@ -110,11 +119,22 @@ class NativeDatePickerChangingLimitsTest {
     }
 
     @Test
+    fun aChoiceANewRuleStillAllowsIsKept() = picking { view ->
+        view.choose(day(5))
+        change { selectable = { it != day(18) } }
+
+        assertEquals(day(5), view.picker().shownDay())
+        view.confirm()
+        assertEquals(listOf(day(5)), picked)
+    }
+
+    @Test
     fun aDayOutsideTheNewLimitsCannotBeChosen() = picking { view ->
         change { bounds = day(1)..day(10) }
 
         assertEquals(day(10), view.picker().dayOf(view.picker().maximumDate))
-        view.choose(day(15))
+        view.tap(day(15))
+        assertEquals(day(10), view.picker().shownDay())
         view.confirm()
         assertEquals(listOf(day(10)), picked)
     }
@@ -123,7 +143,7 @@ class NativeDatePickerChangingLimitsTest {
     fun aDayANewRuleRefusesIsNeverReturned() = picking { view ->
         change { selectable = { it != day(18) } }
 
-        view.assertDoneDisabled()
+        view.assertCannotConfirm(day(18))
         view.pressDone()
         assertEquals(emptyList(), picked)
 
@@ -137,10 +157,10 @@ class NativeDatePickerChangingLimitsTest {
         var refused by mutableStateOf<LocalDate?>(null)
         picking { view ->
             change { selectable = { it != refused } }
-            view.assertDoneEnabled()
+            view.assertCanConfirm(day(18))
             change { refused = day(18) }
 
-            view.assertDoneDisabled()
+            view.assertCannotConfirm(day(18))
             view.pressDone()
             assertEquals(emptyList(), picked)
         }
@@ -152,7 +172,7 @@ class NativeDatePickerChangingLimitsTest {
         var refused: LocalDate? = null
         picking { view ->
             change { selectable = { it != refused } }
-            view.assertDoneEnabled()
+            view.assertCanConfirm(day(18))
             refused = day(18)
 
             view.pressDone()
@@ -167,6 +187,7 @@ class NativeDatePickerChangingLimitsTest {
             change { selectable = { it <= last } }
             change { last = day(20) }
 
+            assertEquals(day(18), view.picker().shownDay())
             view.choose(day(19))
             view.confirm()
             assertEquals(listOf(day(19)), picked)
@@ -181,8 +202,9 @@ class NativeDatePickerChangingLimitsTest {
             change { selectable = { it <= last } }
             change { last = day(18) }
 
+            view.assertCanConfirm(day(18))
             view.choose(day(19))
-            view.assertDoneDisabled()
+            view.assertCannotConfirm(day(19))
             view.pressDone()
             assertEquals(emptyList(), picked)
         }
@@ -194,12 +216,12 @@ class NativeDatePickerChangingLimitsTest {
         picking { view ->
             change { selectable = { it != refused } }
             change { refused = day(18) }
-            view.assertDoneDisabled()
+            view.assertCannotConfirm(day(18))
             change { selectable = { true } }
-            view.assertDoneEnabled()
+            view.assertCanConfirm(day(18))
 
             change { selectable = { it != day(18) } }
-            view.assertDoneDisabled()
+            view.assertCannotConfirm(day(18))
             change { selectable = { true } }
 
             assertEquals(day(18), view.picker().shownDay())
@@ -214,8 +236,7 @@ class NativeDatePickerChangingLimitsTest {
             selectable = { it != day(10) }
             bounds = day(1)..day(10)
         }
-        assertEquals(day(10), view.picker().shownDay())
-        view.assertDoneDisabled()
+        view.assertCannotConfirm(day(10))
         change { selectable = { true } }
 
         assertEquals(day(10), view.picker().shownDay())
@@ -230,12 +251,41 @@ class NativeDatePickerChangingLimitsTest {
         picking { view ->
             change { selectable = { it != refused } }
             view.choose(day(12))
-            view.assertDoneDisabled()
+            view.assertCannotConfirm(day(12))
             change { refused = null }
 
             assertEquals(day(12), view.picker().shownDay())
             view.confirm()
             assertEquals(listOf(day(12)), picked)
+        }
+    }
+
+    /**
+     * The rule refuses the day after one frame is composed, and allows it again before the next one is. Android
+     * asks the rule in composition only, so this case has no twin.
+     */
+    @Test
+    fun aRefusalThatEndsBeforeTheNextFrameLeavesTheDayConfirmable() {
+        var refused by mutableStateOf<LocalDate?>(null)
+        val refusedBetweenFrames = mutableListOf<LocalDate?>()
+        picking { view ->
+            change { selectable = { it != refused } }
+            view.assertCanConfirm(day(18))
+            change {
+                beforePicker = { SideEffect { if (refusedBetweenFrames.isEmpty()) refused = day(18) } }
+                afterPicker = {
+                    LaunchedEffect(Unit) {
+                        refusedBetweenFrames += refused
+                        refused = null
+                    }
+                }
+                bounds = day(1)..day(30)
+            }
+
+            assertEquals(listOf<LocalDate?>(day(18)), refusedBetweenFrames)
+            assertEquals(day(18), view.picker().shownDay())
+            view.confirm()
+            assertEquals(listOf(day(18)), picked)
         }
     }
 
@@ -245,10 +295,13 @@ class NativeDatePickerChangingLimitsTest {
         assertEquals(day(10), view.picker().shownDay())
         change { bounds = day(1)..day(30) }
         assertEquals(day(10), view.picker().shownDay())
+        assertEquals(day(30), view.picker().dayOf(view.picker().maximumDate))
         change { bounds = day(12)..day(30) }
         assertEquals(day(12), view.picker().shownDay())
         assertEquals(day(12), view.picker().dayOf(view.picker().minimumDate))
         change { bounds = day(12)..day(28) }
+        assertEquals(day(12), view.picker().shownDay())
+        assertEquals(day(28), view.picker().dayOf(view.picker().maximumDate))
 
         view.choose(day(28))
         view.confirm()
@@ -257,9 +310,7 @@ class NativeDatePickerChangingLimitsTest {
 
     @Test
     fun reopeningOnAnExpiredInitialDayMovesToTheNearestAllowedDay() = picking { view ->
-        change { shown = false }
-        change { bounds = day(1)..day(10) }
-        change { shown = true }
+        reopen(view, day(1)..day(10))
 
         assertEquals(day(10), view.picker().shownDay())
         view.confirm()
@@ -270,9 +321,7 @@ class NativeDatePickerChangingLimitsTest {
     @Test
     fun reopeningAfterTheChosenDayExpiredNeverReturnsIt() = picking { view ->
         view.choose(day(5))
-        change { shown = false }
-        change { bounds = day(8)..day(20) }
-        change { shown = true }
+        reopen(view, day(8)..day(20))
 
         assertEquals(day(18), view.picker().shownDay())
         view.confirm()
@@ -284,6 +333,7 @@ class NativeDatePickerChangingLimitsTest {
         view.choose(day(5))
         change { clearLabel = "Clear" }
         assertNotNull(view.element("Clear"))
+        assertEquals(day(5), view.picker().shownDay())
         change { clearLabel = null }
 
         assertNull(view.element("Clear"))
@@ -296,6 +346,7 @@ class NativeDatePickerChangingLimitsTest {
     private fun picking(test: (UIView) -> Unit) {
         val controller = ComposeUIViewController(configure = { enforceStrictPlistSanityCheck = false }) {
             MaterialTheme {
+                beforePicker?.invoke()
                 if (shown) {
                     NativeDatePickerContent(
                         initial = initial, labels = labels, bounds = bounds, selectable = selectable,
@@ -303,6 +354,7 @@ class NativeDatePickerChangingLimitsTest {
                         onPicked = { picked += it },
                     )
                 }
+                afterPicker?.invoke()
             }
         }
         val window = UIWindow(frame = CGRectMake(0.0, 0.0, 402.0, 874.0))
@@ -330,7 +382,7 @@ class NativeDatePickerChangingLimitsTest {
     }
 
     /** Sets a day as UIKit does for a tap, and runs the registered action; this process has no UIApplication. */
-    private fun UIView.choose(day: LocalDate) {
+    private fun UIView.tap(day: LocalDate) {
         val picker = picker()
         val components = NSDateComponents()
         components.year = day.year.toLong()
@@ -339,6 +391,19 @@ class NativeDatePickerChangingLimitsTest {
         picker.setDate(checkNotNull(picker.gregorian().dateFromComponents(components)), animated = false)
         (picker.allTargets.single() as PickerChangeTarget).pickerChanged(picker)
         settle()
+    }
+
+    private fun UIView.choose(day: LocalDate) {
+        tap(day)
+        assertEquals(day, picker().shownDay())
+    }
+
+    /** Closes the picker, changes the limits, and opens it again. */
+    private fun reopen(view: UIView, newBounds: LocalDateRange) {
+        change { shown = false }
+        assertEquals(emptyList(), view.pickers())
+        change { bounds = newBounds }
+        change { shown = true }
     }
 
     private fun UIView.confirm() {
@@ -353,6 +418,18 @@ class NativeDatePickerChangingLimitsTest {
 
     private fun UIView.assertDoneDisabled() = assertTrue(isDoneDisabled(), "Done is enabled")
 
+    /** Done is offered for [day], which is the day selected. */
+    private fun UIView.assertCanConfirm(day: LocalDate) {
+        assertEquals(day, picker().shownDay())
+        assertDoneEnabled()
+    }
+
+    /** [day] is the day selected, and Done is not offered for it. */
+    private fun UIView.assertCannotConfirm(day: LocalDate) {
+        assertEquals(day, picker().shownDay())
+        assertDoneDisabled()
+    }
+
     private fun settle() = repeat(4) { NSRunLoop.mainRunLoop.runUntilDate(NSDate.dateWithTimeIntervalSinceNow(0.05)) }
 
     private fun UIView.pickers(): List<UIDatePicker> =
@@ -365,6 +442,15 @@ class NativeDatePickerChangingLimitsTest {
     }
 
     private fun UIDatePicker.shownDay() = dayOf(date)
+
+    /** The year and month that the calendar has on screen, which can differ from the selected day's. */
+    private fun UIDatePicker.shownMonth(): Pair<Int, Int> {
+        val shown = calendars().single().visibleDateComponents
+        return shown.year.toInt() to shown.month.toInt()
+    }
+
+    private fun UIView.calendars(): List<UICalendarView> =
+        listOfNotNull(this as? UICalendarView) + subviews.filterIsInstance<UIView>().flatMap { it.calendars() }
 
     private fun UIDatePicker.dayOf(instant: NSDate?): LocalDate {
         val calendar = gregorian()
