@@ -90,12 +90,13 @@ class IosSheetPresenterTest {
         val built = mutableListOf<UIViewController>()
         var hostReady = true
         var onScreen = false
+        var dismissals = 0
         private var taken: UIViewController? = null
         private var completion: (() -> Unit)? = null
 
         val presenter = IosSheetPresenter(
             host = host,
-            onDismissedByUser = {},
+            onDismissedByUser = { dismissals++ },
             controllerFactory = { UIViewController(nibName = null, bundle = null).also { built += it } },
             presentationHost = IosPresentationHost(
                 root = host,
@@ -128,16 +129,15 @@ class IosSheetPresenterTest {
     fun aSheetTakenOnTheLastAllowedFrameIsNotReportedAsGivenUp() = runTest {
         val uiKit = SlowUIKit().apply { hostReady = false }
         var frames = 0
-        var gaveUp = 0
         presentWithRetry(
             driver = SheetPresentationDriver(retryBudget = 10),
             present = { uiKit.presenter.present(NativeSheetDetent.Large) },
             awaitFrame = { if (++frames == 10) uiKit.hostReady = true },
-            onGaveUp = { gaveUp++ },
+            onGaveUp = uiKit.presenter::presentationGaveUp,
         )
 
         assertEquals(1, uiKit.built.size)
-        assertEquals(0, gaveUp)
+        assertEquals(0, uiKit.dismissals)
     }
 
     @Test
@@ -165,17 +165,21 @@ class IosSheetPresenterTest {
     @Test
     fun aSheetUIKitKeepsRefusingIsRetriedAndThenReportedOnce() = runTest {
         val built = mutableListOf<UIViewController>()
-        val (presenter, _) = presenter(built = built, presentController = { _, _, _ -> })
-        var gaveUp = 0
+        var dismissals = 0
+        val (presenter, _) = presenter(
+            built = built,
+            onDismissedByUser = { dismissals++ },
+            presentController = { _, _, _ -> },
+        )
         presentWithRetry(
             driver = SheetPresentationDriver(retryBudget = 120),
             present = { presenter.present(NativeSheetDetent.Large) },
             awaitFrame = {},
-            onGaveUp = { gaveUp++ },
+            onGaveUp = presenter::presentationGaveUp,
         )
 
         assertEquals(2, built.size, "a refused sheet is asked for again")
-        assertEquals(1, gaveUp)
+        assertEquals(1, dismissals)
     }
 
     @Test
