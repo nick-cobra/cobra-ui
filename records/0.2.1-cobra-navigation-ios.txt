@@ -1,0 +1,7 @@
+Passed: repeatedDestinationsHaveIndependentEntriesAndRequests (cobra.navigation.NavigationContractTest)
+Passed: onlyAnExactCommittedRecipientCompletesEachOperation (cobra.navigation.NavigationContractTest)
+Passed: lateOutcomeCannotAliasAnotherContextMountTabEntryOrRequest (cobra.navigation.NavigationContractTest)
+Passed: toolbarAndExitAreCurrentEntryValuesWithoutProductActions (cobra.navigation.NavigationContractTest)
+Test suite finished: cobra.navigation.NavigationContractTest
+Passed: identityIsOpaqueAndHasValueEquality (cobra.navigation.NavigationEntryIdTest)
+Test suite finished: cobra.navigation.NavigationEntryIdTest

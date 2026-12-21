@@ -1,0 +1,88 @@
+Passed: explicitDismissalUsesANativeBarAndCannotCloseTwiceOrAfterRetirement (cobra.ui.IosSheetDismissalTest)
+Test suite finished: cobra.ui.IosSheetDismissalTest
+Passed: aNativeDismissBarKeepsTheSheetHeaderBelowItsControlsInCompactAndWideWindows (cobra.ui.IosSheetNavigationLayoutTest)
+Test suite finished: cobra.ui.IosSheetNavigationLayoutTest
+Passed: presentingBuildsExactlyOneControllerAndReportsAcceptanceOnlyAfterConfirmation (cobra.ui.IosSheetPresenterTest)
+Passed: refusedFirstPresentationRetriesAndReportsSuccessOnceAccepted (cobra.ui.IosSheetPresenterTest)
+Passed: systemMaterialClearsBackgroundWithoutChangingDefaultOpaqueSheet (cobra.ui.IosSheetPresenterTest)
+Failed: aSlowSheetThatUIKitTookIsNeitherRepeatedNorLost (cobra.ui.IosSheetPresenterTest). Exception:
+kotlin.AssertionError: Expected value to be true.
+    at 1   test.kexe                           0x101868a67        kfun:kotlin.AssertionError#<init>(kotlin.Any?){} + 339
+Failed: aSheetTakenOnTheLastAllowedFrameIsNotReportedAsGivenUp (cobra.ui.IosSheetPresenterTest). Exception:
+kotlin.AssertionError: Expected <0>, actual <1>.
+    at 1   test.kexe                           0x101868a67        kfun:kotlin.AssertionError#<init>(kotlin.Any?){} + 339
+Passed: aSheetUIKitKeepsRefusingIsRetriedAndThenReportedOnce (cobra.ui.IosSheetPresenterTest)
+Passed: presentingAgainWhileOwnedReusesTheControllerInsteadOfBuildingASecond (cobra.ui.IosSheetPresenterTest)
+Passed: dismissingReleasesOwnershipSoTheNextPresentBuildsAfresh (cobra.ui.IosSheetPresenterTest)
+Passed: disposeAlsoReleasesOwnership (cobra.ui.IosSheetPresenterTest)
+Passed: aGuardSetBeforePresentingReachesTheControllerItBuilds (cobra.ui.IosSheetPresenterTest)
+Passed: aGuardFlippedWhilePresentedReachesTheLiveController (cobra.ui.IosSheetPresenterTest)
+Passed: anInteractiveDismissalIsReportedBackAndReleasesOwnership (cobra.ui.IosSheetPresenterTest)
+Passed: duplicateDisposalAfterUserDismissalDoesNotReportAnotherCallback (cobra.ui.IosSheetPresenterTest)
+Passed: dismissalAfterDisposalDoesNotNotifyTheRetiredCaller (cobra.ui.IosSheetPresenterTest)
+Passed: anOldDismissalCannotReleaseOrNotifyForTheReplacementSheet (cobra.ui.IosSheetPresenterTest)
+Passed: anUnrelatedPresentationDoesNotConsumeTheCurrentSheetsDismissal (cobra.ui.IosSheetPresenterTest)
+Passed: aRepeatedInteractiveDismissalNotifiesItsCallerOnce (cobra.ui.IosSheetPresenterTest)
+Test suite finished: cobra.ui.IosSheetPresenterTest
+Passed: appendingAStepPushesOneControllerWithNoLeftItemAndItsTitle (cobra.ui.IosStepSheetBackTest)
+Passed: aChangedTitleReachesTheOpenStepWithoutRebuildingIt (cobra.ui.IosStepSheetBackTest)
+Passed: systemBackAsksTheCallerOnceAndTheStackWaits (cobra.ui.IosStepSheetBackTest)
+Passed: theRootHasNoBackActionAndNoEdgeSwipe (cobra.ui.IosStepSheetBackTest)
+Passed: aCommittedSwipeAsksOnceAndTheCallerRemovesTheTop (cobra.ui.IosStepSheetBackTest)
+Passed: aCancelledSwipeAsksNobody (cobra.ui.IosStepSheetBackTest)
+Passed: theEdgeSwipeCannotBeginWhileTheCallerNeedsBack (cobra.ui.IosStepSheetBackTest)
+Passed: anUnhonouredSwipeIsRestoredOnceTheCallerHasHadItsTurn (cobra.ui.IosStepSheetBackTest)
+Passed: aGuardRaisedDuringASwipeRestoresTheStepWithoutAsking (cobra.ui.IosStepSheetBackTest)
+Passed: aStackChangeDuringAnInteractiveSwipeWaitsForTheFingerToLift (cobra.ui.IosStepSheetBackTest)
+Passed: popReplaceAndPushNeverReportAUserPop (cobra.ui.IosStepSheetBackTest)
+Passed: anEmptyStackIsRejected (cobra.ui.IosStepSheetBackTest)
+Passed: retiredPresentationsCallNothing (cobra.ui.IosStepSheetBackTest)
+Test suite finished: cobra.ui.IosStepSheetBackTest
+Passed: aOneStepSheetHasALeadingSystemCloseAnEmptyTitleAndAGrabber (cobra.ui.IosStepSheetCloseTest)
+Passed: aDetentChangeReachesTheOpenSheetWithoutASecondPresentation (cobra.ui.IosStepSheetCloseTest)
+Passed: activatingCloseAsksOnceAndAnAcceptedAnswerLatches (cobra.ui.IosStepSheetCloseTest)
+Passed: refusalReArmsCloseEveryTimeUntilTheCallerAccepts (cobra.ui.IosStepSheetCloseTest)
+Passed: theGuardKeepsCloseDisabledAndRemovingItEnablesClose (cobra.ui.IosStepSheetCloseTest)
+Passed: aNullCloseTitleLeavesNoLeftItemAndAProgrammaticDismissalStillCompletesOnce (cobra.ui.IosStepSheetCloseTest)
+Passed: aNullCloseTitleStillReportsASwipeDismissalOnce (cobra.ui.IosStepSheetCloseTest)
+Passed: aChangedCloseNameReachesTheOpenSheet (cobra.ui.IosStepSheetCloseTest)
+Test suite finished: cobra.ui.IosStepSheetCloseTest
+Passed: onDismissedWaitsForUIKitsCompletionAndRunsExactlyOnce (cobra.ui.IosStepSheetCompletionTest)
+Passed: aDisposedPresentationNeverReportsItsCompletion (cobra.ui.IosStepSheetCompletionTest)
+Passed: aSupersededPresentationNeverReportsItsCompletion (cobra.ui.IosStepSheetCompletionTest)
+Passed: anInteractiveDismissalAsksThenCompletesOnceEach (cobra.ui.IosStepSheetCompletionTest)
+Passed: aSwipeAfterAnAcceptedCloseDoesNotAskAgain (cobra.ui.IosStepSheetCompletionTest)
+Passed: presentingAgainDuringADismissalWaitsForItAndStartsAFreshLatch (cobra.ui.IosStepSheetCompletionTest)
+Passed: aDismissalAskedForWhileTheSheetIsStillAppearingWaitsForIt (cobra.ui.IosStepSheetCompletionTest)
+Passed: switchingBetweenOpaqueAndSystemMaterialSupersedesTheSheet (cobra.ui.IosStepSheetCompletionTest)
+Passed: fullScreenAlwaysStaysOpaqueEvenWithSystemMaterialRequested (cobra.ui.IosStepSheetCompletionTest)
+Passed: aRequestWithdrawnBeforeTheHostCouldPresentStillCompletesOnce (cobra.ui.IosStepSheetCompletionTest)
+Passed: aSheetThatWasNeverAskedForReportsNothing (cobra.ui.IosStepSheetCompletionTest)
+Failed: aSlowSheetThatUIKitTookIsNeitherRepeatedNorReplaced (cobra.ui.IosStepSheetCompletionTest). Exception:
+kotlin.AssertionError: Expected <1>, actual <2>.
+    at 1   test.kexe                           0x101868a67        kfun:kotlin.AssertionError#<init>(kotlin.Any?){} + 339
+Passed: aSheetUIKitKeepsRefusingIsRetriedAndThenEndsTheFlowOnce (cobra.ui.IosStepSheetCompletionTest)
+Failed: aSheetTakenOnTheLastAllowedFrameDoesNotEndTheFlow (cobra.ui.IosStepSheetCompletionTest). Exception:
+kotlin.AssertionError: Expected <[]>, actual <[<UINavigationController: 0x112b40c00>]>.
+    at 1   test.kexe                           0x101868a67        kfun:kotlin.AssertionError#<init>(kotlin.Any?){} + 339
+Passed: anExhaustedPresentationRetryEndsTheFlowOnce (cobra.ui.IosStepSheetCompletionTest)
+Passed: removalDismissesTheSheetAndLaterUIKitCallbacksNotifyNobody (cobra.ui.IosStepSheetCompletionTest)
+Passed: removalWhileTheSheetIsStillAppearingTakesItDownWhenItArrives (cobra.ui.IosStepSheetCompletionTest)
+Test suite finished: cobra.ui.IosStepSheetCompletionTest
+Passed: withNeitherFlagUIKitMayDismissAndTheFlowReportsItOnce (cobra.ui.IosStepSheetGuardTest)
+Passed: confirmBeforeDismissKeepsTheSheetAndReportsEveryAttempt (cobra.ui.IosStepSheetGuardTest)
+Passed: theGuardRefusesEveryUserExitSilently (cobra.ui.IosStepSheetGuardTest)
+Passed: theGuardWinsOverConfirmationAndEitherFlagReachesTheOpenSheet (cobra.ui.IosStepSheetGuardTest)
+Passed: anAttemptAfterAnAcceptedCloseAsksNothingMore (cobra.ui.IosStepSheetGuardTest)
+Passed: fullScreenHasTheSameRootCloseAndStackWithNoInteractiveDismissal (cobra.ui.IosStepSheetGuardTest)
+Passed: liveDismissGuardVetoesSwipeAtAdmissionWithoutRecomposition (cobra.ui.IosStepSheetGuardTest)
+Test suite finished: cobra.ui.IosStepSheetGuardTest
+Passed: theDateContentPresentsNothingAndConfirmsAValidValueOnce (cobra.ui.NativePickerContentTest)
+Passed: aDisallowedInitialDateLeavesDoneDisabledWithoutSnapping (cobra.ui.NativePickerContentTest)
+Passed: aValueOutsideTheBoundsReconcilesToTheNearestBound (cobra.ui.NativePickerContentTest)
+Passed: aBlankDateCannotBeConfirmedAndClearRunsOnce (cobra.ui.NativePickerContentTest)
+Passed: aConfirmedDateCannotAlsoBeCleared (cobra.ui.NativePickerContentTest)
+Passed: theTimeContentPresentsNothingAndConfirmsOnce (cobra.ui.NativePickerContentTest)
+Passed: theSheetPickerIsSeenByTheSamePresentationSpy (cobra.ui.NativePickerContentTest)
+Passed: leavingCompositionReportsNothing (cobra.ui.NativePickerContentTest)
+Test suite finished: cobra.ui.NativePickerContentTest

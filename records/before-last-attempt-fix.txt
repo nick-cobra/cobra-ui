@@ -1,0 +1,21 @@
+Passed: presentingBuildsExactlyOneControllerAndReportsAcceptanceOnlyAfterConfirmation (cobra.ui.IosSheetPresenterTest)
+Passed: refusedFirstPresentationRetriesAndReportsSuccessOnceAccepted (cobra.ui.IosSheetPresenterTest)
+Passed: systemMaterialClearsBackgroundWithoutChangingDefaultOpaqueSheet (cobra.ui.IosSheetPresenterTest)
+Passed: aSlowSheetThatUIKitTookIsNeitherRepeatedNorLost (cobra.ui.IosSheetPresenterTest)
+Passed: aSheetTakenOnTheLastAllowedFrameIsNotReportedAsGivenUp (cobra.ui.IosSheetPresenterTest)
+Failed: aSheetConfirmedDuringTheLastAttemptIsKept (cobra.ui.IosSheetPresenterTest). Exception:
+kotlin.AssertionError: Expected <0>, actual <1>.
+    at 1   test.kexe                           0x10503527f        kfun:kotlin.AssertionError#<init>(kotlin.Any?){} + 339
+Passed: aSheetUIKitKeepsRefusingIsRetriedAndThenReportedOnce (cobra.ui.IosSheetPresenterTest)
+Passed: presentingAgainWhileOwnedReusesTheControllerInsteadOfBuildingASecond (cobra.ui.IosSheetPresenterTest)
+Passed: dismissingReleasesOwnershipSoTheNextPresentBuildsAfresh (cobra.ui.IosSheetPresenterTest)
+Passed: disposeAlsoReleasesOwnership (cobra.ui.IosSheetPresenterTest)
+Passed: aGuardSetBeforePresentingReachesTheControllerItBuilds (cobra.ui.IosSheetPresenterTest)
+Passed: aGuardFlippedWhilePresentedReachesTheLiveController (cobra.ui.IosSheetPresenterTest)
+Passed: anInteractiveDismissalIsReportedBackAndReleasesOwnership (cobra.ui.IosSheetPresenterTest)
+Passed: duplicateDisposalAfterUserDismissalDoesNotReportAnotherCallback (cobra.ui.IosSheetPresenterTest)
+Passed: dismissalAfterDisposalDoesNotNotifyTheRetiredCaller (cobra.ui.IosSheetPresenterTest)
+Passed: anOldDismissalCannotReleaseOrNotifyForTheReplacementSheet (cobra.ui.IosSheetPresenterTest)
+Passed: anUnrelatedPresentationDoesNotConsumeTheCurrentSheetsDismissal (cobra.ui.IosSheetPresenterTest)
+Passed: aRepeatedInteractiveDismissalNotifiesItsCallerOnce (cobra.ui.IosSheetPresenterTest)
+Test suite finished: cobra.ui.IosSheetPresenterTest

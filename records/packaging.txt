@@ -1,0 +1,5 @@
+Running publish; log: publish.log
+Running android-consumer; log: android-consumer.log
+Running apple-consumer; log: apple-consumer.log
+Packaging verification passed: verify021
+Run the Swift package tests from ios on an explicitly selected simulator.
