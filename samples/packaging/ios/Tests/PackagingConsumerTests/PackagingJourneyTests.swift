@@ -558,6 +558,9 @@ final class PackagingJourneyTests: XCTestCase {
         try await eventually { probe.anchorWidth > 0 && probe.siblingWidth > 0 }
         XCTAssertEqual(probe.anchorWidth, 48, accuracy: 1)
         XCTAssertEqual(probe.siblingWidth, 232, accuracy: 1)
+        try await eventually {
+            self.descendants(host.view).contains { ($0 as? UIButton)?.showsMenuAsPrimaryAction == true }
+        }
         let buttons = descendants(host.view).compactMap { $0 as? UIButton }
             .filter { $0.showsMenuAsPrimaryAction }
         XCTAssertEqual(buttons.count, 1)
@@ -592,6 +595,43 @@ final class PackagingJourneyTests: XCTestCase {
         XCTAssertTrue(triggers.first === button)
         XCTAssertNotNil(button.menu, "The exposed action must be the button that presents the real menu")
         XCTAssertTrue(host.view.window === window)
+    }
+
+    func testSystemMaterialStepSheetUsesClearBackingAndAdaptsAppearance() async throws {
+        guard #available(iOS 17.0, *) else { throw XCTSkip("Window trait overrides require iOS 17") }
+        let probe = SheetControllerProbe()
+        let host = probe.createStepController()
+        let window = try makeWindow()
+        window.traitOverrides.userInterfaceStyle = .light
+        window.rootViewController = host
+        window.makeKeyAndVisible()
+        defer {
+            host.dismiss(animated: false)
+            window.isHidden = true
+            window.rootViewController = nil
+        }
+
+        probe.flow.systemMaterial = true
+        probe.flow.fullScreen = false
+        probe.openFlow()
+        try await eventually { host.presentedViewController is UINavigationController }
+        let nav = try XCTUnwrap(host.presentedViewController as? UINavigationController)
+        try await eventually { nav.view.window === window && nav.transitionCoordinator == nil }
+        XCTAssertNotNil(nav.sheetPresentationController)
+        XCTAssertEqual(nav.view.backgroundColor, .clear)
+        XCTAssertFalse(nav.view.isOpaque)
+        let stepVC = try XCTUnwrap(nav.topViewController)
+        XCTAssertEqual(stepVC.view.backgroundColor, .clear)
+        XCTAssertFalse(stepVC.view.isOpaque)
+        XCTAssertEqual(stepVC.traitCollection.userInterfaceStyle, .light)
+        XCTAssertEqual(stepVC.traitCollection.userInterfaceLevel, .elevated)
+
+        window.traitOverrides.userInterfaceStyle = .dark
+        window.layoutIfNeeded()
+        try await eventually { stepVC.traitCollection.userInterfaceStyle == .dark }
+        XCTAssertTrue(host.presentedViewController === nav, "Appearance change must retain the open glass step sheet")
+        XCTAssertEqual(nav.view.backgroundColor, .clear)
+        XCTAssertFalse(nav.view.isOpaque)
     }
 
     private func accessibleElements(in root: NSObject) -> [NSObject] {
