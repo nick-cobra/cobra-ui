@@ -98,10 +98,17 @@ final class JourneyTests: ReferenceTestCase {
         launch()
         signIn()
         openEditor()
+        Thread.sleep(forTimeInterval: 0.7)
+        let settled = XCUIScreen.main.screenshot()
         // Far enough to move the form, not far enough to leave it.
         let start = app.coordinate(withNormalizedOffset: CGVector(dx: 0.01, dy: 0.6))
-        start.press(forDuration: 0.3, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.3, dy: 0.6)),
-                    withVelocity: .slow, thenHoldForDuration: 0.5)
+        let duringSwipe = screenshots {
+            start.press(forDuration: 0.3, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.3, dy: 0.6)),
+                        withVelocity: .slow, thenHoldForDuration: 1.5)
+        }
+        let moved = duringSwipe.filter { content(of: $0) != content(of: settled) }
+        XCTAssertFalse(moved.isEmpty, "The swipe never moved the form, so nothing was cancelled")
+        keep(moved[moved.count / 2], "cancelled-swipe-under-way")
         XCTAssertTrue(app.navigationBars["Edit task"].exists)
         XCTAssertFalse(app.alerts.firstMatch.exists)
         replaceText(in: field("Title"), with: "Water the balcony")
@@ -134,19 +141,53 @@ final class JourneyTests: ReferenceTestCase {
     }
 
     func testASaveThatFinishesInTheBackgroundIsShownOnReturn() {
-        launch(serviceDelayMilliseconds: 2_500)
+        let delay = 6.0
+        launch(serviceDelayMilliseconds: Int(delay * 1_000))
         signIn()
         openEditor()
         replaceText(in: field("Title"), with: "Water the balcony")
-        tapRevealed(app.buttons["Save"])
+        reveal(app.buttons["Save"])
+        let beforeSave = Date()
+        app.buttons["Save"].tap()
         assertShown(app.buttons["Saving"])
         XCUIDevice.shared.press(.home)
         XCTAssertTrue(app.wait(for: .runningBackground, timeout: 5) || app.state == .runningBackgroundSuspended)
-        Thread.sleep(forTimeInterval: 5)
+        let timeInFront = Date().timeIntervalSince(beforeSave)
+        XCTAssertLessThan(timeInFront, delay, "The save must still be running when the app leaves the screen")
+        Thread.sleep(forTimeInterval: delay + 1)
+        let beforeReturn = Date()
         app.activate()
         assertShown(app.navigationBars["Task detail"])
+        XCTAssertLessThan(Date().timeIntervalSince(beforeReturn), delay - timeInFront,
+                          "A save that restarted, or only carried on after the return, would still be running")
         assertShown(text("Water the balcony"))
         XCTAssertFalse(app.buttons["Saving"].exists)
+    }
+
+    /// XCTest blocks this thread for the whole gesture, so another one takes the captures.
+    private func screenshots(during gesture: () -> Void) -> [XCUIScreenshot] {
+        let lock = NSLock()
+        let finished = DispatchGroup()
+        var isRunning = true
+        var taken: [XCUIScreenshot] = []
+        DispatchQueue.global(qos: .userInitiated).async(group: finished) {
+            while lock.withLock({ isRunning }) {
+                let screenshot = XCUIScreen.main.screenshot()
+                lock.withLock { taken.append(screenshot) }
+                Thread.sleep(forTimeInterval: 0.1)
+            }
+        }
+        gesture()
+        lock.withLock { isRunning = false }
+        finished.wait()
+        return taken
+    }
+
+    /// The middle of the screen, away from the clock and the home indicator.
+    private func content(of screenshot: XCUIScreenshot) -> Data? {
+        guard let image = screenshot.image.cgImage else { return nil }
+        let area = CGRect(x: 0, y: image.height / 5, width: image.width, height: image.height / 2)
+        return image.cropping(to: area).flatMap { UIImage(cgImage: $0).pngData() }
     }
 
     private func swipeBack(to end: CGFloat) {

@@ -92,8 +92,10 @@ class ReferenceTestCase: XCTestCase {
         XCTAssertTrue(element.waitForNonExistence(timeout: 10), app.debugDescription, file: file, line: line)
     }
 
-    func capture(_ name: String) {
-        let attachment = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
+    func capture(_ name: String) { keep(XCUIScreen.main.screenshot(), name) }
+
+    func keep(_ screenshot: XCUIScreenshot, _ name: String) {
+        let attachment = XCTAttachment(screenshot: screenshot)
         attachment.name = name
         attachment.lifetime = .keepAlways
         add(attachment)
