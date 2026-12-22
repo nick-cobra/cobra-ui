@@ -133,7 +133,11 @@ private fun TaskStep(
             TaskDetailScreen(session, taskId, onEdit = { open(Session.EDIT, taskId) })
         }
         else -> {
-            fun back() = if (form.canLeave) close() else form.askToDiscard()
+            // A form that was left stays on the screen until its transition ends. Its buttons do nothing then.
+            fun back() {
+                if (!session.holds(form)) return
+                if (form.canLeave) close() else form.askToDiscard()
+            }
             BackHandler(enabled = session.history.last() === route && !form.canLeave, onBack = ::back)
             if (form.isSaved) {
                 // Waits for this step to be the settled one, so a save that finished while the activity
@@ -141,7 +145,10 @@ private fun TaskStep(
                 LaunchedEffect(host) { host.visibleEntries.collect { if (it == address) close() } }
             }
             TitledStep("Edit task", ::back) {
-                EditTaskScreen(form, onSave = { state.save(session, form) }, onDiscard = ::close)
+                EditTaskScreen(
+                    form, onSave = { state.save(session, form) }, onDiscard = ::close,
+                    onChooseDate = { if (session.holds(form)) form.chooseDate() },
+                )
             }
         }
     }

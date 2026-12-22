@@ -53,7 +53,12 @@ internal fun TaskDetailScreen(session: Session, taskId: String, onEdit: () -> Un
 
 /** The host decides how to leave. This screen shows the form and asks the discard question. */
 @Composable
-internal fun EditTaskScreen(form: TaskForm, onSave: () -> Unit, onDiscard: () -> Unit) {
+internal fun EditTaskScreen(
+    form: TaskForm,
+    onSave: () -> Unit,
+    onDiscard: () -> Unit,
+    onChooseDate: () -> Unit = form::chooseDate,
+) {
     FormColumn {
         OutlinedTextField(
             value = form.title, onValueChange = { form.title = it },
@@ -65,9 +70,7 @@ internal fun EditTaskScreen(form: TaskForm, onSave: () -> Unit, onDiscard: () ->
             modifier = Modifier.fillMaxWidth(), enabled = !form.isLocked, minLines = 5,
             label = { Text("Notes") },
         )
-        SecondaryButton("Due date: ${form.dueDate.spoken()}", isEnabled = !form.isLocked) {
-            form.chooseDate()
-        }
+        SecondaryButton("Due date: ${form.dueDate.spoken()}", isEnabled = !form.isLocked, onClick = onChooseDate)
         SubmitButton("Save", "Saving", form.isSaving, form.error, isEnabled = !form.isLocked, onClick = onSave)
     }
     if (form.isChoosingDate) {

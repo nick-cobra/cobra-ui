@@ -8,6 +8,7 @@ import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.SemanticsNodeInteraction
 import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsEnabled
@@ -152,6 +153,33 @@ class ReferenceJourneyTest {
         compose.onNodeWithText("Water the garden").assertIsDisplayed()
         button("Edit").performClick()
         field("Title").assertTextContains("Water the garden")
+    }
+
+    @Test fun backTappedOnAFormThatWasJustLeftAsksNothing() = tapAfterDiscard(opens = "Discard changes?") {
+        compose.onNodeWithContentDescription("Back")
+    }
+
+    @Test fun dueDateTappedOnAFormThatWasJustLeftOpensNothing() = tapAfterDiscard(opens = "Choose") {
+        button("Due date: 12 March 2027")
+    }
+
+    /** Taps while the form that was left is still on the screen, moving away. */
+    private fun tapAfterDiscard(opens: String, control: () -> SemanticsNodeInteraction) {
+        openEditor()
+        field("Title").performTextReplacement("Half-finished title")
+        val tap = requireNotNull(control().fetchSemanticsNode().config[SemanticsActions.OnClick].action)
+        systemBack()
+        compose.mainClock.autoAdvance = false
+        button("Discard").performClick()
+        compose.mainClock.advanceTimeByFrame()
+        compose.runOnUiThread { tap() }
+        repeat(3) { compose.mainClock.advanceTimeByFrame() }
+        compose.onNodeWithText("Edit task").assertExists("The form left before the tap")
+        compose.onNodeWithText(opens).assertDoesNotExist()
+        compose.mainClock.autoAdvance = true
+        compose.waitForIdle()
+        compose.onNodeWithText("Task detail").assertIsDisplayed()
+        compose.onNodeWithText("Water the garden").assertIsDisplayed()
     }
 
     @Test fun backDuringASaveDoesNothing() {
