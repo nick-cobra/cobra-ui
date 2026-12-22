@@ -1,10 +1,13 @@
-Test Case '-[PackagingConsumerTests.PackagingJourneyTests testRepeatedNativeRoundTripsReleaseDestinationsAndRecordBoundedTimings]' passed (0.334 seconds).
-	 Executed 1 test, with 0 failures (0 unexpected) in 0.334 (0.338) seconds
-	 Executed 1 test, with 0 failures (0 unexpected) in 0.334 (0.338) seconds
-	 Executed 1 test, with 0 failures (0 unexpected) in 0.334 (0.338) seconds
-Test Case '-[PackagingUITests.PackagingInteractionTests testComposeCallbacksReachNativeStackAndPresentation]' passed (13.619 seconds).
-	 Executed 1 test, with 0 failures (0 unexpected) in 13.619 (13.626) seconds
-Test Case '-[PackagingUITests.PackagingStepSheetTests testPushSystemBackEdgeSwipeAndRootClose]' passed (18.227 seconds).
-	 Executed 1 test, with 0 failures (0 unexpected) in 18.227 (18.228) seconds
-	 Executed 2 tests, with 0 failures (0 unexpected) in 31.846 (31.855) seconds
-	 Executed 2 tests, with 0 failures (0 unexpected) in 31.846 (31.856) seconds
+Test Case '-[PackagingConsumerTests.PackagingJourneyTests testGalleryConfirmationIsPresentedOnceByTheGalleryAfterBothTabsHaveOpened]' passed (2.424 seconds).
+Test Case '-[PackagingConsumerTests.PackagingJourneyTests testNativePresentationKeepsTheOriginatingRoot]' passed (0.545 seconds).
+Test Case '-[PackagingConsumerTests.PackagingJourneyTests testRepeatedNativeRoundTripsReleaseDestinationsAndRecordBoundedTimings]' passed (0.528 seconds).
+Test Case '-[PackagingConsumerTests.PackagingJourneyTests testTasksConfirmationIsPresentedOnceByTheTasksListAfterBothTabsHaveOpened]' passed (2.288 seconds).
+	 Executed 4 tests, with 0 failures (0 unexpected) in 5.785 (5.796) seconds
+	 Executed 4 tests, with 0 failures (0 unexpected) in 5.785 (5.796) seconds
+	 Executed 4 tests, with 0 failures (0 unexpected) in 5.785 (5.797) seconds
+Test Case '-[PackagingUITests.PackagingInteractionTests testComposeCallbacksReachNativeStackAndPresentation]' passed (15.412 seconds).
+	 Executed 1 test, with 0 failures (0 unexpected) in 15.412 (15.423) seconds
+Test Case '-[PackagingUITests.PackagingStepSheetTests testPushSystemBackEdgeSwipeAndRootClose]' passed (23.368 seconds).
+	 Executed 1 test, with 0 failures (0 unexpected) in 23.368 (23.369) seconds
+	 Executed 2 tests, with 0 failures (0 unexpected) in 38.780 (38.793) seconds
+	 Executed 2 tests, with 0 failures (0 unexpected) in 38.780 (38.795) seconds
