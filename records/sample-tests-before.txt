@@ -1,0 +1,11 @@
+AdaptiveThemeJourneyTest > aCustomDarkSchemeReachesTheContentAndTheOpenStepSheet FAILED
+    java.lang.AssertionError: Action performScrollTo() failed.
+    Reason: Expected exactly '1' node but could not find any node that satisfies: (Text + InputText + EditableText contains 'Material scheme: System' (ignoreCase: false))
+AdaptiveThemeJourneyTest > aCustomLightSchemeReachesTheContentAndTheOpenStepSheet FAILED
+    java.lang.AssertionError: Action performScrollTo() failed.
+    Reason: Expected exactly '1' node but could not find any node that satisfies: (Text + InputText + EditableText contains 'Material scheme: System' (ignoreCase: false))
+2 tests completed, 2 failed
+> Task :shared:testAndroidHostTest FAILED
+FAILURE: Build failed with an exception.
+Execution failed for task ':shared:testAndroidHostTest'.
+BUILD FAILED in 30s

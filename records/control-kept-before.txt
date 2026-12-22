@@ -1,0 +1,7 @@
+AdaptiveThemeJourneyTest > changingTheSchemeKeepsTheControl FAILED
+    java.lang.AssertionError: expected:<557> but was:<595>
+3 tests completed, 1 failed
+> Task :shared:testAndroidHostTest FAILED
+FAILURE: Build failed with an exception.
+Execution failed for task ':shared:testAndroidHostTest'.
+BUILD FAILED in 22s
