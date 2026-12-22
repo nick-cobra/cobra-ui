@@ -3,7 +3,7 @@ import XCTest
 
 /// Conditions 1, 3 to 9 and 11 in docs/trials/ios-text-field.md, once for Compose's fields (form A) and once
 /// for the embedded UIKit fields (form B). `TextFieldTrialTests` has the conditions that need the app's text.
-/// The Simulator must show its software keyboard.
+/// The Simulator must show its software keyboard. Condition 8 also has tests with VoiceOver, which need iOS 27.
 final class TextFieldTrialUITests: XCTestCase {
     private let app = XCUIApplication(bundleIdentifier: "cobra.sample")
 
@@ -184,7 +184,7 @@ final class TextFieldTrialUITests: XCTestCase {
         keepScreen("\(form) password")
     }
 
-    /// Condition 8, from the accessibility tree. VoiceOver itself does not run.
+    /// Condition 8, from the accessibility tree. The VoiceOver tests below have what is spoken.
     private func checkEachFieldIsOneElement(_ form: Form) {
         open(form)
         type("Sam", into: "Name")
@@ -397,6 +397,172 @@ final class TextFieldTrialUITests: XCTestCase {
         return predicate()
     }
 }
+
+// Xcode 27 added control of VoiceOver to UI tests.
+#if compiler(>=6.4)
+/// Condition 8 with VoiceOver on, where a double tap activates. Each test states what was spoken, good or bad.
+extension TextFieldTrialUITests {
+    func testVoiceOverReadsEachFieldInFormA() throws { try checkVoiceOverReadsEachField(.a) }
+    func testVoiceOverReadsEachFieldInFormB() throws { try checkVoiceOverReadsEachField(.b) }
+
+    func testVoiceOverSpeaksTypedCharactersInFormA() throws { try checkSpeechWhileTyping(.a) }
+    func testVoiceOverSpeaksTypedCharactersInFormB() throws { try checkSpeechWhileTyping(.b) }
+
+    func testVoiceOverReachesFieldsOutOfViewInFormA() throws { try checkVoiceOverReachesFieldsOutOfView(.a) }
+    func testVoiceOverReachesFieldsOutOfViewInFormB() throws { try checkVoiceOverReachesFieldsOutOfView(.b) }
+
+    func testVoiceOverBehindTheKeyboardInFormA() throws { try checkVoiceOverBehindTheKeyboard(.a) }
+    func testVoiceOverBehindTheKeyboardInFormB() throws { try checkVoiceOverBehindTheKeyboard(.b) }
+
+    private func checkVoiceOverReadsEachField(_ form: Form) throws {
+        guard #available(iOS 27.0, *) else { throw XCTSkip("Controlling VoiceOver needs iOS 27") }
+        open(form)
+        app.buttons["Show an email error"].tap()
+        type("Example", into: "Notes")
+        type("Sam", into: "Name")
+        tapKey("Next")
+        app.typeText("sam")
+        tapKey("Next")
+        app.typeText("secret")
+        tapKey("Done")
+        XCTAssertTrue(waitUntil { !self.app.keyboards.firstMatch.exists })
+        settle()
+        for label in ["Name", "Email", "Password", "Notes"] { XCTAssertTrue(isOnScreen(label), label) }
+
+        let voiceOver = try startVoiceOver()
+        var fields: [String] = []
+        for _ in 0..<14 where fields.count < 4 {
+            let spoken = try moveForward(voiceOver)
+            if fieldName(in: spoken) != nil { fields.append(spoken) }
+        }
+        keepScreen("\(form) VoiceOver on the notes")
+        let expected = [
+            "Name Sam Text field",
+            "Email. Enter an email address sam Text field",
+            // Form A says the password itself, and does not say that the field is secure.
+            form == .a ? "Password secret Text field" : "Password •••••• Secure text field",
+            "Notes Example Text field",
+        ]
+        XCTAssertEqual(fields.count, expected.count, "\(fields)")
+        for (spoken, start) in zip(fields, expected) { XCTAssertTrue(spoken.hasPrefix(start), "\(fields)") }
+    }
+
+    /// Types with the software keyboard: a touch says the key, and a double tap types it.
+    private func checkSpeechWhileTyping(_ form: Form) throws {
+        guard #available(iOS 27.0, *) else { throw XCTSkip("Controlling VoiceOver needs iOS 27") }
+        for (label, value) in [("Name", "red"), ("Password", form == .a ? "red" : "•••")] {
+            open(form)
+            let voiceOver = try startVoiceOver()
+            field(label).doubleTap()
+            XCTAssertTrue(app.keyboards.firstMatch.existsWithin(10), app.debugDescription)
+            settle()
+            for (character, key) in [("r", "r Romeo"), ("e", "e Echo"), ("d", "d Delta")] {
+                app.keyboards.keys[character].tap()
+                let touched = speech(from: voiceOver, for: 2)
+                XCTAssertTrue(touched.contains(key), "\(label): \(touched)")
+                app.keyboards.keys[character].doubleTap()
+                let typed = speech(from: voiceOver, for: 3)
+                // Neither form says a character typed into the password. Only the touched key is spoken.
+                XCTAssertEqual(typed.contains(character), label == "Name", "\(label): \(typed)")
+            }
+            XCTAssertTrue(waitUntil { self.value(of: label) == value }, self.value(of: label))
+            // A single tap, which the next round starts with, only moves VoiceOver while it is on.
+            try voiceOver.disable()
+        }
+    }
+
+    /// At the largest text size every field starts below the screen.
+    private func checkVoiceOverReachesFieldsOutOfView(_ form: Form) throws {
+        guard #available(iOS 27.0, *) else { throw XCTSkip("Controlling VoiceOver needs iOS 27") }
+        open(form, ["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"])
+        for _ in 0..<4 { scroll(by: 250) }
+        let labels = ["Name", "Email", "Password", "Notes"]
+        for label in labels { XCTAssertFalse(isOnScreen(label), "\(label) is already on the screen") }
+
+        let voiceOver = try startVoiceOver()
+        var reached: [String] = []
+        for _ in 0..<12 where reached.last != "Notes" {
+            guard let label = fieldName(in: try moveForward(voiceOver)) else { continue }
+            reached.append(label)
+            let frame = field(label).frame
+            XCTAssertTrue(frame.minY > 50 && frame.maxY <= app.frame.maxY, "\(label) did not scroll into view: \(frame)")
+        }
+        // Form B shows all of the notes, 212 points. In form A the edge of the form still cuts their lower part.
+        XCTAssertEqual(field("Notes").frame.height > 200, form == .b, "\(field("Notes").frame)")
+        keepScreen("\(form) VoiceOver at the largest text size")
+        XCTAssertEqual(reached, labels)
+    }
+
+    /// The keyboard covers the notes. VoiceOver reaches them only in form B, and only when it comes from a field
+    /// above the password, because the form then scrolls at the password. Otherwise it goes on to a later row.
+    private func checkVoiceOverBehindTheKeyboard(_ form: Form) throws {
+        guard #available(iOS 27.0, *) else { throw XCTSkip("Controlling VoiceOver needs iOS 27") }
+        for (label, expected) in [("Name", ["Email", "Password"]), ("Password", [])] {
+            open(form)
+            let voiceOver = try startVoiceOver()
+            field(label).doubleTap()
+            XCTAssertTrue(app.keyboards.firstMatch.existsWithin(10), app.debugDescription)
+            settle()
+            settle()
+            XCTAssertGreaterThan(field("Notes").frame.maxY, keyboardTop, "the keyboard does not cover the notes")
+            for next in expected { XCTAssertEqual(fieldName(in: try moveForward(voiceOver)), next) }
+            let spoken = try moveForward(voiceOver)
+            keepScreen("\(form) VoiceOver after the password, from \(label)")
+            XCTAssertTrue(app.keyboards.firstMatch.exists)
+            if form == .b, label == "Name" {
+                XCTAssertEqual(fieldName(in: spoken), "Notes", spoken)
+                XCTAssertLessThanOrEqual(field("Notes").frame.maxY, keyboardTop + 1)
+            } else {
+                XCTAssertTrue(spoken.hasPrefix("Example row"), "\(label): \(spoken)")
+            }
+            try voiceOver.disable()
+        }
+    }
+
+    /// Turns VoiceOver on and waits until it speaks. It can stay silent for a while in a new simulator.
+    @available(iOS 27.0, *)
+    private func startVoiceOver() throws -> XCUIVoiceOverService {
+        let voiceOver = XCUIDevice.shared.voiceOverService
+        // Also runs after a failed assertion.
+        addTeardownBlock { try? XCUIDevice.shared.voiceOverService.disable() }
+        try voiceOver.enable()
+        let deadline = Date(timeIntervalSinceNow: 30)
+        var spoken = ""
+        while spoken.isEmpty, Date() < deadline { spoken = (try? voiceOver.currentSpeech().utterance) ?? "" }
+        print("VoiceOver started: \(spoken)")
+        XCTAssertFalse(spoken.isEmpty, "VoiceOver said nothing")
+        settle()
+        return voiceOver
+    }
+
+    /// Waits after the move, as a person who listens does. When a test read the page straight after each move,
+    /// form B sometimes skipped the password or went back to the top of the page.
+    @available(iOS 27.0, *)
+    private func moveForward(_ voiceOver: XCUIVoiceOverService) throws -> String {
+        let spoken = try voiceOver.moveForward().utterance
+        print("VoiceOver moved: \(spoken)")
+        Thread.sleep(forTimeInterval: 3)
+        return spoken
+    }
+
+    /// Everything spoken in this time, without repeats.
+    @available(iOS 27.0, *)
+    private func speech(from voiceOver: XCUIVoiceOverService, for seconds: TimeInterval) -> [String] {
+        let deadline = Date(timeIntervalSinceNow: seconds)
+        var all: [String] = []
+        while Date() < deadline {
+            if let spoken = try? voiceOver.currentSpeech().utterance, spoken != all.last { all.append(spoken) }
+        }
+        print("VoiceOver spoke: \(all)")
+        return all
+    }
+
+    private func fieldName(in spoken: String) -> String? {
+        guard spoken.lowercased().contains("text field") else { return nil }
+        return ["Name", "Email", "Password", "Notes"].first { spoken.hasPrefix($0) }
+    }
+}
+#endif
 
 private extension XCUIElement {
     func existsWithin(_ timeout: TimeInterval) -> Bool {
