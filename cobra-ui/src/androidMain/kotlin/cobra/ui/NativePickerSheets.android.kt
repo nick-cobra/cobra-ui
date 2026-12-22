@@ -32,11 +32,13 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.runtime.snapshots.Snapshot
 import androidx.compose.runtime.snapshots.SnapshotStateObserver
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import kotlinx.coroutines.delay
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.LocalTime
 import kotlinx.datetime.TimeZone
@@ -48,6 +50,8 @@ import kotlinx.datetime.yearMonth
 import kotlin.math.abs
 import kotlin.time.Clock
 import kotlin.time.Instant
+
+private const val MONTH_TURN_MILLIS = 1_000L
 
 /** What a day must satisfy. Material re-checks a day it has drawn only when it is given another instance. */
 @OptIn(ExperimentalMaterial3Api::class)
@@ -69,7 +73,19 @@ private class NativeSelectableDates(
         }
         lastAsked = date
         val month = months.getOrPut(date.yearMonth) { NativeCalendarMonth(this) }
+        month.hasAnswered(month.rollCall)
         return rule.observe(NativeCalendarDay(month, date)) { isAllowed(date) }
+    }
+
+    /** Stops watching the months that are no longer drawn. The ones that are ask about their days again when called. */
+    suspend fun releaseMonthsThatLeft() {
+        val asked = months.values.toList()
+        asked.forEach { it.call() }
+        // The first frame may already be past its composition.
+        repeat(2) { withFrameNanos { } }
+        val left = asked.filterNot { it.answered }
+        months.values.removeAll(left.toSet())
+        rule.forget { it in left }
     }
 
     /** Compose watches what this reads when it is called in a composition, as it is for Confirm. */
@@ -78,10 +94,23 @@ private class NativeSelectableDates(
 
 /**
  * A month that the calendar asked [dates] about. A month asks about its first and last days each time it is composed,
- * so while it is drawn Compose composes it again when [changed] is set. Once it has left, nothing reads [changed].
+ * so while it is drawn Compose composes it again when [changed] or [rollCall] is set. Once it has left, nothing reads
+ * them.
  */
 private class NativeCalendarMonth(val dates: NativeSelectableDates) {
     var changed by mutableStateOf(false)
+    var rollCall by mutableIntStateOf(0)
+        private set
+    private var lastAnswered = 0
+    val answered: Boolean get() = lastAnswered == rollCall
+
+    fun call() {
+        rollCall += 1
+    }
+
+    fun hasAnswered(call: Int) {
+        lastAnswered = call
+    }
 }
 
 private data class NativeCalendarDay(val month: NativeCalendarMonth, val date: LocalDate)
@@ -100,7 +129,8 @@ private class NativeSelectableRule {
         return allowed
     }
 
-    fun forget(dates: NativeSelectableDates) = observer.clearIf { (it as NativeCalendarDay).month.dates === dates }
+    fun forget(isForgotten: (NativeCalendarMonth) -> Boolean) =
+        observer.clearIf { isForgotten((it as NativeCalendarDay).month) }
 
     fun start() = observer.start()
 
@@ -166,7 +196,7 @@ private fun rememberNativeDatePending(
     }
     val selectableDates = remember(bounds, selectable, rule.changes) { NativeSelectableDates(bounds, selectable, rule) }
     DisposableEffect(selectableDates) {
-        onDispose { rule.forget(selectableDates) }
+        onDispose { rule.forget { it.dates === selectableDates } }
     }
     val state = key(initial, yearRange) {
         rememberDatePickerState(
@@ -175,6 +205,11 @@ private fun rememberNativeDatePending(
             yearRange = yearRange ?: DatePickerDefaults.YearRange,
             selectableDates = selectableDates,
         )
+    }
+    LaunchedEffect(selectableDates, state.displayedMonthMillis) {
+        // While a turn is still moving, the month that is leaving is drawn as well.
+        delay(MONTH_TURN_MILLIS)
+        selectableDates.releaseMonthsThatLeft()
     }
     LaunchedEffect(state.selectedDateMillis) {
         pendingDateMillis = state.selectedDateMillis

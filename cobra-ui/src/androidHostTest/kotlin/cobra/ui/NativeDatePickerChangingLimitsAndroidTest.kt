@@ -99,6 +99,12 @@ abstract class NativeDatePickerChangingLimitsCases {
         waitForIdle()
     }
 
+    /** Lets a turn end, and the picker look for months that have left. */
+    private fun ComposeUiTest.settle() {
+        mainClock.advanceTimeBy(3_000)
+        waitForIdle()
+    }
+
     /** Closes the picker, changes the limits, and opens it again. */
     private fun ComposeUiTest.reopen(picker: Picker, bounds: LocalDateRange) {
         change { picker.shown = false }
@@ -570,6 +576,76 @@ abstract class NativeDatePickerChangingLimitsCases {
             mainClock.autoAdvance = true
             waitForIdle()
             dayNode(october).assertIsDisplayed().assertIsNotEnabled()
+        }
+    }
+
+    /** A month still watched after it left would cost one more refresh when it comes back. */
+    @Test
+    fun aMonthThatHasLeftIsNoLongerWatched() {
+        val turns = listOf<Triple<Int, ComposeUiTest.() -> Unit, ComposeUiTest.() -> Unit>>(
+            Triple(9, { nextMonth() }, { previousMonth() }),
+            Triple(9, { nextMonth(times = 3) }, { previousMonth(times = 3) }),
+            Triple(10, { previousMonth() }, { nextMonth() }),
+        )
+        for ((month, leave, comeBack) in turns) {
+            val date = LocalDate(2026, month, 5)
+            var allowed by mutableStateOf(true)
+            var calls = 0
+            picking { picker ->
+                change {
+                    picker.bounds = throughDecember
+                    picker.selectable = { calls++; it != date || allowed }
+                }
+                if (month == 10) nextMonth()
+                val callsToComeBack = listOf(false, true).map { changes ->
+                    settle()
+                    leave()
+                    settle()
+                    if (changes) change { allowed = false }
+                    calls = 0
+                    comeBack()
+                    calls
+                }
+                dayNode(date).assertIsDisplayed().assertIsNotEnabled()
+                assertEquals(callsToComeBack.first(), callsToComeBack.last(), "coming back to month $month")
+            }
+        }
+    }
+
+    /** The picker looks for months that have left a moment after a turn. A month still drawn must stay watched. */
+    @Test
+    fun daysStayCurrentAfterThePickerHasLookedForMonthsThatLeft() {
+        val october = LocalDate(2026, 10, 5)
+        var allowed by mutableStateOf(true)
+        picking { picker ->
+            change {
+                picker.bounds = throughDecember
+                picker.selectable = { it != october || allowed }
+            }
+            val visits = listOf<ComposeUiTest.() -> Unit>(
+                { nextMonth() },
+                {
+                    previousMonth()
+                    settle()
+                    change { allowed = !allowed }
+                    nextMonth()
+                },
+                {
+                    nextMonth(times = 2)
+                    settle()
+                    change { allowed = !allowed }
+                    previousMonth(times = 2)
+                },
+            )
+            for (visit in visits) {
+                visit()
+                repeat(2) {
+                    settle()
+                    dayNode(october).assertIsDisplayed().run { if (allowed) assertIsEnabled() else assertIsNotEnabled() }
+                    change { allowed = !allowed }
+                    dayNode(october).run { if (allowed) assertIsEnabled() else assertIsNotEnabled() }
+                }
+            }
         }
     }
 
