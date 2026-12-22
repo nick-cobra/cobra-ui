@@ -73,6 +73,7 @@ public final class cobra/ui/CobraTheme {
 	public static final field INSTANCE Lcobra/ui/CobraTheme;
 	public final fun getAppearance (Landroidx/compose/runtime/Composer;I)Lcobra/ui/CobraAppearance;
 	public final fun getColors (Landroidx/compose/runtime/Composer;I)Lcobra/ui/CobraColors;
+	public final fun getTypography (Landroidx/compose/runtime/Composer;I)Lcobra/ui/CobraTypography;
 }
 
 public final class cobra/ui/CobraThemeKt {
@@ -80,6 +81,29 @@ public final class cobra/ui/CobraThemeKt {
 	public static final fun CobraTheme-et4H-rQ (Landroidx/compose/material3/ColorScheme;Ljava/lang/Boolean;Landroidx/compose/ui/graphics/Color;ZLkotlin/jvm/functions/Function2;Landroidx/compose/runtime/Composer;II)V
 	public static final fun getLocalCobraAppearance ()Landroidx/compose/runtime/ProvidableCompositionLocal;
 	public static final fun getLocalCobraColors ()Landroidx/compose/runtime/ProvidableCompositionLocal;
+	public static final fun getLocalCobraTypography ()Landroidx/compose/runtime/ProvidableCompositionLocal;
+}
+
+public final class cobra/ui/CobraTypography {
+	public static final field $stable I
+	public fun <init> (Landroidx/compose/ui/text/TextStyle;Landroidx/compose/ui/text/TextStyle;Landroidx/compose/ui/text/TextStyle;Landroidx/compose/ui/text/TextStyle;Landroidx/compose/ui/text/TextStyle;Landroidx/compose/ui/text/TextStyle;)V
+	public final fun component1 ()Landroidx/compose/ui/text/TextStyle;
+	public final fun component2 ()Landroidx/compose/ui/text/TextStyle;
+	public final fun component3 ()Landroidx/compose/ui/text/TextStyle;
+	public final fun component4 ()Landroidx/compose/ui/text/TextStyle;
+	public final fun component5 ()Landroidx/compose/ui/text/TextStyle;
+	public final fun component6 ()Landroidx/compose/ui/text/TextStyle;
+	public final fun copy (Landroidx/compose/ui/text/TextStyle;Landroidx/compose/ui/text/TextStyle;Landroidx/compose/ui/text/TextStyle;Landroidx/compose/ui/text/TextStyle;Landroidx/compose/ui/text/TextStyle;Landroidx/compose/ui/text/TextStyle;)Lcobra/ui/CobraTypography;
+	public static synthetic fun copy$default (Lcobra/ui/CobraTypography;Landroidx/compose/ui/text/TextStyle;Landroidx/compose/ui/text/TextStyle;Landroidx/compose/ui/text/TextStyle;Landroidx/compose/ui/text/TextStyle;Landroidx/compose/ui/text/TextStyle;Landroidx/compose/ui/text/TextStyle;ILjava/lang/Object;)Lcobra/ui/CobraTypography;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getBody ()Landroidx/compose/ui/text/TextStyle;
+	public final fun getCaption ()Landroidx/compose/ui/text/TextStyle;
+	public final fun getHeadline ()Landroidx/compose/ui/text/TextStyle;
+	public final fun getLargeTitle ()Landroidx/compose/ui/text/TextStyle;
+	public final fun getSecondary ()Landroidx/compose/ui/text/TextStyle;
+	public final fun getTitle ()Landroidx/compose/ui/text/TextStyle;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
 }
 
 public final class cobra/ui/CobraUIContentViewKt {

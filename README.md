@@ -11,6 +11,7 @@ A toolkit from CobraHQ for building Android and iOS apps with Compose Multiplatf
 | Date and time pickers | Material calendar and time inputs | UIKit calendar and time wheels |
 | Anchored and overflow menus | Compose Material menu | UIKit menu attached to a native button |
 | Buttons | Material 3 button | `UIButton`: glass on iOS 26 or later, filled or grey before |
+| Typography | Text styles of the app's `MaterialTheme` | UIKit text styles that follow the text size and Bold Text |
 | Navigation | Adapter for the app's Navigation 3 stack | Swift package for SwiftUI tabs, UIKit stacks, toolbars and guarded Back. Kotlin also supplies a Navigation 3 adapter for Compose-hosted screens. |
 
 The app supplies routes, views, labels, theme, data and rules for leaving a screen. The navigation host executes approved operations and reports the entry that actually became visible. A cancelled gesture keeps the active entry. Your app owns the draft and decides when to save it.
