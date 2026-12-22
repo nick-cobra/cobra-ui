@@ -104,6 +104,29 @@ final class ShellTrialTests: XCTestCase {
         XCTAssertFalse(shell.navigationBarLabels.contains("Changed plan"), "a removed shell receives no change")
     }
 
+    /// The earlier renderer's page and button stay mounted here, so only the closed connection can stop them.
+    func testAClosedConnectionCallsAndReceivesNothing() async throws {
+        let shell = try await mountShell()
+        let kept = try XCTUnwrap(shell.keptAction)
+        let tab = try XCTUnwrap(shell.demo.shell.description_.tabs.first)
+        let action = try XCTUnwrap(tab.action).state.id
+        var changes = 0
+        let later = shell.demo.shell.connect(onChange: { changes += 1 }, onScroll: { _, _, _ in })
+        fire(kept)
+        XCTAssertEqual(shell.demo.saves, 0, "a later connection closes the earlier one")
+        shell.demo.changeTitle()
+        XCTAssertEqual(changes, 1)
+        XCTAssertFalse(shell.navigationBarLabels.contains("Changed plan"), "a closed connection receives no change")
+        later.invoke(tabId: tab.id, actionId: action)
+        XCTAssertEqual(shell.demo.saves, 1)
+
+        later.close()
+        later.invoke(tabId: tab.id, actionId: action)
+        shell.demo.changeBadge()
+        XCTAssertEqual(shell.demo.saves, 1)
+        XCTAssertEqual(changes, 1)
+    }
+
     func testTheNativeScrollPositionFollowsThePageWithoutMovingIt() async throws {
         let shell = try await mountShell()
         let page = try XCTUnwrap(shell.page)

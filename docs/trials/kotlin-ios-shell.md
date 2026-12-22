@@ -26,9 +26,10 @@ Gallery and Tasks as before.
 ## Results
 
 Observed with Xcode 27.3 on an iPhone 16 simulator with iOS 18.6 and an iPhone 18
-Pro Max simulator with iOS 27.0. No physical device was used. iOS 16, 17 and 26
-were not run, so statements about "iOS 16–25" and "iOS 26 and later" rest on one
-version of each range.
+Pro Max simulator with iOS 27.0, which made the committed captures. The final test
+run used an iPhone 18 Pro simulator with iOS 27.0. No physical device was used.
+iOS 16, 17 and 26 were not run, so statements about "iOS 16–25" and "iOS 26 and
+later" rest on one version of each range.
 
 | Question | iOS 18.6 | iOS 27.0 |
 | --- | --- | --- |
