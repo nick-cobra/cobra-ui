@@ -1,0 +1,2 @@
+<testsuite name="cobra.sample.GlassButtonTrialTest" tests="1" skipped="0" failures="0" errors="0" timestamp="2026-12-22T00:53:59.652Z"  time="7.755">
+<testcase name="galleryHasNoGlassTrialEntryOnAndroid" classname="cobra.sample.GlassButtonTrialTest" time="7.248"/>

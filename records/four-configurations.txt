@@ -1,0 +1,26 @@
+== A
+Test Case '-[PackagingUITests.PackagingGlassTrialTests testADragFromTheButtonInTheRowScrollsWithoutATap]' passed (19.474 seconds).
+Test Case '-[PackagingUITests.PackagingGlassTrialTests testEachControlIsOneButtonWithItsLabel]' passed (12.001 seconds).
+Test Case '-[PackagingUITests.PackagingGlassTrialTests testObservationDragAfterHolding]' passed (68.813 seconds).
+Test Case '-[PackagingUITests.PackagingGlassTrialTests testOneTapAddsOneOnEachButton]' passed (26.943 seconds).
+Test Case '-[PackagingUITests.PackagingGlassTrialTests testThePageOpensFromGalleryAndClosesBackToIt]' passed (17.857 seconds).
+== B
+Test Case '-[PackagingUITests.PackagingGlassTrialTests testADragFromTheButtonInTheRowScrollsWithoutATap]' passed (21.655 seconds).
+Test Case '-[PackagingUITests.PackagingGlassTrialTests testEachControlIsOneButtonWithItsLabel]' passed (9.646 seconds).
+Test Case '-[PackagingUITests.PackagingGlassTrialTests testObservationDragAfterHolding]' passed (74.860 seconds).
+Test Case '-[PackagingUITests.PackagingGlassTrialTests testOneTapAddsOneOnEachButton]' passed (29.993 seconds).
+Test Case '-[PackagingUITests.PackagingGlassTrialTests testThePageOpensFromGalleryAndClosesBackToIt]' passed (16.101 seconds).
+== C
+PackagingGlassTrialTests.swift:58: error: -[PackagingUITests.PackagingGlassTrialTests testADragFromTheButtonInTheRowScrollsWithoutATap] : XCTAssertLessThan failed: ("566.0") is not less than ("486.0") - the list did not scroll
+Test Case '-[PackagingUITests.PackagingGlassTrialTests testADragFromTheButtonInTheRowScrollsWithoutATap]' failed (17.892 seconds).
+Test Case '-[PackagingUITests.PackagingGlassTrialTests testEachControlIsOneButtonWithItsLabel]' passed (10.469 seconds).
+Test Case '-[PackagingUITests.PackagingGlassTrialTests testObservationDragAfterHolding]' passed (61.895 seconds).
+Test Case '-[PackagingUITests.PackagingGlassTrialTests testOneTapAddsOneOnEachButton]' passed (24.377 seconds).
+Test Case '-[PackagingUITests.PackagingGlassTrialTests testThePageOpensFromGalleryAndClosesBackToIt]' passed (18.371 seconds).
+== D
+PackagingGlassTrialTests.swift:58: error: -[PackagingUITests.PackagingGlassTrialTests testADragFromTheButtonInTheRowScrollsWithoutATap] : XCTAssertLessThan failed: ("566.0") is not less than ("486.0") - the list did not scroll
+Test Case '-[PackagingUITests.PackagingGlassTrialTests testADragFromTheButtonInTheRowScrollsWithoutATap]' failed (11.187 seconds).
+Test Case '-[PackagingUITests.PackagingGlassTrialTests testEachControlIsOneButtonWithItsLabel]' passed (8.971 seconds).
+Test Case '-[PackagingUITests.PackagingGlassTrialTests testObservationDragAfterHolding]' passed (57.998 seconds).
+Test Case '-[PackagingUITests.PackagingGlassTrialTests testOneTapAddsOneOnEachButton]' passed (27.619 seconds).
+Test Case '-[PackagingUITests.PackagingGlassTrialTests testThePageOpensFromGalleryAndClosesBackToIt]' passed (17.162 seconds).

@@ -1,0 +1,40 @@
+final-B-light-full.mp4: window 25.483-30.017 s, frames 268, button missing in 0, frames without the page 0
+  at rest: button top 23.67 pt below row top, bottom 23.33 pt above row bottom
+  largest offset 0.33 pt at 29.913 s; frames over 2 pt: 0
+  fastest row movement 30.0 pt per frame; median interval 16.7 ms; 27 of 197 intervals with movement over 20 ms (14%), longest 103 ms, longest with over 1 pt of movement 40 ms, largest movement in one 30.0 pt
+final-B-dark-full.mp4: window 18.097-22.628 s, frames 248, button missing in 0, frames without the page 0
+  at rest: button top 24.00 pt below row top, bottom 24.00 pt above row bottom
+  largest offset 0.33 pt at 22.575 s; frames over 2 pt: 0
+  fastest row movement 30.7 pt per frame; median interval 16.7 ms; 22 of 216 intervals with movement over 20 ms (10%), longest 70 ms, longest with over 1 pt of movement 67 ms, largest movement in one 30.7 pt
+fling-glass-A-light-full.mp4: window 60.303-65.818 s, frames 297, button missing in 0, frames without the page 0
+  at rest: button top 24.00 pt below row top, bottom 24.00 pt above row bottom
+  largest offset 0.33 pt at 65.818 s; frames over 2 pt: 0
+  fastest row movement 29.3 pt per frame; median interval 16.7 ms; 47 of 240 intervals with movement over 20 ms (20%), longest 98 ms, longest with over 1 pt of movement 33 ms, largest movement in one 29.3 pt
+fling-glass-A-dark-full.mp4: window 24.990-29.788 s, frames 255, button missing in 0, frames without the page 0
+  at rest: button top 24.00 pt below row top, bottom 24.00 pt above row bottom
+  largest offset 0.33 pt at 29.668 s; frames over 2 pt: 0
+  fastest row movement 30.0 pt per frame; median interval 16.7 ms; 35 of 217 intervals with movement over 20 ms (16%), longest 120 ms, longest with over 1 pt of movement 40 ms, largest movement in one 30.0 pt
+fling-glass-B-light-full.mp4: window 25.065-30.595 s, frames 284, button missing in 0, frames without the page 0
+  at rest: button top 23.67 pt below row top, bottom 23.33 pt above row bottom
+  largest offset 0.33 pt at 30.595 s; frames over 2 pt: 0
+  fastest row movement 29.3 pt per frame; median interval 16.7 ms; 25 of 235 intervals with movement over 20 ms (11%), longest 435 ms, longest with over 1 pt of movement 38 ms, largest movement in one 18.0 pt
+fling-glass-B-dark-full.mp4: window 36.360-41.893 s, frames 298, button missing in 0, frames without the page 0
+  at rest: button top 24.00 pt below row top, bottom 24.00 pt above row bottom
+  largest offset 0.33 pt at 41.893 s; frames over 2 pt: 0
+  fastest row movement 30.7 pt per frame; median interval 16.7 ms; 40 of 238 intervals with movement over 20 ms (17%), longest 83 ms, longest with over 1 pt of movement 53 ms, largest movement in one 15.3 pt
+fling-glass-C-light-full.mp4: window 45.595-50.845 s, frames 305, button missing in 0, frames without the page 0
+  at rest: button top 24.00 pt below row top, bottom 24.00 pt above row bottom
+  largest offset 0.67 pt at 46.293 s; frames over 2 pt: 0
+  fastest row movement 29.3 pt per frame; median interval 16.7 ms; 28 of 242 intervals with movement over 20 ms (12%), longest 90 ms, longest with over 1 pt of movement 52 ms, largest movement in one 15.3 pt
+fling-glass-C-dark-full.mp4: window 25.102-29.865 s, frames 266, button missing in 0, frames without the page 0
+  at rest: button top 24.00 pt below row top, bottom 24.00 pt above row bottom
+  largest offset 0.33 pt at 29.743 s; frames over 2 pt: 0
+  fastest row movement 26.0 pt per frame; median interval 16.7 ms; 26 of 218 intervals with movement over 20 ms (12%), longest 122 ms, longest with over 1 pt of movement 38 ms, largest movement in one 26.0 pt
+fling-glass-D-light-full.mp4: window 20.063-24.810 s, frames 274, button missing in 0, frames without the page 0
+  at rest: button top 23.67 pt below row top, bottom 23.33 pt above row bottom
+  largest offset 0.33 pt at 24.690 s; frames over 2 pt: 0
+  fastest row movement 28.7 pt per frame; median interval 16.7 ms; 20 of 231 intervals with movement over 20 ms (9%), longest 120 ms, longest with over 1 pt of movement 33 ms, largest movement in one 14.7 pt
+fling-glass-D-dark-full.mp4: window 25.487-30.068 s, frames 241, button missing in 0, frames without the page 0
+  at rest: button top 24.00 pt below row top, bottom 24.00 pt above row bottom
+  largest offset 0.33 pt at 30.063 s; frames over 2 pt: 0
+  fastest row movement 30.7 pt per frame; median interval 16.7 ms; 28 of 212 intervals with movement over 20 ms (13%), longest 55 ms, longest with over 1 pt of movement 38 ms, largest movement in one 15.3 pt
