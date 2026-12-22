@@ -452,6 +452,31 @@ abstract class NativeDatePickerChangingLimitsCases {
     }
 
     @Test
+    fun aTypedDayThatWiderLimitsAllowIsReturned() = picking { picker ->
+        val october = LocalDate(2026, 10, 5)
+        press("Switch to text input mode")
+        change { picker.bounds = throughDecember }
+
+        onNode(hasSetTextAction()).performTextReplacement("10052026")
+        waitForIdle()
+        confirm()
+        assertEquals(listOf(october), picker.picked)
+    }
+
+    @Test
+    fun aTypedDayThatNarrowerLimitsExcludeIsNeverReturned() = picking { picker ->
+        change { picker.bounds = throughDecember }
+        press("Switch to text input mode")
+        change { picker.bounds = september }
+
+        onNode(hasSetTextAction()).performTextReplacement("10052026")
+        waitForIdle()
+        onNodeWithText(labels.confirm).assertIsNotEnabled().performClick()
+        waitForIdle()
+        assertEquals(emptyList(), picker.picked)
+    }
+
+    @Test
     fun stateThatAnEarlierRuleReadForAMonthThatHasLeftCausesNoRefresh() {
         var earlier by mutableStateOf(0)
         var calls = 0
