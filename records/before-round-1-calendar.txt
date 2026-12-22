@@ -1,0 +1,4 @@
+The new case with the old waiting rule, which compared only the region:
+cobra.ui.NativeDatePickerSystemCalendarTest.theCalendarIsPutBackAfterAFailureInTheSameRegion[iosSimulatorArm64] FAILED
+    Expected an exception of kotlin.IllegalStateException to be thrown, but was kotlin.AssertionError: Expected <buddhist>, actual <gregorian>.
+6 tests completed, 1 failed
