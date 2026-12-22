@@ -1,0 +1,12 @@
+ok iosSimulatorArm64Test.cobra.ui.NativeDatePickerSystemCalendarTest scratchA_originalWithoutDelay[iosSimulatorArm64] 
+FAIL iosSimulatorArm64Test.cobra.ui.NativeDatePickerSystemCalendarTest scratchB_originalWithDelay[iosSimulatorArm64] kotlin.AssertionError: kotlin.AssertionError: chosen day, GMT-0800 (GMT-8) offset -28800 then GMT+1100 (GMT+11) offset 39600. Expected <[2026-07-15]>, actual <[]>.
+ok iosSimulatorArm64Test.cobra.ui.NativeDatePickerSystemCalendarTest scratchC_theChoiceSurvivesAnEarlyPress[iosSimulatorArm64] 
+ok iosSimulatorArm64Test.cobra.ui.NativeDatePickerSystemCalendarTest scratchD_fixWithDelay[iosSimulatorArm64] 
+FAIL iosSimulatorArm64Test.cobra.ui.NativeDatePickerSystemCalendarTest scratchE_fixWhenTheChoiceIsReallyLost[iosSimulatorArm64] kotlin.AssertionError: kotlin.AssertionError: Done is not enabled
+ok iosSimulatorArm64Test.cobra.ui.NativeDatePickerSystemCalendarTest scratchF_timeUntilDoneIsEnabled[iosSimulatorArm64] 
+ok iosSimulatorArm64Test.cobra.ui.NativeDatePickerSystemCalendarTest scratchG_delays[iosSimulatorArm64] 
+ok iosSimulatorArm64Test.cobra.ui.NativeDatePickerSystemCalendarTest scratchH_pressBeforeAnyFrame[iosSimulatorArm64] 
+FAIL iosSimulatorArm64Test.cobra.ui.NativeDatePickerSystemCalendarTest scratchI_originalWhenTheStepsAreTooShort[iosSimulatorArm64] kotlin.AssertionError: kotlin.AssertionError: chosen day, GMT-1100 (GMT-11) offset -39600 then GMT-1100 (GMT-11) offset -39600. Expected <[2026-07-15]>, actual <[]>.
+ok iosSimulatorArm64Test.cobra.ui.NativeDatePickerSystemCalendarTest scratchJ_fixWhenTheStepsAreTooShort[iosSimulatorArm64] 
+10 run 3 failed
+picker-scratch-2 exit 1

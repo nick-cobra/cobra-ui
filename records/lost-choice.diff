@@ -1,0 +1,18 @@
+--- cobra-ui/src/iosMain/kotlin/cobra/ui/NativePickerSheets.ios.kt	2026-12-22 21:13:41
++++ build/picker/cobra-ui/src/iosMain/kotlin/cobra/ui/NativePickerSheets.ios.kt	2026-12-23 00:15:04
+@@ -53,6 +53,7 @@
+ import platform.objc.sel_registerName
+ import kotlin.time.Clock
+ 
++internal var scratchLoseChoice = false
+ private const val PICKER_CHANGED_SELECTOR = "pickerChanged:"
+ private const val DATE_NOON_HOUR = 12L
+ private const val TIME_REFERENCE_YEAR = 2001L
+@@ -566,6 +567,7 @@
+     }
+ 
+     private fun pickerChanged(picker: UIDatePicker) {
++        if (scratchLoseChoice) return
+         if (!presentation.acceptsChanges) return
+         val candidate = currentCandidateFromPicker(picker)
+         val pending = currentReconcile(candidate)
