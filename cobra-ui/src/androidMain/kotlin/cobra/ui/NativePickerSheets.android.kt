@@ -51,23 +51,32 @@ private class NativeSelectableDates(
     val selectable: (LocalDate) -> Boolean,
     private val rule: NativeSelectableRule,
 ) : SelectableDates {
-    override fun isSelectableDate(utcTimeMillis: Long): Boolean = isAllowed(utcTimeMillis.toUtcDate())
+    override fun isSelectableDate(utcTimeMillis: Long): Boolean {
+        val date = utcTimeMillis.toUtcDate()
+        return rule.observe(NativeCalendarDay(this, date)) { isAllowed(date) }
+    }
 
-    fun isAllowed(date: LocalDate): Boolean = (bounds == null || date in bounds) && rule.observe(date, selectable)
+    /** Compose watches what this reads when it is called in a composition, as it is for Confirm. */
+    fun isAllowed(date: LocalDate): Boolean = (bounds == null || date in bounds) && selectable(date)
 }
 
-/** Counts the times that snapshot state read by a `selectable` rule has changed, so its days can be checked again. */
+/** A day that the calendar asked [dates] about. */
+private data class NativeCalendarDay(val dates: NativeSelectableDates, val date: LocalDate)
+
+/** Counts the times that snapshot state read for the calendar's days has changed, so they can be checked again. */
 private class NativeSelectableRule {
     var changes by mutableIntStateOf(0)
         private set
     private val observer = SnapshotStateObserver { it() }
-    private val onChanged: (LocalDate) -> Unit = { changes += 1 }
+    private val onChanged: (NativeCalendarDay) -> Unit = { changes += 1 }
 
-    fun observe(date: LocalDate, selectable: (LocalDate) -> Boolean): Boolean {
+    fun observe(day: NativeCalendarDay, isAllowed: () -> Boolean): Boolean {
         var allowed = false
-        observer.observeReads(date, onChanged) { allowed = selectable(date) }
+        observer.observeReads(day, onChanged) { allowed = isAllowed() }
         return allowed
     }
+
+    fun forget(dates: NativeSelectableDates) = observer.clearIf { (it as NativeCalendarDay).dates === dates }
 
     fun start() = observer.start()
 
@@ -131,14 +140,20 @@ private fun rememberNativeDatePending(
         rule.start()
         onDispose(rule::stop)
     }
-    val selectableDates = remember(bounds, selectable, rule.changes) { NativeSelectableDates(bounds, selectable, rule) }
     val state = key(initial, yearRange) {
         rememberDatePickerState(
             initialSelectedDateMillis = pendingDateMillis,
             initialDisplayedMonthMillis = initialDateMillis ?: openingDisplayMillis,
             yearRange = yearRange ?: DatePickerDefaults.YearRange,
-            selectableDates = selectableDates,
         )
+    }
+    // Turning to another month makes another instance too. Only the months still drawn ask it about their days, so
+    // the days of the others can be forgotten without having to know which months the calendar keeps.
+    val selectableDates = remember(state, bounds, selectable, rule.changes, state.displayedMonthMillis) {
+        NativeSelectableDates(bounds, selectable, rule)
+    }
+    DisposableEffect(selectableDates) {
+        onDispose { rule.forget(selectableDates) }
     }
     LaunchedEffect(state.selectedDateMillis) {
         pendingDateMillis = state.selectedDateMillis
