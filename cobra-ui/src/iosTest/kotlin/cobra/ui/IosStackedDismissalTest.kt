@@ -60,6 +60,10 @@ class IosStackedDismissalTest {
         assertEquals(listOf(0, 0), listOf(lower.timesLost, upper.timesLost))
         lower.leftWith(listOf(above, below))
         assertEquals(1, lower.timesLost)
+
+        lower.dispose()
+        upper.dispose()
+        assertEquals(emptySet(), alertPresenters.intersect(setOf(lower, upper)))
     }
 
     private fun spec(title: String) = IosNativeAlertSpec(
