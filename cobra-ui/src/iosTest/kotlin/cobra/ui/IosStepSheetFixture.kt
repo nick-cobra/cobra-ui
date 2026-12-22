@@ -1,6 +1,9 @@
 package cobra.ui
 
+import kotlinx.cinterop.BetaInteropApi
 import kotlinx.cinterop.ExperimentalForeignApi
+import kotlinx.cinterop.interpretObjCPointer
+import kotlinx.cinterop.objcPtr
 import platform.UIKit.UIAction
 import platform.UIKit.UIBarButtonItem
 import platform.UIKit.UIButton
@@ -86,8 +89,9 @@ internal class StepSheetFixture(
     val presenter = IosStepSheetPresenter(
         presentationHost = IosPresentationHost(
             root = host,
-            presentedController = {
-                if (it !== host) null else takenLate ?: driver.presented.lastOrNull().takeIf { hostTakesPresentations }
+            presentedController = lookup@{
+                if (it !== host) return@lookup null
+                (takenLate ?: driver.presented.lastOrNull().takeIf { hostTakesPresentations })?.let(::asUIKitReturnsIt)
             },
             isDismissing = { false },
             isAttachedToWindow = { hostReady && (it === host || presentationsOnScreen) },
@@ -153,6 +157,11 @@ internal class StepSheetFixture(
         presenter.presentationControllerDidAttemptToDismiss(UIPresentationController(controller, host))
     }
 }
+
+/** UIKit's getters give Kotlin a new reference each time: equal to the controller, but not identical. */
+@OptIn(ExperimentalForeignApi::class, BetaInteropApi::class)
+internal fun asUIKitReturnsIt(controller: UIViewController): UIViewController =
+    interpretObjCPointer(controller.objcPtr())
 
 internal fun stepState(vararg steps: String) = IosStepSheetState(
     steps = steps.toList(),
