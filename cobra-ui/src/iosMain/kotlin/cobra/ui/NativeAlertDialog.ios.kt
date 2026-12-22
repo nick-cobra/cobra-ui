@@ -173,7 +173,8 @@ internal class IosAlertPresenter(
                 retire(checkNotNull(presented))
                 false
             }
-            retiring != null -> false
+            // UIKit can take an alert off the screen before it reports the dismissal.
+            retiring?.let { host.hasTaken(it.controller) } == true -> false
             else -> requestPresentation(spec, onConfirm, onDismiss, onAdditional)
         }
     }

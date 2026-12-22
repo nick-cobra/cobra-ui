@@ -187,6 +187,28 @@ class NativeAlertPresentationTest {
     }
 
     @Test
+    fun aChangedAlertNeedsNoReportThatItsPredecessorHasGone() = runComposeUiTest {
+        val uiKit = HeldAlertUIKit(attachedWhileShowing = true, holdsDismissalReports = true)
+        var title by mutableStateOf("First")
+        val received = mutableListOf<String>()
+        mainClock.autoAdvance = false
+        setContent { HeldAlert(title, uiKit, received) }
+        mainClock.advanceTimeByFrame()
+        uiKit.show(uiKit.alerts.single())
+        title = "Second"
+        repeat(3) { mainClock.advanceTimeByFrame() }
+        assertEquals(listOf("present First", "shown First", "dismiss First", "present Second"), uiKit.events)
+
+        uiKit.show(uiKit.alerts.last())
+        uiKit.reportDismissal()
+        repeat(SLOW_FRAMES) { mainClock.advanceTimeByFrame() }
+        assertEquals(emptyList(), received)
+        uiKit.alerts.forEach { it.confirm() }
+        assertEquals(listOf("confirm Second"), received)
+        assertEquals("shown Second", uiKit.events.last(), "A late report must not touch the alert on screen")
+    }
+
+    @Test
     fun anAlertOutlastsAnotherCallersSlowAlert() = assertWaitsForAnotherCaller { presenter() }
 
     @Test

@@ -14,6 +14,8 @@ internal class HeldAlertUIKit(
     private val declines: Boolean = false,
     /** Whether a dismissal also waits, until [finishDismissal]. */
     private val holdsDismissals: Boolean = false,
+    /** Whether the completion of a dismissal waits after the alert has gone, until [reportDismissal]. */
+    private val holdsDismissalReports: Boolean = false,
     private val hostReady: () -> Boolean = { true },
 ) {
     class Alert(val name: String, val confirm: () -> Unit, private val onDismiss: (Alert, () -> Unit) -> Unit) :
@@ -31,6 +33,7 @@ internal class HeldAlertUIKit(
     private val completions = mutableMapOf<UIViewController, () -> Unit>()
     private val leaving = mutableSetOf<UIViewController>()
     private var dismissal: () -> Unit = {}
+    private var dismissalReport: () -> Unit = {}
 
     /** As in the library, each caller has its own host object over the same screen. */
     fun host(caller: UIViewController = root, parent: UIViewController? = null) = IosPresentationHost(
@@ -54,7 +57,8 @@ internal class HeldAlertUIKit(
                 dismissal = {
                     leaving -= alert
                     chain -= alert
-                    onDismissed()
+                    dismissalReport = onDismissed
+                    if (!holdsDismissalReports) onDismissed()
                 }
                 if (!holdsDismissals) dismissal()
             }.also { alerts += it }
@@ -72,6 +76,8 @@ internal class HeldAlertUIKit(
     )
 
     fun finishDismissal() = dismissal()
+
+    fun reportDismissal() = dismissalReport()
 
     fun show(alert: Alert) {
         events += "shown ${alert.name}"
