@@ -314,7 +314,7 @@ internal class IosSheetPresenter(
         // guarded controller left behind by a failed programmatic dismissal would be one the user
         // cannot close either.
         controller.modalInPresentation = false
-        controller.dismissViewControllerAnimated(true, completion = null)
+        dismissWithAllOver(controller, animated = true)
     }
 
     fun setGuarded(value: Boolean) {

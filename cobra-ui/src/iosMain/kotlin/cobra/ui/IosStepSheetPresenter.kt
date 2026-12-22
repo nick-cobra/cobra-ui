@@ -47,23 +47,11 @@ internal object UIKitStepPresentationDriver : IosStepPresentationDriver {
     }
 
     override fun dismiss(controller: UIViewController, completion: () -> Unit) {
-        val presenting = controller.presentingViewController
-        if (presenting == null) {
+        if (controller.presentingViewController == null) {
             completion()
-            return
+        } else {
+            dismissWithAllOver(controller, animated = true, onDismissed = completion)
         }
-        val child = controller.presentedViewController
-        val childTransition = child?.takeIf { it.isBeingDismissed() }?.transitionCoordinator
-        if (childTransition != null) {
-            // UIKit drops a dismissal asked for while a child, such as an alert, is still leaving.
-            childTransition.animateAlongsideTransition(null) { _ ->
-                dispatch_async(dispatch_get_main_queue()) { dismiss(controller, completion) }
-            }
-            return
-        }
-        // Asked of a controller that presents another, a dismissal removes only that other one.
-        val owner = if (child != null) presenting else controller
-        owner.dismissViewControllerAnimated(true, completion = completion)
     }
 
     override fun afterTransition(navigation: UINavigationController, action: () -> Unit): Boolean {
