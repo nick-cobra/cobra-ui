@@ -1,10 +1,21 @@
 package cobra.ui
 
+import kotlinx.cinterop.BetaInteropApi
 import kotlinx.cinterop.ExperimentalForeignApi
+import kotlinx.cinterop.autoreleasepool
 import kotlinx.coroutines.test.runTest
+import platform.Foundation.NSDate
+import platform.Foundation.NSRunLoop
+import platform.Foundation.dateWithTimeIntervalSinceNow
+import platform.Foundation.runUntilDate
 import platform.UIKit.UIModalPresentationFullScreen
 import platform.UIKit.UINavigationController
+import platform.UIKit.UIViewController
 import platform.UIKit.modalInPresentation
+import kotlin.experimental.ExperimentalNativeApi
+import kotlin.native.ref.WeakReference
+import kotlin.native.runtime.GC
+import kotlin.native.runtime.NativeRuntimeApi
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -15,7 +26,12 @@ import kotlin.test.assertTrue
 internal const val SLOW_FRAMES = 200
 
 /** Dismissal completion and disposal. */
-@OptIn(ExperimentalForeignApi::class)
+@OptIn(
+    ExperimentalForeignApi::class,
+    BetaInteropApi::class,
+    ExperimentalNativeApi::class,
+    NativeRuntimeApi::class,
+)
 class IosStepSheetCompletionTest {
     @Test
     fun onDismissedWaitsForUIKitsCompletionAndRunsExactlyOnce() {
@@ -490,6 +506,101 @@ class IosStepSheetCompletionTest {
         assertEquals(2, sheet.driver.presented.size)
         assertEquals(1, sheet.driver.dismissed.size)
         assertEquals(emptyList(), sheet.events)
+    }
+
+    /** [taken] has just been taken late: nothing may be presented until UIKit has taken it away again. */
+    private fun assertWaitsForTheLateSheet(sheet: StepSheetFixture, taken: UIViewController) {
+        val presented = sheet.driver.presented.size
+        val dismissed = sheet.driver.dismissed.toList()
+        sheet.takenLate = taken
+        val accepted = sheet.presenter.present()
+        assertEquals(presented, sheet.driver.presented.size, "dismissing the late sheet would take a sheet above it away")
+        assertFalse(accepted)
+        sheet.driver.completePresentations()
+        assertEquals(dismissed + taken, sheet.driver.dismissed)
+
+        sheet.takenLate = null
+        sheet.driver.holdPresentations = false
+        sheet.driver.completeDismissals()
+        assertTrue(sheet.presenter.present())
+        assertEquals(presented + 1, sheet.driver.presented.size)
+        assertEquals(dismissed + taken, sheet.driver.dismissed)
+        assertTrue(sheet.closeItem.enabled)
+    }
+
+    @Test
+    fun aDroppedSheetIsStillWatchedForAfterAReplacementAppeared() {
+        val sheet = replacedByFullScreen()
+        val (first, second) = sheet.driver.presented
+        collectGarbage()
+
+        sheet.change { copy(presentation = NativeStepPresentation.Sheet(NativeSheetDetent.Large)) }
+        sheet.driver.completeDismissals()
+        assertEquals(listOf(second), sheet.driver.dismissed)
+
+        assertWaitsForTheLateSheet(sheet, first)
+        assertEquals(emptyList(), sheet.events)
+    }
+
+    @Test
+    fun aRetryIsNotStackedOnAnAttemptUIKitTookAfterItsWaitingPeriod() {
+        val sheet = declined()
+        // An unavailable host keeps the retry back while the waiting period runs out.
+        sheet.hostReady = false
+        repeat(SLOW_FRAMES) { assertFalse(sheet.presenter.present()) }
+        sheet.hostReady = true
+
+        assertWaitsForTheLateSheet(sheet, sheet.navigation)
+        assertEquals(emptyList(), sheet.events)
+    }
+
+    @Test
+    fun aFlowShownAfterGivingUpIsNotStackedOnAnAttemptUIKitTookLate() {
+        val sheet = declined()
+        sheet.presenter.presentationGaveUp()
+        sheet.change { copy(presented = false) }
+        sheet.change { copy(presented = true) }
+
+        assertWaitsForTheLateSheet(sheet, sheet.navigation)
+        assertEquals(listOf("request", "dismissed"), sheet.events)
+    }
+
+    @Test
+    fun declinedSheetsUIKitLetGoOfAreFreed() {
+        val sheet = StepSheetFixture()
+        sheet.driver.holdPresentations = true
+        val controllers = List(3) { declineThenClose(sheet) }
+
+        assertTrue(becomesTrue { controllers.all { it.get() == null } }, "the presenter still holds a declined sheet")
+
+        sheet.driver.holdPresentations = false
+        sheet.change { copy(presented = true) }
+        assertTrue(sheet.presenter.present())
+        assertEquals(List(3) { "dismissed" }, sheet.events)
+    }
+
+    private fun declineThenClose(sheet: StepSheetFixture): WeakReference<UIViewController> = autoreleasepool {
+        sheet.change { copy(presented = true) }
+        assertFalse(sheet.presenter.present())
+        val declined = WeakReference(sheet.driver.presented.single())
+        sheet.change { copy(presented = false) }
+        sheet.driver.forgetPresentations()
+        sheet.built.clear()
+        declined
+    }
+
+    private fun becomesTrue(condition: () -> Boolean): Boolean {
+        repeat(40) {
+            collectGarbage()
+            if (autoreleasepool { condition() }) return true
+        }
+        return false
+    }
+
+    /** UIKit objects are released on the main run loop, after the collection that found them unused. */
+    private fun collectGarbage() {
+        GC.collect()
+        NSRunLoop.mainRunLoop.runUntilDate(NSDate.dateWithTimeIntervalSinceNow(0.05))
     }
 
     @Test

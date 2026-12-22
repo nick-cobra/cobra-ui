@@ -23,6 +23,8 @@ import platform.darwin.NSObject
 import platform.darwin.dispatch_async
 import platform.darwin.dispatch_get_main_queue
 import platform.objc.sel_registerName
+import kotlin.experimental.ExperimentalNativeApi
+import kotlin.native.ref.WeakReference
 
 /** The UIKit transitions a step flow depends on, injectable so a test can hold their completions. */
 internal interface IosStepPresentationDriver {
@@ -109,7 +111,7 @@ internal class IosStepSheetCallbacks(
  * Each presentation is its own object, and every UIKit callback and completion checks that it still
  * is the current one, so a disposed, replaced or superseded presentation reports nothing.
  */
-@OptIn(ExperimentalForeignApi::class)
+@OptIn(ExperimentalForeignApi::class, ExperimentalNativeApi::class)
 internal class IosStepSheetPresenter(
     private val presentationHost: IosPresentationHost,
     private val controllerFactory: (Any, Boolean) -> UIViewController,
@@ -146,8 +148,11 @@ internal class IosStepSheetPresenter(
     /** A superseded presentation that has not yet left the screen. */
     private var departing: Presentation? = null
 
-    /** Presentations given up before UIKit took them; it may still show one late. */
-    private val dropped = mutableListOf<Presentation>()
+    /**
+     * Presentations given up before UIKit took them; it may still show one late. The completion UIKit
+     * holds keeps each alive, so one it has let go of disappears by itself.
+     */
+    private val dropped = mutableListOf<WeakReference<Presentation>>()
     private var requested = false
 
     /** The user, or an exhausted retry, ended this request; an unchanged one must not reopen it. */
@@ -191,9 +196,7 @@ internal class IosStepSheetPresenter(
                 return false
             } else {
                 // UIKit silently declined this attempt; retire it locally and allow a retry.
-                pendingSheet = null
-                current = null
-                release(awaiting)
+                drop(awaiting)
                 requested = true
                 return false
             }
@@ -206,9 +209,8 @@ internal class IosStepSheetPresenter(
             callbacks.onDismissed()
             return true
         }
-        dropped.firstOrNull { presentationHost.hasTaken(it.navigation) }?.let { late ->
+        dropped.mapNotNull { it.get() }.firstOrNull { presentationHost.hasTaken(it.navigation) }?.let { late ->
             // UIKit took it after all. Its dismissal would also remove a sheet presented over it.
-            dropped.remove(late)
             late.gone = false
             departing = late
             return false
@@ -234,11 +236,7 @@ internal class IosStepSheetPresenter(
         val unaccepted = pendingSheet
         if (!requested && unaccepted == null) return
         requested = false
-        pendingSheet = null
-        if (unaccepted != null && current === unaccepted) {
-            current = null
-            release(unaccepted)
-        }
+        if (unaccepted != null) drop(unaccepted)
         spent = true
         if (state?.presented == true) callbacks.onDismissRequest()
         callbacks.onDismissed()
@@ -353,7 +351,7 @@ internal class IosStepSheetPresenter(
         sheet.appeared = true
         if (pendingSheet === sheet) pendingSheet = null
         // A dismissal asked for during the animation, or a retirement, waits until here.
-        if (sheet !== current || sheet.dismissing) startDismissal(sheet) else dropped.clear()
+        if (sheet !== current || sheet.dismissing) startDismissal(sheet)
     }
 
     /** False while UIKit has neither shown nor accepted [sheet], so its completion may never come. */
@@ -392,7 +390,8 @@ internal class IosStepSheetPresenter(
         if (pendingSheet === sheet) pendingSheet = null
         retire(sheet)
         release(sheet)
-        dropped += sheet
+        dropped.removeAll { it.get() == null }
+        dropped += WeakReference(sheet)
     }
 
     /** Takes a presentation away without any further report from it. */

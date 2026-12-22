@@ -41,6 +41,12 @@ internal class HeldStepDriver : IosStepPresentationDriver {
 
     fun completePresentations() = drain(presentations)
 
+    /** UIKit lets go of the attempts it declined, and their completions never run. */
+    fun forgetPresentations() {
+        presented.clear()
+        presentations.clear()
+    }
+
     /** Releases every held dismissal, and keeps them so a repeated UIKit completion can be replayed. */
     fun completeDismissals(): List<() -> Unit> = dismissals.toList().also { drain(dismissals) }
 
@@ -70,6 +76,9 @@ internal class StepSheetFixture(
 
     /** UIKit records a presentation it takes at once, before its view is on screen. */
     var hostTakesPresentations = false
+
+    /** An earlier attempt that UIKit takes after newer ones were asked for. */
+    var takenLate: UIViewController? = null
     var presentationsOnScreen = true
     var presentationsNeeded = 0
     var settlesNeeded = 0
@@ -77,7 +86,9 @@ internal class StepSheetFixture(
     val presenter = IosStepSheetPresenter(
         presentationHost = IosPresentationHost(
             root = host,
-            presentedController = { if (hostTakesPresentations && it === host) driver.presented.lastOrNull() else null },
+            presentedController = {
+                if (it !== host) null else takenLate ?: driver.presented.lastOrNull().takeIf { hostTakesPresentations }
+            },
             isDismissing = { false },
             isAttachedToWindow = { hostReady && (it === host || presentationsOnScreen) },
         ),
