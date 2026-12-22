@@ -116,7 +116,10 @@ final class PackagingNativeButtonTests: XCTestCase {
     private func reveal(_ label: String) {
         let button = app.buttons[label]
         XCTAssertTrue(app.staticTexts["Component gallery"].existsWithin(10), app.debugDescription)
-        for _ in 0..<30 where !(button.exists && button.isHittable) { app.swipeUp(velocity: .slow) }
+        // Asking whether a button outside the screen is hittable can fail the test instead of answering no.
+        for _ in 0..<30 where !(button.exists && app.frame.contains(button.frame) && button.isHittable) {
+            app.swipeUp(velocity: .slow)
+        }
         // A tap while the page still moves would only stop it.
         settle()
         XCTAssertTrue(button.isHittable, app.debugDescription)
