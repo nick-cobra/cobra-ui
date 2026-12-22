@@ -84,6 +84,43 @@ final class PackagingNativeButtonTests: XCTestCase {
         XCTAssertEqual(app.activityIndicators.count, 0, app.debugDescription)
     }
 
+    func testProminentTitlesAreDrawnInTheColourTheyAskFor() throws {
+        for appearance in ["System", "Light"] {
+            let button = app.buttons["Gallery appearance: \(appearance)"]
+            XCTAssertTrue(button.existsWithin(10), app.debugDescription)
+            button.tap()
+            reveal("Save changes")
+            for label in ["Save note", "Delete note"] {
+                XCTAssertGreaterThan(try whitePixels(in: app.buttons[label].screenshot().image), 100,
+                                     "\(label) after \(appearance)")
+            }
+            keepScreen("prominent titles after \(appearance)")
+            while !button.exists || !button.isHittable {
+                guard app.staticTexts["Component gallery"].frame.minY < 0 else { break }
+                app.swipeDown(velocity: .fast)
+            }
+        }
+    }
+
+    private func whitePixels(in image: UIImage) throws -> Int {
+        let source = try XCTUnwrap(image.cgImage)
+        var bytes = [UInt8](repeating: 0, count: source.width * source.height * 4)
+        let context = try XCTUnwrap(CGContext(
+            data: &bytes, width: source.width, height: source.height, bitsPerComponent: 8, bytesPerRow: source.width * 4,
+            space: try XCTUnwrap(CGColorSpace(name: CGColorSpace.sRGB)), bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue
+        ))
+        context.draw(source, in: CGRect(x: 0, y: 0, width: source.width, height: source.height))
+        // Inside the button, clear of the page behind its round ends.
+        let columns = source.height / 2..<source.width - source.height / 2
+        let rows = source.height / 4..<source.height * 3 / 4
+        return rows.reduce(0) { count, row in
+            count + columns.count { column in
+                let pixel = (row * source.width + column) * 4
+                return bytes[pixel..<pixel + 3].allSatisfy { $0 > 245 }
+            }
+        }
+    }
+
     func testLongLabelsWrapInsideTheirWidthsAtTheLargestTextSize() {
         app.terminate()
         app.launchArguments += ["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"]

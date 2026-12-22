@@ -44,6 +44,7 @@ import platform.UIKit.UIButtonConfigurationCornerStyleFixed
 import platform.UIKit.UIButtonRole
 import platform.UIKit.UIColor
 import platform.UIKit.UIControlEventPrimaryActionTriggered
+import platform.UIKit.UILabelVibrancy
 import platform.UIKit.UITraitCollection
 import platform.UIKit.accessibilityLabel
 import platform.UIKit.accessibilityTraits
@@ -162,6 +163,7 @@ private class IosNativeButtonHost {
         }
         view.configuration = presentation.configuration()
         view.glass = presentation.glass
+        view.prominent = presentation.style == NativeButtonStyle.Prominent
         // UIKit greys a disabled control, title included. A busy button keeps its colours, so UIKit is told
         // that it is enabled, while its action and its accessibility traits say that it refuses taps.
         view.enabled = presentation.enabled || presentation.busy
@@ -220,6 +222,7 @@ private fun Color.toUIColor(): UIColor = with(convert(ColorSpaces.Srgb)) {
 @OptIn(ExperimentalForeignApi::class)
 private class CobraButtonView(var onTraitsChanged: (() -> Unit)?) : UIButton(frame = CGRectZero.readValue()) {
     var glass = false
+    var prominent = false
     private var spinner: UIActivityIndicatorView? = null
     private var spinnerColor: UIColor? = null
 
@@ -281,11 +284,22 @@ private class CobraButtonView(var onTraitsChanged: (() -> Unit)?) : UIButton(fra
         configuration = current
     }
 
+    /**
+     * iOS 26 blends the title of prominent glass with the colour beneath it, so that white turns cyan on blue.
+     * The title already says that it prefers no vibrancy, and UIKit obeys only when that value changes.
+     */
+    private fun keepTitleColour() {
+        if (!glass || !prominent || !enabled) return
+        titleLabel?.preferredVibrancy = UILabelVibrancy.UILabelVibrancyAutomatic
+        titleLabel?.preferredVibrancy = UILabelVibrancy.UILabelVibrancyNone
+    }
+
     override fun layoutSubviews() {
         limitGlassCorners()
         // Lines that start at the leading edge would run into the round corners of a tall glass button.
         titleLabel?.textAlignment = NSTextAlignmentCenter
         super.layoutSubviews()
+        keepTitleColour()
         spinner?.setCenter(bounds.useContents { CGPointMake(size.width / 2, size.height / 2) })
     }
 

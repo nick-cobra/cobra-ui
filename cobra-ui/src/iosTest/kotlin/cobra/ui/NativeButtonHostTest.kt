@@ -77,6 +77,43 @@ class NativeButtonHostTest {
         }
     }
 
+    /** UIKit blends a filtered title with the colour beneath it, so a white title would not stay white. */
+    @Test
+    fun theTitleOfAProminentGlassButtonKeepsItsColour() {
+        if (!isIos26OrLater()) return
+        for (role in NativeButtonRole.entries) {
+            var label by mutableStateOf("Save")
+            var enabled by mutableStateOf(true)
+            buttonWindow({
+                IosNativeButton(label, {}, style = NativeButtonStyle.Prominent, role = role, enabled = enabled, glass = true)
+            }) {
+                val button = buttons.single()
+                fun check(step: String) {
+                    settle()
+                    assertEquals(emptyList(), button.titleFilters(), "$role $step")
+                }
+                check("mount")
+                label = "Save changes"
+                check("label")
+                button.highlighted = true
+                check("pressed")
+                button.highlighted = false
+                check("released")
+                enabled = false
+                settle()
+                enabled = true
+                check("enabled again")
+                setTextSize(TestTextSize.Largest)
+                check("largest text size")
+            }
+        }
+    }
+
+    private fun UIButton.titleFilters(): List<Any?> =
+        generateSequence(titleLabel!!.layer) { it.superlayer.takeIf { above -> above != layer } }
+            .flatMap { it.filters.orEmpty() }
+            .toList()
+
     @Test
     fun thePublicButtonUsesGlassFromIos26() = buttonWindow({ NativeButton("Save", {}) }) {
         val shown = buttons.single().configuration

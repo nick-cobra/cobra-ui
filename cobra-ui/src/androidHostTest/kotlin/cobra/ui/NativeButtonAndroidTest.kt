@@ -250,6 +250,27 @@ class NativeButtonAndroidTest {
         assertEquals(1, calls)
     }
 
+    private fun keptActionCallsNothingAfterRemoval(enabled: Boolean, busy: Boolean) = runComposeUiTest {
+        var shown by mutableStateOf(true)
+        var calls = 0
+        setContent {
+            MaterialTheme {
+                if (shown) NativeButton("Save", { calls++ }, Modifier.testTag("button"), enabled = enabled, busy = busy)
+            }
+        }
+        val kept = onNodeWithTag("button").fetchSemanticsNode().config[SemanticsActions.OnClick].action!!
+        runOnIdle { kept() }
+        shown = false
+        waitForIdle()
+        onNodeWithTag("button").assertDoesNotExist()
+        runOnIdle { kept() }
+        assertEquals(0, calls)
+    }
+
+    @Test fun anActionKeptFromADisabledButtonCallsNothing() = keptActionCallsNothingAfterRemoval(enabled = false, busy = false)
+
+    @Test fun anActionKeptFromABusyButtonCallsNothing() = keptActionCallsNothingAfterRemoval(enabled = true, busy = true)
+
     @Test
     fun busyKeepsTheButtonsSize() {
         for (fontScale in listOf(1f, 2f)) for (label in listOf("I", "Save changes")) runComposeUiTest {

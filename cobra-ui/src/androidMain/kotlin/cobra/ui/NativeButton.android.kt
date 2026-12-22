@@ -46,8 +46,9 @@ public actual fun NativeButton(
     }
     val sized = modifier.heightIn(min = 48.dp).semantics {
         if (busy && busyLabel != null) stateDescription = busyLabel
-        // Material's own action throws if it runs after the button is removed. This one calls nothing.
-        if (acceptsTaps) onClick { action(); true }
+        // Material's own action throws if it runs after the button is removed, also while the button refuses taps.
+        // This one calls nothing then.
+        onClick { action(); acceptsTaps }
     }
     val roleColors = nativeButtonColors(style, role)
     // Material greys a button that is not enabled. A busy one refuses taps but keeps its own colours.
