@@ -26,7 +26,7 @@ final class PackagingGlassTrialTests: XCTestCase {
         if #available(iOS 26.0, *) { throw XCTSkip("iOS 26 and later show the entry") }
         XCTAssertTrue(app.staticTexts["Component gallery"].existsWithin(10), app.debugDescription)
         let last = app.staticTexts["Step flow closed: 0"]
-        for _ in 0..<8 where !(last.exists && last.isHittable) { app.swipeUp() }
+        for _ in 0..<8 where !isReachable(last) { app.swipeUp() }
         XCTAssertTrue(last.isHittable, app.debugDescription)
         XCTAssertFalse(entry.exists, app.debugDescription)
     }
@@ -81,10 +81,15 @@ final class PackagingGlassTrialTests: XCTestCase {
         app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "\(name): ")).firstMatch
     }
 
+    /// Asking whether an element outside the screen is hittable can fail the test instead of answering no.
+    private func isReachable(_ element: XCUIElement) -> Bool {
+        element.exists && app.frame.contains(element.frame) && element.isHittable
+    }
+
     private func openTrial() throws {
         guard #available(iOS 26.0, *) else { throw XCTSkip("The entry needs iOS 26 or later") }
         XCTAssertTrue(app.staticTexts["Component gallery"].existsWithin(10), app.debugDescription)
-        for _ in 0..<8 where !(entry.exists && entry.isHittable) { app.swipeUp() }
+        for _ in 0..<8 where !isReachable(entry) { app.swipeUp() }
         XCTAssertTrue(entry.exists, app.debugDescription)
         // A tap while the list still bounces would only stop it.
         settle()
