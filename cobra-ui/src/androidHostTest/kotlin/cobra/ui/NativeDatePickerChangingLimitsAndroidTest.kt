@@ -839,6 +839,28 @@ abstract class NativeDatePickerChangingLimitsCases {
         }
     }
 
+    /** The picker asks about its initial day as it opens, also when it restores another choice. */
+    @Test
+    fun stateReadForAnInitialDayThatIsNotSelectedCausesNoRefresh() {
+        val december = LocalDate(2026, 12, 5)
+        var allowed by mutableStateOf(true)
+        var calls = 0
+        picking { picker ->
+            change {
+                picker.bounds = throughDecember
+                picker.selectable = { calls++; it != picker.initial || allowed }
+            }
+            nextMonth(times = 3)
+            choose(december)
+            reopen(picker, throughDecember)
+            assertCanConfirm(december)
+            calls = 0
+            change { allowed = false }
+            assertEquals(0, calls)
+            assertCanConfirm(december)
+        }
+    }
+
     /** The calendar keeps the months beside the one on display drawn, so their days must stay current as well. */
     @Test
     fun aDayInANeighbouringMonthShowsItsNewAnswerWhenItArrives() {

@@ -111,7 +111,7 @@ private fun rememberNativeDatePending(
             .date
     }
     val initialSelection = remember(initial) {
-        initialNativeDateSelection(initial, bounds, selectable)
+        Snapshot.withoutReadObservation { initialNativeDateSelection(initial, bounds, selectable) }
     }
     val openingDisplayMillis = remember(openingCandidate) {
         openingCandidate.toUtcMillis()
