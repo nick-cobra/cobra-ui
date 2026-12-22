@@ -21,7 +21,8 @@ final class PackagingStepSheetTests: XCTestCase {
         capture("1 root with leading close")
 
         openItems()
-        XCTAssertFalse(app.buttons["Close flow"].exists, "a pushed step has the system Back only")
+        // UIKit keeps the root's Close in the tree while it morphs into Back; it must then be gone.
+        XCTAssertTrue(app.buttons["Close flow"].disappearsWithin(5), "a pushed step has the system Back only")
         capture("2 pushed step with system Back")
         systemBack()
         XCTAssertTrue(app.buttons["Open weekend list"].existsWithin(5), app.debugDescription)
