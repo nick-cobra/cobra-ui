@@ -51,7 +51,9 @@ final class VoiceOverTests: ReferenceTestCase {
     private func assertAnnounced(_ error: String, focusStaysAfter previous: String,
                                  with voiceOver: XCUIVoiceOverService, file: StaticString = #filePath, line: UInt = #line) throws {
         waitForSpeech(error, from: voiceOver, file: file, line: line)
-        capture("voiceover-\(error.prefix(14))")
+        // Speech is reported a moment before the error is drawn.
+        Thread.sleep(forTimeInterval: 0.7)
+        capture("voiceover-\(error == Self.saveError ? "failed-save" : "wrong-password")-spoken")
         try assertSpeaks([previous], try voiceOver.moveBackward(), file: file, line: line)
     }
 
