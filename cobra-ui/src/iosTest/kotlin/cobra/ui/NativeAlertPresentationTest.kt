@@ -2,6 +2,7 @@ package cobra.ui
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -149,15 +150,62 @@ class NativeAlertPresentationTest {
     }
 
     @Test
+    fun anAlertOutlastsAnotherCallersSlowAlert() = runComposeUiTest {
+        val uiKit = HeldAlertUIKit(attachedWhileShowing = true)
+        var caller by mutableStateOf("First")
+        val received = mutableListOf<String>()
+        mainClock.autoAdvance = false
+        setContent { key(caller) { HeldAlert(caller, uiKit, received) } }
+        mainClock.advanceTimeByFrame()
+        caller = "Second"
+        repeat(SLOW_FRAMES) { mainClock.advanceTimeByFrame() }
+        assertEquals(emptyList(), received, "An alert that is waiting its turn is not a dismissed one")
+        assertEquals(listOf("present First"), uiKit.events)
+
+        uiKit.show(uiKit.alerts.single())
+        repeat(3) { mainClock.advanceTimeByFrame() }
+        assertEquals(listOf("present First", "shown First", "dismiss First", "present Second"), uiKit.events)
+        uiKit.show(uiKit.alerts.last())
+        uiKit.alerts.forEach { it.confirm() }
+        assertEquals(listOf("confirm Second"), received)
+    }
+
+    @Test
+    fun anAlertRemovedWhileItWaitsForAnotherIsNeverPresented() = runComposeUiTest {
+        val uiKit = HeldAlertUIKit(attachedWhileShowing = true)
+        var caller by mutableStateOf<String?>("First")
+        val received = mutableListOf<String>()
+        mainClock.autoAdvance = false
+        setContent { caller?.let { key(it) { HeldAlert(it, uiKit, received) } } }
+        mainClock.advanceTimeByFrame()
+        caller = "Second"
+        repeat(3) { mainClock.advanceTimeByFrame() }
+        caller = null
+        repeat(3) { mainClock.advanceTimeByFrame() }
+        uiKit.show(uiKit.alerts.single())
+        repeat(SLOW_FRAMES) { mainClock.advanceTimeByFrame() }
+
+        assertEquals(listOf("present First", "shown First", "dismiss First"), uiKit.events)
+        assertEquals(emptyList(), received)
+    }
+
+    @Test
     fun anAlertUIKitKeepsDecliningIsRetriedAndThenReportedOnce() = runComposeUiTest {
         val uiKit = HeldAlertUIKit(declines = true)
         val received = mutableListOf<String>()
         mainClock.autoAdvance = false
         setContent { HeldAlert("First", uiKit, received) }
-        repeat(115) { mainClock.advanceTimeByFrame() }
-        assertEquals(emptyList(), received, "The retries have not run out yet")
-        repeat(SLOW_FRAMES) { mainClock.advanceTimeByFrame() }
+        val presentedAt = mutableListOf<Int>()
+        var reportedAt: Int? = null
+        repeat(SLOW_FRAMES) { frame ->
+            if (uiKit.events.size > presentedAt.size) presentedAt += frame
+            if (received.isNotEmpty() && reportedAt == null) reportedAt = frame
+            mainClock.advanceTimeByFrame()
+        }
 
+        val first = presentedAt.first()
+        assertEquals(listOf(0, 61), presentedAt.map { it - first }, "Each attempt has 60 grace frames")
+        assertEquals(120, reportedAt?.minus(first), "There are 120 retry frames in all")
         assertEquals(listOf("present First", "present First"), uiKit.events)
         assertEquals(listOf("request First"), received)
     }

@@ -152,7 +152,7 @@ internal fun <S : Any> IosNativeStepSheet(
             presentWithRetry(
                 driver = SheetPresentationDriver(retryBudget = STEP_PRESENT_RETRY_FRAMES),
                 present = presenter::present,
-                awaitFrame = { withFrameNanos { } },
+                awaitFrame = { presentationHost.awaitRetryFrame(presenter::isWanted) },
                 onGaveUp = presenter::presentationGaveUp,
             )
         }

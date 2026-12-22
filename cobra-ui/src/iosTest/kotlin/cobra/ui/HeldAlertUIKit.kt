@@ -29,14 +29,16 @@ internal class HeldAlertUIKit(
     private val shown = mutableSetOf<UIViewController>()
     private val completions = mutableMapOf<UIViewController, () -> Unit>()
 
-    /** Each call is another caller's presenter over the same host. */
+    /** As in the library, each caller has its own host object over the same screen. */
+    fun host() = IosPresentationHost(
+        root = root,
+        presentedController = { chain.getOrNull(chain.indexOf(it) + 1) },
+        isDismissing = { false },
+        isAttachedToWindow = { if (it === root) hostReady() else attachedWhileShowing || it in shown },
+    )
+
     fun presenter() = IosAlertPresenter(
-        host = IosPresentationHost(
-            root = root,
-            presentedController = { chain.getOrNull(chain.indexOf(it) + 1) },
-            isDismissing = { false },
-            isAttachedToWindow = { if (it === root) hostReady() else attachedWhileShowing || it in shown },
-        ),
+        host = host(),
         controllerFactory = { spec, onConfirm, _, _ ->
             Alert(spec.title, onConfirm) { alert ->
                 events += "dismiss ${alert.name}"

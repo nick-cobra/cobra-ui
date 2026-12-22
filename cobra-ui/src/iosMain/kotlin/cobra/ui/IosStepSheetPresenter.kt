@@ -172,6 +172,9 @@ internal class IosStepSheetPresenter(
         }
     }
 
+    /** False once the caller has withdrawn its request, which [present] then reports without the host. */
+    fun isWanted(): Boolean = state?.presented == true
+
     /** False only while UIKit cannot accept or has not yet confirmed a wanted presentation. */
     fun present(): Boolean {
         val request = state

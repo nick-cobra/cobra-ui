@@ -1,5 +1,6 @@
 package cobra.ui
 
+import androidx.compose.runtime.withFrameNanos
 import kotlinx.cinterop.ExperimentalForeignApi
 import platform.Foundation.NSHashTable
 import platform.UIKit.UIViewController
@@ -58,10 +59,20 @@ public class IosPresentationHost(
      * True once UIKit has taken [controller]. UIKit records that when it accepts the presentation,
      * before the view is on screen, and never for one it declines.
      */
-    internal fun hasTaken(controller: UIViewController): Boolean =
-        generateSequence(root) { parentController(it) }.any { owner ->
-            generateSequence(presentedController(owner)) { presentedController(it) }.any { it === controller }
+    internal fun hasTaken(controller: UIViewController): Boolean = takenControllers().any { it === controller }
+
+    private fun takenControllers(): Sequence<UIViewController> =
+        generateSequence(root) { parentController(it) }.flatMap { owner ->
+            generateSequence(presentedController(owner)) { presentedController(it) }
         }
+
+    /**
+     * Awaits the frame of the next attempt, passing over those on which one of [alertsLeavingOnceShown]
+     * is in the way. Waiting for it is not a refusal, so it uses no retry.
+     */
+    internal suspend fun awaitRetryFrame(isWanted: () -> Boolean = { true }) {
+        do withFrameNanos { } while (isWanted() && takenControllers().any { alertsLeavingOnceShown.containsObject(it) })
+    }
 
     fun containsPresentedController(controller: UIViewController): Boolean {
         var owner: UIViewController? = root

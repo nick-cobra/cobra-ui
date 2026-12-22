@@ -5,7 +5,6 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
-import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.uikit.LocalUIViewController
 import kotlinx.cinterop.ExperimentalForeignApi
@@ -100,8 +99,7 @@ internal fun NativeAlertPresentation(
                     onAdditional = { currentAdditional.value() },
                 )
             },
-            // Waiting for a superseded alert to finish showing is not a refusal, so it uses no retry.
-            awaitFrame = { do withFrameNanos { } while (presenter.supersededIsStillShowing) },
+            awaitFrame = { presenter.host.awaitRetryFrame() },
             onGaveUp = { if (!presenter.hasAcceptedAlert()) currentDismissRequest.value() },
         )
     }
@@ -110,7 +108,7 @@ internal fun NativeAlertPresentation(
 /** Owns one system alert controller for the lifetime of its calling composition. */
 @OptIn(ExperimentalForeignApi::class)
 internal class IosAlertPresenter(
-    private val host: IosPresentationHost,
+    val host: IosPresentationHost,
     private val controllerFactory: (
         IosNativeAlertSpec,
         onConfirm: () -> Unit,
@@ -157,9 +155,6 @@ internal class IosAlertPresenter(
     private var presented: Presentation? = null
     private var pending: Presentation? = null
     private var retiring: Presentation? = null
-
-    /** True while a replaced alert cannot be dismissed yet because UIKit is still showing it. */
-    val supersededIsStillShowing: Boolean get() = retiring?.shown == false
 
     /** Checked when the retries run out: UIKit can take an alert on the last allowed frame. */
     fun hasAcceptedAlert(): Boolean = pendingPresentationState() == PendingPresentationState.Accepted
