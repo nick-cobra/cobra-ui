@@ -56,7 +56,7 @@ fun createPackagingTaskListController(
 
 /** The sample owns typography; the reusable controller factory supplies no application theme. */
 @Composable
-private fun PackagingTheme(dark: Boolean, content: @Composable () -> Unit) {
+internal fun PackagingTheme(dark: Boolean, content: @Composable () -> Unit) {
     val controller = LocalUIViewController.current
     val revision = remember { mutableIntStateOf(0) }
     DisposableEffect(controller) {
