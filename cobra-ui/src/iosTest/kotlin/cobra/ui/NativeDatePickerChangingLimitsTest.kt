@@ -19,6 +19,7 @@ import kotlinx.datetime.LocalDate
 import kotlinx.datetime.LocalDateRange
 import platform.CoreGraphics.CGRectMake
 import platform.Foundation.NSCalendar
+import platform.Foundation.NSCalendarIdentifierBuddhist
 import platform.Foundation.NSCalendarIdentifierGregorian
 import platform.Foundation.NSCalendarUnitDay
 import platform.Foundation.NSCalendarUnitMonth
@@ -98,7 +99,18 @@ class NativeDatePickerChangingLimitsTest {
     }
 
     @Test
-    fun aSelectionMovedToAnotherMonthIsShown() = picking { view ->
+    fun aSelectionMovedToAnotherMonthIsShown() = picking(::showsTheMonthTheSelectionMovesTo)
+
+    /** The same case where UIKit counts years from another era. Only iOS shows the person's own calendar. */
+    @Test
+    fun aSelectionMovedToAnotherMonthIsShownInABuddhistCalendar() = withLocale("th_TH") {
+        picking { view ->
+            assertEquals(NSCalendarIdentifierBuddhist, view.picker().calendar.calendarIdentifier)
+            showsTheMonthTheSelectionMovesTo(view)
+        }
+    }
+
+    private fun showsTheMonthTheSelectionMovesTo(view: UIView) {
         assertEquals(2026 to 9, view.picker().shownMonth())
         change { bounds = LocalDate(2026, 6, 1)..LocalDate(2026, 7, 31) }
 
@@ -443,10 +455,13 @@ class NativeDatePickerChangingLimitsTest {
 
     private fun UIDatePicker.shownDay() = dayOf(date)
 
-    /** The year and month that the calendar has on screen, which can differ from the selected day's. */
+    /**
+     * The Gregorian year and month that the calendar has on screen, which can differ from the selected day's. UIKit
+     * gives them in the person's calendar, which it attaches to the components.
+     */
     private fun UIDatePicker.shownMonth(): Pair<Int, Int> {
-        val shown = calendars().single().visibleDateComponents
-        return shown.year.toInt() to shown.month.toInt()
+        val shown = dayOf(calendars().single().visibleDateComponents.date)
+        return shown.year to shown.monthNumber
     }
 
     private fun UIView.calendars(): List<UICalendarView> =
