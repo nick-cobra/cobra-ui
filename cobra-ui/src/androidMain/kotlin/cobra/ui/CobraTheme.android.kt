@@ -4,6 +4,7 @@ import android.app.UiModeManager
 import android.content.Context
 import android.os.Build
 import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.material3.ColorScheme
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.dynamicDarkColorScheme
 import androidx.compose.material3.dynamicLightColorScheme
@@ -16,6 +17,7 @@ import androidx.compose.ui.platform.LocalDensity
 
 @Composable
 internal actual fun rememberPlatformCobraThemeState(
+    androidColorScheme: ColorScheme?,
     darkTheme: Boolean?,
     accent: Color?,
 ): CobraThemeState {
@@ -23,8 +25,8 @@ internal actual fun rememberPlatformCobraThemeState(
     val isDark = darkTheme ?: isSystemInDarkTheme()
     val fontScale = LocalDensity.current.fontScale
 
-    return remember(context, isDark, accent, fontScale) {
-        val scheme = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+    return remember(context, androidColorScheme, isDark, accent, fontScale) {
+        val scheme = androidColorScheme ?: if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
             if (isDark) dynamicDarkColorScheme(context) else dynamicLightColorScheme(context)
         } else {
             if (isDark) darkColorScheme() else lightColorScheme()
@@ -48,7 +50,11 @@ internal actual fun rememberPlatformCobraThemeState(
             tertiaryFill = scheme.surfaceContainer.copy(alpha = 0.56f),
             quaternaryFill = scheme.surfaceContainerLow.copy(alpha = 0.48f),
             accent = resolvedAccent,
-            onAccent = contrastingForeground(resolvedAccent),
+            onAccent = if (androidColorScheme != null && accent == null) {
+                scheme.onPrimary
+            } else {
+                contrastingForeground(resolvedAccent)
+            },
             destructive = scheme.error,
             onDestructive = scheme.onError,
         )
