@@ -142,8 +142,9 @@ Android components take their colours, typography and shapes from a `MaterialThe
 | `NativeDatePickerSheet`, `NativeTimePickerSheet` | The theme in place around the call. They accept an environment, but Android does not use its `themedRoot`. |
 | `NativeDatePickerContent`, `NativeTimePickerContent` | The theme in place around the call. Inside a sheet or step, that is the sheet's theme. |
 | `NativeMenuAnchor`, `NativeOverflowMenu` | The theme in place around the call. |
+| `NativeButton` | The theme in place around the call. |
 
-An alert, picker or menu called inside a sheet's content uses the sheet's theme. Call the others inside `AppTheme`. If `themedRoot` applies no theme, an Android sheet keeps the one around its call, but an iOS sheet has its own Compose root and gets none, so always apply your theme there.
+An alert, picker, menu or button called inside a sheet's content uses the sheet's theme. Call the others inside `AppTheme`. If `themedRoot` applies no theme, an Android sheet keeps the one around its call, but an iOS sheet has its own Compose root and gets none, so always apply your theme there.
 
 ## Step sheets
 
@@ -327,6 +328,60 @@ and invokes the latest callback. Changed visual metadata, item order or `menuKey
 rebuilds its generation; old/removed/disabled actions are rejected, and disposing
 the host retires its actions. Menu callbacks report a choice; application command,
 permission, retry and durable-state ownership stay with the caller.
+
+## Buttons
+
+`NativeButton` is a text button that the platform draws: a `UIButton` on iOS and a Material 3 button on Android.
+
+```kotlin
+NativeButton(
+    label = "Save changes",
+    onClick = { save() },
+    style = NativeButtonStyle.Prominent,
+    enabled = changed,
+    busy = saving,
+    busyLabel = "Saving",
+)
+```
+
+| | Standard | Prominent |
+| --- | --- | --- |
+| iOS 26 or later | `UIButton.Configuration.glass()` | `UIButton.Configuration.prominentGlass()` |
+| iOS 16–25 | `UIButton.Configuration.gray()` | `UIButton.Configuration.filled()` |
+| Android | Material `FilledTonalButton` | Material `Button` |
+
+- **Colours:** a normal prominent button on iOS uses `CobraTheme.colors.accent`, with `onAccent` for its label. For an accent of medium brightness, such as orange, `onAccent` is white, which is hard to read ([#52](https://github.com/nick-cobra/cobra-ui/issues/52)); choose a darker or lighter accent. Android uses the `MaterialTheme` around the call. The theme that `CobraTheme` applies by default has no `secondaryContainer` or `errorContainer` of its own, so a standard button inside it gets the Material defaults. To give it your app's colours, keep your own `MaterialTheme` and pass `applyMaterialTheme = false`.
+- **Destructive:** set `role = NativeButtonRole.Destructive`. iOS uses the system red and tells UIKit the role. Android uses `error` and `onError` for a prominent button, and `errorContainer` and `onErrorContainer` for a standard one.
+- **Light and dark on iOS:** the button follows the view controller it is in, as the other native controls do. Passing `darkTheme` to `CobraTheme` changes only a normal prominent button, whose accent colour is then the light or dark one. If you pass your own `accent`, it changes nothing.
+
+Your app owns the action and the `enabled` and `busy` values. The button starts no work and never sets itself busy. If a second tap must not repeat the work, guard against it in your action, because a tap can arrive before your new `busy` value does.
+
+- **Disabled:** ignores taps and shows the platform's disabled look.
+- **Busy:** ignores taps, keeps the button's size and colours, and shows a progress indicator in place of the label. A button that is both disabled and busy shows as busy.
+- **Screen readers:** hear one button with its label, also while the label is hidden. A disabled or busy button is reported as unavailable. `busyLabel` is the state read while the button is busy. The library has no text of its own, so without a `busyLabel` a busy button has no spoken state.
+
+An action that UIKit or Android delivers after the button has been removed calls nothing.
+
+### Size
+
+The button is as wide as its label unless the `modifier` sets a width. A label that does not fit wraps, and the button grows taller. It is at least 44 points high on iOS and 48 dp on Android. A `modifier` that sets a smaller height wins, and can cut off the label.
+
+A button of one line has fully round ends on Android and on iOS 26 or later. A taller button keeps corners of that size, so that they do not cut into a long label.
+
+A word that is wider than the button breaks across lines. At the largest text sizes that can happen in a narrow button, so give the button more width there if you can.
+
+A parent can ask for the size before it places the button, so `Modifier.height(IntrinsicSize.Min)` and `Modifier.width(IntrinsicSize.Max)` work. The largest width is that of the label on one line. The height for a width is the height the button has at that width. On iOS, the smallest width is also that of the label on one line. On Android it is that of the longest word.
+
+On iOS the label follows the system text size, not the `fontScale` in `LocalDensity`.
+
+### Limits on iOS
+
+On iOS the button is a UIKit view placed over the Compose content. The [glass button trial](trials/ios-glass-button.md) chose this because the glass can only show the content behind it from there. It is used on every iOS version.
+
+- **It draws above all Compose content on the page.** A Compose header, bar or floating button that shares its space is covered by it. A Compose scroll area does not cut it off at the edge either: in the sample's Gallery, a button that scrolls away passes behind the clock in the status bar. Keep Compose controls clear of the buttons that scroll past them, or put the bar outside the Compose view, as `CobraNavigation` does.
+- **A drag must start at once to scroll.** In the trial, a drag from the button that began after a hold of up to 0.1 seconds scrolled the list. After a hold of 0.3 seconds or more, the button kept the touch: the list did not move, and the button was not tapped.
+- **In a fast-scrolling list, the button can be out of place for a frame or two.** This happened in 6 of 22 simulator recordings on a busy Mac, by up to 42 points, and in none of 12 later ones on a less busy one. The button never disappeared. The likely cause is how Compose 1.13.0 hands its image to the system, so the button cannot prevent it. A button that stays in place is not affected by its own movement.
+- **Tested on simulators.** Performance, touch and fast scrolling have not been checked on a physical iPhone.
 
 ## Navigation contract
 
