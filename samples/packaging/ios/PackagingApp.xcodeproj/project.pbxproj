@@ -50,6 +50,7 @@
 				58420000000000000000000A,
 				58420000000000000000003D,
 				584200000000000000000071,
+				584200000000000000000081,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -177,6 +178,7 @@
 				584200000000000000000060,
 				584200000000000000000062,
 				584200000000000000000075,
+				584200000000000000000085,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -276,8 +278,11 @@
 				584200000000000000000061,
 				584200000000000000000063,
 				584200000000000000000074,
+				584200000000000000000084,
 				584200000000000000000072,
+				584200000000000000000082,
 				584200000000000000000070,
+				584200000000000000000080,
 				584200000000000000000002,
 				584200000000000000000005,
 			);
@@ -427,6 +432,7 @@
 			files = (
 				58420000000000000000000B,
 				584200000000000000000073,
+				584200000000000000000083,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -469,6 +475,36 @@
 		584200000000000000000075 = {
 			isa = PBXBuildFile;
 			fileRef = 584200000000000000000074;
+		};
+		584200000000000000000080 = {
+			path = "App/StackedAlerts.swift";
+			isa = PBXFileReference;
+			lastKnownFileType = sourcecode.swift;
+			sourceTree = "<group>";
+		};
+		584200000000000000000081 = {
+			isa = PBXBuildFile;
+			fileRef = 584200000000000000000080;
+		};
+		584200000000000000000082 = {
+			path = "Tests/PackagingConsumerTests/StackedDismissalTests.swift";
+			isa = PBXFileReference;
+			lastKnownFileType = sourcecode.swift;
+			sourceTree = "<group>";
+		};
+		584200000000000000000083 = {
+			isa = PBXBuildFile;
+			fileRef = 584200000000000000000082;
+		};
+		584200000000000000000084 = {
+			path = "UITests/StackedAlertsUITests.swift";
+			isa = PBXFileReference;
+			lastKnownFileType = sourcecode.swift;
+			sourceTree = "<group>";
+		};
+		584200000000000000000085 = {
+			isa = PBXBuildFile;
+			fileRef = 584200000000000000000084;
 		};
 	};
 	rootObject = 584200000000000000000016;
