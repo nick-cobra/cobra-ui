@@ -82,6 +82,21 @@ class NativeDatePickerSystemCalendarTest {
         assertEquals(NSCalendarIdentifierGregorian, NSCalendar.currentCalendar.calendarIdentifier)
     }
 
+    /** Only the calendar tells the two locales apart, so waiting for the region alone would return too early. */
+    @Test
+    fun theCalendarIsPutBackAfterAFailureInTheSameRegion() = withLocale("th_TH@calendar=gregorian") {
+        val saved = NSLocale.currentLocale.localeIdentifier
+        assertEquals(NSCalendarIdentifierGregorian, NSCalendar.currentCalendar.calendarIdentifier)
+        assertFailsWith<IllegalStateException> {
+            withLocale("th_TH") {
+                assertEquals(NSCalendarIdentifierBuddhist, NSCalendar.currentCalendar.calendarIdentifier)
+                error("the test failed")
+            }
+        }
+        assertEquals(saved, NSLocale.currentLocale.localeIdentifier)
+        assertEquals(NSCalendarIdentifierGregorian, NSCalendar.currentCalendar.calendarIdentifier)
+    }
+
     @Test
     fun aBuddhistCalendarIsShownWhileTheConfirmedDateStaysIso() = withLocale("th_TH") {
         withZone(zone("Asia/Bangkok")) {
