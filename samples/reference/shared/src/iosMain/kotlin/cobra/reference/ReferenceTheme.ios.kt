@@ -14,6 +14,7 @@ internal actual fun ReferenceTheme(content: @Composable () -> Unit) {
         val label = CobraTheme.colors.label
         MaterialTheme(
             colorScheme = MaterialTheme.colorScheme.copy(
+                onPrimary = if (dark) Color(0xFF00254D) else Color.White,
                 error = if (dark) Color(0xFFFF8A80) else Color(0xFFB3261E),
                 onSurfaceVariant = label.copy(alpha = 0.75f),
                 outline = label.copy(alpha = 0.5f),
