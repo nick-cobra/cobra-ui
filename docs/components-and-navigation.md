@@ -200,10 +200,11 @@ it out. `NativePresentationEnvironment` works as for `NativeSheet`.
 
 On iOS each step is its own Compose root on a `UINavigationController`. A pushed
 step has no left item, so UIKit shows its system Back; the library sets no back
-image, title or tint. Back does not pop: the caller removes the top step. A
-committed edge swipe has already popped when it is reported, so a caller that
-keeps the step sees it restored without animation. Changing entries below the top
-reconciles without a pop callback.
+image, title or tint. Back does not pop: the caller removes the top step. Holding
+Back opens no list of earlier steps, so it does what a tap does and cannot skip a
+step or a guard. A committed edge swipe has already popped when it is reported, so
+a caller that keeps the step sees it restored without animation. Changing entries
+below the top reconciles without a pop callback.
 
 The root Close disables itself and calls `onDismissRequest` once. `Refused`
 enables it again at once, with no limit on refusals; a caller that asks for
@@ -576,6 +577,16 @@ preflights an enclosing child without interpreting the child's command.
 Dismantling permanently retires its native bridge controller and queued work.
 It removes only its own installed Back action, preserving a newer handler.
 A replacement handler also retires the old bridge before any delayed SwiftUI update can reclaim Back.
+
+A screen with either bridge has no history menu. UIKit's list of earlier screens,
+which opens when Back is held, leaves without asking the bridge. Holding Back and
+lifting the finger therefore does what a tap does: the bridge asks once. This also
+holds while leaving is allowed, so Back behaves the same before and after the first
+change. The button keeps its look, title and label, and a `backBarButtonItem` of the
+app is not touched. The menu is back on screens without a bridge, and after the bridge
+is removed or retired. The menu is turned off as each touch starts, so an input that
+opens it without a touch is not covered.
+
 `CobraDeferredExitResponse` releases or cancels the exact entry/token pair
 after gesture settlement. Supply release/cancel callbacks and, when necessary,
 a content-gesture integration predicate; the package contains no application
