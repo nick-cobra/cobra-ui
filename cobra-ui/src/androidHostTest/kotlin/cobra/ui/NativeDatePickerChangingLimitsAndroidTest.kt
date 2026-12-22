@@ -6,17 +6,21 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.SemanticsNodeInteraction
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsEnabled
+import androidx.compose.ui.test.assertIsNotDisplayed
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertIsNotSelected
 import androidx.compose.ui.test.assertIsSelected
+import androidx.compose.ui.test.hasScrollToIndexAction
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.runComposeUiTest
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.LocalDateRange
@@ -94,9 +98,32 @@ abstract class NativeDatePickerChangingLimitsCases {
 
     private fun ComposeUiTest.previousMonth(times: Int = 1) = turnMonths("Change to previous month", times)
 
-    private fun ComposeUiTest.turnMonths(action: String, times: Int) = repeat(times) {
+    private fun ComposeUiTest.turnMonths(action: String, times: Int) = repeat(times) { press(action) }
+
+    private fun ComposeUiTest.press(action: String) {
         onNodeWithContentDescription(action).performClick()
         waitForIdle()
+    }
+
+    /** Shows the edge of October, then lets go where the calendar returns to September without passing it. */
+    private fun ComposeUiTest.swipeTowardsTheNextMonthAndBack(held: Boolean) {
+        val october = LocalDate(2026, 10, 5)
+        val calendar = onNode(hasScrollToIndexAction())
+        calendar.performTouchInput {
+            down(center)
+            repeat(10) { moveBy(Offset(-width / 40f, 0f)) }
+        }
+        waitForIdle()
+        dayNode(october).assertExists()
+        if (held) settle()
+        calendar.performTouchInput {
+            repeat(4) { moveBy(Offset(width / 40f, 0f)) }
+            advanceEventTime(500)
+            up()
+        }
+        settle()
+        dayNode(october).assertIsNotDisplayed()
+        dayNode(day(18)).assertIsDisplayed()
     }
 
     /** Lets a turn end, and the picker look for months that have left. */
@@ -582,12 +609,17 @@ abstract class NativeDatePickerChangingLimitsCases {
     /** A month still watched after it left would cost one more refresh when it comes back. */
     @Test
     fun aMonthThatHasLeftIsNoLongerWatched() {
-        val turns = listOf<Triple<Int, ComposeUiTest.() -> Unit, ComposeUiTest.() -> Unit>>(
-            Triple(9, { nextMonth() }, { previousMonth() }),
-            Triple(9, { nextMonth(times = 3) }, { previousMonth(times = 3) }),
-            Triple(10, { previousMonth() }, { nextMonth() }),
+        val forward = "Change to next month"
+        val back = "Change to previous month"
+        val turns = listOf(
+            Triple(9, listOf(forward), listOf(back)),
+            Triple(9, List(3) { forward }, List(3) { back }),
+            Triple(10, listOf(back), listOf(forward)),
+            Triple(9, listOf("Switch to text input mode"), listOf("Switch to calendar input mode")),
         )
-        for ((month, leave, comeBack) in turns) {
+        val withAnotherRefresh = mutableListOf<String>()
+        // The change arrives long after the month has left, or at once.
+        for (waits in listOf(true, false)) for ((month, leave, comeBack) in turns) {
             val date = LocalDate(2026, month, 5)
             var allowed by mutableStateOf(true)
             var calls = 0
@@ -599,15 +631,38 @@ abstract class NativeDatePickerChangingLimitsCases {
                 if (month == 10) nextMonth()
                 val callsToComeBack = listOf(false, true).map { changes ->
                     settle()
-                    leave()
-                    settle()
+                    leave.forEach { press(it) }
+                    if (waits) settle()
                     if (changes) change { allowed = false }
                     calls = 0
-                    comeBack()
+                    comeBack.forEach { press(it) }
                     calls
                 }
                 dayNode(date).assertIsDisplayed().assertIsNotEnabled()
-                assertEquals(callsToComeBack.first(), callsToComeBack.last(), "coming back to month $month")
+                if (callsToComeBack.distinct().size > 1) withAnotherRefresh += "$month $leave $waits: $callsToComeBack"
+            }
+        }
+        assertEquals(emptyList(), withAnotherRefresh)
+    }
+
+    @Test
+    fun aMonthSeenInAnUnfinishedSwipeShowsItsNewAnswerWhenItArrives() {
+        val october = LocalDate(2026, 10, 5)
+        for (held in listOf(false, true)) {
+            var allowed by mutableStateOf(true)
+            picking { picker ->
+                change {
+                    picker.bounds = throughDecember
+                    picker.selectable = { it != october || allowed }
+                }
+                repeat(2) {
+                    swipeTowardsTheNextMonthAndBack(held)
+                    change { allowed = !allowed }
+                    nextMonth()
+                    dayNode(october).assertIsDisplayed().run { if (allowed) assertIsEnabled() else assertIsNotEnabled() }
+                    previousMonth()
+                    settle()
+                }
             }
         }
     }

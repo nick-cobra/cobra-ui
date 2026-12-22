@@ -32,12 +32,13 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
-import androidx.compose.runtime.withFrameNanos
 import androidx.compose.runtime.snapshots.Snapshot
 import androidx.compose.runtime.snapshots.SnapshotStateObserver
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.delay
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.LocalTime
@@ -61,6 +62,7 @@ private class NativeSelectableDates(
     private val rule: NativeSelectableRule,
 ) : SelectableDates {
     private val months = mutableMapOf<YearMonth, NativeCalendarMonth>()
+    private val changes = Channel<Unit>(Channel.CONFLATED)
     private var lastAsked: LocalDate? = null
 
     override fun isSelectableDate(utcTimeMillis: Long): Boolean {
@@ -77,13 +79,36 @@ private class NativeSelectableDates(
         return rule.observe(NativeCalendarDay(month, date)) { isAllowed(date) }
     }
 
+    /** Called on any thread when what a day of [month] read has changed. */
+    fun onChanged(month: NativeCalendarMonth) {
+        month.changed = true
+        changes.trySend(Unit)
+    }
+
+    /** Stops watching a month that has left as soon as it changes, so that it costs nothing when it comes back. */
+    suspend fun releaseMonthsThatChangeAfterLeaving() {
+        for (change in changes) {
+            // A month still drawn has replaced these dates by the end of this wait, which ends this call.
+            awaitComposition()
+            release { it.changed }
+        }
+    }
+
     /** Stops watching the months that are no longer drawn. The ones that are ask about their days again when called. */
     suspend fun releaseMonthsThatLeft() {
         val asked = months.values.toList()
         asked.forEach { it.call() }
+        awaitComposition()
+        release { it in asked && !it.answered }
+    }
+
+    private suspend fun awaitComposition() {
         // The first frame may already be past its composition.
         repeat(2) { withFrameNanos { } }
-        val left = asked.filterNot { it.answered }
+    }
+
+    private fun release(hasLeft: (NativeCalendarMonth) -> Boolean) {
+        val left = months.values.filter(hasLeft)
         months.values.removeAll(left.toSet())
         rule.forget { it in left }
     }
@@ -120,7 +145,7 @@ private class NativeSelectableRule {
     var changes by mutableIntStateOf(0)
         private set
     private val observer = SnapshotStateObserver { it() }
-    private val onChanged: (NativeCalendarDay) -> Unit = { it.month.changed = true }
+    private val onChanged: (NativeCalendarDay) -> Unit = { it.month.dates.onChanged(it.month) }
 
     fun observe(day: NativeCalendarDay, isAllowed: () -> Boolean): Boolean {
         if (day.month.changed) changes += 1
@@ -206,7 +231,9 @@ private fun rememberNativeDatePending(
             selectableDates = selectableDates,
         )
     }
-    LaunchedEffect(selectableDates, state.displayedMonthMillis) {
+    LaunchedEffect(selectableDates) { selectableDates.releaseMonthsThatChangeAfterLeaving() }
+    // Text entry takes the calendar away, and with it the month that was drawn.
+    LaunchedEffect(selectableDates, state.displayedMonthMillis, state.displayMode) {
         // While a turn is still moving, the month that is leaving is drawn as well.
         delay(MONTH_TURN_MILLIS)
         selectableDates.releaseMonthsThatLeft()
