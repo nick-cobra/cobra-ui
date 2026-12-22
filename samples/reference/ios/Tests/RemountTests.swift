@@ -127,6 +127,26 @@ final class RemountTests: XCTestCase {
         XCTAssertEqual(tabBar?.isHidden, true)
     }
 
+    func testSavePressedWhileTheFormOpensWaitsUntilTheFormIsInTheHistory() async throws {
+        try await activate("Sign in")
+        service.signIns[0](heldAccount, nil)
+        try await activate("Water the garden")
+        try await eventually("the detail to settle") { self.state.currentSession?.routes().count == 2 }
+        try await activate("Edit")
+        try await activate("Save")
+        XCTAssertEqual(state.currentSession?.routes().count, 2, "Save must be pressed before the form has settled")
+        XCTAssertEqual(service.saves.count, 0, "A root rebuilt now would lose the form of a running save")
+
+        try await remount()
+        try await waitFor("Edit")
+        XCTAssertEqual(navigationController?.viewControllers.map(\.title), ["Tasks", "Task detail"])
+        try await activate("Edit")
+        try await eventually("the form to settle") { self.state.currentSession?.routes().count == 3 }
+        try await activate("Save")
+        try await waitFor("Saving")
+        XCTAssertEqual(service.saves.count, 1)
+    }
+
     private let heldAccount = Account(email: "alex@example.com", tasks: [
         TaskItem(id: "one", title: "Water the garden", notes: "Start with the tomatoes.",
                  dueDate: Kotlinx_datetimeLocalDate(year: 2027, month: 3, day: 12)),

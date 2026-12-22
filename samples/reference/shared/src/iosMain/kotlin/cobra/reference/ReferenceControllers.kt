@@ -30,5 +30,10 @@ fun createEditTaskController(
     onDiscard: () -> Unit,
 ) = controller {
     if (form.isSaved) LaunchedEffect(Unit) { onSaved() }
-    EditTaskScreen(form, onSave = { state.save(session, form) }, onDiscard = onDiscard)
+    EditTaskScreen(
+        form,
+        // While the form is still sliding in, it is not in the history. A root rebuilt then would lose a running save.
+        onSave = { if (session.history.any { it.form === form }) state.save(session, form) },
+        onDiscard = onDiscard,
+    )
 }
