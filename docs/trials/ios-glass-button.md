@@ -14,7 +14,7 @@ UIKitInteropProperties(
 )
 ```
 
-B met conditions 1, 2, 3 and 5 for both buttons, and no other configuration did. It met condition 4 in all 12 recordings of the final page. In 6 of 22 earlier recordings, made with a debug build on a busier Mac, it did not. The maintainer accepted that limit on 22 December 2026, because the likely cause is in Compose's rendering and not in the button. The second round, with filled buttons, was not needed.
+B met conditions 1, 2, 3 and 5 for both buttons, and no other configuration did. It met condition 4 with an accepted limit. In all 12 recordings of the final page, the button was in place in every recorded frame. In 6 of 22 earlier recordings, made with a debug build on a busier Mac, it was not. The maintainer accepted that limit on 22 December 2026, because the likely cause is in Compose's rendering and not in the button. The second round, with filled buttons, was not needed.
 
 ## Setup
 
@@ -33,12 +33,12 @@ All four configurations set `isNativeAccessibilityEnabled = true` and use the gl
 | 1. Glass shows the rows moving, light and dark | **Fail** | Pass | **Fail** | Pass |
 | 2. One tap adds one, both buttons | Pass | Pass | Pass | Pass |
 | 3. A drag from the button in the row scrolls and does not tap | Pass | Pass | **Fail** | **Fail** |
-| 4. The button stays with its row, within 2 points, in every recorded frame | Pass: 0.67 pt | Pass in the 12 final recordings: 0.67 pt. **6 of 22 earlier ones: up to 41.67 pt, accepted** | Pass: 0.67 pt | Pass: 0.67 pt |
+| 4. The button stays with its row, within 2 points, in every recorded frame | 0.67 pt in the recorded frames, which have gaps | **Pass, with the accepted limit:** 0.67 pt in the 12 final recordings, up to 41.67 pt in 6 of 22 earlier ones | 0.67 pt in the recorded frames, which have gaps | 0.67 pt in the recorded frames, which have gaps |
 | 5. One accessible button for each control, with its label | Pass | Pass | Pass | Pass |
 | **Chosen** | No | **Yes** | No | No |
 
 - **Condition 1:** without the overlay, both buttons show as an opaque rectangle, white in light and black in dark. With the overlay, the row colours show through the glass and change as the list moves.
-- **Condition 4:** the number is the largest offset in the final recordings: 12 of B, and 2 each of A, C and D. One screen pixel is 0.33 points.
+- **Condition 4:** the number is the largest offset in the final recordings: 12 of B, and 2 each of A, C and D. One screen pixel is 0.33 points. [Gaps in the recordings](#measuring-condition-4) are described below.
 - **Condition 3:** with `NonCooperative`, the list did not move and the count stayed at zero.
 
 ## How each condition was checked
@@ -65,7 +65,9 @@ All four configurations set `isNativeAccessibilityEnabled = true` and use the gl
 
 **Gaps in the recordings.** The simulator's recorder writes a frame when the screen changes, up to 60 times a second. If it misses a picture, the row moves about twice as far as usual in one step. A script lists every such step: over 2 points, and more than 1.4 times the median of the nearest moving frames. A long step can also mean that the app itself skipped a frame. The recording cannot tell the two apart, so a fling with a long step proves nothing about the pictures between its frames.
 
-For B, 20 of the 24 flings have no long step: 11 of 12 in light and 9 of 12 in dark. These are the proof for condition 4. In five of them, all in light, every frame with over 2 points of movement also came within 20 ms. In the other 15, one or two such frames came later, but the row had moved only by its usual step, so the screen had shown the same picture for longer. Steps of up to 2 points, at the slow end of a fling, are not checked in this way. The other four flings are the first of `B-dark-1`, `B-dark-3` and `B-dark-4`, and the second of `B-light-6`.
+For B, 20 of the 24 flings have no long step: 11 of 12 in light and 9 of 12 in dark. The other four are the first of `B-dark-1`, `B-dark-3` and `B-dark-4`, and the second of `B-light-6`. In five flings, all in light, every frame with over 2 points of movement also came within 20 ms. Every other fling has at least one such frame that came later. The button could have moved on its own during that time, and the recording would not show it. Steps of up to 2 points, at the slow end of a fling, are not checked.
+
+So the final recordings show the button in place in every frame that was recorded. Without the accepted limit, they would not prove condition 4 in dark, because no dark fling is free of gaps. B passes condition 4 with that limit. The recordings of A, C and D have gaps too: neither fling in light for A, or in dark for D, is without a long step. Their results cover the recorded frames only. They do not change the choice, because A, C and D fail other conditions.
 
 Seven recordings of a debug build were made first. More of their flings had gaps, so the page was recorded again with a release build. In those seven, too, the button was never more than 0.67 points out of place.
 
