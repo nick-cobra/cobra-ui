@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- Choose black or white text for an accent that the app passes to `CobraTheme`, whichever has more contrast. Accents of medium brightness, such as orange `#FF9500`, change from white to black text. The platform's own colours do not change (#52).
+
 ## 0.2.2
 
 - Follow limits and rules that change while the Android date picker is open. Since 0.2.0 a selected day that the new limits excluded stayed selected instead of moving to the nearest limit, and the calendar kept the old days available (#29).
