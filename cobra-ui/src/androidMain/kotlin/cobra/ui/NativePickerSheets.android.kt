@@ -32,6 +32,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshots.Snapshot
 import androidx.compose.runtime.snapshots.SnapshotStateObserver
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -41,8 +42,10 @@ import kotlinx.datetime.LocalTime
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.YearMonth
 import kotlinx.datetime.atStartOfDayIn
+import kotlinx.datetime.daysUntil
 import kotlinx.datetime.toLocalDateTime
 import kotlinx.datetime.yearMonth
+import kotlin.math.abs
 import kotlin.time.Clock
 import kotlin.time.Instant
 
@@ -54,9 +57,17 @@ private class NativeSelectableDates(
     private val rule: NativeSelectableRule,
 ) : SelectableDates {
     private val months = mutableMapOf<YearMonth, NativeCalendarMonth>()
+    private var lastAsked: LocalDate? = null
 
     override fun isSelectableDate(utcTimeMillis: Long): Boolean {
         val date = utcTimeMillis.toUtcDate()
+        // Looking for a day to offer in a month that has none, Material steps one day past the end of the month. That
+        // day may not be drawn, so the question is not watched. A month that is drawn asks about its days again.
+        val previous = lastAsked
+        if (previous != null && previous.yearMonth != date.yearMonth && abs(previous.daysUntil(date)) == 1) {
+            return Snapshot.withoutReadObservation { isAllowed(date) }
+        }
+        lastAsked = date
         val month = months.getOrPut(date.yearMonth) { NativeCalendarMonth(this) }
         return rule.observe(NativeCalendarDay(month, date)) { isAllowed(date) }
     }

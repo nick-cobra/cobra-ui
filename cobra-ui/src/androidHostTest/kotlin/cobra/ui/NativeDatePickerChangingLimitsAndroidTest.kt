@@ -486,10 +486,38 @@ abstract class NativeDatePickerChangingLimitsCases {
         }
     }
 
+    /** In a month with no day to offer, Material looks for one until it has gone a day past each end of the month. */
+    @Test
+    fun stateReadForTheDaysBesideAMonthWithNoDayToOfferCausesNoRefresh() {
+        val october = LocalDate(2026, 10, 1)..LocalDate(2026, 10, 31)
+        val beside = setOf(LocalDate(2026, 9, 30), LocalDate(2026, 11, 1))
+        var besideAllowed by mutableStateOf(true)
+        var octoberAllowed by mutableStateOf(false)
+        var calls = 0
+        picking { picker ->
+            change { picker.bounds = throughDecember }
+            nextMonth()
+            change {
+                picker.selectable = {
+                    calls++
+                    if (it in october) octoberAllowed else it !in beside || besideAllowed
+                }
+            }
+            dayNode(october.start).assertIsDisplayed().assertIsNotEnabled()
+            calls = 0
+            change { besideAllowed = false }
+            assertEquals(0, calls)
+
+            change { octoberAllowed = true }
+            dayNode(october.start).assertIsEnabled()
+            dayNode(october.endInclusive).assertIsEnabled()
+        }
+    }
+
     /** Halfway through a turn two months are drawn and only one of them is the month on display. */
     @Test
     fun stateReadForANeighbouringMonthStillDrawnRefreshesIt() {
-        val october = LocalDate(2026, 10, 5)
+        val october = LocalDate(2026, 10, 1)
         var allowed by mutableStateOf(true)
         var calls = 0
         picking { picker ->
