@@ -215,7 +215,6 @@ internal class IosAlertPresenter(
         pending = attempt
         presentController(target, controller) {
             attempt.shown = true
-            alertsLeavingOnceShown.removeObject(controller)
             attempt.onShown()
         }
         // UIKit can silently refuse this request. Acceptance is observed on a later frame, before
@@ -229,27 +228,27 @@ internal class IosAlertPresenter(
         presented = null
         pending = null
         retiring = null
-        onceShown(attempt) { attempt.controller.dismissViewControllerAnimated(true, completion = null) }
+        leave(attempt) { onDismissed ->
+            attempt.controller.dismissViewControllerAnimated(true, completion = onDismissed)
+        }
     }
 
     private fun retire(attempt: Presentation) {
         presented = null
         retiring = attempt
-        onceShown(attempt) {
+        leave(attempt) { onDismissed ->
             dismissController(attempt.controller) {
+                onDismissed()
                 if (retiring === attempt) retiring = null
             }
         }
     }
 
     /** Runs [dismiss] at once for an alert on screen, otherwise when UIKit has finished showing it. */
-    private fun onceShown(attempt: Presentation, dismiss: () -> Unit) {
-        if (attempt.shown) {
-            dismiss()
-        } else {
-            alertsLeavingOnceShown.addObject(attempt.controller)
-            attempt.onShown = dismiss
-        }
+    private fun leave(attempt: Presentation, dismiss: (onDismissed: () -> Unit) -> Unit) {
+        leavingAlerts.addObject(attempt.controller)
+        attempt.onShown = { dismiss { leavingAlerts.removeObject(attempt.controller) } }
+        if (attempt.shown) attempt.onShown()
     }
 
     private fun complete(controller: UIViewController, callback: () -> Unit) {

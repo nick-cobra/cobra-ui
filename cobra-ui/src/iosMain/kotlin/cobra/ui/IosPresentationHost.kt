@@ -6,13 +6,14 @@ import platform.Foundation.NSHashTable
 import platform.UIKit.UIViewController
 
 /**
- * Alerts that UIKit is still showing but whose caller has let go, so they are dismissed as soon as
- * they have shown. UIKit does not report one as being dismissed yet, but nothing may be presented over
- * it: the newcomer would leave with it. Every presenter has its own [IosPresentationHost], so they
- * share this. References are weak.
+ * Alerts whose caller has let go, until UIKit has taken them away. One that UIKit is still showing is
+ * dismissed as soon as it has shown. UIKit does not report it as being dismissed until then, but nothing
+ * may be presented over it: the newcomer would leave with it. Every presenter has its own
+ * [IosPresentationHost], so they share this. References are weak, and only an alert that is still
+ * presented is in the way.
  */
 @OptIn(ExperimentalForeignApi::class)
-internal val alertsLeavingOnceShown: NSHashTable = NSHashTable.weakObjectsHashTable()
+internal val leavingAlerts: NSHashTable = NSHashTable.weakObjectsHashTable()
 
 /**
  * Resolves the scene-correct controller that can currently accept another UIKit presentation.
@@ -70,10 +71,10 @@ public class IosPresentationHost(
     }
 
     private fun isBehindLeavingAlert(): Boolean =
-        (containers() + takenControllers()).any { alertsLeavingOnceShown.containsObject(it) }
+        (containers() + takenControllers()).any { leavingAlerts.containsObject(it) }
 
     /**
-     * Awaits the frame of the next attempt, passing over those on which one of [alertsLeavingOnceShown]
+     * Awaits the frame of the next attempt, passing over those on which one of [leavingAlerts]
      * is in the way. Waiting for it is not a refusal, so it uses no retry.
      */
     internal suspend fun awaitRetryFrame(isWanted: () -> Boolean = { true }) {

@@ -155,6 +155,38 @@ class NativeAlertPresentationTest {
     }
 
     @Test
+    fun aChangedAlertOutlastsAPredecessorThatIsSlowToLeave() = assertOutlastsASlowDismissal(sameCaller = true)
+
+    @Test
+    fun anAlertOutlastsAnotherCallersAlertThatIsSlowToLeave() = assertOutlastsASlowDismissal(sameCaller = false)
+
+    private fun assertOutlastsASlowDismissal(sameCaller: Boolean) {
+        // The first alert is let go once it has shown, or while UIKit is still showing it.
+        for (letGoOnceShown in listOf(true, false)) runComposeUiTest {
+            val uiKit = HeldAlertUIKit(attachedWhileShowing = true, holdsDismissals = true)
+            var title by mutableStateOf("First")
+            val received = mutableListOf<String>()
+            mainClock.autoAdvance = false
+            setContent { key(if (sameCaller) Unit else title) { HeldAlert(title, uiKit, received) } }
+            mainClock.advanceTimeByFrame()
+            if (letGoOnceShown) uiKit.show(uiKit.alerts.single())
+            title = "Second"
+            repeat(3) { mainClock.advanceTimeByFrame() }
+            if (!letGoOnceShown) uiKit.show(uiKit.alerts.single())
+            repeat(SLOW_FRAMES) { mainClock.advanceTimeByFrame() }
+            assertEquals(emptyList(), received, "An alert that is waiting its turn is not a dismissed one")
+            assertEquals(listOf("present First", "shown First", "dismiss First"), uiKit.events)
+
+            uiKit.finishDismissal()
+            repeat(3) { mainClock.advanceTimeByFrame() }
+            assertEquals(listOf("present First", "shown First", "dismiss First", "present Second"), uiKit.events)
+            uiKit.show(uiKit.alerts.last())
+            uiKit.alerts.forEach { it.confirm() }
+            assertEquals(listOf("confirm Second"), received)
+        }
+    }
+
+    @Test
     fun anAlertOutlastsAnotherCallersSlowAlert() = assertWaitsForAnotherCaller { presenter() }
 
     @Test

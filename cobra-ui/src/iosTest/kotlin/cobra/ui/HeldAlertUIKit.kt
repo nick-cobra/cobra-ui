@@ -29,13 +29,14 @@ internal class HeldAlertUIKit(
     private val chain = mutableListOf(root)
     private val shown = mutableSetOf<UIViewController>()
     private val completions = mutableMapOf<UIViewController, () -> Unit>()
+    private val leaving = mutableSetOf<UIViewController>()
     private var dismissal: () -> Unit = {}
 
     /** As in the library, each caller has its own host object over the same screen. */
     fun host(caller: UIViewController = root, parent: UIViewController? = null) = IosPresentationHost(
         root = caller,
         presentedController = { if (it in chain) chain.getOrNull(chain.indexOf(it) + 1) else null },
-        isDismissing = { false },
+        isDismissing = { it in leaving },
         isAttachedToWindow = { if (it === root || it === caller) hostReady() else attachedWhileShowing || it in shown },
         parentController = { if (it === caller) parent else null },
     )
@@ -49,7 +50,9 @@ internal class HeldAlertUIKit(
         controllerFactory = { spec, onConfirm, _, _ ->
             Alert(spec.title, onConfirm) { alert, onDismissed ->
                 events += "dismiss ${alert.name}"
+                leaving += alert
                 dismissal = {
+                    leaving -= alert
                     chain -= alert
                     onDismissed()
                 }
