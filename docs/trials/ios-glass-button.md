@@ -31,7 +31,7 @@ All four configurations set `isNativeAccessibilityEnabled = true` and use the gl
 | 1. Glass shows the rows moving, light and dark | **Fail** | Pass | **Fail** | Pass |
 | 2. One tap adds one, both buttons | Pass | Pass | Pass | Pass |
 | 3. A drag from the button in the row scrolls and does not tap | Pass | Pass | **Fail** | **Fail** |
-| 4. The button stays with its row, within 2 points | Pass, 0.33 pt | Pass, 0.33 pt | Pass, 0.67 pt | Pass, 0.33 pt |
+| 4. The button stays with its row, within 2 points, in every recorded frame | Pass, 0.33 pt | Pass, 0.33 pt | Pass, 0.67 pt | Pass, 0.33 pt |
 | 5. One accessible button for each control, with its label | Pass | Pass | Pass | Pass |
 | **All five** | No | **Yes, chosen** | No | No |
 
@@ -44,7 +44,7 @@ All four configurations set `isNativeAccessibilityEnabled = true` and use the gl
 - **Condition 1:** screen recordings of the page in light and dark.
 - **Condition 4:** measured in the same recordings, for one fling up and one fling back. A script found the row by its colour at the left edge of the screen and the button by the pixels inside the row that differ from the row colour. It compared the gaps above and below the button with the gaps at rest, in every recorded frame. The button was present in every frame.
 
-One screen pixel is 0.33 points. The list moved up to 26 to 31 points between frames, so a button that lagged by a single frame would be far outside the limit. The usual interval between frames was 16.7 ms, or 60 frames per second. In each recording, 9% to 20% of the intervals in which the row moved were longer than 20 ms. The longest in which it moved more than 1 point was 67 ms. There was no frame to measure in those gaps. Their cause was not established; the Mac was also running other builds.
+One screen pixel is 0.33 points. The list moved up to 26 to 31 points between frames, so a button that lagged by a single frame would be far outside the limit. The usual interval between frames was 16.7 ms, or 60 frames per second. In each recording, 9% to 20% of the intervals in which the row moved were longer than 20 ms. The longest in which it moved more than 1 point was 67 ms. There was no frame to measure in those gaps, so this result covers the recorded frames only. The first frame after each gap was within the same offset, so the button had not fallen behind. Their cause was not established; the Mac was also running other builds.
 
 The recordings of the final page gave the same largest offset, 0.33 points, in light and in dark.
 
