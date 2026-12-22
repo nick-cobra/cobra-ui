@@ -104,7 +104,7 @@ final class RemountTests: XCTestCase {
         XCTAssertEqual(navigationController?.viewControllers.map(\.title), ["Tasks", "Task detail", "Edit task"])
         service.saves[0](KotlinBoolean(bool: true), nil)
         try await eventually("the detail to return") { self.state.currentSession?.routes().count == 2 }
-        XCTAssertEqual(tabBar?.isHidden, false)
+        try await eventually("the tabs to come back") { self.tabBar?.isHidden == false }
     }
 
     func testBackPressedWhileTheFormOpensDoesNotLoseTheForm() async throws {
