@@ -1,0 +1,11 @@
+iosSimulatorArm64Test.cobra.ui.IosStepSheetCompletionTest 29 fail 9 skip 0
+  FAIL closingASheetUIKitDeclinedEndsItAtOnceAndItCanBeShownAgain[iosSimulatorArm64] | kotlin.AssertionError: kotlin.AssertionError: no completion will ever come for a declined sheet. Expected <[dismissed]>, actual <[]>.
+  FAIL aDeclinedSheetSwitchedToFullScreenIsReplacedOnce[iosSimulatorArm64] | kotlin.AssertionError: kotlin.AssertionError: nothing is on screen for the replacement to wait for
+  FAIL aDeclinedFullScreenSwitchedToASheetIsReplacedOnce[iosSimulatorArm64] | kotlin.AssertionError: kotlin.AssertionError: nothing is on screen for the replacement to wait for
+  FAIL aDeclinedOpaqueSheetSwitchedToSystemMaterialIsReplacedOnce[iosSimulatorArm64] | kotlin.AssertionError: kotlin.AssertionError: nothing is on screen for the replacement to wait for
+  FAIL aLateCompletionAfterADeclinedSheetWasClosedOnlyTakesThatSheetAway[iosSimulatorArm64] | kotlin.AssertionError: kotlin.AssertionError: Expected <[dismissed]>, actual <[]>.
+  FAIL aLateCompletionAfterTheFlowWasShownAgainLeavesTheNewSheetOpen[iosSimulatorArm64] | kotlin.AssertionError: kotlin.AssertionError: Expected <2>, actual <1>.
+  FAIL aLateCompletionAfterADeclinedSheetWasReplacedOnlyTakesThatSheetAway[iosSimulatorArm64] | kotlin.AssertionError: kotlin.AssertionError: nothing is on screen for the replacement to wait for
+  FAIL severalChangesWhileUIKitDeclinesPresentOnlyTheLastOne[iosSimulatorArm64] | kotlin.AssertionError: kotlin.AssertionError: Expected value to be true.
+  FAIL restylingThenClosingADeclinedSheetReportsOneDismissal[iosSimulatorArm64] | kotlin.AssertionError: kotlin.AssertionError: Expected value to be true.
+TOTAL 29 FAILED 9

@@ -1,0 +1,6 @@
+iosSimulatorArm64Test.cobra.ui.IosStepSheetCompletionTest 33 fail 4 skip 0 2026-12-22T00:49:05.288Z
+  FAIL aDroppedSheetIsStillWatchedForAfterAReplacementAppeared[iosSimulatorArm64] | kotlin.AssertionError: kotlin.AssertionError: Expected value to be false.
+  FAIL aRetryIsNotStackedOnAnAttemptUIKitTookAfterItsWaitingPeriod[iosSimulatorArm64] | kotlin.AssertionError: kotlin.AssertionError: dismissing the late sheet would take a sheet above it away. Expected <1>, actual <2>.
+  FAIL aFlowShownAfterGivingUpIsNotStackedOnAnAttemptUIKitTookLate[iosSimulatorArm64] | kotlin.AssertionError: kotlin.AssertionError: dismissing the late sheet would take a sheet above it away. Expected <1>, actual <2>.
+  FAIL declinedSheetsUIKitLetGoOfAreFreed[iosSimulatorArm64] | kotlin.AssertionError: kotlin.AssertionError: the presenter still holds a declined sheet
+TOTAL 33 FAILED 4 SKIPPED 0

@@ -1,0 +1,26 @@
+PROBE records: before [nil true, == false, === false, presenting nil true, window false]
+PROBE   same turn [nil false, == true, === false, presenting nil false, window false]
+PROBE   turn 1 [nil false, == true, === false, presenting nil false, window true]
+PROBE   turn 2 [nil false, == true, === false, presenting nil false, window true]
+PROBE   turn 3 [nil false, == true, === false, presenting nil false, window true]
+PROBE   turn 10 [nil false, == true, === false, presenting nil false, window true]
+PROBE   turn 20 [nil false, == true, === false, presenting nil false, window true]
+PROBE   completed after 26 [nil false, == true, === false, presenting nil false, window true]
+PROBE   dismissed after 25 [nil true, == false, === false, presenting nil true, window false]
+PROBE   before [nil true, == false, === false, presenting nil true, window false]
+PROBE   same turn [nil false, == true, === false, presenting nil false, window false]
+PROBE   turn 1 [nil false, == true, === false, presenting nil false, window true]
+PROBE   turn 2 [nil false, == true, === false, presenting nil false, window true]
+PROBE   turn 3 [nil false, == true, === false, presenting nil false, window true]
+PROBE   turn 10 [nil false, == true, === false, presenting nil false, window true]
+PROBE   turn 20 [nil false, == true, === false, presenting nil false, window true]
+PROBE   completed after 25 [nil false, == true, === false, presenting nil false, window true]
+PROBE   dismissed after 25 [nil true, == false, === false, presenting nil true, window false]
+PROBE closed: needed; asked 1; accepted false; onDismissed; UIKit took 1: true; UIKit completed 1; dismissing 1; UIKit removed 1; on screen false
+PROBE replaced: needed; asked 1; accepted false; needed; UIKit took 1: true; replacement accepted false; UIKit completed 1; dismissing 1; UIKit removed 1; needed; asked 2; UIKit completed 2; on screen: 2 true; dismissing 2; UIKit removed 2; onDismissed; on screen false
+PROBE closed while appearing: needed; asked 1; accepted true; replacement accepted true; UIKit completed 1; dismissing 1; UIKit removed 1; onDismissed; on screen false; on screen false
+PROBE restyled while appearing: needed; asked 1; accepted true; needed; replacement accepted false; UIKit completed 1; dismissing 1; UIKit removed 1; needed; asked 2; UIKit completed 2; on screen true; dismissing 2; UIKit removed 2; onDismissed; on screen false
+PROBE after the replacement, same target: needed; asked 1; accepted false; needed; asked 2; replacement accepted true; UIKit completed 2; UIKit took 1: false; on screen: 2 true, 1 false; dismissing 2; UIKit removed 2; onDismissed; on screen false
+PROBE after the replacement, over it: needed; asked 1; accepted false; needed; asked 2; replacement accepted true; UIKit completed 2; UIKit took 1: true; UIKit completed 1; dismissing 1; UIKit removed 1; on screen: 2 true, 1 false; dismissing 2; UIKit removed 2; onDismissed; on screen false
+PROBE refused: needed; accepted false; onDismissed; needed; accepted false; onDismissed; needed; accepted false; onDismissed; controllers alive 0 of 3
+** TEST SUCCEEDED **

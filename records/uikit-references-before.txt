@@ -1,0 +1,15 @@
+iosSimulatorArm64Test.cobra.ui.IosPresentationHostTest 4 fail 1 skip 0 2026-12-22T01:18:48.421Z
+  FAIL aTakenControllerIsRecognisedThroughTheReferenceUIKitReturns[iosSimulatorArm64] | kotlin.AssertionError: kotlin.AssertionError: Expected value to be true.
+iosSimulatorArm64Test.cobra.ui.IosStepSheetBackTest 13 fail 0 skip 0 2026-12-22T01:18:50.516Z
+iosSimulatorArm64Test.cobra.ui.IosStepSheetCloseTest 8 fail 0 skip 0 2026-12-22T01:18:50.518Z
+iosSimulatorArm64Test.cobra.ui.IosStepSheetCompletionTest 33 fail 8 skip 0 2026-12-22T01:18:50.520Z
+  FAIL aSlowSheetThatUIKitTookIsNeitherRepeatedNorReplaced[iosSimulatorArm64] | kotlin.AssertionError: kotlin.AssertionError: Expected <1>, actual <2>.
+  FAIL aSheetTakenOnTheLastAllowedFrameDoesNotEndTheFlow[iosSimulatorArm64] | kotlin.AssertionError: kotlin.AssertionError: Expected <[]>, actual <[<UINavigationController: 0x10d2eb600>]>.
+  FAIL aReplacementIsNotStackedOnADroppedSheetThatUIKitTookLate[iosSimulatorArm64] | kotlin.AssertionError: kotlin.AssertionError: dismissing the late sheet would take a sheet above it away. Expected <1>, actual <2>.
+  FAIL aDroppedSheetIsStillWatchedForAfterAReplacementAppeared[iosSimulatorArm64] | kotlin.AssertionError: kotlin.AssertionError: dismissing the late sheet would take a sheet above it away. Expected <2>, actual <3>.
+  FAIL aRetryIsNotStackedOnAnAttemptUIKitTookAfterItsWaitingPeriod[iosSimulatorArm64] | kotlin.AssertionError: kotlin.AssertionError: dismissing the late sheet would take a sheet above it away. Expected <1>, actual <2>.
+  FAIL aFlowShownAfterGivingUpIsNotStackedOnAnAttemptUIKitTookLate[iosSimulatorArm64] | kotlin.AssertionError: kotlin.AssertionError: dismissing the late sheet would take a sheet above it away. Expected <1>, actual <2>.
+  FAIL closingASheetUIKitTookWaitsForItsCompletionAndReportsOnce[iosSimulatorArm64] | kotlin.AssertionError: kotlin.AssertionError: Expected value to be true.
+  FAIL restylingASheetUIKitTookWaitsForItToLeave[iosSimulatorArm64] | kotlin.AssertionError: kotlin.AssertionError: Expected value to be true.
+iosSimulatorArm64Test.cobra.ui.IosStepSheetGuardTest 7 fail 0 skip 0 2026-12-22T01:18:50.685Z
+TOTAL 65 FAILED 9 SKIPPED 0
