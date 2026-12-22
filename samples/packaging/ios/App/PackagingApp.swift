@@ -1,3 +1,4 @@
+import PackagingSample
 import UIKit
 
 @main
@@ -25,6 +26,9 @@ final class PackagingWindowScene: UIResponder, UIWindowSceneDelegate {
         }
         if ProcessInfo.processInfo.arguments.contains(StackedAlertsScene.launchArgument) {
             return StackedAlertsScene.makeController()
+        }
+        if ProcessInfo.processInfo.arguments.contains("--text-field-trial") {
+            return TextFieldTrialKt.createTextFieldTrialController(demo: TextFieldTrialDemo())
         }
         let content = PackagingScene()
         retireContent = content.retire
