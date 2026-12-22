@@ -61,11 +61,11 @@ All four configurations set `isNativeAccessibilityEnabled = true` and use the gl
 | Recordings with an offset over 2 points | 0 | 0 |
 | Largest offset | 0.67 pt | 0.67 pt |
 | Frames without the button | 0 | 0 |
-| Flings without a missed picture | 23 of 24 | 12 of 12 |
+| Flings with no sign of a missed picture | 22 of 24 | 10 of 12 |
 
-**Pauses in the recordings.** The simulator's recorder writes a frame when the screen changes, up to 60 times a second. Each recording has some intervals over 20 ms while the row moves. In such an interval, either the screen showed one picture for longer, or the recorder missed one. A missed picture leaves a longer step, because the row then moves about twice as far as in the nearest frames that came on time. A script looked for steps more than 1.4 times as long. Of the 36 flings, 35 have none, so they show every picture. The second fling of the recording `B-light-6` has 3, so it covers only its recorded frames. Most of the slow intervals are at the end of a fling, where the list moves by one or two pixels at a time.
+**Pauses in the recordings.** The simulator's recorder writes a frame when the screen changes, up to 60 times a second. Each recording has some intervals over 20 ms while the row moves. In such an interval, either the screen showed one picture for longer, or the recorder missed one. A missed picture leaves a longer step, because the row then moves about twice as far as it usually does at that point. A script looked for steps more than 1.4 times the median of the nearest frames that came on time. For B, 22 of the 24 flings have none, 11 in light and 11 in dark. They are the proof for condition 4. One fling of `B-dark-1` has 1 and one of `B-light-6` has 3, so those two cover only their recorded frames. Most of the slow intervals are at the end of a fling, where the list moves by one or two pixels at a time.
 
-Seven recordings of a debug build were made first. The recorder missed 4 pictures in them, so the page was recorded again with a release build. In those seven, too, the button was never more than 0.67 points out of place.
+Seven recordings of a debug build were made first. The recorder missed 5 pictures in them, so the page was recorded again with a release build. In those seven, too, the button was never more than 0.67 points out of place.
 
 ### Earlier recordings
 
