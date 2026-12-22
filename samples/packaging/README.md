@@ -11,7 +11,9 @@ Prevent exit control retains a successfully saved editor with No changes.
 
 The task state owns committed titles and completion/removal. Drafts belong to
 editor entries. Menu and confirmation callbacks use the same current records as
-the list, including titles edited before returning to Gallery. Removing the
+the list, including titles edited before returning to Gallery. On iOS the Tasks
+list and Gallery each own the confirmation they present, because a hidden tab
+stays composed and would otherwise present the other's request too. Removing the
 second task retires its parked detail/editor history; the first task remains.
 All mutations are in memory and reset when the sample process restarts.
 
@@ -83,6 +85,10 @@ results and decisions.
   body-text scale to Compose. Presented content inherits that font scale while
   keeping its own physical window density. Text reflow and keyboard avoidance
   preserve the same actions and draft.
+- On Android, "Material scheme" in the Adaptive theme section switches between
+  the platform colours and a custom Material scheme passed to `CobraTheme`. The
+  section and its step sheet use the same theme root. iOS keeps its UIKit
+  colours, so it does not show the control.
 
 ## Compatibility and lifetime proof
 

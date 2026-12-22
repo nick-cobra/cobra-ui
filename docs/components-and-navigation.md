@@ -53,7 +53,97 @@ replay, navigation policy or process-death guarantee is introduced.
 
 `CobraTheme` resolves platform semantic colors (`CobraTheme.colors`: `background`, `secondaryBackground`, `tertiaryBackground`, grouped background variants, `label`, `secondaryLabel`, `tertiaryLabel`, `placeholderLabel`, `separator`, `opaqueSeparator`, system fills, `accent`/`onAccent`, and `destructive`/`onDestructive`) and live traits (`CobraTheme.appearance`: `isDark`, `isHighContrast`, `reduceTransparency`, `isElevated`, and `fontScale`).
 
-On iOS, dynamic `UIColor` values resolve against the hosting `UIViewController`'s live `traitCollection` (including `overrideUserInterfaceStyle`, modal elevation, and high contrast) and recompose automatically when traits or accessibility notifications change. On Android, colors map from Material 3 dynamic colors (API 31+) or standard Material 3 light/dark schemes, with API 34+ contrast detection. Pass `applyMaterialTheme = false` to coexist with an existing custom `MaterialTheme`.
+On iOS, dynamic `UIColor` values resolve against the hosting `UIViewController`'s live `traitCollection` (including `overrideUserInterfaceStyle`, modal elevation, and high contrast) and recompose automatically when traits or accessibility notifications change. On Android, colors map from Material 3 dynamic colors (API 31+), standard Material 3 light/dark schemes or the scheme the app supplies, with API 34+ contrast detection. Pass `applyMaterialTheme = false` to coexist with an existing custom `MaterialTheme`.
+
+### Use your app's own Material theme
+
+By default, `CobraTheme.colors` on Android comes from the wallpaper or the standard Material schemes, even inside your own `MaterialTheme`. Pass your scheme as `androidColorScheme` to take the colours from it instead. Put both themes in one function, and give that same function to every presentation environment:
+
+```kotlin
+import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawingPadding
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Button
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Shapes
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.material3.Typography
+import androidx.compose.material3.darkColorScheme
+import androidx.compose.material3.lightColorScheme
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.unit.dp
+import cobra.ui.CobraTheme
+import cobra.ui.NativeSheet
+import cobra.ui.rememberNativePresentationEnvironment
+
+private val AppLightColors = lightColorScheme(primary = Color(0xFF9A3F12), onPrimary = Color.White)
+private val AppDarkColors = darkColorScheme(primary = Color(0xFFFFB68F), onPrimary = Color(0xFF552000))
+private val AppTypography = Typography()
+private val AppShapes = Shapes(medium = RoundedCornerShape(8.dp))
+
+@Composable
+fun AppTheme(content: @Composable () -> Unit) {
+    val dark = isSystemInDarkTheme()
+    val scheme = if (dark) AppDarkColors else AppLightColors
+    MaterialTheme(colorScheme = scheme, typography = AppTypography, shapes = AppShapes) {
+        CobraTheme(
+            androidColorScheme = scheme,
+            darkTheme = dark,
+            applyMaterialTheme = false,
+            content = content,
+        )
+    }
+}
+
+@Composable
+fun App() {
+    AppTheme {
+        var showFilters by remember { mutableStateOf(false) }
+        Surface(Modifier.fillMaxSize(), color = CobraTheme.colors.background) {
+            Column(Modifier.safeDrawingPadding().padding(24.dp)) {
+                Text("Your tasks", color = CobraTheme.colors.label)
+                Button(onClick = { showFilters = true }) { Text("Filters") }
+            }
+        }
+        if (showFilters) {
+            NativeSheet(
+                onDismissRequest = { showFilters = false },
+                environment = rememberNativePresentationEnvironment { body -> AppTheme(body) },
+            ) {
+                Text("Filters", Modifier.padding(24.dp), color = CobraTheme.colors.label)
+            }
+        }
+    }
+}
+```
+
+- `darkTheme` sets `CobraTheme.appearance.isDark` and does not change the supplied scheme. Pass the scheme that matches it.
+- Without an `accent`, `accent` and `onAccent` are the scheme's `primary` and `onPrimary`. With one, `accent` is that colour, `onAccent` is black or white for contrast, and the other colours still come from the scheme.
+- With `applyMaterialTheme = false`, the colours, typography and shapes of your `MaterialTheme` stay in place. With the default `true`, `CobraTheme` applies its own `MaterialTheme` built from `CobraTheme.colors`. That theme has no value for roles such as `secondary` and `primaryContainer`, so they return to the Material defaults.
+- iOS ignores the scheme. `CobraTheme.colors` stays with the UIKit colours, while Material components still use your `MaterialTheme`.
+
+Android components take their colours, typography and shapes from a `MaterialTheme`. Which one depends on the component:
+
+| Component | Where its theme comes from on Android |
+| --- | --- |
+| `NativeSheet` | `themedRoot` in its `NativePresentationEnvironment`, for the sheet surface and its content. |
+| `NativeStepSheet` | `themedRoot` in its `NativePresentationEnvironment`, for the sheet surface and every step. |
+| `NativeAlertDialog` | The theme in place around the call. |
+| `NativeDatePickerSheet`, `NativeTimePickerSheet` | The theme in place around the call. They accept an environment, but Android does not use its `themedRoot`. |
+| `NativeDatePickerContent`, `NativeTimePickerContent` | The theme in place around the call. Inside a sheet or step, that is the sheet's theme. |
+| `NativeMenuAnchor`, `NativeOverflowMenu` | The theme in place around the call. |
+
+An alert, picker or menu called inside a sheet's content uses the sheet's theme. Call the others inside `AppTheme`. If `themedRoot` applies no theme, an Android sheet keeps the one around its call, but an iOS sheet has its own Compose root and gets none, so always apply your theme there.
 
 ## Step sheets
 
