@@ -159,10 +159,11 @@ private class IosNativeButtonHost {
             NativeButtonRole.Destructive -> UIButtonRole.UIButtonRoleDestructive
         }
         view.configuration = presentation.configuration()
+        view.glass = presentation.glass
         // UIKit greys a disabled control, title included. A busy button keeps its colours, so UIKit is told
         // that it is enabled, while its action and its accessibility traits say that it refuses taps.
         view.enabled = presentation.enabled || presentation.busy
-        view.showSpinner(presentation.busy, presentation.contentColor() ?: view.standardContentColor(presentation.glass))
+        view.showSpinner(presentation.busy, presentation.contentColor())
         view.accessibilityLabel = presentation.label
         view.accessibilityValue = presentation.busyLabel.takeIf { presentation.busy }
         view.accessibilityTraits =
@@ -210,30 +211,43 @@ private fun IosButtonPresentation.contentColor(): UIColor? = when (role) {
         if (style == NativeButtonStyle.Prominent) UIColor.whiteColor else UIColor.systemRedColor
 }
 
-/** UIKit draws a glass title in the label colour and a gray one in the tint colour. */
-private fun UIButton.standardContentColor(glass: Boolean): UIColor = if (glass) UIColor.labelColor else tintColor
-
 private fun Color.toUIColor(): UIColor = with(convert(ColorSpaces.Srgb)) {
     UIColor(red = red.toDouble(), green = green.toDouble(), blue = blue.toDouble(), alpha = alpha.toDouble())
 }
 
 @OptIn(ExperimentalForeignApi::class)
 private class CobraButtonView(var onTraitsChanged: (() -> Unit)?) : UIButton(frame = CGRectZero.readValue()) {
+    var glass = false
     private var spinner: UIActivityIndicatorView? = null
+    private var spinnerColor: UIColor? = null
 
-    fun showSpinner(visible: Boolean, color: UIColor) {
+    /** Without a [color], the spinner has the colour UIKit gives the title. */
+    fun showSpinner(visible: Boolean, color: UIColor?) {
         if (!visible) {
             spinner?.removeFromSuperview()
             spinner = null
             return
         }
-        val indicator = spinner ?: UIActivityIndicatorView(UIActivityIndicatorViewStyleMedium).also {
-            spinner = it
-            addSubview(it)
-            it.startAnimating()
+        if (spinner == null) {
+            spinner = UIActivityIndicatorView(UIActivityIndicatorViewStyleMedium).also {
+                addSubview(it)
+                it.startAnimating()
+            }
             setNeedsLayout()
         }
-        indicator.color = color
+        spinnerColor = color
+        colourSpinner()
+    }
+
+    /** UIKit draws a glass title in the label colour and a gray one in the tint colour. */
+    private fun colourSpinner() {
+        spinner?.color = spinnerColor ?: if (glass) UIColor.labelColor else tintColor
+    }
+
+    /** The tint is known only once the button is in a window, and UIKit dims it behind an alert. */
+    override fun tintColorDidChange() {
+        super.tintColorDidChange()
+        colourSpinner()
     }
 
     /** A busy button does not answer a touch. */

@@ -184,6 +184,42 @@ class NativeButtonHostTest {
         }
     }
 
+    /** UIKit draws a gray button's title in the tint colour, so the spinner in its place follows the tint too. */
+    @Test
+    fun theSpinnerOfAGrayButtonFollowsTheTint() {
+        buttonWindow({ IosNativeButton("Save", {}, busy = true, glass = false) }, tint = UIColor.purpleColor) {
+            val button = buttons.single()
+            fun check(step: String) = assertEquals(button.tintColor, button.spinners.single().color, step)
+            assertEquals(UIColor.purpleColor, button.tintColor)
+            check("busy from the start")
+            setTint(UIColor.greenColor)
+            assertEquals(UIColor.greenColor, button.tintColor)
+            check("a new tint")
+            dimTint(true)
+            assertNotEquals(UIColor.greenColor, button.tintColor)
+            check("dimmed behind an alert")
+            dimTint(false)
+            assertEquals(UIColor.greenColor, button.tintColor)
+            check("after the alert")
+        }
+    }
+
+    @Test
+    fun theSpinnerOfAnyOtherButtonKeepsItsColourWhenTheTintChanges() {
+        for (glass in ranges) for (style in NativeButtonStyle.entries) for (role in NativeButtonRole.entries) {
+            if (!glass && style == NativeButtonStyle.Standard && role == NativeButtonRole.Normal) continue
+            buttonWindow({
+                CobraTheme(accent = Accent, applyMaterialTheme = false) {
+                    IosNativeButton("Save", {}, style = style, role = role, busy = true, glass = glass)
+                }
+            }) {
+                val before = buttons.single().spinners.single().color
+                setTint(UIColor.greenColor)
+                assertEquals(before, buttons.single().spinners.single().color, "glass=$glass $style $role")
+            }
+        }
+    }
+
     @Test
     fun anActionKeptFromAMountedButtonCallsNothingAfterItsRemoval() {
         var shown by mutableStateOf(true)
