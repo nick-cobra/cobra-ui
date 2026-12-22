@@ -23,7 +23,6 @@ import androidx.compose.runtime.State
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
-import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -123,7 +122,7 @@ public actual fun NativeSheet(
         presentWithRetry(
             driver = SheetPresentationDriver(retryBudget = PRESENT_RETRY_FRAMES),
             present = { presenter.present(detent) },
-            awaitFrame = { withFrameNanos { } },
+            awaitFrame = { presenter.presentationHost.awaitRetryFrame() },
             onGaveUp = presenter::presentationGaveUp,
         )
     }
@@ -194,7 +193,7 @@ internal class IosSheetPresenter(
     private val controllerFactory: () -> UIViewController,
     private val dismissButtonTitle: String? = null,
     private val transparent: Boolean = false,
-    private val presentationHost: IosPresentationHost = IosPresentationHost(host),
+    val presentationHost: IosPresentationHost = IosPresentationHost(host),
     private val presentController: (
         target: UIViewController,
         controller: UIViewController,

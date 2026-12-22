@@ -23,16 +23,14 @@ import androidx.compose.material3.TimeInput
 import androidx.compose.material3.rememberDatePickerState
 import androidx.compose.material3.rememberTimePickerState
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
-import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
-import androidx.compose.runtime.snapshots.SnapshotStateObserver
+import androidx.compose.runtime.snapshots.Snapshot
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
@@ -40,49 +38,47 @@ import kotlinx.datetime.LocalDate
 import kotlinx.datetime.LocalTime
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.atStartOfDayIn
+import kotlinx.datetime.daysUntil
 import kotlinx.datetime.toLocalDateTime
+import kotlinx.datetime.yearMonth
+import kotlin.math.abs
 import kotlin.time.Clock
 import kotlin.time.Instant
 
-/** What a day must satisfy. Material re-checks a day it has drawn only when it is given another instance. */
-@OptIn(ExperimentalMaterial3Api::class)
-private class NativeSelectableDates(
-    val bounds: ClosedRange<LocalDate>?,
-    val selectable: (LocalDate) -> Boolean,
-    private val rule: NativeSelectableRule,
-) : SelectableDates {
-    override fun isSelectableDate(utcTimeMillis: Long): Boolean = isAllowed(utcTimeMillis.toUtcDate())
-
-    fun isAllowed(date: LocalDate): Boolean = (bounds == null || date in bounds) && rule.observe(date, selectable)
+private class NativeDateRule(val bounds: ClosedRange<LocalDate>?, val selectable: (LocalDate) -> Boolean) {
+    fun isAllowed(date: LocalDate): Boolean = (bounds == null || date in bounds) && selectable(date)
 }
 
-/** Counts the times that snapshot state read by a `selectable` rule has changed, so its days can be checked again. */
-private class NativeSelectableRule {
-    var changes by mutableIntStateOf(0)
-        private set
-    private val observer = SnapshotStateObserver { it() }
-    private val onChanged: (LocalDate) -> Unit = { changes += 1 }
-
-    fun observe(date: LocalDate, selectable: (LocalDate) -> Boolean): Boolean {
-        var allowed = false
-        observer.observeReads(date, onChanged) { allowed = selectable(date) }
-        return allowed
-    }
-
-    fun start() = observer.start()
-
-    fun stop() {
-        observer.stop()
-        observer.clear()
-    }
-}
-
-/** One picker's state, with the limits and rule of the current composition. */
+/**
+ * What a day must satisfy, for as long as the picker is open.
+ *
+ * Material asks about every day of a month in that month's own composition. Compose therefore watches what the answers
+ * read for as long as the month is drawn, and no longer. A change composes the month again.
+ */
 @OptIn(ExperimentalMaterial3Api::class)
-private class NativeLimitedDatePickerState(
-    state: DatePickerState,
-    override val selectableDates: SelectableDates,
-) : DatePickerState by state
+private class NativeSelectableDates(rule: NativeDateRule) : SelectableDates {
+    var rule by mutableStateOf(rule)
+    private var lastAsked: LocalDate? = null
+
+    override fun isSelectableDate(utcTimeMillis: Long): Boolean {
+        val date = utcTimeMillis.toUtcDate()
+        // Looking for a day to offer in a month that has none, Material steps one day past the end of the month. That
+        // day may not be drawn, so the question is not watched. A month that is drawn asks about all its days again.
+        val previous = lastAsked
+        if (previous != null && previous.yearMonth != date.yearMonth && abs(previous.daysUntil(date)) == 1) {
+            return Snapshot.withoutReadObservation { isAllowed(date) }
+        }
+        lastAsked = date
+        return isAllowed(date)
+    }
+
+    fun isAllowed(date: LocalDate): Boolean = rule.isAllowed(date)
+
+    /** Material keeps a day's answer until it is given unequal dates, so each composition of a month has to ask. */
+    override fun equals(other: Any?): Boolean = false
+
+    override fun hashCode(): Int = System.identityHashCode(this)
+}
 
 @OptIn(ExperimentalMaterial3Api::class)
 private class NativeDatePending(
@@ -115,7 +111,7 @@ private fun rememberNativeDatePending(
             .date
     }
     val initialSelection = remember(initial) {
-        initialNativeDateSelection(initial, bounds, selectable)
+        Snapshot.withoutReadObservation { initialNativeDateSelection(initial, bounds, selectable) }
     }
     val openingDisplayMillis = remember(openingCandidate) {
         openingCandidate.toUtcMillis()
@@ -126,12 +122,9 @@ private fun rememberNativeDatePending(
     var pendingDateMillis by rememberSaveable(initial, yearRange) {
         mutableStateOf(initialDateMillis)
     }
-    val rule = remember { NativeSelectableRule() }
-    DisposableEffect(rule) {
-        rule.start()
-        onDispose(rule::stop)
-    }
-    val selectableDates = remember(bounds, selectable, rule.changes) { NativeSelectableDates(bounds, selectable, rule) }
+    val rule = remember(bounds, selectable) { NativeDateRule(bounds, selectable) }
+    val selectableDates = remember { NativeSelectableDates(rule) }
+    selectableDates.rule = rule
     val state = key(initial, yearRange) {
         rememberDatePickerState(
             initialSelectedDateMillis = pendingDateMillis,
@@ -145,7 +138,7 @@ private fun rememberNativeDatePending(
     }
     // A choice the limits still allow is kept. One they exclude, or one restored after they moved, goes to the
     // nearest limit, as it does when the picker opens. One the rule refuses stays, but cannot be confirmed.
-    LaunchedEffect(state, selectableDates) {
+    LaunchedEffect(state, rule) {
         val selected = state.selectedDate() ?: return@LaunchedEffect
         val nearest = clampNativeDateCandidate(selected, bounds)
         if (nearest != selected) {
@@ -153,8 +146,7 @@ private fun rememberNativeDatePending(
             state.displayedMonthMillis = nearest.toUtcMillis()
         }
     }
-    val limited = remember(state, selectableDates) { NativeLimitedDatePickerState(state, selectableDates) }
-    return NativeDatePending(limited, initialDateMillis, selectableDates)
+    return NativeDatePending(state, initialDateMillis, selectableDates)
 }
 
 /** The Material calendar and its actions, laid out in the host's own composition. */
