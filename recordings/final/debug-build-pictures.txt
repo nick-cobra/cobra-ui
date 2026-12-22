@@ -1,0 +1,9 @@
+B-dark-1     up: 3 long steps (frame 45: 8.7 pt against 4.3; frame 58: 5.3 pt against 2.7; frame 70: 4.7 pt against 2.0), 4 late frames above 2 pt | down: 1 long steps (frame 214: 4.0 pt against 2.0), 4 late frames above 2 pt
+B-dark-2     up: 0 long steps, 4 late frames above 2 pt | down: 0 long steps, 2 late frames above 2 pt
+B-dark-3     up: 0 long steps, 4 late frames above 2 pt | down: 0 long steps, 3 late frames above 2 pt
+B-light-1    up: 1 long steps (frame 58: 10.0 pt against 4.0), 1 late frames above 2 pt | down: 1 long steps (frame 173: 30.7 pt against 14.7), 5 late frames above 2 pt
+B-light-2    up: 1 long steps (frame 58: 6.7 pt against 4.0), 2 late frames above 2 pt | down: 0 long steps, 4 late frames above 2 pt
+B-light-3    up: 3 long steps (frame 6: 30.0 pt against 14.3; frame 8: 30.0 pt against 14.3; frame 55: 7.3 pt against 4.0), 1 late frames above 2 pt | down: 0 long steps, 6 late frames above 2 pt
+B-light-4    up: 0 long steps, 0 late frames above 2 pt | down: 0 long steps, 3 late frames above 2 pt
+up, flings without a long step: 3 of 7: B-dark-2, B-dark-3, B-light-4
+down, flings without a long step: 5 of 7: B-dark-2, B-dark-3, B-light-2, B-light-3, B-light-4

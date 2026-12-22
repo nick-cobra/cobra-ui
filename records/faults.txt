@@ -1,0 +1,13 @@
+== earlier layout: the new overlap test
+Test Case '-[PackagingUITests.PackagingGlassTrialTests testADragFromTheButtonInTheRowScrollsWithoutATap]' passed (37.099 seconds).
+Test Case '-[PackagingUITests.PackagingGlassTrialTests testEachControlIsOneButtonWithItsLabel]' passed (18.044 seconds).
+Test Case '-[PackagingUITests.PackagingGlassTrialTests testOneTapAddsOneOnEachButton]' passed (33.552 seconds).
+PackagingGlassTrialTests.swift:107: error: -[PackagingUITests.PackagingGlassTrialTests testTheButtonInTheRowPassesTheOtherControlsWithoutCoveringThem] : XCTAssertGreaterThanOrEqual failed: ("178.0") is less than ("301.0")
+Test Case '-[PackagingUITests.PackagingGlassTrialTests testTheButtonInTheRowPassesTheOtherControlsWithoutCoveringThem]' failed (16.225 seconds).
+Test Case '-[PackagingUITests.PackagingGlassTrialTests testThePageOpensFromGalleryAndClosesBackToIt]' passed (19.497 seconds).
+== version check removed, iOS 18.6
+PackagingGlassTrialTests.swift:47: error: -[PackagingUITests.PackagingGlassTrialTests testEarlierVersionsHaveNoEntry] : XCTAssertFalse failed - Attributes: Application, 0x10c083430, pid: 9693, label: 'Packaging proof'
+Test Case '-[PackagingUITests.PackagingGlassTrialTests testEarlierVersionsHaveNoEntry]' failed (14.484 seconds).
+== an extra unlabelled button
+PackagingGlassTrialTests.swift:94: error: -[PackagingUITests.PackagingGlassTrialTests testEachControlIsOneButtonWithItsLabel] : XCTAssertEqual failed: ("["", "Close trial", "Fixed: 0 taps", "In a row: 0 taps"]") is not equal to ("["Close trial", "Fixed: 0 taps", "In a row: 0 taps"]") - Attributes: Application, 0x1125b6940, pid: 
+Test Case '-[PackagingUITests.PackagingGlassTrialTests testEachControlIsOneButtonWithItsLabel]' failed (42.339 seconds).
