@@ -4,12 +4,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.ui.window.ComposeUIViewController
 import kotlinx.cinterop.ExperimentalForeignApi
 import kotlinx.datetime.LocalDate
-import platform.CoreFoundation.CFNotificationCenterGetDarwinNotifyCenter
-import platform.CoreFoundation.CFNotificationCenterPostNotification
-import platform.CoreFoundation.CFStringCreateWithCString
-import platform.CoreFoundation.kCFStringEncodingUTF8
 import platform.CoreGraphics.CGRectMake
-import platform.Foundation.NSBundle
 import platform.Foundation.NSCalendar
 import platform.Foundation.NSCalendarIdentifierBuddhist
 import platform.Foundation.NSCalendarIdentifierGregorian
@@ -21,10 +16,8 @@ import platform.Foundation.NSDate
 import platform.Foundation.NSDateComponents
 import platform.Foundation.NSLocale
 import platform.Foundation.NSNotificationCenter
-import platform.Foundation.NSProcessInfo
 import platform.Foundation.NSRunLoop
 import platform.Foundation.NSTimeZone
-import platform.Foundation.NSUserDefaults
 import platform.Foundation.currentLocale
 import platform.Foundation.dateWithTimeIntervalSince1970
 import platform.Foundation.dateWithTimeIntervalSinceNow
@@ -46,13 +39,10 @@ import platform.UIKit.accessibilityLabel
 import platform.darwin.NSObject
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
 import kotlin.test.assertNotEquals
 import kotlin.test.assertNotNull
 
-private const val REGION_KEY = "AppleLocale"
-private const val LANGUAGES_KEY = "AppleLanguages"
-private val LOCALE_KEYS = listOf(REGION_KEY, LANGUAGES_KEY)
-private const val REGION_CHANGED = "AppleDatePreferencesChangedNotification"
 private const val MONDAY = 2uL
 private const val HOUR = 3600L
 
@@ -75,6 +65,36 @@ class NativeDatePickerSystemCalendarTest {
         withLocale("th_TH") {}
         assertEquals("en_NZ", savedForTheApp(REGION_KEY))
         assertEquals(listOf("en-NZ"), savedForTheApp(LANGUAGES_KEY))
+    }
+
+    @Test
+    fun theLocaleAndCalendarArePutBackAfterAFailure() = withLocale("en_AU") {
+        val failure = assertFailsWith<IllegalStateException> {
+            withLocale("th_TH") {
+                assertEquals(NSCalendarIdentifierBuddhist, NSCalendar.currentCalendar.calendarIdentifier)
+                error("the test failed")
+            }
+        }
+        assertEquals("the test failed", failure.message)
+        assertEquals("en_AU", savedForTheApp(REGION_KEY))
+        assertEquals(listOf("en-AU"), savedForTheApp(LANGUAGES_KEY))
+        assertEquals("en_AU", NSLocale.currentLocale.localeIdentifier)
+        assertEquals(NSCalendarIdentifierGregorian, NSCalendar.currentCalendar.calendarIdentifier)
+    }
+
+    /** Only the calendar tells the two locales apart, so waiting for the region alone would return too early. */
+    @Test
+    fun theCalendarIsPutBackAfterAFailureInTheSameRegion() = withLocale("th_TH@calendar=gregorian") {
+        val saved = NSLocale.currentLocale.localeIdentifier
+        assertEquals(NSCalendarIdentifierGregorian, NSCalendar.currentCalendar.calendarIdentifier)
+        assertFailsWith<IllegalStateException> {
+            withLocale("th_TH") {
+                assertEquals(NSCalendarIdentifierBuddhist, NSCalendar.currentCalendar.calendarIdentifier)
+                error("the test failed")
+            }
+        }
+        assertEquals(saved, NSLocale.currentLocale.localeIdentifier)
+        assertEquals(NSCalendarIdentifierGregorian, NSCalendar.currentCalendar.calendarIdentifier)
     }
 
     @Test
@@ -265,39 +285,6 @@ class NativeDatePickerSystemCalendarTest {
         } finally {
             NSTimeZone.setDefaultTimeZone(previous)
         }
-    }
-
-    /** Runs [test] with [locale], such as `th_TH`, as the current locale, then puts back what the app had saved. */
-    private fun withLocale(locale: String, test: () -> Unit) {
-        val defaults = NSUserDefaults.standardUserDefaults
-        val previous = currentLocale()
-        val saved = LOCALE_KEYS.associateWith(::savedForTheApp)
-        try {
-            defaults.setObject(locale, REGION_KEY)
-            defaults.setObject(listOf(locale.replace('_', '-')), LANGUAGES_KEY)
-            awaitLocale(locale)
-            test()
-        } finally {
-            saved.forEach { (key, value) ->
-                if (value == null) defaults.removeObjectForKey(key) else defaults.setObject(value, key)
-            }
-            awaitLocale(previous)
-        }
-    }
-
-    /** The value saved for this app itself, leaving out the device-wide one that `objectForKey` would also find. */
-    private fun savedForTheApp(key: String): Any? {
-        val domain = NSBundle.mainBundle.bundleIdentifier ?: NSProcessInfo.processInfo.processName
-        return NSUserDefaults.standardUserDefaults.persistentDomainForName(domain)?.get(key)
-    }
-
-    private fun currentLocale(): String = NSLocale.currentLocale.localeIdentifier.substringBefore('@')
-
-    private fun awaitLocale(locale: String) {
-        val name = CFStringCreateWithCString(null, REGION_CHANGED, kCFStringEncodingUTF8)
-        CFNotificationCenterPostNotification(CFNotificationCenterGetDarwinNotifyCenter(), name, null, null, true)
-        repeat(20) { if (currentLocale() != locale) settle() }
-        assertEquals(locale, currentLocale(), "the locale did not change")
     }
 
     private fun settle() = NSRunLoop.mainRunLoop.runUntilDate(NSDate.dateWithTimeIntervalSinceNow(0.05))
