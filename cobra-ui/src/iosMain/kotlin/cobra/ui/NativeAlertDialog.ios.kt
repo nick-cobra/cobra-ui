@@ -100,8 +100,9 @@ internal fun NativeAlertPresentation(
                     onAdditional = { currentAdditional.value() },
                 )
             },
-            awaitFrame = { withFrameNanos { } },
-            onGaveUp = { currentDismissRequest.value() },
+            // Waiting for a superseded alert to finish showing is not a refusal, so it uses no retry.
+            awaitFrame = { do withFrameNanos { } while (presenter.supersededIsStillShowing) },
+            onGaveUp = { if (!presenter.hasAcceptedAlert()) currentDismissRequest.value() },
         )
     }
 }
@@ -140,12 +141,12 @@ internal class IosAlertPresenter(
         )
     },
 ) {
-    private data class PendingPresentation(
-        val controller: UIViewController,
-        val spec: IosNativeAlertSpec,
-        var graceFramesRemaining: Int = PRESENT_ACCEPTANCE_GRACE_FRAMES,
-        var accepted: Boolean = false,
-    )
+    /** UIKit takes an alert before it has [shown] it. It is dismissed only after both. */
+    private class Presentation(val controller: UIViewController, val spec: IosNativeAlertSpec) {
+        var graceFramesRemaining: Int = PRESENT_ACCEPTANCE_GRACE_FRAMES
+        var shown = false
+        var onShown: () -> Unit = {}
+    }
 
     private enum class PendingPresentationState {
         None,
@@ -153,10 +154,15 @@ internal class IosAlertPresenter(
         Accepted,
     }
 
-    private var presented: UIViewController? = null
-    private var presentedSpec: IosNativeAlertSpec? = null
-    private var pending: PendingPresentation? = null
-    private var retiring: UIViewController? = null
+    private var presented: Presentation? = null
+    private var pending: Presentation? = null
+    private var retiring: Presentation? = null
+
+    /** True while a replaced alert cannot be dismissed yet because UIKit is still showing it. */
+    val supersededIsStillShowing: Boolean get() = retiring?.shown == false
+
+    /** Checked when the retries run out: UIKit can take an alert on the last allowed frame. */
+    fun hasAcceptedAlert(): Boolean = pendingPresentationState() == PendingPresentationState.Accepted
 
     fun present(
         spec: IosNativeAlertSpec,
@@ -167,7 +173,7 @@ internal class IosAlertPresenter(
         val pendingState = pendingPresentationState()
         return when {
             pendingState == PendingPresentationState.Waiting -> false
-            presentedSpec == spec -> true
+            presented?.spec == spec -> true
             presented != null -> {
                 retire(checkNotNull(presented))
                 false
@@ -180,10 +186,9 @@ internal class IosAlertPresenter(
     private fun pendingPresentationState(): PendingPresentationState {
         val attempt = pending ?: return PendingPresentationState.None
         return when {
-            attempt.accepted || host.containsPresentedController(attempt.controller) -> {
+            attempt.shown || host.hasTaken(attempt.controller) -> {
                 pending = null
-                presented = attempt.controller
-                presentedSpec = attempt.spec
+                presented = attempt
                 PendingPresentationState.Accepted
             }
             attempt.graceFramesRemaining > 0 -> {
@@ -211,39 +216,49 @@ internal class IosAlertPresenter(
             { complete(controller, onAdditional) },
             { complete(controller, onDismiss) },
         )
-        pending = PendingPresentation(controller, spec)
+        val attempt = Presentation(controller, spec)
+        pending = attempt
         presentController(target, controller) {
-            pending?.takeIf { it.controller === controller }?.accepted = true
+            attempt.shown = true
+            alertsLeavingOnceShown.removeObject(controller)
+            attempt.onShown()
         }
-        // UIKit can accept or silently refuse this request after it returns. Its asynchronous
-        // completion must be observed on a later frame before the retry driver reports success.
+        // UIKit can silently refuse this request. Acceptance is observed on a later frame, before
+        // the retry driver reports success.
         return false
     }
 
     fun dispose() {
-        val controller = presented ?: pending?.controller ?: retiring ?: return
+        val attempt = presented ?: pending ?: retiring ?: return
         presented = null
-        presentedSpec = null
         pending = null
         retiring = null
-        controller.dismissViewControllerAnimated(true, completion = null)
+        onceShown(attempt) { attempt.controller.dismissViewControllerAnimated(true, completion = null) }
     }
 
-    private fun retire(controller: UIViewController) {
+    private fun retire(attempt: Presentation) {
         presented = null
-        presentedSpec = null
-        retiring = controller
-        dismissController(controller) {
-            if (retiring === controller) retiring = null
+        retiring = attempt
+        onceShown(attempt) {
+            dismissController(attempt.controller) {
+                if (retiring === attempt) retiring = null
+            }
+        }
+    }
+
+    /** Runs [dismiss] at once for an alert on screen, otherwise when UIKit has finished showing it. */
+    private fun onceShown(attempt: Presentation, dismiss: () -> Unit) {
+        if (attempt.shown) {
+            dismiss()
+        } else {
+            alertsLeavingOnceShown.addObject(attempt.controller)
+            attempt.onShown = dismiss
         }
     }
 
     private fun complete(controller: UIViewController, callback: () -> Unit) {
-        val ownsPresented = presented === controller
-        val ownsPending = pending?.controller === controller
-        if (!ownsPresented && !ownsPending) return
+        if (presented?.controller !== controller && pending?.controller !== controller) return
         presented = null
-        presentedSpec = null
         pending = null
         callback()
     }

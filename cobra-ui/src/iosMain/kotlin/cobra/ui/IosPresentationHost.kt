@@ -1,7 +1,17 @@
 package cobra.ui
 
 import kotlinx.cinterop.ExperimentalForeignApi
+import platform.Foundation.NSHashTable
 import platform.UIKit.UIViewController
+
+/**
+ * Alerts that UIKit is still showing but whose caller has let go, so they are dismissed as soon as
+ * they have shown. UIKit does not report one as being dismissed yet, but nothing may be presented over
+ * it: the newcomer would leave with it. Every presenter has its own [IosPresentationHost], so they
+ * share this. References are weak.
+ */
+@OptIn(ExperimentalForeignApi::class)
+internal val alertsLeavingOnceShown: NSHashTable = NSHashTable.weakObjectsHashTable()
 
 /**
  * Resolves the scene-correct controller that can currently accept another UIKit presentation.
@@ -39,7 +49,7 @@ public class IosPresentationHost(
     fun topMostPresentableController(): UIViewController? {
         var top = root
         while (true) {
-            if (isDismissing(top) || !isAttachedToWindow(top)) return null
+            if (isDismissing(top) || alertsLeavingOnceShown.containsObject(top) || !isAttachedToWindow(top)) return null
             top = presentedController(top) ?: return top
         }
     }
