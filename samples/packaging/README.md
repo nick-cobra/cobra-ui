@@ -120,6 +120,13 @@ title, toolbar action and background are described in Kotlin. Add
 the sample. The [trial record](../../docs/trials/kotlin-ios-shell.md) has the
 results and decisions.
 
+## Native text field trial
+
+Launch the iOS sample with `--text-field-trial` to open a form that shows the same
+four fields as Compose's own fields or as embedded UIKit fields. These types are a
+trial and stay in the sample. The [trial record](../../docs/trials/ios-text-field.md)
+has the conditions and results.
+
 ## Renderer and modifier boundaries
 
 - Android uses the extracted Material Compose presentations and a Material
