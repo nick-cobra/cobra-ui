@@ -348,8 +348,8 @@ final class PackagingJourneyTests: XCTestCase {
         try await Task.sleep(for: .seconds(2))
         XCTAssertEqual(alerts().map(\.title), ["Complete task?"], "One request must show one alert")
         let asker = tab == "tasks" ? list : scene.galleryController
-        XCTAssertFalse(presenters.isEmpty)
-        XCTAssertTrue(presenters.allSatisfy { $0 === asker }, "Only the screen that asked may present: \(presenters)")
+        XCTAssertEqual(presenters.count, 1, "One request must present once: \(presenters)")
+        XCTAssertTrue(presenters.first === asker, "Only the screen that asked may present: \(presenters)")
     }
 
     /// Reports the controller that receives each request to present an alert, until the returned closure runs.
@@ -364,8 +364,13 @@ final class PackagingJourneyTests: XCTestCase {
             if $1 is UIAlertController { record($0) }
             present($0, selector, $1, $2, $3)
         }
-        method_setImplementation(method, imp_implementationWithBlock(recording))
-        return { method_setImplementation(method, original) }
+        let replacement = imp_implementationWithBlock(recording)
+        method_setImplementation(method, replacement)
+        return {
+            method_setImplementation(method, original)
+            // The runtime keeps the block, and the controllers it recorded, until it is removed.
+            XCTAssertTrue(imp_removeBlock(replacement))
+        }
     }
 
     func testPresentedSheetUsesLiveCallerEnvironmentAndItsOwnRoot() async throws {
