@@ -179,6 +179,17 @@ class ReferenceStateTest {
         assertEquals(1, service.saves.size)
     }
 
+    @Test fun anUnchangedFormCannotBeLeftWhileItsDatePickerOpens() {
+        val (_, form) = edit()
+        assertTrue(form.canLeave)
+        form.chooseDate()
+        assertFalse(form.canLeave)
+        form.askToDiscard()
+        assertFalse(form.isAskingToDiscard)
+        form.isChoosingDate = false
+        assertTrue(form.canLeave)
+    }
+
     @Test fun anOpenFormCannotBeLeftByTab() {
         val (session, _) = edit()
         session.selectedTab = ReferenceTab.Account

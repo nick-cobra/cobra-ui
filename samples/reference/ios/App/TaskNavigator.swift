@@ -54,8 +54,9 @@ final class TaskNavigator: ObservableObject {
     // MARK: Moving between steps
 
     private func open(_ destination: String, taskID: String) {
-        // A second tap can land while the first is still opening its step.
-        guard opening == nil, let source = host.visibleEntry else { return }
+        // A second tap can land while the first is still opening its step, or just after another tab was
+        // chosen. Nothing may open behind that tab.
+        guard opening == nil, session.selectedTab == .tasks, let source = host.visibleEntry else { return }
         let route = session.createRoute(destination: destination, taskId: taskID, parentId: source.entryID)
         push(route, from: source, animated: true)
     }
@@ -133,9 +134,15 @@ final class TaskNavigator: ObservableObject {
     }
 
     /// The history follows a move only when it settles, so a form that is leaving is still in it.
+    /// Its buttons do nothing then.
+    private var isSettled: Bool { navigationController.transitionCoordinator == nil }
+
     private func save(_ form: TaskForm) {
-        guard navigationController.transitionCoordinator == nil else { return }
-        state.save(session: session, form: form)
+        if isSettled { state.save(session: session, form: form) }
+    }
+
+    private func chooseDate(_ form: TaskForm) {
+        if isSettled { form.chooseDate() }
     }
 
     // MARK: Screens
@@ -148,7 +155,8 @@ final class TaskNavigator: ObservableObject {
                 form: form,
                 onSave: { [weak self] in self?.save(form) },
                 onSaved: { [weak self] in self?.close(route) },
-                onDiscard: { [weak self] in self?.close(route) }
+                onDiscard: { [weak self] in self?.close(route) },
+                onChooseDate: { [weak self] in self?.chooseDate(form) }
             )
         } else {
             content = ReferenceControllersKt.createTaskDetailController(

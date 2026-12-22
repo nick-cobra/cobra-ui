@@ -45,12 +45,8 @@ final class AccessibilityTests: ReferenceTestCase {
     /// Averages the screen, which is mostly background.
     private func isScreenDark() -> Bool {
         guard let image = XCUIScreen.main.screenshot().image.cgImage else { return false }
-        var average: UInt8 = 255
-        let context = CGContext(data: &average, width: 1, height: 1, bitsPerComponent: 8, bytesPerRow: 1,
-                                space: CGColorSpaceCreateDeviceGray(), bitmapInfo: CGImageAlphaInfo.none.rawValue)
-        context?.interpolationQuality = .medium
-        context?.draw(image, in: CGRect(x: 0, y: 0, width: 1, height: 1))
-        return average < 128
+        let average = drawnBytes(of: image, width: 1, height: 1, bytesPerPixel: 1, space: CGColorSpaceCreateDeviceGray(), alpha: .none)
+        return average[0] < 128
     }
 
     @available(iOS 17.0, *)
@@ -75,10 +71,8 @@ final class AccessibilityTests: ReferenceTestCase {
     private func measuredContrast(of element: XCUIElement) -> Double {
         guard let image = element.screenshot().image.cgImage else { return 1 }
         let (width, height) = (image.width, image.height)
-        var pixels = [UInt8](repeating: 0, count: width * height * 4)
-        let context = CGContext(data: &pixels, width: width, height: height, bitsPerComponent: 8, bytesPerRow: width * 4,
-                                space: CGColorSpace(name: CGColorSpace.sRGB)!, bitmapInfo: CGImageAlphaInfo.noneSkipLast.rawValue)
-        context?.draw(image, in: CGRect(x: 0, y: 0, width: width, height: height))
+        let pixels = drawnBytes(of: image, width: width, height: height, bytesPerPixel: 4,
+                                space: CGColorSpace(name: CGColorSpace.sRGB)!, alpha: .noneSkipLast)
         func linear(_ value: UInt8) -> Double {
             let part = Double(value) / 255
             return part <= 0.04045 ? part / 12.92 : pow((part + 0.055) / 1.055, 2.4)
@@ -89,5 +83,21 @@ final class AccessibilityTests: ReferenceTestCase {
         guard let lightest = luminance.max(), let darkest = luminance.min() else { return 1 }
         print("CONTRAST \(element.label): \((lightest + 0.05) / (darkest + 0.05))")
         return (lightest + 0.05) / (darkest + 0.05)
+    }
+
+    /// The memory is only valid inside the closure, so the context is made and drawn there.
+    private func drawnBytes(of image: CGImage, width: Int, height: Int, bytesPerPixel: Int,
+                            space: CGColorSpace, alpha: CGImageAlphaInfo) -> [UInt8] {
+        var bytes = [UInt8](repeating: 0, count: width * height * bytesPerPixel)
+        let isDrawn = bytes.withUnsafeMutableBytes { memory in
+            guard let context = CGContext(data: memory.baseAddress, width: width, height: height, bitsPerComponent: 8,
+                                          bytesPerRow: width * bytesPerPixel, space: space, bitmapInfo: alpha.rawValue)
+            else { return false }
+            context.interpolationQuality = .medium
+            context.draw(image, in: CGRect(x: 0, y: 0, width: width, height: height))
+            return true
+        }
+        XCTAssertTrue(isDrawn, "The screenshot could not be drawn, so nothing was measured")
+        return bytes
     }
 }

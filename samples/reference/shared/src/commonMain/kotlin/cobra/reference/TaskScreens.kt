@@ -57,7 +57,7 @@ internal fun EditTaskScreen(
     form: TaskForm,
     onSave: () -> Unit,
     onDiscard: () -> Unit,
-    onChooseDate: () -> Unit = form::chooseDate,
+    onChooseDate: () -> Unit,
 ) {
     FormColumn {
         OutlinedTextField(

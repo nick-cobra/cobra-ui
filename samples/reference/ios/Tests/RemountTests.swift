@@ -78,6 +78,11 @@ final class RemountTests: XCTestCase {
         }
         try await waitFor("Water the balcony")
         try await eventually("the form to be dropped") { self.state.currentSession?.routes().count == 2 }
+        // A result applied twice would go on to leave the detail too.
+        try await Task.sleep(for: .seconds(1))
+        XCTAssertEqual(navigationController?.viewControllers.map(\.title), ["Tasks", "Task detail"])
+        XCTAssertEqual(state.currentSession?.routes().count, 2)
+        XCTAssertNotNil(element("Edit"))
         XCTAssertEqual(service.saves.count, 1)
     }
 
@@ -173,9 +178,56 @@ final class RemountTests: XCTestCase {
         XCTAssertEqual(navigationController?.viewControllers.map(\.title), ["Tasks", "Task detail"])
     }
 
+    func testDueDatePressedWhileTheFormLeavesOpensNothing() async throws {
+        try await activate("Sign in")
+        service.signIns[0](heldAccount, nil)
+        try await activate("Water the garden")
+        try await eventually("the detail to settle") { self.state.currentSession?.routes().count == 2 }
+        try await activate("Edit")
+        try await eventually("the form to settle") { self.state.currentSession?.routes().count == 3 }
+        try await eventually("the form's Back button") {
+            self.navigationController?.topViewController?.navigationItem.backAction != nil
+        }
+        let form = try XCTUnwrap(state.currentSession?.routes().last?.form)
+        let back = try XCTUnwrap(navigationController?.topViewController?.navigationItem.backAction)
+        let dueDate = try await waitFor("Due date")
+        UIButton(type: .system, primaryAction: back).sendActions(for: .primaryActionTriggered)
+        XCTAssertNotNil(navigationController?.transitionCoordinator, "The form must be on its way out")
+        _ = dueDate.accessibilityActivate()
+        XCTAssertFalse(form.isChoosingDate, "The date picker of this form would open over the detail")
+
+        try await eventually("the detail to return") { self.state.currentSession?.routes().count == 2 }
+        try await waitFor("Edit")
+        XCTAssertNil(navigationController?.presentedViewController)
+    }
+
     func testATabTappedRightAfterEditDoesNotHideTheForm() async throws { try await tapEditAndATab(editFirst: true) }
 
     func testATabTappedRightBeforeEditDoesNotHideTheForm() async throws { try await tapEditAndATab(editFirst: false) }
+
+    func testEditArrivingAfterTheAccountTabIsShownOpensNoForm() async throws {
+        guard #available(iOS 18.0, *) else { throw XCTSkip("Selecting a tab from a test needs UITab") }
+        try await activate("Sign in")
+        service.signIns[0](heldAccount, nil)
+        try await activate("Water the garden")
+        try await eventually("the detail to settle") { self.state.currentSession?.routes().count == 2 }
+        let edit = try await waitFor("Edit")
+        let tabs = try XCTUnwrap(tabBarController)
+        select(tabs.tabs[1], in: tabs)
+        try await waitFor("Sign out")
+        try await eventually("the Account tab") { self.state.currentSession?.selectedTab == ReferenceTab.account }
+
+        XCTAssertTrue(edit.accessibilityActivate(), "The late tap must reach the detail screen")
+        try await Task.sleep(for: .seconds(1))
+        XCTAssertEqual(state.currentSession?.routes().count, 2, "A form behind the Account tab cannot be reached")
+        XCTAssertEqual(tabBar?.isHidden, false)
+        XCTAssertNotNil(element("Sign out"))
+
+        select(tabs.tabs[0], in: tabs)
+        try await eventually("the Tasks tab") { self.state.currentSession?.selectedTab == ReferenceTab.tasks }
+        try await activate("Edit")
+        try await eventually("the form to settle") { self.state.currentSession?.routes().last?.form != nil }
+    }
 
     private func tapEditAndATab(editFirst: Bool) async throws {
         guard #available(iOS 18.0, *) else { throw XCTSkip("Selecting a tab from a test needs UITab") }

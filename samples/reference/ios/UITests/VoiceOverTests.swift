@@ -19,22 +19,22 @@ final class VoiceOverTests: ReferenceTestCase {
 
         type("alex@example.com", into: "Email")
         type("wrong", into: "Password")
-        activate(app.buttons["Sign in"])
-        try assertAnnounced(Self.signInError, focusStaysAfter: "Email", with: voiceOver)
+        try activateFocused("Sign in", with: voiceOver)
+        try assertAnnounced(Self.signInError, with: voiceOver)
 
         type("garden-42", into: "Password", replacing: 5)
-        activate(app.buttons["Sign in"])
+        try activateFocused("Sign in", passing: Self.signInError, with: voiceOver)
         assertShown(row("Water the garden"))
         activate(row("Water the garden"))
         assertShown(app.buttons["Edit"])
         activate(app.buttons["Edit"])
 
         type("Fail to save", into: "Title", replacing: "Water the garden".count)
-        activate(app.buttons["Save"])
-        try assertAnnounced(Self.saveError, focusStaysAfter: "Edit task", with: voiceOver)
+        try activateFocused("Save", with: voiceOver)
+        try assertAnnounced(Self.saveError, with: voiceOver)
 
         type("Water the balcony", into: "Title", replacing: "Fail to save".count)
-        activate(app.buttons["Save"])
+        try activateFocused("Save", passing: Self.saveError, with: voiceOver)
         assertShown(app.navigationBars["Task detail"])
         assertShown(text("Water the balcony"))
         capture("voiceover-saved")
@@ -45,16 +45,30 @@ final class VoiceOverTests: ReferenceTestCase {
         capture("voiceover-signed-out")
     }
 
-    /// The error is the last thing spoken although nothing moved VoiceOver to it. One step back then
-    /// reaches the element before the edited field, so VoiceOver's focus was still on that field.
+    /// The error is the last thing spoken although nothing moved VoiceOver to it.
     @available(iOS 27.0, *)
-    private func assertAnnounced(_ error: String, focusStaysAfter previous: String,
-                                 with voiceOver: XCUIVoiceOverService, file: StaticString = #filePath, line: UInt = #line) throws {
+    private func assertAnnounced(_ error: String, with voiceOver: XCUIVoiceOverService,
+                                 file: StaticString = #filePath, line: UInt = #line) throws {
         waitForSpeech(error, from: voiceOver, file: file, line: line)
         // Speech is reported a moment before the error is drawn.
         Thread.sleep(forTimeInterval: 0.7)
         capture("voiceover-\(error == Self.saveError ? "failed-save" : "wrong-password")-spoken")
-        try assertSpeaks([previous], try voiceOver.moveBackward(), file: file, line: line)
+    }
+
+    /// Moves VoiceOver to the button, as a person would, and only then activates it. An error is met on the way.
+    @available(iOS 27.0, *)
+    private func activateFocused(_ label: String, passing error: String? = nil, with voiceOver: XCUIVoiceOverService,
+                                 file: StaticString = #filePath, line: UInt = #line) throws {
+        var spoken = ""
+        var passed: [String] = []
+        for _ in 0..<8 where !(spoken.contains(label) && spoken.contains("Button")) {
+            spoken = try voiceOver.moveForward().utterance
+            passed.append(spoken)
+            print("VoiceOver focused: \(spoken)")
+        }
+        if let error { XCTAssertTrue(passed.contains { $0.contains(error) }, "\(passed)", file: file, line: line) }
+        XCTAssertTrue(spoken.contains(label) && spoken.contains("Button"), "Last focused: \(spoken)", file: file, line: line)
+        activate(app.buttons[label])
     }
 
     @available(iOS 27.0, *)

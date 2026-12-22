@@ -27,7 +27,8 @@ fun createEditTaskController(
     onSave: () -> Unit,
     onSaved: () -> Unit,
     onDiscard: () -> Unit,
+    onChooseDate: () -> Unit,
 ) = controller {
     if (form.isSaved) LaunchedEffect(Unit) { onSaved() }
-    EditTaskScreen(form, onSave = onSave, onDiscard = onDiscard)
+    EditTaskScreen(form, onSave = onSave, onDiscard = onDiscard, onChooseDate = onChooseDate)
 }

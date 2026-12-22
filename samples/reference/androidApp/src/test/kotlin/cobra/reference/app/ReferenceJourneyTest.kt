@@ -97,6 +97,12 @@ class ReferenceJourneyTest {
         compose.runOnUiThread { compose.activity.onBackPressedDispatcher.onBackPressed() }
         compose.waitForIdle()
         assertEquals(null, app.state.session.value)
+        // Before the activity is recreated, which could hide a screen that Back brought up.
+        assertTrue(compose.activity.isFinishing, "Back from sign-in must leave the app")
+        button("Sign in").assertExists()
+        compose.onNodeWithText("Start with the tomatoes.").assertDoesNotExist()
+        compose.onNodeWithText("Edit").assertDoesNotExist()
+        compose.onNodeWithText("Account").assertDoesNotExist()
         compose.activityRule.scenario.recreate()
         button("Sign in").assertIsDisplayed()
         signIn("sam@example.com", "harbour-17")
@@ -207,6 +213,18 @@ class ReferenceJourneyTest {
         assertSaveIsRunning("Water the garden")
         release()
         compose.onNodeWithText("Task detail").assertIsDisplayed()
+    }
+
+    @Test fun backBeforeTheDatePickerIsDrawnCannotLeaveTheForm() {
+        openEditor()
+        val dueDate = button("Due date: 12 March 2027").fetchSemanticsNode().config[SemanticsActions.OnClick].action
+        compose.runOnIdle {
+            requireNotNull(dueDate)()
+            compose.activity.onBackPressedDispatcher.onBackPressed()
+        }
+        compose.waitForIdle()
+        compose.onNodeWithText("Choose").assertIsDisplayed()
+        compose.onNodeWithText("Edit task").assertIsDisplayed()
     }
 
     @Test fun aTabTappedRightAfterEditCannotHideTheForm() {
