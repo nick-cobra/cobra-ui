@@ -1,0 +1,49 @@
+NativeDatePickerContentChangingLimitsAndroidTest > aDayThatWiderLimitsAllowCanBeChosen FAILED
+    java.lang.AssertionError: Failed to assert the following: (is enabled)
+NativeDatePickerContentChangingLimitsAndroidTest > aDayStaysCurrentAfterEachWayOfReachingItsMonth FAILED
+    java.lang.AssertionError: Failed to assert the following: (is not enabled)
+NativeDatePickerContentChangingLimitsAndroidTest > aDayTheSameRuleNowRefusesCannotBeChosen FAILED
+    java.lang.AssertionError: Failed to assert the following: (is not enabled)
+NativeDatePickerContentChangingLimitsAndroidTest > stateReadForTheDaysBesideAMonthWithNoDayToOfferCausesNoRefresh FAILED
+    java.lang.AssertionError: Failed to assert the following: (is not enabled)
+NativeDatePickerContentChangingLimitsAndroidTest > stateReadForAMonthThatHasLeftCausesNoRefreshAndIsReadAgainOnReturn FAILED
+    java.lang.AssertionError: Failed to assert the following: (is enabled)
+NativeDatePickerContentChangingLimitsAndroidTest > aDayTheSameRuleStartsToAllowCanBeChosen FAILED
+    java.lang.AssertionError: Failed to assert the following: (is not enabled)
+NativeDatePickerContentChangingLimitsAndroidTest > stateReadForADayThatNewLimitsExcludeCausesNoRefresh FAILED
+    java.lang.AssertionError: Failed to assert the following: (is not enabled)
+NativeDatePickerContentChangingLimitsAndroidTest > stateReadForANeighbouringMonthStillDrawnRefreshesIt FAILED
+    java.lang.AssertionError: Failed to assert the following: (is not enabled)
+NativeDatePickerContentChangingLimitsAndroidTest > aMonthSeenInAnUnfinishedSwipeShowsItsNewAnswerWhenItArrives FAILED
+    java.lang.AssertionError: Failed to assert the following: (is not enabled)
+NativeDatePickerContentChangingLimitsAndroidTest > severalChangesInARowEachApply FAILED
+    java.lang.AssertionError: Failed to assert the following: (is enabled)
+NativeDatePickerContentChangingLimitsAndroidTest > aDayOutsideTheNewLimitsCannotBeChosen FAILED
+    java.lang.AssertionError: Failed to assert the following: (is not enabled)
+NativeDatePickerSheetChangingLimitsAndroidTest > aDayThatWiderLimitsAllowCanBeChosen FAILED
+    java.lang.AssertionError: Failed to assert the following: (is enabled)
+NativeDatePickerSheetChangingLimitsAndroidTest > aDayStaysCurrentAfterEachWayOfReachingItsMonth FAILED
+    java.lang.AssertionError: Failed to assert the following: (is not enabled)
+NativeDatePickerSheetChangingLimitsAndroidTest > aDayTheSameRuleNowRefusesCannotBeChosen FAILED
+    java.lang.AssertionError: Failed to assert the following: (is not enabled)
+NativeDatePickerSheetChangingLimitsAndroidTest > stateReadForTheDaysBesideAMonthWithNoDayToOfferCausesNoRefresh FAILED
+    java.lang.AssertionError: Failed to assert the following: (is not enabled)
+NativeDatePickerSheetChangingLimitsAndroidTest > stateReadForAMonthThatHasLeftCausesNoRefreshAndIsReadAgainOnReturn FAILED
+    java.lang.AssertionError: Failed to assert the following: (is enabled)
+NativeDatePickerSheetChangingLimitsAndroidTest > aDayTheSameRuleStartsToAllowCanBeChosen FAILED
+    java.lang.AssertionError: Failed to assert the following: (is not enabled)
+NativeDatePickerSheetChangingLimitsAndroidTest > stateReadForADayThatNewLimitsExcludeCausesNoRefresh FAILED
+    java.lang.AssertionError: Failed to assert the following: (is not enabled)
+NativeDatePickerSheetChangingLimitsAndroidTest > stateReadForANeighbouringMonthStillDrawnRefreshesIt FAILED
+    java.lang.AssertionError: Failed to assert the following: (is not enabled)
+NativeDatePickerSheetChangingLimitsAndroidTest > aMonthSeenInAnUnfinishedSwipeShowsItsNewAnswerWhenItArrives FAILED
+    java.lang.AssertionError: Failed to assert the following: (is not enabled)
+NativeDatePickerSheetChangingLimitsAndroidTest > severalChangesInARowEachApply FAILED
+    java.lang.AssertionError: Failed to assert the following: (is enabled)
+NativeDatePickerSheetChangingLimitsAndroidTest > aDayOutsideTheNewLimitsCannotBeChosen FAILED
+    java.lang.AssertionError: Failed to assert the following: (is not enabled)
+74 tests completed, 22 failed
+> Task :cobra-ui:testAndroidHostTest FAILED
+FAILURE: Build failed with an exception.
+Execution failed for task ':cobra-ui:testAndroidHostTest'.
+BUILD FAILED in 37s
