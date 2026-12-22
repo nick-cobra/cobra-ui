@@ -14,11 +14,13 @@ import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertIsNotSelected
 import androidx.compose.ui.test.assertIsSelected
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.runComposeUiTest
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.LocalDateRange
+import kotlinx.datetime.Month
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
@@ -26,8 +28,11 @@ import java.time.format.DateTimeFormatter
 import java.util.Locale
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertTrue
 
 private val september = LocalDate(2026, 9, 1)..LocalDate(2026, 9, 20)
+
+private val throughDecember = LocalDate(2026, 9, 1)..LocalDate(2026, 12, 31)
 
 private fun day(dayOfMonth: Int) = LocalDate(2026, 9, dayOfMonth)
 
@@ -81,6 +86,15 @@ abstract class NativeDatePickerChangingLimitsCases {
         dayNode(date).assertIsEnabled().performClick()
         waitForIdle()
         dayNode(date).assertIsSelected()
+    }
+
+    private fun ComposeUiTest.nextMonth(times: Int = 1) = turnMonths("Change to next month", times)
+
+    private fun ComposeUiTest.previousMonth(times: Int = 1) = turnMonths("Change to previous month", times)
+
+    private fun ComposeUiTest.turnMonths(action: String, times: Int) = repeat(times) {
+        onNodeWithContentDescription(action).performClick()
+        waitForIdle()
     }
 
     /** Closes the picker, changes the limits, and opens it again. */
@@ -359,6 +373,150 @@ abstract class NativeDatePickerChangingLimitsCases {
         confirm()
         assertEquals(listOf(day(5)), picker.picked)
         assertEquals(0, picker.cleared)
+    }
+
+    // The cases below cover the calendar that Android redraws, so they have no iOS twin. A refresh is seen as calls
+    // to `selectable`.
+
+    @Test
+    fun stateThatOnlyAnEarlierRuleReadCausesNoRefresh() {
+        var earlier by mutableStateOf(0)
+        var current by mutableStateOf(0)
+        var calls = 0
+        picking { picker ->
+            change { picker.selectable = { earlier >= 0 } }
+            change { picker.selectable = { calls++; current >= 0 } }
+            calls = 0
+            change { earlier++ }
+            assertEquals(0, calls)
+
+            change { current++ }
+            assertTrue(calls > 0)
+        }
+    }
+
+    /** The earlier rule was asked about days in a month that the later one is never asked about. */
+    @Test
+    fun stateThatAnEarlierRuleReadForAMonthThatHasLeftCausesNoRefresh() {
+        var earlier by mutableStateOf(0)
+        var calls = 0
+        picking { picker ->
+            change {
+                picker.bounds = throughDecember
+                picker.selectable = { it.month != Month.SEPTEMBER || earlier >= 0 }
+            }
+            nextMonth(times = 3)
+            change { picker.selectable = { calls++; true } }
+            calls = 0
+            change { earlier++ }
+            assertEquals(0, calls)
+        }
+    }
+
+    @Test
+    fun stateReadForADayThatNewLimitsExcludeCausesNoRefresh() {
+        var allowed by mutableStateOf(true)
+        var calls = 0
+        picking { picker ->
+            change { picker.selectable = { calls++; it != day(20) || allowed } }
+            calls = 0
+            change { allowed = false }
+            assertTrue(calls > 0)
+            dayNode(day(20)).assertIsNotEnabled()
+
+            change { picker.bounds = day(1)..day(19) }
+            calls = 0
+            change { allowed = true }
+            assertEquals(0, calls)
+
+            change { picker.bounds = september }
+            dayNode(day(20)).assertIsEnabled()
+        }
+    }
+
+    @Test
+    fun stateReadForAMonthThatHasLeftCausesNoRefreshAndIsReadAgainOnReturn() {
+        var allowed by mutableStateOf(true)
+        var calls = 0
+        picking { picker ->
+            change {
+                picker.bounds = throughDecember
+                picker.selectable = { calls++; it != day(5) || allowed }
+            }
+            dayNode(day(5)).assertIsEnabled()
+            nextMonth(times = 3)
+            dayNode(LocalDate(2026, 12, 5)).assertIsDisplayed()
+            calls = 0
+            change { allowed = false }
+            assertEquals(0, calls)
+
+            previousMonth(times = 3)
+            dayNode(day(5)).assertIsDisplayed().assertIsNotEnabled()
+            change { allowed = true }
+            dayNode(day(5)).assertIsEnabled()
+        }
+    }
+
+    @Test
+    fun aSelectedDayInAMonthThatHasLeftStillDecidesConfirm() {
+        var allowed by mutableStateOf(true)
+        picking { picker ->
+            change {
+                picker.bounds = throughDecember
+                picker.selectable = { it != day(18) || allowed }
+            }
+            nextMonth(times = 3)
+            dayNode(LocalDate(2026, 12, 5)).assertIsDisplayed()
+            onNodeWithText(labels.confirm).assertIsEnabled()
+
+            change { allowed = false }
+            onNodeWithText(labels.confirm).assertIsNotEnabled()
+            change { allowed = true }
+            confirm()
+            assertEquals(listOf(day(18)), picker.picked)
+        }
+    }
+
+    @Test
+    fun stateReadForADayNoLongerSelectedCausesNoRefresh() {
+        var allowed by mutableStateOf(true)
+        var calls = 0
+        picking { picker ->
+            change {
+                picker.bounds = throughDecember
+                picker.selectable = { calls++; it != day(18) || allowed }
+            }
+            nextMonth(times = 3)
+            choose(LocalDate(2026, 12, 5))
+            calls = 0
+            change { allowed = false }
+            assertEquals(0, calls)
+            onNodeWithText(labels.confirm).assertIsEnabled()
+        }
+    }
+
+    /** The calendar keeps the months beside the one on display drawn, so their days must stay current as well. */
+    @Test
+    fun aDayInANeighbouringMonthShowsItsNewAnswerWhenItArrives() {
+        val october = LocalDate(2026, 10, 5)
+        var allowed by mutableStateOf(true)
+        picking { picker ->
+            change {
+                picker.bounds = throughDecember
+                picker.selectable = { it != october || allowed }
+            }
+            nextMonth()
+            dayNode(october).assertIsDisplayed().assertIsEnabled()
+            previousMonth()
+            change { allowed = false }
+            nextMonth()
+            dayNode(october).assertIsDisplayed().assertIsNotEnabled()
+
+            nextMonth()
+            change { allowed = true }
+            previousMonth()
+            dayNode(october).assertIsDisplayed().assertIsEnabled()
+        }
     }
 }
 
