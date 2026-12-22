@@ -1,0 +1,9 @@
+NativeDatePickerContentChangingLimitsAndroidTest > aMonthThatHasLeftIsNoLongerWatched FAILED
+    java.lang.AssertionError: expected:<[]> but was:<[9 [Switch to text input mode] true: [32, 65], 9 [Change to next month] false: [37, 103], 9 [Change to next month, Change to next month, Change to next month] false: [112, 178], 10 [Change to previous month] false: [38, 104], 9 [Switch to text input mode] false: [32, 65]]>
+NativeDatePickerSheetChangingLimitsAndroidTest > aMonthThatHasLeftIsNoLongerWatched FAILED
+    java.lang.AssertionError: expected:<[]> but was:<[9 [Switch to text input mode] true: [32, 65], 9 [Change to next month] false: [37, 103], 9 [Change to next month, Change to next month, Change to next month] false: [112, 178], 10 [Change to previous month] false: [38, 104], 9 [Switch to text input mode] false: [32, 65]]>
+70 tests completed, 2 failed
+> Task :cobra-ui:testAndroidHostTest FAILED
+FAILURE: Build failed with an exception.
+Execution failed for task ':cobra-ui:testAndroidHostTest'.
+BUILD FAILED in 59s

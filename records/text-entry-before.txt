@@ -1,0 +1,9 @@
+NativeDatePickerContentChangingLimitsAndroidTest > textEntryAsksTheLatestRuleAndReleasesTheEarlierOnes FAILED
+    java.lang.AssertionError: expected:<[later]> but was:<[earlier, later]>
+NativeDatePickerSheetChangingLimitsAndroidTest > textEntryAsksTheLatestRuleAndReleasesTheEarlierOnes FAILED
+    java.lang.AssertionError: expected:<[later]> but was:<[earlier, later]>
+72 tests completed, 2 failed
+> Task :cobra-ui:testAndroidHostTest FAILED
+FAILURE: Build failed with an exception.
+Execution failed for task ':cobra-ui:testAndroidHostTest'.
+BUILD FAILED in 2m 59s
