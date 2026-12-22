@@ -30,6 +30,8 @@ class Session internal constructor(account: Account) {
 
     internal val isSaving: Boolean get() = history.any { it.form?.isSaving == true }
 
+    internal fun holds(form: TaskForm): Boolean = history.any { it.form === form }
+
     fun task(id: String): TaskItem = tasks.first { it.id == id }
 
     internal fun replace(task: TaskItem) {

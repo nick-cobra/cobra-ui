@@ -147,6 +147,32 @@ final class RemountTests: XCTestCase {
         XCTAssertEqual(service.saves.count, 1)
     }
 
+    func testSavePressedWhileTheFormLeavesStartsNothing() async throws {
+        try await activate("Sign in")
+        service.signIns[0](heldAccount, nil)
+        try await activate("Water the garden")
+        try await eventually("the detail to settle") { self.state.currentSession?.routes().count == 2 }
+        try await activate("Edit")
+        try await eventually("the form to settle") { self.state.currentSession?.routes().count == 3 }
+        try await eventually("the form's Back button") {
+            self.navigationController?.topViewController?.navigationItem.backAction != nil
+        }
+        let form = try XCTUnwrap(state.currentSession?.routes().last?.form)
+        let back = try XCTUnwrap(navigationController?.topViewController?.navigationItem.backAction)
+        let save = try await waitFor("Save")
+        UIButton(type: .system, primaryAction: back).sendActions(for: .primaryActionTriggered)
+        XCTAssertNotNil(navigationController?.transitionCoordinator, "The form must be on its way out")
+        XCTAssertEqual(state.currentSession?.routes().count, 3, "Save must be pressed before the form has left")
+        _ = save.accessibilityActivate()
+        XCTAssertEqual(service.saves.count, 0, "The form of this save is about to be dropped")
+        XCTAssertFalse(form.isSaving)
+
+        try await eventually("the detail to return") { self.state.currentSession?.routes().count == 2 }
+        try await remount()
+        try await waitFor("Edit")
+        XCTAssertEqual(navigationController?.viewControllers.map(\.title), ["Tasks", "Task detail"])
+    }
+
     private let heldAccount = Account(email: "alex@example.com", tasks: [
         TaskItem(id: "one", title: "Water the garden", notes: "Start with the tomatoes.",
                  dueDate: Kotlinx_datetimeLocalDate(year: 2027, month: 3, day: 12)),

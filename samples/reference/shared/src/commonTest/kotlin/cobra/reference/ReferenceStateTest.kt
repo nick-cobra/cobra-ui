@@ -115,6 +115,17 @@ class ReferenceStateTest {
         assertFalse(form.canLeave, "A saved form is left by its result, not by Back")
     }
 
+    @Test fun aFormOutsideTheHistoryCannotStartASave() {
+        val (session, form) = edit()
+        val route = session.history.removeAt(session.history.lastIndex)
+        state.save(session, form)
+        assertTrue(service.saves.isEmpty())
+        assertFalse(form.isSaving)
+        session.history.add(route)
+        state.save(session, form)
+        assertEquals(1, service.saves.size)
+    }
+
     @Test fun onlyAChangedFormAsksBeforeLeaving() {
         val (_, form) = edit()
         assertTrue(form.canLeave)

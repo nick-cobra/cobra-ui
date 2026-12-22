@@ -23,17 +23,11 @@ fun createTaskDetailController(session: Session, taskId: String, onEdit: () -> U
     controller { TaskDetailScreen(session, taskId, onEdit) }
 
 fun createEditTaskController(
-    state: ReferenceState,
-    session: Session,
     form: TaskForm,
+    onSave: () -> Unit,
     onSaved: () -> Unit,
     onDiscard: () -> Unit,
 ) = controller {
     if (form.isSaved) LaunchedEffect(Unit) { onSaved() }
-    EditTaskScreen(
-        form,
-        // While the form is still sliding in, it is not in the history. A root rebuilt then would lose a running save.
-        onSave = { if (session.history.any { it.form === form }) state.save(session, form) },
-        onDiscard = onDiscard,
-    )
+    EditTaskScreen(form, onSave = onSave, onDiscard = onDiscard)
 }

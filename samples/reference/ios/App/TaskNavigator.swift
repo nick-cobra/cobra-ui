@@ -132,6 +132,12 @@ final class TaskNavigator: ObservableObject {
         session.routes().last?.form?.askToDiscard()
     }
 
+    /// The history follows a move only when it settles, so a form that is leaving is still in it.
+    private func save(_ form: TaskForm) {
+        guard navigationController.transitionCoordinator == nil else { return }
+        state.save(session: session, form: form)
+    }
+
     // MARK: Screens
 
     private func makeController(_ route: TaskRoute) -> UIViewController? {
@@ -139,7 +145,8 @@ final class TaskNavigator: ObservableObject {
         let content: UIViewController
         if let form = route.form {
             content = ReferenceControllersKt.createEditTaskController(
-                state: state, session: session, form: form,
+                form: form,
+                onSave: { [weak self] in self?.save(form) },
                 onSaved: { [weak self] in self?.close(route) },
                 onDiscard: { [weak self] in self?.close(route) }
             )
