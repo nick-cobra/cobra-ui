@@ -3,8 +3,12 @@ package cobra.ui
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.uikit.LocalUIViewController
 import kotlinx.cinterop.ExperimentalForeignApi
@@ -88,20 +92,23 @@ internal fun NativeAlertPresentation(
         onDispose { presenter.dispose() }
     }
 
-    LaunchedEffect(presenter, spec) {
-        presentWithRetry(
-            driver = SheetPresentationDriver(retryBudget = PRESENT_RETRY_FRAMES),
-            present = {
-                presenter.present(
-                    spec = spec,
-                    onConfirm = { currentConfirm.value() },
-                    onDismiss = { currentDismissAction.value() },
-                    onAdditional = { currentAdditional.value() },
-                )
-            },
-            awaitFrame = { presenter.host.awaitRetryFrame() },
-            onGaveUp = { if (!presenter.hasAcceptedAlert()) currentDismissRequest.value() },
-        )
+    // Asks again, with every retry, for an alert that left with one below it.
+    key(presenter.timesLost) {
+        LaunchedEffect(presenter, spec) {
+            presentWithRetry(
+                driver = SheetPresentationDriver(retryBudget = PRESENT_RETRY_FRAMES),
+                present = {
+                    presenter.present(
+                        spec = spec,
+                        onConfirm = { currentConfirm.value() },
+                        onDismiss = { currentDismissAction.value() },
+                        onAdditional = { currentAdditional.value() },
+                    )
+                },
+                awaitFrame = { presenter.host.awaitRetryFrame() },
+                onGaveUp = { if (!presenter.hasAcceptedAlert()) currentDismissRequest.value() },
+            )
+        }
     }
 }
 
@@ -133,10 +140,7 @@ internal class IosAlertPresenter(
         controller: UIViewController,
         onDismissed: () -> Unit,
     ) -> Unit = { controller, onDismissed ->
-        controller.dismissViewControllerAnimated(
-            flag = false,
-            completion = onDismissed,
-        )
+        dismissWithAllOver(controller, animated = false, onDismissed = onDismissed)
     },
 ) {
     /** UIKit takes an alert before it has [shown] it. It is dismissed only after both. */
@@ -155,6 +159,10 @@ internal class IosAlertPresenter(
     private var presented: Presentation? = null
     private var pending: Presentation? = null
     private var retiring: Presentation? = null
+
+    /** How often a wanted alert has left the screen with one below it. */
+    var timesLost: Int by mutableIntStateOf(0)
+        private set
 
     /** Checked when the retries run out: UIKit can take an alert on the last allowed frame. */
     fun hasAcceptedAlert(): Boolean = pendingPresentationState() == PendingPresentationState.Accepted
@@ -214,6 +222,7 @@ internal class IosAlertPresenter(
         )
         val attempt = Presentation(controller, spec)
         pending = attempt
+        alertPresenters += this
         presentController(target, controller) {
             attempt.shown = true
             attempt.onShown()
@@ -223,14 +232,24 @@ internal class IosAlertPresenter(
         return false
     }
 
+    /** UIKit is about to take [controllers] away. An alert whose own screen goes with them does not return. */
+    fun leftWith(controllers: List<UIViewController>) {
+        val attempt = presented ?: pending ?: return
+        if (attempt.controller !in controllers) return
+        presented = null
+        pending = null
+        if (!host.isWithin(controllers)) timesLost++
+    }
+
     fun dispose() {
+        alertPresenters -= this
         // A replaced alert that has shown is already being dismissed.
         val attempt = presented ?: pending ?: retiring?.takeUnless { it.shown } ?: return
         presented = null
         pending = null
         retiring = null
         leave(attempt) { onDismissed ->
-            attempt.controller.dismissViewControllerAnimated(true, completion = onDismissed)
+            dismissWithAllOver(attempt.controller, animated = true, onDismissed = onDismissed)
         }
     }
 
@@ -247,8 +266,8 @@ internal class IosAlertPresenter(
 
     /** Runs [dismiss] at once for an alert on screen, otherwise when UIKit has finished showing it. */
     private fun leave(attempt: Presentation, dismiss: (onDismissed: () -> Unit) -> Unit) {
-        leavingAlerts.addObject(attempt.controller)
-        attempt.onShown = { dismiss { leavingAlerts.removeObject(attempt.controller) } }
+        leavingControllers.addObject(attempt.controller)
+        attempt.onShown = { dismiss { leavingControllers.removeObject(attempt.controller) } }
         if (attempt.shown) attempt.onShown()
     }
 
