@@ -170,20 +170,23 @@ final class JourneyTests: ReferenceTestCase {
     }
 
     func testASaveThatFinishesInTheBackgroundIsShownOnReturn() {
-        let delay = 6.0
+        let delay = 12.0
         launch(serviceDelayMilliseconds: Int(delay * 1_000))
         signIn()
+        assertShown(row("Water the garden"), timeout: delay + 10)
         openEditor()
         replaceText(in: field("Title"), with: "Water the balcony")
         reveal(app.buttons["Save"])
         let beforeSave = Date()
         app.buttons["Save"].tap()
         assertShown(app.buttons["Saving"])
+        let finished = XCTDarwinNotificationExpectation(notificationName: "cobra.reference.save-finished")
         XCUIDevice.shared.press(.home)
         XCTAssertTrue(app.wait(for: .runningBackground, timeout: 5) || app.state == .runningBackgroundSuspended)
         let timeInFront = Date().timeIntervalSince(beforeSave)
         XCTAssertLessThan(timeInFront, delay, "The save must still be running when the app leaves the screen")
-        Thread.sleep(forTimeInterval: delay + 1)
+        wait(for: [finished], timeout: delay + 10)
+        XCTAssertNotEqual(app.state, .runningForeground, "The save must finish before the app returns")
         let beforeReturn = Date()
         app.activate()
         assertShown(app.navigationBars["Task detail"])

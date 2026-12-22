@@ -9,7 +9,7 @@ final class ReferenceWindowScene: UIResponder, UIWindowSceneDelegate {
 
     /// The scene holds the state, so a rebuilt root view shows the same step, values and progress.
     let state = ReferenceObservationKt.createReferenceState(
-        service: FakeReferenceService(delayMilliseconds: serviceDelayMilliseconds())
+        service: BackgroundSaves(FakeReferenceService(delayMilliseconds: serviceDelayMilliseconds()))
     )
 
     func scene(_ scene: UIScene, willConnectTo session: UISceneSession, options: UIScene.ConnectionOptions) {
@@ -36,3 +36,36 @@ private func serviceDelayMilliseconds() -> Int64 {
     let requested = UserDefaults.standard.integer(forKey: "ServiceDelayMilliseconds")
     return requested > 0 ? Int64(requested) : FakeReferenceService.companion.DEFAULT_DELAY_MILLISECONDS
 }
+
+/// Asks iOS for time to finish a save after the app leaves the screen.
+private final class BackgroundSaves: ReferenceService {
+    private let service: any ReferenceService
+
+    init(_ service: any ReferenceService) { self.service = service }
+
+    func signIn(email: String, password: String, completionHandler: @escaping (Account?, (any Error)?) -> Void) {
+        service.signIn(email: email, password: password, completionHandler: completionHandler)
+    }
+
+    func save(task: TaskItem, completionHandler: @escaping (KotlinBoolean?, (any Error)?) -> Void) {
+        var time = UIBackgroundTaskIdentifier.invalid
+        func endTime() {
+            UIApplication.shared.endBackgroundTask(time)
+            time = .invalid
+        }
+        time = UIApplication.shared.beginBackgroundTask(withName: "Save", expirationHandler: endTime)
+        service.save(task: task) { isSaved, error in
+            completionHandler(isSaved, error)
+            // The state takes the result on the main queue first.
+            DispatchQueue.main.async {
+                CFNotificationCenterPostNotification(
+                    CFNotificationCenterGetDarwinNotifyCenter(), saveFinished, nil, nil, true
+                )
+                endTime()
+            }
+        }
+    }
+}
+
+/// A test in another process waits for this to know that a save finished while the app was away.
+private let saveFinished = CFNotificationName("cobra.reference.save-finished" as CFString)

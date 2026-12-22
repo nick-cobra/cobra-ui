@@ -38,7 +38,7 @@ final class TaskNavigator: ObservableObject {
         isEditing = session.routes().last?.form != nil
         let link = NavigatorLink()
         let list = ReferenceControllersKt.createTaskListController(session: session) { taskID in
-            link.navigator?.open(Session.companion.DETAIL, taskID: taskID)
+            link.navigator?.open(Session.companion.DETAIL, taskID: taskID, from: session.routes()[0])
         }
         list.title = "Tasks"
         navigationController = UINavigationController(navigationBarClass: TaskNavigationBar.self, toolbarClass: nil)
@@ -55,10 +55,11 @@ final class TaskNavigator: ObservableObject {
 
     // MARK: Moving between steps
 
-    private func open(_ destination: String, taskID: String) {
-        // A second tap can land while the first is still opening its step, or just after another tab was
-        // chosen. Nothing may open behind that tab.
-        guard opening == nil, session.selectedTab == .tasks, let source = host.visibleEntry else { return }
+    private func open(_ destination: String, taskID: String, from step: TaskRoute) {
+        // A second tap can land while the first is still opening its step or after that step has opened,
+        // or just after another tab was chosen. Nothing may open behind that tab.
+        guard opening == nil, session.selectedTab == .tasks, let source = host.visibleEntry,
+              source == address(of: step) else { return }
         let route = session.createRoute(destination: destination, taskId: taskID, parentId: source.entryID)
         push(route, from: source, animated: true)
     }
@@ -168,7 +169,7 @@ final class TaskNavigator: ObservableObject {
         } else {
             content = ReferenceControllersKt.createTaskDetailController(
                 session: session, taskId: taskID,
-                onEdit: { [weak self] in self?.open(Session.companion.EDIT, taskID: taskID) }
+                onEdit: { [weak self] in self?.open(Session.companion.EDIT, taskID: taskID, from: route) }
             )
         }
         let controller = UIHostingController(rootView:

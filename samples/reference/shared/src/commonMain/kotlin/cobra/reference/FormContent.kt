@@ -40,11 +40,12 @@ internal fun FormColumn(content: @Composable ColumnScope.() -> Unit) {
     )
 }
 
-/** The button that starts an operation, with that operation's progress and error beside it. */
+/** The button that starts an operation, with that operation's hint or error and its progress beside it. */
 @Composable
 internal fun SubmitButton(
     label: String,
     runningLabel: String,
+    hint: String,
     isRunning: Boolean,
     error: String?,
     isEnabled: Boolean = !isRunning,
@@ -55,13 +56,12 @@ internal fun SubmitButton(
     Column(
         Modifier.fillMaxWidth().bringIntoViewRequester(visibility), verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        // The text stays composed while it is empty: a screen reader announces a change to an element
-        // it already knows, and may miss one that has just been added.
+        // The error replaces the hint in one element. VoiceOver keeps the order it has already read, so it
+        // would announce an element that was just added but then skip it.
         Text(
-            error.orEmpty(),
-            if (error == null) Modifier.clearAndSetSemantics {}
-            else Modifier.semantics { liveRegion = LiveRegionMode.Polite },
-            color = MaterialTheme.colorScheme.error,
+            error ?: hint,
+            if (error == null) Modifier else Modifier.semantics { liveRegion = LiveRegionMode.Polite },
+            color = if (error == null) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.error,
         )
         Button(onClick, Modifier.fillMaxWidth().heightIn(min = 48.dp), enabled = isEnabled) {
             if (isRunning) {

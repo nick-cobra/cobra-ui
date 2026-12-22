@@ -71,7 +71,10 @@ internal fun EditTaskScreen(
             label = { Text("Notes") },
         )
         SecondaryButton("Due date: ${form.dueDate.spoken()}", isEnabled = !form.isLocked, onClick = onChooseDate)
-        SubmitButton("Save", "Saving", form.isSaving, form.error, isEnabled = !form.isLocked, onClick = onSave)
+        SubmitButton(
+            "Save", "Saving", hint = "A task needs a title.",
+            form.isSaving, form.error, isEnabled = !form.isLocked, onClick = onSave,
+        )
     }
     if (form.isChoosingDate) {
         NativeDatePickerSheet(

@@ -42,6 +42,9 @@ internal fun SignInScreen(state: ReferenceState) {
             ),
             onKeyboardAction = { state.signIn() },
         )
-        SubmitButton("Sign in", "Signing in", form.isRunning, form.error, onClick = state::signIn)
+        SubmitButton(
+            "Sign in", "Signing in", hint = "Use the email and password of your account.",
+            form.isRunning, form.error, onClick = state::signIn,
+        )
     }
 }

@@ -257,6 +257,22 @@ final class RemountTests: XCTestCase {
         return false
     }
 
+    func testEditArrivingAfterItsFormHasOpenedOpensNoSecondForm() async throws {
+        try await activate("Sign in")
+        service.signIns[0](heldAccount, nil)
+        try await activate("Water the garden")
+        try await eventually("the detail to settle") { self.state.currentSession?.routes().count == 2 }
+        let edit = try await waitFor("Edit")
+        XCTAssertTrue(edit.accessibilityActivate())
+        try await eventually("the form to settle") { self.state.currentSession?.routes().count == 3 }
+        let form = state.currentSession?.routes().last?.form
+
+        XCTAssertTrue(edit.accessibilityActivate(), "The late tap must reach the detail screen")
+        try await Task.sleep(for: .seconds(1))
+        XCTAssertEqual(navigationController?.viewControllers.map(\.title), ["Tasks", "Task detail", "Edit task"])
+        XCTAssertTrue(state.currentSession?.routes().last?.form === form)
+    }
+
     func testATabTappedRightAfterEditDoesNotHideTheForm() async throws { try await tapEditAndATab(editFirst: true) }
 
     func testATabTappedRightBeforeEditDoesNotHideTheForm() async throws { try await tapEditAndATab(editFirst: false) }

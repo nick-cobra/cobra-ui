@@ -85,8 +85,8 @@ class ReferenceTestCase: XCTestCase {
         return element.isHittable && element.frame.maxY <= limit && element.frame.minY >= app.navigationBars.firstMatch.frameOrZero.maxY
     }
 
-    func assertShown(_ element: XCUIElement, file: StaticString = #filePath, line: UInt = #line) {
-        XCTAssertTrue(element.waitForExistence(timeout: 10), app.debugDescription, file: file, line: line)
+    func assertShown(_ element: XCUIElement, timeout: TimeInterval = 10, file: StaticString = #filePath, line: UInt = #line) {
+        XCTAssertTrue(element.waitForExistence(timeout: timeout), app.debugDescription, file: file, line: line)
     }
 
     func assertGone(_ element: XCUIElement, file: StaticString = #filePath, line: UInt = #line) {

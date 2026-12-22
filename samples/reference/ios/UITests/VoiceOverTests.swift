@@ -15,12 +15,14 @@ final class VoiceOverTests: ReferenceTestCase {
         waitForSpeech("Sign in Heading", from: voiceOver)
         try assertSpeaks(["Email", "Text field"], try voiceOver.moveForward())
         try assertSpeaks(["Password", "Text field"], try voiceOver.moveForward())
+        try assertSpeaks(["Use the email and password of your account."], try voiceOver.moveForward())
         try assertSpeaks(["Sign in", "Button"], try voiceOver.moveForward())
 
         type("alex@example.com", into: "Email")
         type("wrong", into: "Password")
         try activateFocused("Sign in", with: voiceOver)
         try assertAnnounced(Self.signInError, with: voiceOver)
+        try assertFoundAgain(Self.signInError, before: "Sign in", with: voiceOver)
 
         type("garden-42", into: "Password", replacing: 5)
         try activateFocused("Sign in", passing: Self.signInError, with: voiceOver)
@@ -32,6 +34,7 @@ final class VoiceOverTests: ReferenceTestCase {
         type("Fail to save", into: "Title", replacing: "Water the garden".count)
         try activateFocused("Save", with: voiceOver)
         try assertAnnounced(Self.saveError, with: voiceOver)
+        try assertFoundAgain(Self.saveError, before: "Save", with: voiceOver)
 
         type("Water the balcony", into: "Title", replacing: "Fail to save".count)
         try activateFocused("Save", passing: Self.saveError, with: voiceOver)
@@ -53,6 +56,14 @@ final class VoiceOverTests: ReferenceTestCase {
         // Speech is reported a moment before the error is drawn.
         Thread.sleep(forTimeInterval: 0.7)
         capture("voiceover-\(error == Self.saveError ? "failed-save" : "wrong-password")-spoken")
+    }
+
+    /// VoiceOver is still on the button. One step back reads the error again, before anything else has changed.
+    @available(iOS 27.0, *)
+    private func assertFoundAgain(_ error: String, before button: String, with voiceOver: XCUIVoiceOverService,
+                                  file: StaticString = #filePath, line: UInt = #line) throws {
+        try assertSpeaks([error], try voiceOver.moveBackward(), file: file, line: line)
+        try assertSpeaks([button, "Button"], try voiceOver.moveForward(), file: file, line: line)
     }
 
     /// Moves VoiceOver to the button, as a person would, and only then activates it. An error is met on the way.
