@@ -210,12 +210,9 @@ final class ShellTrialTests: XCTestCase {
         XCTAssertEqual(shell.demo.pageScroll, 0)
         let row = try XCTUnwrap(shell.element("Save calls: 0"))
         XCTAssertTrue(row.accessibilityScroll(.down) || row.accessibilityScroll(.up))
-        try await eventually { shell.demo.pageScroll > 0 }
-        var last = Int32(-1)
-        while last != shell.demo.pageScroll {
-            last = shell.demo.pageScroll
-            try await Task.sleep(for: .milliseconds(200))
-        }
+        // The action scrolls by the height of the page. An offset that merely pauses can still be on its way there.
+        let pageHeight = try XCTUnwrap(shell.page).view.bounds.height * shell.window.screen.scale
+        try await eventually { shell.demo.pageScroll == Int32(pageHeight.rounded()) }
     }
 
     /// Runs a native action as its control would, without the control's own enabled check.
