@@ -1,18 +1,24 @@
-A-dark-1.mp4       button 48.00 pt; frames 314, moved 253, missing 0, measured 314; largest offset 0.67 pt, over 2 pt in 0; intervals over 20 ms with movement 24, with over 1 pt 7, longest of those 95 ms; fastest 30 pt per frame
-A-light-1.mp4      button 48.00 pt; frames 260, moved 217, missing 0, measured 260; largest offset 0.67 pt, over 2 pt in 0; intervals over 20 ms with movement 14, with over 1 pt 4, longest of those 132 ms; fastest 58 pt per frame
-B-dark-1.mp4       button 47.67 pt; frames 267, moved 230, missing 0, measured 267; largest offset 0.67 pt, over 2 pt in 0; intervals over 20 ms with movement 14, with over 1 pt 5, longest of those 120 ms; fastest 30 pt per frame
-B-dark-2.mp4       button 47.67 pt; frames 270, moved 233, missing 0, measured 270; largest offset 0.67 pt, over 2 pt in 0; intervals over 20 ms with movement 15, with over 1 pt 4, longest of those 35 ms; fastest 15 pt per frame
-B-dark-3.mp4       button 47.67 pt; frames 247, moved 213, missing 0, measured 247; largest offset 0.67 pt, over 2 pt in 0; intervals over 20 ms with movement 18, with over 1 pt 5, longest of those 52 ms; fastest 30 pt per frame
-B-dark-4.mp4       button 47.67 pt; frames 267, moved 232, missing 0, measured 267; largest offset 0.67 pt, over 2 pt in 0; intervals over 20 ms with movement 14, with over 1 pt 4, longest of those 72 ms; fastest 31 pt per frame
-B-dark-5.mp4       button 47.67 pt; frames 279, moved 243, missing 0, measured 279; largest offset 0.67 pt, over 2 pt in 0; intervals over 20 ms with movement 16, with over 1 pt 4, longest of those 52 ms; fastest 15 pt per frame
-B-dark-6.mp4       button 47.67 pt; frames 283, moved 247, missing 0, measured 283; largest offset 0.67 pt, over 2 pt in 0; intervals over 20 ms with movement 14, with over 1 pt 4, longest of those 33 ms; fastest 15 pt per frame
-B-light-1.mp4      button 48.00 pt; frames 314, moved 255, missing 0, measured 314; largest offset 0.67 pt, over 2 pt in 0; intervals over 20 ms with movement 18, with over 1 pt 2, longest of those 50 ms; fastest 15 pt per frame
-B-light-2.mp4      button 48.00 pt; frames 285, moved 240, missing 0, measured 285; largest offset 0.33 pt, over 2 pt in 0; intervals over 20 ms with movement 10, with over 1 pt 1, longest of those 33 ms; fastest 15 pt per frame
-B-light-3.mp4      button 48.00 pt; frames 269, moved 229, missing 0, measured 269; largest offset 0.33 pt, over 2 pt in 0; intervals over 20 ms with movement 9, with over 1 pt 2, longest of those 115 ms; fastest 15 pt per frame
-B-light-4.mp4      button 48.00 pt; frames 284, moved 241, missing 0, measured 284; largest offset 0.33 pt, over 2 pt in 0; intervals over 20 ms with movement 12, with over 1 pt 2, longest of those 83 ms; fastest 15 pt per frame
-B-light-5.mp4      button 48.00 pt; frames 282, moved 245, missing 0, measured 282; largest offset 0.33 pt, over 2 pt in 0; intervals over 20 ms with movement 14, with over 1 pt 3, longest of those 35 ms; fastest 15 pt per frame
-B-light-6.mp4      button 48.00 pt; frames 306, moved 249, missing 0, measured 306; largest offset 0.67 pt, over 2 pt in 0; intervals over 20 ms with movement 20, with over 1 pt 4, longest of those 183 ms; fastest 29 pt per frame
-C-dark-1.mp4       button 48.00 pt; frames 294, moved 243, missing 0, measured 294; largest offset 0.33 pt, over 2 pt in 0; intervals over 20 ms with movement 11, with over 1 pt 3, longest of those 85 ms; fastest 31 pt per frame
-C-light-1.mp4      button 48.00 pt; frames 257, moved 216, missing 0, measured 257; largest offset 0.67 pt, over 2 pt in 0; intervals over 20 ms with movement 11, with over 1 pt 2, longest of those 98 ms; fastest 15 pt per frame
-D-dark-1.mp4       button 47.67 pt; frames 279, moved 235, missing 0, measured 279; largest offset 0.67 pt, over 2 pt in 0; intervals over 20 ms with movement 20, with over 1 pt 8, longest of those 80 ms; fastest 43 pt per frame
-D-light-1.mp4      button 48.00 pt; frames 304, moved 248, missing 0, measured 304; largest offset 0.33 pt, over 2 pt in 0; intervals over 20 ms with movement 12, with over 1 pt 2, longest of those 83 ms; fastest 15 pt per frame
+A-dark-1.mp4       button 48.00 pt; frames 316, moved 202, missing 0, measured 316, off the screen 0, by label 276, corrected 0; largest offset 0.33 pt, over 2 pt in 0
+A-dark-2.mp4       button 48.00 pt; frames 346, moved 232, missing 0, measured 346, off the screen 0, by label 282, corrected 0; largest offset 0.67 pt, over 2 pt in 0
+A-light-1.mp4      button 48.00 pt; frames 354, moved 239, missing 0, measured 354, off the screen 0, by label 284, corrected 0; largest offset 0.67 pt, over 2 pt in 0
+A-light-2.mp4      button 48.00 pt; frames 343, moved 229, missing 0, measured 343, off the screen 0, by label 283, corrected 0; largest offset 0.33 pt, over 2 pt in 0
+B-dark-1.mp4       button 47.67 pt; frames 348, moved 237, missing 0, measured 348, off the screen 0, by label 282, corrected 0; largest offset 0.67 pt, over 2 pt in 0
+B-dark-2.mp4       button 47.67 pt; frames 442, moved 254, missing 0, measured 442, off the screen 0, by label 290, corrected 0; largest offset 0.67 pt, over 2 pt in 0
+B-dark-3.mp4       button 47.67 pt; frames 313, moved 217, missing 0, measured 313, off the screen 0, by label 275, corrected 0; largest offset 0.67 pt, over 2 pt in 0
+B-dark-4.mp4       button 47.67 pt; frames 395, moved 250, missing 0, measured 395, off the screen 0, by label 282, corrected 0; largest offset 0.67 pt, over 2 pt in 0
+B-dark-5.mp4       button 47.67 pt; frames 436, moved 251, missing 0, measured 436, off the screen 0, by label 281, corrected 0; largest offset 0.67 pt, over 2 pt in 0
+B-dark-6.mp4       button 47.67 pt; frames 353, moved 242, missing 0, measured 353, off the screen 0, by label 283, corrected 0; largest offset 0.67 pt, over 2 pt in 0
+B-light-1.mp4      button 48.00 pt; frames 383, moved 245, missing 0, measured 383, off the screen 0, by label 287, corrected 0; largest offset 0.33 pt, over 2 pt in 0
+B-light-2.mp4      button 48.00 pt; frames 351, moved 241, missing 0, measured 351, off the screen 0, by label 286, corrected 0; largest offset 0.33 pt, over 2 pt in 0
+B-light-3.mp4      button 48.00 pt; frames 343, moved 224, missing 0, measured 343, off the screen 0, by label 290, corrected 0; largest offset 0.67 pt, over 2 pt in 0
+B-light-4.mp4      button 48.00 pt; frames 333, moved 223, missing 0, measured 333, off the screen 0, by label 271, corrected 0; largest offset 0.33 pt, over 2 pt in 0
+B-light-5.mp4      button 48.00 pt; frames 343, moved 228, missing 0, measured 343, off the screen 0, by label 291, corrected 0; largest offset 0.33 pt, over 2 pt in 0
+B-light-6.mp4      button 48.00 pt; frames 343, moved 231, missing 0, measured 343, off the screen 0, by label 286, corrected 0; largest offset 0.33 pt, over 2 pt in 0
+C-dark-1.mp4       button 48.00 pt; frames 351, moved 240, missing 0, measured 351, off the screen 0, by label 285, corrected 0; largest offset 0.33 pt, over 2 pt in 0
+C-dark-2.mp4       button 48.00 pt; frames 350, moved 240, missing 0, measured 350, off the screen 0, by label 275, corrected 0; largest offset 0.33 pt, over 2 pt in 0
+C-light-1.mp4      button 48.00 pt; frames 360, moved 249, missing 0, measured 360, off the screen 0, by label 283, corrected 0; largest offset 0.33 pt, over 2 pt in 0
+C-light-2.mp4      button 48.00 pt; frames 346, moved 231, missing 0, measured 346, off the screen 0, by label 284, corrected 0; largest offset 0.33 pt, over 2 pt in 0
+D-dark-1.mp4       button 47.67 pt; frames 352, moved 241, missing 0, measured 352, off the screen 0, by label 277, corrected 0; largest offset 0.67 pt, over 2 pt in 0
+D-dark-2.mp4       button 47.67 pt; frames 351, moved 240, missing 0, measured 351, off the screen 0, by label 283, corrected 0; largest offset 0.67 pt, over 2 pt in 0
+D-light-1.mp4      button 48.00 pt; frames 408, moved 252, missing 0, measured 408, off the screen 0, by label 280, corrected 0; largest offset 0.33 pt, over 2 pt in 0
+D-light-2.mp4      button 48.00 pt; frames 353, moved 247, missing 0, measured 353, off the screen 0, by label 281, corrected 0; largest offset 0.33 pt, over 2 pt in 0

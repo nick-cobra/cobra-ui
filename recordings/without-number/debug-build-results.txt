@@ -1,0 +1,7 @@
+B-dark-1.mp4       button 47.67 pt; frames 273, moved 235, missing 0, measured 273, off the screen 0, by label 181, corrected 0; largest offset 0.67 pt, over 2 pt in 0
+B-dark-2.mp4       button 47.67 pt; frames 291, moved 241, missing 0, measured 291, off the screen 0, by label 192, corrected 0; largest offset 0.67 pt, over 2 pt in 0
+B-dark-3.mp4       button 47.67 pt; frames 283, moved 239, missing 0, measured 283, off the screen 0, by label 190, corrected 0; largest offset 0.67 pt, over 2 pt in 0
+B-light-1.mp4      button 48.00 pt; frames 277, moved 226, missing 0, measured 277, off the screen 0, by label 183, corrected 0; largest offset 0.67 pt, over 2 pt in 0
+B-light-2.mp4      button 48.00 pt; frames 288, moved 239, missing 0, measured 288, off the screen 0, by label 196, corrected 0; largest offset 0.33 pt, over 2 pt in 0
+B-light-3.mp4      button 48.00 pt; frames 280, moved 230, missing 0, measured 280, off the screen 0, by label 184, corrected 0; largest offset 0.33 pt, over 2 pt in 0
+B-light-4.mp4      button 48.00 pt; frames 298, moved 242, missing 0, measured 298, off the screen 0, by label 205, corrected 0; largest offset 0.33 pt, over 2 pt in 0

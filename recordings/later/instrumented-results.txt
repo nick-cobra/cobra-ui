@@ -1,0 +1,3 @@
+probe-dark-1.mp4   button 47.67 pt; frames 42, moved 35, missing 0, measured 42, off the screen 0, by label 43, corrected 0; largest offset 0.67 pt, over 2 pt in 0
+probe-light-1.mp4  button 48.33 pt; frames 289, moved 213, missing 0, measured 289, off the screen 0, by label 200, corrected 0; largest offset 15.00 pt, over 2 pt in 2
+probe-light-2.mp4  button 48.00 pt; frames 281, moved 206, missing 0, measured 281, off the screen 0, by label 189, corrected 0; largest offset 0.33 pt, over 2 pt in 0
