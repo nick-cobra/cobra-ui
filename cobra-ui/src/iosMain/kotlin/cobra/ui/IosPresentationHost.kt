@@ -58,9 +58,10 @@ public class IosPresentationHost(
 
     /**
      * True once UIKit has taken [controller]. UIKit records that when it accepts the presentation,
-     * before the view is on screen, and never for one it declines.
+     * before the view is on screen, and never for one it declines. Compared with `==`, because UIKit's
+     * getters give Kotlin a new reference to the same controller each time.
      */
-    internal fun hasTaken(controller: UIViewController): Boolean = takenControllers().any { it === controller }
+    internal fun hasTaken(controller: UIViewController): Boolean = takenControllers().any { it == controller }
 
     private fun containers(): Sequence<UIViewController> = generateSequence(root) { parentController(it) }
 
@@ -89,7 +90,7 @@ public class IosPresentationHost(
                 if (isDismissing(currentController) || !isAttachedToWindow(currentController)) {
                     break
                 }
-                if (currentController === controller) return true
+                if (currentController == controller) return true
                 current = presentedController(currentController)
             }
             owner = parentController(ownerController)

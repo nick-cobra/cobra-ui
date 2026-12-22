@@ -1,6 +1,9 @@
 package cobra.ui
 
+import kotlinx.cinterop.BetaInteropApi
 import kotlinx.cinterop.ExperimentalForeignApi
+import kotlinx.cinterop.interpretObjCPointer
+import kotlinx.cinterop.objcPtr
 import platform.UIKit.UIAlertAction
 import platform.UIKit.UIAlertActionStyleCancel
 import platform.UIKit.UIAlertActionStyleDestructive
@@ -9,6 +12,7 @@ import platform.UIKit.UIViewController
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
+import kotlin.test.assertNotSame
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
@@ -274,6 +278,33 @@ class IosAlertPresenterTest {
 
         assertEquals(listOf(signOutSpec(), updated), builtSpecs)
         assertEquals(1, replacements)
+    }
+
+    /**
+     * UIKit's getters give Kotlin a new reference to its own controllers each time: equal, but not
+     * identical. A controller defined in Kotlin, as in [HeldAlertUIKit], keeps its identity.
+     */
+    @OptIn(BetaInteropApi::class)
+    @Test
+    fun aSlowAlertIsRecognisedThroughTheReferenceUIKitReturns() {
+        val root = UIViewController(nibName = null, bundle = null)
+        val taken = mutableListOf<UIViewController>()
+        val recorded = { interpretObjCPointer<UIViewController>(taken.last().objcPtr()) }
+        val presenter = IosAlertPresenter(
+            host = IosPresentationHost(
+                root = root,
+                presentedController = { if (it == root && taken.isNotEmpty()) recorded() else null },
+                isDismissing = { false },
+                isAttachedToWindow = { it == root },
+            ),
+            presentController = { _, controller, _ -> taken += controller },
+        )
+
+        repeat(SLOW_FRAMES) { presenter.present(signOutSpec(), {}, {}) }
+
+        assertNotSame(taken.last(), recorded())
+        assertEquals(1, taken.size, "UIKit is still showing the first alert")
+        assertTrue(presenter.present(signOutSpec(), {}, {}))
     }
 
     @Test
