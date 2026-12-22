@@ -376,8 +376,8 @@ On iOS the button is a UIKit view placed over the Compose content. The [glass bu
 
 - **It draws above all Compose content on the page.** A Compose header, bar or floating button that shares its space is covered by it. A Compose scroll area does not cut it off at the edge either: in the sample's Gallery, a button that scrolls away passes behind the clock in the status bar. Keep Compose controls clear of the buttons that scroll past them, or put the bar outside the Compose view, as `CobraNavigation` does.
 - **A drag must start at once to scroll.** In the trial, a drag from the button that began after a hold of up to 0.1 seconds scrolled the list. After a hold of 0.3 seconds or more, the button kept the touch: the list did not move, and the button was not tapped.
-- **In a fast-scrolling list, the button can be out of place for a frame or two.** This happened in 6 of 22 recordings made after the trial, on a busy Mac. The button was up to 41.67 points away from its row, and it never disappeared. The likely cause is how Compose 1.13.0 hands its image to the system, so the button cannot prevent it. A button that stays in place is not affected by its own movement.
-- **Tested on simulators.** Performance, touch and fast scrolling have not been checked on a physical iPhone, and fast scrolling has not been checked on a quiet Mac.
+- **In a fast-scrolling list, the button can be out of place for a frame or two.** This happened in 6 of 22 simulator recordings on a busy Mac, by up to 41.67 points, and in none of 12 on a quieter one. The button never disappeared. The likely cause is how Compose 1.13.0 hands its image to the system, so the button cannot prevent it. A button that stays in place is not affected by its own movement.
+- **Tested on simulators.** Performance, touch and fast scrolling have not been checked on a physical iPhone.
 
 ## Navigation contract
 
