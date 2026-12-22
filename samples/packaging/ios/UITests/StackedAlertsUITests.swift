@@ -11,7 +11,7 @@ final class StackedAlertsUITests: XCTestCase {
     }
 
     func testTheUpperAlertWorksAfterTheLowerOneHasClosed() {
-        for button in ["OK", "Cancel"] {
+        for button in ["OK", "More", "Cancel"] {
             openBoth()
             notify_post("cobra.sample.close.Lower")
             answer("Upper", with: button)
@@ -19,7 +19,7 @@ final class StackedAlertsUITests: XCTestCase {
     }
 
     func testTheLowerAlertWorksAfterTheUpperOneHasClosed() {
-        for button in ["OK", "Cancel"] {
+        for button in ["OK", "More", "Cancel"] {
             openBoth()
             notify_post("cobra.sample.close.Upper")
             answer("Lower", with: button)

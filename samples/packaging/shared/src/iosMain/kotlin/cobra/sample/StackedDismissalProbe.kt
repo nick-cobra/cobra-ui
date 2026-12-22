@@ -60,6 +60,7 @@ public class StackedDismissalProbe {
             title = if (name == "Lower") lowerTitle else name,
             text = null,
             confirm = NativeDialogAction("OK") { answer(name, "OK") },
+            additional = NativeDialogAction("More") { answer(name, "More") },
             dismiss = NativeDialogAction("Cancel", NativeDialogActionStyle.Cancel) { answer(name, "Cancel") },
             onDismissRequest = { calls += "request $name" },
         )
