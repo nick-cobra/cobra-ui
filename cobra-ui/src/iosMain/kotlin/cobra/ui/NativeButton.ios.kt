@@ -31,6 +31,7 @@ import kotlinx.cinterop.useContents
 import platform.CoreGraphics.CGPointMake
 import platform.CoreGraphics.CGRectZero
 import platform.CoreGraphics.CGSizeMake
+import platform.UIKit.NSTextAlignmentCenter
 import platform.UIKit.UIAccessibilityTraitButton
 import platform.UIKit.UIAccessibilityTraitNotEnabled
 import platform.UIKit.UIAction
@@ -241,6 +242,8 @@ private class CobraButtonView(var onTraitsChanged: (() -> Unit)?) : UIButton(fra
     }
 
     override fun layoutSubviews() {
+        // Lines that start at the leading edge would run into the round corners of a tall glass button.
+        titleLabel?.textAlignment = NSTextAlignmentCenter
         super.layoutSubviews()
         spinner?.setCenter(bounds.useContents { CGPointMake(size.width / 2, size.height / 2) })
     }

@@ -61,10 +61,7 @@ final class PackagingNativeButtonTests: XCTestCase {
         tree.name = "accessibility tree"
         tree.lifetime = .keepAlways
         add(tree)
-        let screen = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
-        screen.name = "native buttons"
-        screen.lifetime = .keepAlways
-        add(screen)
+        keepScreen("native buttons")
         let expected: [(label: String, enabled: Bool, value: String)] = [
             ("Add note", true, ""), ("Save note", true, ""), ("Discard draft", true, ""), ("Delete note", true, ""),
             ("Share note", false, ""), ("Send note", false, ""), ("Clear draft", false, ""), ("Erase note", false, ""),
@@ -84,10 +81,33 @@ final class PackagingNativeButtonTests: XCTestCase {
         XCTAssertEqual(app.activityIndicators.count, 0, app.debugDescription)
     }
 
+    func testSaveChangesWrapsInsideItsWidthAtTheLargestTextSize() {
+        app.terminate()
+        app.launchArguments += ["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"]
+        app.launch()
+        reveal("Save changes")
+        // To the end of the page, clear of the tab bar.
+        app.swipeUp()
+        settle()
+        let button = app.buttons["Save changes"]
+        XCTAssertEqual(button.frame.width, 160, accuracy: 0.5)
+        let text = button.staticTexts["Save changes"].frame
+        XCTAssertGreaterThan(text.height, 120, "the largest text size did not reach the button")
+        XCTAssertTrue(button.frame.contains(text), "\(text) in \(button.frame)")
+        keepScreen("save changes at the largest text size")
+    }
+
+    private func keepScreen(_ name: String) {
+        let screen = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
+        screen.name = name
+        screen.lifetime = .keepAlways
+        add(screen)
+    }
+
     private func reveal(_ label: String) {
         let button = app.buttons[label]
         XCTAssertTrue(app.staticTexts["Component gallery"].existsWithin(10), app.debugDescription)
-        for _ in 0..<10 where !(button.exists && button.isHittable) { app.swipeUp(velocity: .slow) }
+        for _ in 0..<30 where !(button.exists && button.isHittable) { app.swipeUp(velocity: .slow) }
         // A tap while the page still moves would only stop it.
         settle()
         XCTAssertTrue(button.isHittable, app.debugDescription)

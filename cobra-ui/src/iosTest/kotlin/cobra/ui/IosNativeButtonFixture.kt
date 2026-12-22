@@ -10,6 +10,7 @@ import platform.Foundation.NSDate
 import platform.Foundation.NSRunLoop
 import platform.Foundation.dateWithTimeIntervalSinceNow
 import platform.Foundation.runUntilDate
+import platform.UIKit.NSTextAlignmentCenter
 import platform.UIKit.UIAction
 import platform.UIKit.UIButton
 import platform.UIKit.UIButtonConfiguration
@@ -103,6 +104,7 @@ internal fun UIButton.assertLabelFits(message: String) {
     val needed = label.sizeThatFits(CGSizeMake(label.widthInPoints, Double.MAX_VALUE)).useContents { height }
     assertTrue(needed <= label.heightInPoints + 0.5, "$message: text needs $needed points, has ${label.heightInPoints}")
     assertEquals(0L, label.numberOfLines, message)
+    assertEquals(NSTextAlignmentCenter, label.textAlignment, message)
     label.frame.useContents {
         assertTrue(origin.y >= 0 && origin.y + size.height <= heightInPoints + 0.5, "$message: label leaves the button")
         assertTrue(origin.x >= 0 && origin.x + size.width <= widthInPoints + 0.5, "$message: label leaves the button")
