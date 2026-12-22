@@ -57,6 +57,9 @@ final class PackagingNativeButtonTests: XCTestCase {
 
     func testEachButtonIsOneElementWithItsState() {
         reveal("Save changes")
+        // To the end of the page, where the whole section shows.
+        app.swipeUp()
+        settle()
         let tree = XCTAttachment(string: app.debugDescription)
         tree.name = "accessibility tree"
         tree.lifetime = .keepAlways
