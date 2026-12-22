@@ -203,7 +203,7 @@ private final class NavigatorLink {
 }
 
 /// Holding Back normally opens a list of earlier screens, which leaves a form without asking.
-/// Without that list, holding Back does what a tap does.
+/// Without that list, holding Back does what a tap does. Like UIKit's own item here, it shows only the arrow.
 private final class BackItemWithoutHistory: UIBarButtonItem {
     override var menu: UIMenu? {
         get { nil }
@@ -211,7 +211,8 @@ private final class BackItemWithoutHistory: UIBarButtonItem {
     }
 
     convenience init(title: String?) {
-        self.init(title: title, style: .plain, target: nil, action: nil)
+        self.init(title: "", style: .plain, target: nil, action: nil)
+        accessibilityLabel = title
     }
 }
 
