@@ -51,7 +51,7 @@ All four configurations set `isNativeAccessibilityEnabled = true` and use the gl
 
 **Finding the button.** A script compares a strip of the screen that crosses the button with the row colour at the left edge, at every height. They differ only where the button is. The first and last differing pixels are the button's top and bottom, wherever it is: in its row, across a boundary or in another row. The row's own position does not limit the search.
 
-**Finding the row.** The positions of the coloured rows at the left edge give the place of row 6 in the same frame. The colours repeat every 384 points, so an offset of up to 192 points can be measured. A frame counts as "missing" when the button's place is on the screen and no button is found at any height.
+**Finding the row.** The positions of the coloured rows at the left edge give the place of row 6 in the same frame. The colours repeat every 384 points, so an offset of up to 192 points can be measured. A frame counts as "missing" when at least 16 points of the button's place are on the screen and no button is found at any height. The check found the button missing when it was painted out of four frames on purpose.
 
 **Final recordings.** The page was recorded 12 times with B, 6 in light and 6 in dark, and twice each with A, C and D. The framework was a release build. The load average was between 8 and 24 on 18 cores when each recording started.
 
@@ -61,11 +61,11 @@ All four configurations set `isNativeAccessibilityEnabled = true` and use the gl
 | Recordings with an offset over 2 points | 0 | 0 |
 | Largest offset | 0.67 pt | 0.67 pt |
 | Frames without the button | 0 | 0 |
-| Missed pictures | 0 | 0 |
+| Flings without a missed picture | 23 of 24 | 12 of 12 |
 
-**Pauses in the recordings.** The simulator's recorder writes a frame when the screen changes, up to 60 times a second. Each recording has some intervals over 20 ms while the row moves. In such an interval, either the screen showed one picture for longer, or the recorder missed one. A missed picture leaves a double step, because the row then moves about twice as far as in the frames beside it. No interval in the final recordings has one: the largest step was 1.15 times its neighbours. Most of the intervals are at the end of a fling, where the list moves by one or two pixels at a time.
+**Pauses in the recordings.** The simulator's recorder writes a frame when the screen changes, up to 60 times a second. Each recording has some intervals over 20 ms while the row moves. In such an interval, either the screen showed one picture for longer, or the recorder missed one. A missed picture leaves a longer step, because the row then moves about twice as far as in the nearest frames that came on time. A script looked for steps more than 1.4 times as long. Of the 36 flings, 35 have none, so they show every picture. The second fling of the recording `B-light-6` has 3, so it covers only its recorded frames. Most of the slow intervals are at the end of a fling, where the list moves by one or two pixels at a time.
 
-The same check found 3 missed pictures in recordings of a debug build, so it can find them. Those recordings were stopped and replaced for that reason. In them, too, the button was never more than 0.67 points out of place.
+Seven recordings of a debug build were made first. The recorder missed 4 pictures in them, so the page was recorded again with a release build. In those seven, too, the button was never more than 0.67 points out of place.
 
 ### Earlier recordings
 
