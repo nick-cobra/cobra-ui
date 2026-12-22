@@ -44,8 +44,6 @@ kotlin {
         commonTest.dependencies {
             implementation(kotlin("test"))
             implementation("org.jetbrains.kotlinx:kotlinx-coroutines-test:1.11.0")
-        }
-        iosTest.dependencies {
             implementation("org.jetbrains.compose.ui:ui-test:1.13.0")
         }
         getByName("androidHostTest").dependencies {

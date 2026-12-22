@@ -2,7 +2,7 @@
 
 This sample uses the two Cobra UI Maven packages and the `CobraNavigation` Swift package. Its Tasks and Gallery data are in memory, and the sample works without a backend.
 
-Gallery demonstrates a confirmation, shared-content sheet, date, time, menu, native buttons and text styles.
+Gallery demonstrates a confirmation, shared-content sheet, date, time, menu, native buttons, text styles and action groups.
 On iOS 26 or later it also opens the [native glass button trial](../../docs/trials/ios-glass-button.md).
 Tasks has two independent synthetic records. Open a task, edit its title, Save,
 and return through its exact detail to the originating Tasks list. Changing tabs

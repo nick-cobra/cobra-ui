@@ -110,6 +110,10 @@ public final class cobra/ui/CobraUIContentViewKt {
 	public static final fun createCobraUIContentView (Landroid/content/Context;Lkotlin/jvm/functions/Function2;)Landroidx/compose/ui/platform/ComposeView;
 }
 
+public final class cobra/ui/NativeActionGroupKt {
+	public static final fun NativeActionGroup-uFdPcIQ (Landroidx/compose/ui/Modifier;FLkotlin/jvm/functions/Function2;Landroidx/compose/runtime/Composer;II)V
+}
+
 public final class cobra/ui/NativeAlertDialog_androidKt {
 	public static final fun NativeAlertDialog (Ljava/lang/String;Ljava/lang/String;Lcobra/ui/NativeDialogAction;Lcobra/ui/NativeDialogAction;Lcobra/ui/NativeDialogAction;Lkotlin/jvm/functions/Function0;Landroidx/compose/ui/Modifier;Lkotlin/jvm/functions/Function2;Lkotlin/jvm/functions/Function2;Lkotlin/jvm/functions/Function2;Landroidx/compose/runtime/Composer;II)V
 }
