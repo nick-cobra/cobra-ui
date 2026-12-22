@@ -1,0 +1,5 @@
+ShellTrialUITests.swift:20: error: -[PackagingUITests.ShellTrialUITests testShellShowsWhatKotlinDescribesAndFollowsThePageButtons] : XCTAssertTrue failed - Optional()
+Test Case '-[PackagingUITests.ShellTrialUITests testShellShowsWhatKotlinDescribesAndFollowsThePageButtons]' failed (7.866 seconds).
+	 Executed 1 test, with 1 failure (0 unexpected) in 7.866 (7.869) seconds
+	 Executed 1 test, with 1 failure (0 unexpected) in 7.866 (7.869) seconds
+	 Executed 1 test, with 1 failure (0 unexpected) in 7.866 (7.871) seconds

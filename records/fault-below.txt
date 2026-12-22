@@ -1,0 +1,6 @@
+StackedAlertsUITests.swift:41: error: -[PackagingUITests.StackedAlertsUITests testTheLowerAlertWorksAfterTheUpperOneHasClosed] : XCTAssertTrue failed - Attributes: Application, 0x10339c640, pid: 8129, label: 'Packaging proof'
+Test Case '-[PackagingUITests.StackedAlertsUITests testTheLowerAlertWorksAfterTheUpperOneHasClosed]' failed (13.856 seconds).
+Test Case '-[PackagingUITests.StackedAlertsUITests testTheUpperAlertWorksAfterTheLowerOneHasClosed]' passed (28.959 seconds).
+	 Executed 2 tests, with 1 failure (0 unexpected) in 42.815 (42.829) seconds
+	 Executed 2 tests, with 1 failure (0 unexpected) in 42.815 (42.830) seconds
+	 Executed 2 tests, with 1 failure (0 unexpected) in 42.815 (42.831) seconds

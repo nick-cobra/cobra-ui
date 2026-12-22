@@ -1,0 +1,3 @@
+simulator <device>, iOS 27 (iOS-27-0)
+232 run 0 failed
+51 51-next3-ios27 exit 0

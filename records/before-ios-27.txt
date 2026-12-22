@@ -1,0 +1,44 @@
+StackedDismissalTests.swift:84: error: -[PackagingConsumerTests.StackedDismissalTests testChangingTheLowerAlertKeepsBoth] : failed - On screen: ["Lower", "Lower changed"], received: []
+StackedDismissalTests.swift:237: error: -[PackagingConsumerTests.StackedDismissalTests testChangingTheLowerAlertKeepsBoth] : failed: caught error: "CancellationError()"
+Test Case '-[PackagingConsumerTests.StackedDismissalTests testChangingTheLowerAlertKeepsBoth]' failed (10.323 seconds).
+StackedDismissalTests.swift:53: error: -[PackagingConsumerTests.StackedDismissalTests testClosingBothAlertsLeavesNone] : failed - On screen: ["Lower"], received: []
+StackedDismissalTests.swift:237: error: -[PackagingConsumerTests.StackedDismissalTests testClosingBothAlertsLeavesNone] : failed: caught error: "CancellationError()"
+Test Case '-[PackagingConsumerTests.StackedDismissalTests testClosingBothAlertsLeavesNone]' failed (13.472 seconds).
+StackedDismissalTests.swift:33: error: -[PackagingConsumerTests.StackedDismissalTests testClosingTheLowerAlertOfAnotherScreenPresentsTheUpperOneAgainOnce] : failed - On screen: ["Lower"], received: []
+StackedDismissalTests.swift:237: error: -[PackagingConsumerTests.StackedDismissalTests testClosingTheLowerAlertOfAnotherScreenPresentsTheUpperOneAgainOnce] : failed: caught error: "CancellationError()"
+Test Case '-[PackagingConsumerTests.StackedDismissalTests testClosingTheLowerAlertOfAnotherScreenPresentsTheUpperOneAgainOnce]' failed (10.004 seconds).
+StackedDismissalTests.swift:19: error: -[PackagingConsumerTests.StackedDismissalTests testClosingTheLowerAlertPresentsTheUpperOneAgainOnce] : failed - On screen: ["Lower"], received: []
+StackedDismissalTests.swift:237: error: -[PackagingConsumerTests.StackedDismissalTests testClosingTheLowerAlertPresentsTheUpperOneAgainOnce] : failed: caught error: "CancellationError()"
+Test Case '-[PackagingConsumerTests.StackedDismissalTests testClosingTheLowerAlertPresentsTheUpperOneAgainOnce]' failed (10.016 seconds).
+StackedDismissalTests.swift:65: error: -[PackagingConsumerTests.StackedDismissalTests testClosingTheLowerAlertWhileTheUpperOneIsAppearingKeepsTheUpperOne] : failed - On screen: ["Lower"], received: []
+StackedDismissalTests.swift:237: error: -[PackagingConsumerTests.StackedDismissalTests testClosingTheLowerAlertWhileTheUpperOneIsAppearingKeepsTheUpperOne] : failed: caught error: "CancellationError()"
+Test Case '-[PackagingConsumerTests.StackedDismissalTests testClosingTheLowerAlertWhileTheUpperOneIsAppearingKeepsTheUpperOne]' failed (9.040 seconds).
+Test Case '-[PackagingConsumerTests.StackedDismissalTests testClosingTheLowerAlertWhileTheUpperOneIsLeavingLeavesNone]' passed (3.393 seconds).
+Test Case '-[PackagingConsumerTests.StackedDismissalTests testClosingTheUpperAlertLeavesTheLowerOneWhereItIs]' passed (2.986 seconds).
+StackedDismissalTests.swift:151: error: -[PackagingConsumerTests.StackedDismissalTests testDismissingAStepSheetPresentsAnAlertOfTheScreenBelowAgainOnce] : failed - On screen: [], received: ["dismissed Steps"]
+StackedDismissalTests.swift:237: error: -[PackagingConsumerTests.StackedDismissalTests testDismissingAStepSheetPresentsAnAlertOfTheScreenBelowAgainOnce] : failed: caught error: "CancellationError()"
+Test Case '-[PackagingConsumerTests.StackedDismissalTests testDismissingAStepSheetPresentsAnAlertOfTheScreenBelowAgainOnce]' failed (10.134 seconds).
+Test Case '-[PackagingConsumerTests.StackedDismissalTests testDismissingAStepSheetWithItsAlertLeavesNeither]' passed (3.158 seconds).
+StackedDismissalTests.swift:124: error: -[PackagingConsumerTests.StackedDismissalTests testRemovingASheetDoesNotPresentAnAlertInsideItAgain] : failed - On screen: ["Sheet"], received: []
+StackedDismissalTests.swift:237: error: -[PackagingConsumerTests.StackedDismissalTests testRemovingASheetDoesNotPresentAnAlertInsideItAgain] : failed: caught error: "CancellationError()"
+Test Case '-[PackagingConsumerTests.StackedDismissalTests testRemovingASheetDoesNotPresentAnAlertInsideItAgain]' failed (10.109 seconds).
+StackedDismissalTests.swift:142: error: -[PackagingConsumerTests.StackedDismissalTests testRemovingASheetPresentsAnAlertOfTheScreenBelowAgainOnce] : failed - On screen: ["Sheet"], received: []
+StackedDismissalTests.swift:237: error: -[PackagingConsumerTests.StackedDismissalTests testRemovingASheetPresentsAnAlertOfTheScreenBelowAgainOnce] : failed: caught error: "CancellationError()"
+Test Case '-[PackagingConsumerTests.StackedDismissalTests testRemovingASheetPresentsAnAlertOfTheScreenBelowAgainOnce]' failed (10.120 seconds).
+StackedDismissalTests.swift:103: error: -[PackagingConsumerTests.StackedDismissalTests testRemovingASheetWhileItsAlertIsAppearingLeavesNeither] : failed - On screen: ["Sheet"], received: []
+StackedDismissalTests.swift:237: error: -[PackagingConsumerTests.StackedDismissalTests testRemovingASheetWhileItsAlertIsAppearingLeavesNeither] : failed: caught error: "CancellationError()"
+Test Case '-[PackagingConsumerTests.StackedDismissalTests testRemovingASheetWhileItsAlertIsAppearingLeavesNeither]' failed (9.124 seconds).
+Test Case '-[PackagingConsumerTests.StackedDismissalTests testRemovingASheetWhileItsAlertIsLeavingLeavesNeither]' passed (7.160 seconds).
+StackedDismissalTests.swift:92: error: -[PackagingConsumerTests.StackedDismissalTests testRemovingASheetWithItsAlertLeavesNeither] : failed - On screen: ["Sheet"], received: []
+StackedDismissalTests.swift:237: error: -[PackagingConsumerTests.StackedDismissalTests testRemovingASheetWithItsAlertLeavesNeither] : failed: caught error: "CancellationError()"
+Test Case '-[PackagingConsumerTests.StackedDismissalTests testRemovingASheetWithItsAlertLeavesNeither]' failed (10.089 seconds).
+Test Case '-[PackagingConsumerTests.StackedDismissalTests testRemovingOnlyTheAlertLeavesItsSheet]' passed (3.084 seconds).
+	 Executed 15 tests, with 20 failures (10 unexpected) in 122.211 (122.219) seconds
+	 Executed 15 tests, with 20 failures (10 unexpected) in 122.211 (122.220) seconds
+	 Executed 15 tests, with 20 failures (10 unexpected) in 122.211 (122.220) seconds
+Test Case '-[PackagingUITests.StackedAlertsUITests testTheLowerAlertWorksAfterTheUpperOneHasClosed]' passed (22.943 seconds).
+StackedAlertsUITests.swift:41: error: -[PackagingUITests.StackedAlertsUITests testTheUpperAlertWorksAfterTheLowerOneHasClosed] : XCTAssertTrue failed - Attributes: Application, 0x102f98c80, pid: 59993, label: 'Packaging proof'
+Test Case '-[PackagingUITests.StackedAlertsUITests testTheUpperAlertWorksAfterTheLowerOneHasClosed]' failed (10.087 seconds).
+	 Executed 2 tests, with 1 failure (0 unexpected) in 33.031 (33.037) seconds
+	 Executed 2 tests, with 1 failure (0 unexpected) in 33.031 (33.038) seconds
+	 Executed 2 tests, with 1 failure (0 unexpected) in 33.031 (33.039) seconds
