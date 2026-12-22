@@ -24,10 +24,12 @@ import kotlinx.datetime.Month
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
+import java.lang.ref.WeakReference
 import java.time.format.DateTimeFormatter
 import java.util.Locale
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 private val september = LocalDate(2026, 9, 1)..LocalDate(2026, 9, 20)
@@ -392,6 +394,31 @@ abstract class NativeDatePickerChangingLimitsCases {
 
             change { current++ }
             assertTrue(calls > 0)
+        }
+    }
+
+    /** The state outlives the rules that read it, so only the picker could keep an earlier rule in memory. */
+    @Test
+    fun anEarlierRuleIsReleasedWhileThePickerIsOpen() {
+        val tick by mutableStateOf(0)
+        fun rule(): (LocalDate) -> Boolean {
+            val captured = Any()
+            return { captured.hashCode() != tick + it.dayOfMonth || tick >= 0 }
+        }
+        picking { picker ->
+            val earlier = rule().let { rule ->
+                change { picker.selectable = rule }
+                WeakReference(rule)
+            }
+            // Compose keeps the value before the current one, so one more change is needed to let go of the first.
+            repeat(3) { change { picker.selectable = rule() } }
+            repeat(50) {
+                if (earlier.get() != null) {
+                    System.gc()
+                    Thread.sleep(20)
+                }
+            }
+            assertNull(earlier.get())
         }
     }
 
