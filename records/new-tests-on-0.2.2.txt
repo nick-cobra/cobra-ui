@@ -1,0 +1,29 @@
+NativeDatePickerContentChangingLimitsAndroidTest > stateReadForTheMonthJustLeftCausesNoRefresh FAILED
+    java.lang.AssertionError: expected:<0> but was:<33>
+NativeDatePickerContentChangingLimitsAndroidTest > stateReadForTheDaysBesideAMonthWithNoDayToOfferCausesNoRefresh FAILED
+    java.lang.AssertionError: expected:<0> but was:<96>
+NativeDatePickerContentChangingLimitsAndroidTest > stateReadForAMonthThatHasLeftCausesNoRefreshAndIsReadAgainOnReturn FAILED
+    java.lang.AssertionError: expected:<0> but was:<34>
+NativeDatePickerContentChangingLimitsAndroidTest > stateReadForADayThatNewLimitsExcludeCausesNoRefresh FAILED
+    java.lang.AssertionError: expected:<0> but was:<22>
+NativeDatePickerContentChangingLimitsAndroidTest > stateReadForADayNoLongerSelectedCausesNoRefresh FAILED
+    java.lang.AssertionError: expected:<0> but was:<34>
+NativeDatePickerContentChangingLimitsAndroidTest > stateThatAnEarlierRuleReadForAMonthThatHasLeftCausesNoRefresh FAILED
+    java.lang.AssertionError: expected:<0> but was:<34>
+NativeDatePickerSheetChangingLimitsAndroidTest > stateReadForTheMonthJustLeftCausesNoRefresh FAILED
+    java.lang.AssertionError: expected:<0> but was:<33>
+NativeDatePickerSheetChangingLimitsAndroidTest > stateReadForTheDaysBesideAMonthWithNoDayToOfferCausesNoRefresh FAILED
+    java.lang.AssertionError: expected:<0> but was:<96>
+NativeDatePickerSheetChangingLimitsAndroidTest > stateReadForAMonthThatHasLeftCausesNoRefreshAndIsReadAgainOnReturn FAILED
+    java.lang.AssertionError: expected:<0> but was:<34>
+NativeDatePickerSheetChangingLimitsAndroidTest > stateReadForADayThatNewLimitsExcludeCausesNoRefresh FAILED
+    java.lang.AssertionError: expected:<0> but was:<22>
+NativeDatePickerSheetChangingLimitsAndroidTest > stateReadForADayNoLongerSelectedCausesNoRefresh FAILED
+    java.lang.AssertionError: expected:<0> but was:<34>
+NativeDatePickerSheetChangingLimitsAndroidTest > stateThatAnEarlierRuleReadForAMonthThatHasLeftCausesNoRefresh FAILED
+    java.lang.AssertionError: expected:<0> but was:<34>
+62 tests completed, 12 failed
+> Task :cobra-ui:testAndroidHostTest FAILED
+FAILURE: Build failed with an exception.
+Execution failed for task ':cobra-ui:testAndroidHostTest'.
+BUILD FAILED in 1m
