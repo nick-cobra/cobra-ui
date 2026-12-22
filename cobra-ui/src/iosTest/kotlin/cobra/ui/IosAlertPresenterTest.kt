@@ -327,6 +327,28 @@ class IosAlertPresenterTest {
     }
 
     @Test
+    fun anAlertRemovedWhileItsPredecessorLeavesDoesNotDismissItAgain() {
+        for (changedWhileShowing in listOf(false, true)) {
+            val uiKit = HeldAlertUIKit(attachedWhileShowing = true, holdsDismissals = true)
+            val presenter = uiKit.presenter()
+            val present = { title: String -> presenter.present(signOutSpec().copy(title = title), {}, {}) }
+            present("First")
+            if (changedWhileShowing) present("Second")
+            uiKit.show(uiKit.alerts.single())
+            if (!changedWhileShowing) present("Second")
+
+            presenter.dispose()
+            uiKit.finishDismissal()
+
+            assertEquals(
+                listOf("present First", "shown First", "dismiss First"),
+                uiKit.events,
+                "changedWhileShowing=$changedWhileShowing",
+            )
+        }
+    }
+
+    @Test
     fun anotherAlertIsNotPresentedOverOneThatIsWaitingToLeave() {
         val uiKit = HeldAlertUIKit(attachedWhileShowing = true)
         val removed = uiKit.presenter()

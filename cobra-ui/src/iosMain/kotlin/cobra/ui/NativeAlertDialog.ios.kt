@@ -224,7 +224,8 @@ internal class IosAlertPresenter(
     }
 
     fun dispose() {
-        val attempt = presented ?: pending ?: retiring ?: return
+        // A replaced alert that has shown is already being dismissed.
+        val attempt = presented ?: pending ?: retiring?.takeUnless { it.shown } ?: return
         presented = null
         pending = null
         retiring = null

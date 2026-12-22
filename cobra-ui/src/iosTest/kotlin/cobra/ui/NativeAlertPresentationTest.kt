@@ -95,7 +95,12 @@ class NativeAlertPresentationTest {
     }
 
     @Test
-    fun aSlowAlertThatUIKitTookIsNeitherRepeatedNorLost() = runComposeUiTest {
+    fun aSlowAlertThatUIKitTookIsNeitherRepeatedNorLost() = assertSlowAlert(answeredWhileShowing = false)
+
+    @Test
+    fun aSlowAlertCanBeAnsweredBeforeUIKitHasFinishedShowingIt() = assertSlowAlert(answeredWhileShowing = true)
+
+    private fun assertSlowAlert(answeredWhileShowing: Boolean) = runComposeUiTest {
         val uiKit = HeldAlertUIKit()
         val received = mutableListOf<String>()
         mainClock.autoAdvance = false
@@ -104,9 +109,9 @@ class NativeAlertPresentationTest {
 
         assertEquals(listOf("present First"), uiKit.events)
         assertEquals(emptyList(), received, "A slow alert is not a dismissed one")
-        uiKit.alerts.single().confirm()
+        if (answeredWhileShowing) uiKit.alerts.single().confirm()
         uiKit.show(uiKit.alerts.single())
-        uiKit.alerts.single().confirm()
+        repeat(2) { uiKit.alerts.single().confirm() }
         assertEquals(listOf("confirm First"), received)
         assertEquals(listOf("present First", "shown First"), uiKit.events)
     }

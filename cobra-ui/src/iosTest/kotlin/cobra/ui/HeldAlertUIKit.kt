@@ -12,13 +12,14 @@ internal class HeldAlertUIKit(
     /** Whether an alert's view is already in the window while it is still being shown. */
     private val attachedWhileShowing: Boolean = false,
     private val declines: Boolean = false,
+    /** Whether a dismissal also waits, until [finishDismissal]. */
+    private val holdsDismissals: Boolean = false,
     private val hostReady: () -> Boolean = { true },
 ) {
-    class Alert(val name: String, val confirm: () -> Unit, private val onDismiss: (Alert) -> Unit) :
+    class Alert(val name: String, val confirm: () -> Unit, private val onDismiss: (Alert, () -> Unit) -> Unit) :
         UIViewController(nibName = null, bundle = null) {
         override fun dismissViewControllerAnimated(flag: Boolean, completion: (() -> Unit)?) {
-            onDismiss(this)
-            completion?.invoke()
+            onDismiss(this) { completion?.invoke() }
         }
     }
 
@@ -28,6 +29,7 @@ internal class HeldAlertUIKit(
     private val chain = mutableListOf(root)
     private val shown = mutableSetOf<UIViewController>()
     private val completions = mutableMapOf<UIViewController, () -> Unit>()
+    private var dismissal: () -> Unit = {}
 
     /** As in the library, each caller has its own host object over the same screen. */
     fun host() = IosPresentationHost(
@@ -40,9 +42,13 @@ internal class HeldAlertUIKit(
     fun presenter() = IosAlertPresenter(
         host = host(),
         controllerFactory = { spec, onConfirm, _, _ ->
-            Alert(spec.title, onConfirm) { alert ->
+            Alert(spec.title, onConfirm) { alert, onDismissed ->
                 events += "dismiss ${alert.name}"
-                chain -= alert
+                dismissal = {
+                    chain -= alert
+                    onDismissed()
+                }
+                if (!holdsDismissals) dismissal()
             }.also { alerts += it }
         },
         presentController = { target, controller, onPresented ->
@@ -56,6 +62,8 @@ internal class HeldAlertUIKit(
             controller.dismissViewControllerAnimated(false, completion = onDismissed)
         },
     )
+
+    fun finishDismissal() = dismissal()
 
     fun show(alert: Alert) {
         events += "shown ${alert.name}"
