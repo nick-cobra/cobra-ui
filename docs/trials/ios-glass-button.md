@@ -44,7 +44,7 @@ All four configurations set `isNativeAccessibilityEnabled = true` and use the gl
 - **Condition 1:** screen recordings of the page in light and dark.
 - **Condition 4:** measured in the same recordings, for one fling up and one fling back. A script found the row by its colour at the left edge of the screen and the button by the pixels inside the row that differ from the row colour. It compared the gaps above and below the button with the gaps at rest, in every recorded frame. The button was present in every frame.
 
-One screen pixel is 0.33 points. The list moved up to 26 to 31 points between frames, so a button that lagged by a single frame would be far outside the limit. The recorder's usual interval was 16.7 ms, or 60 frames per second. It dropped some frames while the Mac was busy: 7% to 15% of the intervals during movement were longer than 20 ms. Those moments were not measured.
+One screen pixel is 0.33 points. The list moved up to 26 to 31 points between frames, so a button that lagged by a single frame would be far outside the limit. The usual interval between frames was 16.7 ms, or 60 frames per second. In each recording, 7% to 15% of the intervals during movement were longer than 20 ms, the longest being 117 ms. There was no frame to measure in those gaps. Their cause was not established; the Mac was also running other builds.
 
 The recordings of the final page gave the same largest offset, 0.33 points, in light and in dark.
 
