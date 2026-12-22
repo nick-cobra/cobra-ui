@@ -645,6 +645,37 @@ abstract class NativeDatePickerChangingLimitsCases {
         assertEquals(emptyList(), withAnotherRefresh)
     }
 
+    /** The picker waits two frames before it forgets a month that changed after it left. */
+    @Test
+    fun aDayOnDisplayThatChangesJustAfterAMonthThatHasLeftShowsItsNewAnswer() {
+        val december = LocalDate(2026, 12, 5)
+        for (frames in 0..3) {
+            var departedAllowed by mutableStateOf(true)
+            var displayedAllowed by mutableStateOf(true)
+            picking { picker ->
+                change {
+                    picker.bounds = throughDecember
+                    picker.selectable = {
+                        when (it) {
+                            day(5) -> departedAllowed
+                            december -> displayedAllowed
+                            else -> true
+                        }
+                    }
+                }
+                nextMonth(times = 3)
+                dayNode(december).assertIsEnabled()
+                mainClock.autoAdvance = false
+                runOnIdle { departedAllowed = false }
+                repeat(frames) { mainClock.advanceTimeByFrame() }
+                runOnIdle { displayedAllowed = false }
+                mainClock.autoAdvance = true
+                waitForIdle()
+                dayNode(december).assertIsNotEnabled()
+            }
+        }
+    }
+
     @Test
     fun aMonthSeenInAnUnfinishedSwipeShowsItsNewAnswerWhenItArrives() {
         val october = LocalDate(2026, 10, 5)

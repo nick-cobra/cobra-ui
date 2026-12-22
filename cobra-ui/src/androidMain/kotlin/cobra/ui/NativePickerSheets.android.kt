@@ -88,9 +88,11 @@ private class NativeSelectableDates(
     /** Stops watching a month that has left as soon as it changes, so that it costs nothing when it comes back. */
     suspend fun releaseMonthsThatChangeAfterLeaving() {
         for (change in changes) {
-            // A month still drawn has replaced these dates by the end of this wait, which ends this call.
+            val changed = months.values.filter { it.changed }
+            // Had one of them been drawn, it would have replaced these dates by the end of this wait, which ends this
+            // call. A month that changes during the wait gets a wait of its own.
             awaitComposition()
-            release { it.changed }
+            release { it in changed }
         }
     }
 
