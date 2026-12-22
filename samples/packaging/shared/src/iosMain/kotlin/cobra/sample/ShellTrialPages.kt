@@ -1,5 +1,6 @@
 package cobra.sample
 
+import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -29,6 +30,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.dp
 import cobra.navigation.NavigationActionId
 import cobra.navigation.NavigationToolbarAction
@@ -101,7 +103,7 @@ class ShellTrialDemo(solidBackground: Boolean) {
         current.copy(tabs = current.tabs.map { if (it.id == id) change(it) else it })
     }
 
-    private companion object {
+    internal companion object {
         const val PLAN = "plan"
         const val UPDATES = "updates"
     }
@@ -114,7 +116,9 @@ fun createShellTrialPage(demo: ShellTrialDemo, tabId: String): UIViewController 
         CompositionLocalProvider(LocalContentColor provides MaterialTheme.colorScheme.onSurface) {
             // The page fills its whole view, so the background is one drawing under both bars.
             Box(Modifier.fillMaxSize().then(background?.let { Modifier.background(it.brush(dark)) } ?: Modifier)) {
-                if (tabId == "plan") PlanPage(demo) else UpdatesPage()
+                val scroll = rememberScrollState()
+                ReportScroll(demo.shell, tabId, scroll)
+                if (tabId == ShellTrialDemo.PLAN) PlanPage(demo, scroll) else UpdatesPage(scroll)
             }
         }
     }
@@ -129,9 +133,17 @@ private fun ShellTrialBackground.brush(dark: Boolean): Brush {
 }
 
 @Composable
-private fun PlanPage(demo: ShellTrialDemo) {
+private fun ReportScroll(shell: ShellTrialShell, tabId: String, scroll: ScrollState) {
+    val density = LocalDensity.current.density
+    val offset = scroll.value / density.toDouble()
+    // The range is Int.MAX_VALUE until the first layout.
+    val range = scroll.maxValue.takeIf { it != Int.MAX_VALUE }?.div(density.toDouble()) ?: 0.0
+    SideEffect { shell.scrolled(tabId, offset, range) }
+}
+
+@Composable
+private fun PlanPage(demo: ShellTrialDemo, scroll: ScrollState) {
     var note by remember { mutableStateOf("") }
-    val scroll = rememberScrollState()
     val offset = scroll.value
     SideEffect {
         demo.pageText = note
@@ -152,10 +164,9 @@ private fun PlanPage(demo: ShellTrialDemo) {
 }
 
 @Composable
-private fun UpdatesPage() {
+private fun UpdatesPage(scroll: ScrollState) {
     Column(
-        Modifier.fillMaxSize().verticalScroll(rememberScrollState())
-            .windowInsetsPadding(WindowInsets.safeDrawing).padding(24.dp),
+        Modifier.fillMaxSize().verticalScroll(scroll).windowInsetsPadding(WindowInsets.safeDrawing).padding(24.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         repeat(ROWS) { Text("Example update ${it + 1}", style = MaterialTheme.typography.titleMedium) }

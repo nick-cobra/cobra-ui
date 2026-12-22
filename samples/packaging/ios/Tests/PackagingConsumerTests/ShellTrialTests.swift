@@ -14,7 +14,8 @@ final class ShellTrialTests: XCTestCase {
 
     func testBadgeChangeKeepsThePage() async throws {
         try await assertChangeKeepsThePage({ $0.changeBadge() }) { shell in
-            shell.badges == [nil, "4"] && shell.tabBarLabels.contains("4")
+            let labels = shell.tabBarLabels
+            return labels.contains("4") && !labels.contains("3")
         }
     }
 
@@ -88,6 +89,21 @@ final class ShellTrialTests: XCTestCase {
         XCTAssertEqual(shell.demo.saves, 1)
         shell.demo.changeTitle()
         XCTAssertFalse(shell.navigationBarLabels.contains("Changed plan"), "a removed shell receives no change")
+    }
+
+    func testTheNativeScrollPositionFollowsThePageWithoutMovingIt() async throws {
+        let shell = try await mountShell()
+        let page = try XCTUnwrap(shell.page)
+        let scrollView = try XCTUnwrap(page.view.superview as? UIScrollView)
+        let frame = page.view.convert(page.view.bounds, to: shell.window)
+        XCTAssertEqual(scrollView.contentOffset.y, -scrollView.adjustedContentInset.top, accuracy: 0.5)
+        try await scroll(shell)
+        let expected = CGFloat(shell.demo.pageScroll) / shell.window.screen.scale - scrollView.adjustedContentInset.top
+        XCTAssertEqual(scrollView.contentOffset.y, expected, accuracy: 0.5)
+        for frame in [frame, page.view.convert(page.view.bounds, to: shell.window)] {
+            XCTAssertEqual(frame.minY, 0, accuracy: 0.01, "the page reaches behind the navigation bar")
+            XCTAssertEqual(frame.maxY, shell.window.bounds.maxY, accuracy: 0.01, "the page reaches behind the tab bar")
+        }
     }
 
     func testARetiredShellReleasesItsNativePages() async throws {
@@ -201,13 +217,15 @@ private final class MountedShell {
     }
 
     // SwiftUI mounts the tabs after the window appears, so each lookup can find nothing at first.
+    // Its tab controller leaves `viewControllers` empty on iOS 27, so the lookup uses `children`.
     var tabs: UITabBarController? { first(in: scene.controller) }
-    var navigation: UINavigationController? { (tabs?.viewControllers?.first).flatMap { first(in: $0) } }
-    var page: UIViewController? { navigation?.viewControllers.first }
-    var badges: [String?] { (tabs?.tabBar.items ?? []).map(\.badgeValue) }
+    var navigation: UINavigationController? { (tabs?.children.first).flatMap { first(in: $0) } }
+    var root: UIViewController? { navigation?.viewControllers.first }
+    /// The Compose controller, which `root` contains.
+    var page: UIViewController? { root?.children.first }
     var tabBarLabels: [String] { labels(in: tabs?.tabBar) }
     var navigationBarLabels: [String] { labels(in: navigation?.navigationBar) }
-    var keptAction: UIAction? { page?.navigationItem.rightBarButtonItem?.primaryAction }
+    var keptAction: UIAction? { root?.navigationItem.rightBarButtonItem?.primaryAction }
     var actionControl: UIControl? {
         descendants(navigation?.navigationBar).compactMap { $0 as? UIControl }
             .first { labels(in: $0).contains("Save") }

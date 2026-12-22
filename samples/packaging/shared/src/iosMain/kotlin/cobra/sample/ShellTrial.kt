@@ -55,11 +55,17 @@ class ShellTrialShell(initial: ShellTrialDescription) {
         connection?.changed()
     }
 
+    /** The page's position in points. It is not part of the description: it changes on every frame of a scroll. */
+    fun scrolled(tabId: String, offset: Double, range: Double) {
+        requireMainThread()
+        connection?.scrolled(tabId, offset, range)
+    }
+
     /** A later connection closes the earlier one, so a replaced renderer cannot act. */
-    fun connect(onChange: () -> Unit): ShellTrialConnection {
+    fun connect(onChange: () -> Unit, onScroll: (String, Double, Double) -> Unit): ShellTrialConnection {
         requireMainThread()
         connection?.close()
-        return ShellTrialConnection(this, onChange).also { connection = it }
+        return ShellTrialConnection(this, onChange, onScroll).also { connection = it }
     }
 
     internal fun disconnect(closed: ShellTrialConnection) {
@@ -71,9 +77,14 @@ class ShellTrialShell(initial: ShellTrialDescription) {
  * One renderer's access to the shell. A change is a signal without a value, so the renderer always reads the
  * latest description, and an action is resolved when it fires. [close] ends both directions for good.
  */
-class ShellTrialConnection internal constructor(shell: ShellTrialShell, onChange: () -> Unit) {
+class ShellTrialConnection internal constructor(
+    shell: ShellTrialShell,
+    onChange: () -> Unit,
+    onScroll: (String, Double, Double) -> Unit,
+) {
     private var shell: ShellTrialShell? = shell
     private var onChange: (() -> Unit)? = onChange
+    private var onScroll: ((String, Double, Double) -> Unit)? = onScroll
 
     val description: ShellTrialDescription? get() = shell?.description
 
@@ -92,10 +103,15 @@ class ShellTrialConnection internal constructor(shell: ShellTrialShell, onChange
         shell?.disconnect(this)
         shell = null
         onChange = null
+        onScroll = null
     }
 
     internal fun changed() {
         onChange?.invoke()
+    }
+
+    internal fun scrolled(tabId: String, offset: Double, range: Double) {
+        onScroll?.invoke(tabId, offset, range)
     }
 }
 

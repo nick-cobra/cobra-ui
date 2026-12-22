@@ -39,8 +39,13 @@ private final class ShellTrialRenderer: ObservableObject {
     private var connection: ShellTrialConnection?
 
     init(shell: ShellTrialShell, makeContent: (String) -> UIViewController) {
-        // Kotlin keeps this closure, so it must not keep the renderer.
-        let connection = shell.connect { [weak self] in self?.apply() }
+        // Kotlin keeps these closures, so they must not keep the renderer.
+        let connection = shell.connect(
+            onChange: { [weak self] in self?.apply() },
+            onScroll: { [weak self] tab, offset, range in
+                self?.pages[tab]?.mirrorScroll(offset: offset.doubleValue, range: range.doubleValue)
+            }
+        )
         self.connection = connection
         for tab in shell.description_.tabs {
             pages[tab.id] = ShellTrialPage(tab: tab, content: makeContent(tab.id), connection: connection)
@@ -70,41 +75,32 @@ private final class ShellTrialRenderer: ObservableObject {
 @MainActor
 private final class ShellTrialPage {
     let navigation: UINavigationController
-    private let content: UIViewController
+    private let root: ShellTrialPageRoot
     private let host: CobraNavigationHost
     private let connection: ShellTrialConnection
     private lazy var spinner = UIActivityIndicatorView(style: .medium)
 
     init(tab: ShellTrialTab, content: UIViewController, connection: ShellTrialConnection) {
-        self.content = content
         self.connection = connection
-        navigation = makeCobraNavigationController(root: content)
+        root = ShellTrialPageRoot(content: content)
+        navigation = makeCobraNavigationController(root: root)
         host = CobraNavigationHost(
             identity: CobraNavigationHostIdentity(context: "shell-trial", mount: UUID().uuidString, tab: tab.id),
             navigationController: navigation,
             rootEntry: CobraNavigationEntry(id: tab.id, destination: tab.id, parentID: nil),
             makeController: { _ in nil }, onOutcome: { _ in }
         )
-        showLegacyBarMaterial()
-    }
-
-    /// Before iOS 26 the bar turns clear unless a UIScrollView scrolls under it, and Compose has none.
-    private func showLegacyBarMaterial() {
-        let version = ProcessInfo.processInfo.operatingSystemVersion.majorVersion
-        guard CobraTabBarRenderingMode.resolve(osMajorVersion: version) == .legacyUnifiedMaterial else { return }
-        let appearance = UINavigationBarAppearance()
-        appearance.configureWithDefaultBackground()
-        navigation.navigationBar.standardAppearance = appearance
-        navigation.navigationBar.scrollEdgeAppearance = appearance
     }
 
     func retire() { host.retire() }
 
+    func mirrorScroll(offset: Double, range: Double) { root.mirrorScroll(offset: offset, range: range) }
+
     /// Changes values on the mounted controls, so the bar, its item and the page are never rebuilt.
     func apply(_ tab: ShellTrialTab) {
-        content.navigationItem.title = tab.title
-        guard let action = tab.action else { content.navigationItem.rightBarButtonItem = nil; return }
-        let item = content.navigationItem.rightBarButtonItem ?? makeItem(tab: tab.id, action: action.state.id)
+        root.navigationItem.title = tab.title
+        guard let action = tab.action else { root.navigationItem.rightBarButtonItem = nil; return }
+        let item = root.navigationItem.rightBarButtonItem ?? makeItem(tab: tab.id, action: action.state.id)
         item.title = action.state.label
         item.isEnabled = action.state.enabled && !action.state.busy
         item.customView = action.state.busy ? spinner : nil
@@ -117,8 +113,64 @@ private final class ShellTrialPage {
         let item = UIBarButtonItem(primaryAction: UIAction { [weak self] _ in
             self?.connection.invoke(tabId: tab, actionId: action)
         })
-        content.navigationItem.rightBarButtonItem = item
+        root.navigationItem.rightBarButtonItem = item
         return item
+    }
+}
+
+/// UIKit draws bar material over content only inside a UIScrollView, and Compose scrolls without one.
+/// This one never scrolls the page. It holds the page still and repeats the offset that Compose reports.
+@MainActor
+private final class ShellTrialPageRoot: UIViewController {
+    private let content: UIViewController
+    private let scrollView = UIScrollView()
+    private var offset = 0.0
+    private var range = 0.0
+
+    init(content: UIViewController) {
+        self.content = content
+        super.init(nibName: nil, bundle: nil)
+    }
+
+    @available(*, unavailable)
+    required init?(coder: NSCoder) { fatalError("Created in code only") }
+
+    override func viewDidLoad() {
+        super.viewDidLoad()
+        scrollView.isScrollEnabled = false
+        scrollView.scrollsToTop = false
+        scrollView.delaysContentTouches = false
+        scrollView.showsVerticalScrollIndicator = false
+        scrollView.contentInsetAdjustmentBehavior = .always
+        scrollView.frame = view.bounds
+        scrollView.autoresizingMask = [.flexibleWidth, .flexibleHeight]
+        view.addSubview(scrollView)
+        addChild(content)
+        scrollView.addSubview(content.view)
+        content.didMove(toParent: self)
+        setContentScrollView(scrollView)
+    }
+
+    override func viewDidLayoutSubviews() {
+        super.viewDidLayoutSubviews()
+        applyScroll()
+    }
+
+    func mirrorScroll(offset: Double, range: Double) {
+        self.offset = offset
+        self.range = range
+        applyScroll()
+    }
+
+    private func applyScroll() {
+        let inset = scrollView.adjustedContentInset
+        scrollView.contentSize = CGSize(
+            width: scrollView.bounds.width,
+            height: max(0, scrollView.bounds.height - inset.top - inset.bottom + range)
+        )
+        scrollView.contentOffset = CGPoint(x: 0, y: offset - inset.top)
+        // Moving the bounds must not move the page.
+        content.view.frame = scrollView.bounds
     }
 }
 
