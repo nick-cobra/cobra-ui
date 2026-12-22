@@ -173,7 +173,11 @@ final class RemountTests: XCTestCase {
         XCTAssertEqual(navigationController?.viewControllers.map(\.title), ["Tasks", "Task detail"])
     }
 
-    func testATabTappedWhileTheFormOpensDoesNotHideTheForm() async throws {
+    func testATabTappedRightAfterEditDoesNotHideTheForm() async throws { try await tapEditAndATab(editFirst: true) }
+
+    func testATabTappedRightBeforeEditDoesNotHideTheForm() async throws { try await tapEditAndATab(editFirst: false) }
+
+    private func tapEditAndATab(editFirst: Bool) async throws {
         guard #available(iOS 18.0, *) else { throw XCTSkip("Selecting a tab from a test needs UITab") }
         try await activate("Sign in")
         service.signIns[0](heldAccount, nil)
@@ -183,12 +187,14 @@ final class RemountTests: XCTestCase {
         try await waitFor("Sign out")
         XCTAssertEqual(state.currentSession?.selectedTab, ReferenceTab.account)
         select(tabs.tabs[0], in: tabs)
+        try await eventually("the Tasks tab") { self.state.currentSession?.selectedTab == ReferenceTab.tasks }
         try await activate("Water the garden")
         try await eventually("the detail to settle") { self.state.currentSession?.routes().count == 2 }
         let edit = try await waitFor("Edit")
+        if !editFirst { select(tabs.tabs[1], in: tabs) }
         XCTAssertTrue(edit.accessibilityActivate())
         XCTAssertEqual(state.currentSession?.routes().count, 2, "The tab must be tapped before the form has settled")
-        select(tabs.tabs[1], in: tabs)
+        if editFirst { select(tabs.tabs[1], in: tabs) }
         try await eventually("the form to settle") { self.state.currentSession?.routes().last?.form != nil }
         try await waitFor("Notes")
         try await eventually("no way to sign out") { self.element("Sign out") == nil }

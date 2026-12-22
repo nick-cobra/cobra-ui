@@ -181,19 +181,28 @@ class ReferenceJourneyTest {
         compose.onNodeWithText("Task detail").assertIsDisplayed()
     }
 
-    @Test fun aTabTappedBeforeTheScreenIsRedrawnCannotHideTheForm() {
-        signIn("alex@example.com", "garden-42")
-        compose.onNodeWithText("Water the garden").performClick()
-        val edit = requireNotNull(button("Edit").fetchSemanticsNode().config[SemanticsActions.OnClick].action)
-        val account = requireNotNull(
-            compose.onNodeWithText("Account").fetchSemanticsNode().config[SemanticsActions.OnClick].action,
-        )
-        compose.runOnIdle {
-            edit()
-            account()
-        }
+    @Test fun aTabTappedRightAfterEditCannotHideTheForm() {
+        openDetailThenTap("Edit", "Account")
         compose.onNodeWithText("Edit task").assertIsDisplayed()
         compose.onNodeWithText("Sign out").assertDoesNotExist()
+    }
+
+    @Test fun editTappedRightAfterATabOpensNothingBehindIt() {
+        openDetailThenTap("Account", "Edit")
+        compose.onNodeWithText("Sign out").assertIsDisplayed()
+        compose.onNodeWithText("Tasks").performClick()
+        compose.onNodeWithText("Task detail").assertIsDisplayed()
+    }
+
+    /** Both taps land before the screen is redrawn. */
+    private fun openDetailThenTap(vararg labels: String) {
+        signIn("alex@example.com", "garden-42")
+        compose.onNodeWithText("Water the garden").performClick()
+        val taps = labels.map {
+            requireNotNull(compose.onNodeWithText(it).fetchSemanticsNode().config[SemanticsActions.OnClick].action)
+        }
+        compose.runOnIdle { taps.forEach { tap -> tap() } }
+        compose.waitForIdle()
     }
 
     @Test fun aPasswordTypedBeforeTheScreenIsRedrawnCannotChangeARunningSignIn() {

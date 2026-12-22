@@ -116,8 +116,11 @@ private fun TaskStep(
     fun request(operation: NavigationOperation) = host.execute(NavigationRequest(
         NavigationRequestIdentity(address, NavigationOperationId(UUID.randomUUID().toString())), operation,
     ))
-    fun open(destination: String, taskId: String) =
+    fun open(destination: String, taskId: String) {
+        // A tap can land just after another tab was chosen. Nothing may open behind that tab.
+        if (session.selectedTab != ReferenceTab.Tasks) return
         request(NavigationOperation.Push(session.newEntry(destination, taskId, route.entry.id)))
+    }
     fun close() = request(NavigationOperation.Pop(requireNotNull(route.entry.parentId)))
 
     val taskId = route.taskId
