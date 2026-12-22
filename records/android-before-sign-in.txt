@@ -1,0 +1,48 @@
+ReferenceJourneyTest > backDuringASaveDoesNothing FAILED
+    java.util.NoSuchElementException: List is empty.
+ReferenceJourneyTest > aSaveThatFinishesWhileTheActivityIsStoppedIsShownOnReturn FAILED
+    java.util.NoSuchElementException: List is empty.
+ReferenceJourneyTest > backAsksOnlyWhenTheFormChangedAndEachAnswerIsKept FAILED
+    java.util.NoSuchElementException: List is empty.
+ReferenceJourneyTest > signingOutFromAnOpenTaskLeavesNoWayBackAndTheNextAccountStartsAtItsList FAILED
+    java.util.NoSuchElementException: List is empty.
+ReferenceJourneyTest > recreatingTheActivityDuringSignInKeepsTheFormAndCompletesItOnce FAILED
+    java.lang.AssertionError: Failed to assert the following: (is not enabled)
+ReferenceJourneyTest > eachAccountOpensItsOwnTasks FAILED
+    java.util.NoSuchElementException: List is empty.
+ReferenceJourneyTest > everyFieldButtonAndErrorIsSpokenAndEachErrorIsALiveRegion FAILED
+    java.util.NoSuchElementException: List is empty.
+        at cobra.reference.app.ReferenceJourneyTest.everyFieldButtonAndErrorIsSpokenAndEachErrorIsALiveRegion(ReferenceJourneyTest.kt:219)
+ReferenceJourneyTest > recreatingTheActivityDuringASaveKeepsTheFormAndCompletesItOnce FAILED
+    java.util.NoSuchElementException: List is empty.
+ReferenceJourneyTest > aFailedSaveKeepsTheFormAndAValidTitleThenSaves FAILED
+    java.util.NoSuchElementException: List is empty.
+ReferenceJourneyTest > aWrongPasswordShowsTheErrorAndKeepsTheEmail FAILED
+    java.util.NoSuchElementException: List is empty.
+        at cobra.reference.app.ReferenceJourneyTest.aWrongPasswordShowsTheErrorAndKeepsTheEmail(ReferenceJourneyTest.kt:79)
+ReferenceJourneyTest > savingReturnsToTheSameTaskAndTheListShowsTheNewTitle FAILED
+    java.util.NoSuchElementException: List is empty.
+11 tests completed, 11 failed
+> Task :androidApp:testDebugUnitTest FAILED
+> Task :shared:testAndroidHostTest FAILED
+ReferenceStateTest > onlyAChangedFormAsksBeforeLeaving FAILED
+    java.util.NoSuchElementException at ReferenceStateTest.kt:150
+ReferenceStateTest > aRunningSaveRefusesASecondSaveLeavingAndSigningOut FAILED
+    java.util.NoSuchElementException at ReferenceStateTest.kt:150
+ReferenceStateTest > aRunningSignInIgnoresASecondRequest FAILED
+    java.lang.AssertionError at ReferenceStateTest.kt:59
+ReferenceStateTest > signingOutLeavesNothingForTheNextAccount FAILED
+    java.util.NoSuchElementException at ReferenceStateTest.kt:150
+ReferenceStateTest > aFailedSaveKeepsTheFormAndAValidTitleThenSucceeds FAILED
+    java.util.NoSuchElementException at ReferenceStateTest.kt:150
+ReferenceStateTest > aBlankTitleIsRefusedWithoutCallingTheService FAILED
+    java.util.NoSuchElementException at ReferenceStateTest.kt:150
+ReferenceStateTest > aFailedSignInKeepsWhatWasTypedAndCanBeTriedAgain FAILED
+    java.lang.AssertionError at ReferenceStateTest.kt:43
+9 tests completed, 7 failed
+FAILURE: Build completed with 2 failures.
+1: Task failed with an exception.
+Execution failed for task ':androidApp:testDebugUnitTest'.
+2: Task failed with an exception.
+Execution failed for task ':shared:testAndroidHostTest'.
+BUILD FAILED in 26s

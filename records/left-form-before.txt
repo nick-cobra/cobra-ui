@@ -1,0 +1,9 @@
+ReferenceJourneyTest > backTappedOnAFormThatWasJustLeftAsksNothing FAILED
+    java.lang.AssertionError: Failed: assertDoesNotExist.
+ReferenceJourneyTest > dueDateTappedOnAFormThatWasJustLeftOpensNothing FAILED
+    java.lang.AssertionError: Failed: assertDoesNotExist.
+17 tests completed, 2 failed
+> Task :androidApp:testDebugUnitTest FAILED
+FAILURE: Build failed with an exception.
+Execution failed for task ':androidApp:testDebugUnitTest'.
+BUILD FAILED in 29s

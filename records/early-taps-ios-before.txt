@@ -1,0 +1,23 @@
+Test Case '-[ReferenceTests.RemountTests testASecondRowTappedWhileATaskOpensDoesNotLoseThatTask]' passed (2.813 seconds).
+Test Case '-[ReferenceTests.RemountTests testBackPressedWhileTheFormOpensDoesNotLoseTheForm]' passed (1.442 seconds).
+Test Case '-[ReferenceTests.RemountTests testRemountingDuringASaveKeepsTheFormAndCompletesItOnce]' passed (2.490 seconds).
+Test Case '-[ReferenceTests.RemountTests testRemountingDuringSignInKeepsTheFormAndCompletesItOnce]' passed (3.060 seconds).
+<path> error: -[ReferenceTests.RemountTests testSavePressedWhileTheFormOpensWaitsUntilTheFormIsInTheHistory] : XCTAssertEqual failed: ("1") is not equal to ("0") - A root rebuilt now would lose the form of a running save
+<path> error: -[ReferenceTests.RemountTests testSavePressedWhileTheFormOpensWaitsUntilTheFormIsInTheHistory] : XCTAssertEqual failed: ("2") is not equal to ("1")
+Test Case '-[ReferenceTests.RemountTests testSavePressedWhileTheFormOpensWaitsUntilTheFormIsInTheHistory]' failed (2.295 seconds).
+Test Case '-[ReferenceTests.RemountTests testASecondRowTappedWhileATaskOpensDoesNotLoseThatTask]' passed (3.068 seconds).
+Test Case '-[ReferenceTests.RemountTests testBackPressedWhileTheFormOpensDoesNotLoseTheForm]' passed (1.328 seconds).
+Test Case '-[ReferenceTests.RemountTests testRemountingDuringASaveKeepsTheFormAndCompletesItOnce]' passed (2.051 seconds).
+Test Case '-[ReferenceTests.RemountTests testRemountingDuringSignInKeepsTheFormAndCompletesItOnce]' passed (2.686 seconds).
+<path> error: -[ReferenceTests.RemountTests testSavePressedWhileTheFormLeavesStartsNothing] : XCTAssertEqual failed: ("1") is not equal to ("0") - The form of this save is about to be dropped
+<path> error: -[ReferenceTests.RemountTests testSavePressedWhileTheFormLeavesStartsNothing] : XCTAssertFalse failed
+Test Case '-[ReferenceTests.RemountTests testSavePressedWhileTheFormLeavesStartsNothing]' failed (2.411 seconds).
+Test Case '-[ReferenceTests.RemountTests testSavePressedWhileTheFormOpensWaitsUntilTheFormIsInTheHistory]' passed (1.641 seconds).
+Test Case '-[ReferenceTests.RemountTests testASecondRowTappedWhileATaskOpensDoesNotLoseThatTask]' passed (2.526 seconds).
+<path> error: -[ReferenceTests.RemountTests testATabTappedWhileTheFormOpensDoesNotHideTheForm] : failed: caught error: "Expected the form to settle. Shown: ["Account=", "Signed in as alex@example.com=", "Sign out="]"
+Test Case '-[ReferenceTests.RemountTests testATabTappedWhileTheFormOpensDoesNotHideTheForm]' failed (11.199 seconds).
+Test Case '-[ReferenceTests.RemountTests testBackPressedWhileTheFormOpensDoesNotLoseTheForm]' passed (1.332 seconds).
+Test Case '-[ReferenceTests.RemountTests testRemountingDuringASaveKeepsTheFormAndCompletesItOnce]' passed (1.968 seconds).
+Test Case '-[ReferenceTests.RemountTests testRemountingDuringSignInKeepsTheFormAndCompletesItOnce]' passed (2.132 seconds).
+Test Case '-[ReferenceTests.RemountTests testSavePressedWhileTheFormLeavesStartsNothing]' passed (2.016 seconds).
+Test Case '-[ReferenceTests.RemountTests testSavePressedWhileTheFormOpensWaitsUntilTheFormIsInTheHistory]' passed (1.723 seconds).

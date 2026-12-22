@@ -1,0 +1,28 @@
+Test Case '-[ReferenceTests.RemountTests testASecondRowTappedWhileATaskOpensDoesNotLoseThatTask]' passed (2.693 seconds).
+Test Case '-[ReferenceTests.RemountTests testATabTappedRightAfterEditDoesNotHideTheForm]' passed (1.502 seconds).
+Test Case '-[ReferenceTests.RemountTests testATabTappedRightBeforeEditDoesNotHideTheForm]' passed (1.095 seconds).
+Test Case '-[ReferenceTests.RemountTests testBackPressedWhileTheFormOpensDoesNotLoseTheForm]' passed (1.331 seconds).
+Test Case '-[ReferenceTests.RemountTests testRemountingDuringASaveKeepsTheFormAndCompletesItOnce]' passed (2.017 seconds).
+Test Case '-[ReferenceTests.RemountTests testRemountingDuringSignInKeepsTheFormAndCompletesItOnce]' passed (2.250 seconds).
+Test Case '-[ReferenceTests.RemountTests testSavePressedWhileTheFormLeavesStartsNothing]' passed (2.008 seconds).
+Test Case '-[ReferenceTests.RemountTests testSavePressedWhileTheFormOpensWaitsUntilTheFormIsInTheHistory]' passed (1.588 seconds).
+	 Executed 8 tests, with 0 failures (0 unexpected) in 14.484 (14.492) seconds
+	 Executed 8 tests, with 0 failures (0 unexpected) in 14.484 (14.493) seconds
+	 Executed 8 tests, with 0 failures (0 unexpected) in 14.484 (14.494) seconds
+Test Case '-[ReferenceUITests.AccessibilityTests testEveryScreenPassesTheAuditInDark]' passed (80.072 seconds).
+Test Case '-[ReferenceUITests.AccessibilityTests testEveryScreenPassesTheAuditInLight]' passed (95.396 seconds).
+	 Executed 2 tests, with 0 failures (0 unexpected) in 175.468 (175.489) seconds
+Test Case '-[ReferenceUITests.JourneyTests testACancelledSwipeBackLeavesAnUnchangedFormOpenAndUsable]' passed (47.194 seconds).
+Test Case '-[ReferenceUITests.JourneyTests testASaveThatFinishesInTheBackgroundIsShownOnReturn]' passed (56.915 seconds).
+Test Case '-[ReferenceUITests.JourneyTests testAWrongPasswordShowsTheErrorAndKeepsTheEmail]' passed (27.080 seconds).
+Test Case '-[ReferenceUITests.JourneyTests testBackDuringASaveDoesNothing]' passed (47.839 seconds).
+Test Case '-[ReferenceUITests.JourneyTests testBackFromAChangedFormAsksAndEachAnswerIsKept]' passed (50.029 seconds).
+Test Case '-[ReferenceUITests.JourneyTests testEachAccountOpensItsOwnTasks]' passed (33.160 seconds).
+Test Case '-[ReferenceUITests.JourneyTests testNotesAndSaveCanBeReachedWithTheKeyboardOpen]' passed (37.191 seconds).
+Test Case '-[ReferenceUITests.JourneyTests testSavingReturnsToTheTaskAndTheListShowsTheNewTitle]' passed (34.997 seconds).
+Test Case '-[ReferenceUITests.JourneyTests testSigningOutFromAnOpenTaskLeavesNoWayBack]' passed (35.681 seconds).
+	 Executed 9 tests, with 0 failures (0 unexpected) in 370.086 (370.092) seconds
+Test Case '-[ReferenceUITests.VoiceOverTests testTheWholeJourneyAndBothErrorsAreSpoken]' passed (73.347 seconds).
+	 Executed 1 test, with 0 failures (0 unexpected) in 73.347 (73.347) seconds
+	 Executed 12 tests, with 0 failures (0 unexpected) in 618.901 (618.930) seconds
+	 Executed 12 tests, with 0 failures (0 unexpected) in 618.901 (618.933) seconds

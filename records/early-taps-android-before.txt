@@ -1,0 +1,34 @@
+ReferenceJourneyTest > backBeforeTheScreenIsRedrawnCannotLeaveARunningSave FAILED
+    java.lang.AssertionError: Assert failed: The component with Text + InputText + EditableText contains 'Edit task' (ignoreCase: false) is not displayed!
+12 tests completed, 1 failed
+> Task :androidApp:testDebugUnitTest FAILED
+BUILD FAILED in 45s
+> Task :shared:testAndroidHostTest FAILED
+ReferenceStateTest > savingAskingToDiscardAndChoosingADateExcludeEachOther FAILED
+    java.lang.AssertionError at ReferenceStateTest.kt:137
+11 tests completed, 1 failed
+BUILD FAILED in 32s
+> Task :shared:testAndroidHostTest FAILED
+ReferenceStateTest > valuesCannotChangeWhileTheyAreBeingSent FAILED
+12 tests completed, 1 failed
+ReferenceJourneyTest > aPasswordTypedBeforeTheScreenIsRedrawnCannotChangeARunningSignIn FAILED
+    java.lang.AssertionError: Failed to assert the following: (Text + InputText + EditableText contains '•••••' (ignoreCase: false))
+13 tests completed, 1 failed
+> Task :androidApp:testDebugUnitTest FAILED
+BUILD FAILED in 14s
+> Task :shared:testAndroidHostTest FAILED
+ReferenceStateTest > anOpenFormCannotBeLeftByTab FAILED
+    java.lang.AssertionError at ReferenceStateTest.kt:185
+ReferenceStateTest > aSignedOutSessionCannotStartASave FAILED
+    java.lang.AssertionError at ReferenceStateTest.kt:195
+14 tests completed, 2 failed
+ReferenceJourneyTest > aTabTappedBeforeTheScreenIsRedrawnCannotHideTheForm FAILED
+    java.lang.AssertionError: Assert failed: The component with Text + InputText + EditableText contains 'Edit task' (ignoreCase: false) is not displayed!
+14 tests completed, 1 failed
+> Task :androidApp:testDebugUnitTest FAILED
+BUILD FAILED in 24s
+ReferenceJourneyTest > editTappedRightAfterATabOpensNothingBehindIt FAILED
+    java.lang.AssertionError: Failed to inject touch input.
+15 tests completed, 1 failed
+> Task :androidApp:testDebugUnitTest FAILED
+BUILD FAILED in 42s

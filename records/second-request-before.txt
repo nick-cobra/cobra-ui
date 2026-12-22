@@ -1,0 +1,13 @@
+Test Case '-[ReferenceTests.RemountTests testASecondRowTappedWhileATaskOpensDoesNotLoseThatTask]' started.
+<path> error: -[ReferenceTests.RemountTests testASecondRowTappedWhileATaskOpensDoesNotLoseThatTask] : failed: caught error: "Expected the detail to settle. Shown: ["Water the garden=", "Due 12 March 2027=", "Start with the tomatoes.=", "Edit="]"
+Test Case '-[ReferenceTests.RemountTests testASecondRowTappedWhileATaskOpensDoesNotLoseThatTask]' failed (10.515 seconds).
+Test Case '-[ReferenceTests.RemountTests testBackPressedWhileTheFormOpensDoesNotLoseTheForm]' started.
+<path> error: -[ReferenceTests.RemountTests testBackPressedWhileTheFormOpensDoesNotLoseTheForm] : failed: caught error: "Expected the form in the history. Shown: ["Title=Water the garden", "Notes=Start with the tomatoes.", "Due date: 12 March 2027=", "Save="]"
+Test Case '-[ReferenceTests.RemountTests testBackPressedWhileTheFormOpensDoesNotLoseTheForm]' failed (11.291 seconds).
+Test Case '-[ReferenceTests.RemountTests testRemountingDuringASaveKeepsTheFormAndCompletesItOnce]' started.
+Test Case '-[ReferenceTests.RemountTests testRemountingDuringASaveKeepsTheFormAndCompletesItOnce]' passed (1.991 seconds).
+Test Case '-[ReferenceTests.RemountTests testRemountingDuringSignInKeepsTheFormAndCompletesItOnce]' started.
+Test Case '-[ReferenceTests.RemountTests testRemountingDuringSignInKeepsTheFormAndCompletesItOnce]' passed (1.256 seconds).
+	 Executed 4 tests, with 2 failures (2 unexpected) in 25.053 (25.056) seconds
+	 Executed 4 tests, with 2 failures (2 unexpected) in 25.053 (25.057) seconds
+	 Executed 4 tests, with 2 failures (2 unexpected) in 25.053 (25.057) seconds

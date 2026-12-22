@@ -1,0 +1,19 @@
+An unreadable title colour, put in on purpose (2.3:1), fails the dark audit:
+CONTRAST Tasks: 2.2822708785066226
+AUDIT 2-tasks-dark: Contrast failed | Contrast failed for UILabel | Attributes: StaticText, 0x103780a00, {{178.3, 73.7}, {45.3, 20.7}}, label: 'Tasks'
+CONTRAST Task detail: 2.2822708785066226
+AUDIT 3-task-detail-dark: Contrast failed | Contrast failed for UILabel | Attributes: StaticText, 0x1037826c0, {{158.3, 73.7}, {85.0, 20.7}}, label: 'Task detail'
+CONTRAST Edit task: 2.2822708785066226
+AUDIT 4-edit-task-dark: Contrast failed | Contrast failed for UILabel | Attributes: StaticText, 0x103783e80, {{166.3, 73.7}, {69.0, 20.7}}, label: 'Edit task'
+Test Case '-[ReferenceUITests.AccessibilityTests testEveryScreenPassesTheAuditInDark]' failed (79.766 seconds).
+
+The real titles, on a simulator that stays in light, so that the audit doubts them:
+CONTRAST Tasks: 17.014735210873155
+CONTRAST Task detail: 17.014735210873155
+CONTRAST Edit task: 17.014735210873155
+Test Case '-[ReferenceUITests.AccessibilityTests testEveryScreenPassesTheAuditInDark]' passed (70.323 seconds).
+Test Case '-[ReferenceUITests.AccessibilityTests testEveryScreenPassesTheAuditInLight]' passed (65.147 seconds).
+
+Before the repair, on a simulator that ignored XCUIDevice.appearance:
+AccessibilityTests.swift:20: error: -[ReferenceUITests.AccessibilityTests testEveryScreenPassesTheAuditInDark] : XCTAssertEqual failed: ("false") is not equal to ("true") - The app is not shown in dark, so this would audit the wrong colours
+Test Case '-[ReferenceUITests.AccessibilityTests testEveryScreenPassesTheAuditInDark]' failed (77.341 seconds).

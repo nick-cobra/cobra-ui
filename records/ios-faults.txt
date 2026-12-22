@@ -1,0 +1,24 @@
+Test Case '-[ReferenceTests.RemountTests testRemountingDuringSignInKeepsTheFormAndCompletesItOnce]' started.
+<path> error: -[ReferenceTests.RemountTests testRemountingDuringSignInKeepsTheFormAndCompletesItOnce] : XCTAssertEqual failed: ("nil") is not equal to ("Optional("•••••••••")")
+Test Case '-[ReferenceTests.RemountTests testRemountingDuringSignInKeepsTheFormAndCompletesItOnce]' failed (0.912 seconds).
+	 Executed 1 test, with 1 failure (0 unexpected) in 0.912 (0.914) seconds
+	 Executed 1 test, with 1 failure (0 unexpected) in 0.912 (0.914) seconds
+	 Executed 1 test, with 1 failure (0 unexpected) in 0.912 (0.919) seconds
+Test Case '-[ReferenceUITests.JourneyTests testACancelledSwipeBackLeavesAnUnchangedFormOpenAndUsable]' started.
+<path> error: -[ReferenceUITests.JourneyTests testACancelledSwipeBackLeavesAnUnchangedFormOpenAndUsable] : XCTAssertTrue failed - Attributes: Application, 0x104bdbc00, pid: 17854, label: 'Cobra Tasks'
+Test Case '-[ReferenceUITests.JourneyTests testACancelledSwipeBackLeavesAnUnchangedFormOpenAndUsable]' failed (22.546 seconds).
+Test Case '-[ReferenceUITests.JourneyTests testASaveThatFinishesInTheBackgroundIsShownOnReturn]' started.
+<path> error: -[ReferenceUITests.JourneyTests testASaveThatFinishesInTheBackgroundIsShownOnReturn] : XCTAssertTrue failed - Attributes: Application, 0x11068fd40, pid: 18836, label: 'Cobra Tasks'
+Test Case '-[ReferenceUITests.JourneyTests testASaveThatFinishesInTheBackgroundIsShownOnReturn]' failed (23.035 seconds).
+	 Executed 2 tests, with 2 failures (0 unexpected) in 45.581 (45.585) seconds
+	 Executed 2 tests, with 2 failures (0 unexpected) in 45.581 (45.586) seconds
+	 Executed 2 tests, with 2 failures (0 unexpected) in 45.581 (45.587) seconds
+Test Case '-[ReferenceUITests.JourneyTests testACancelledSwipeBackLeavesAnUnchangedFormOpenAndUsable]' started.
+<path> error: -[ReferenceUITests.JourneyTests testACancelledSwipeBackLeavesAnUnchangedFormOpenAndUsable] : XCTAssertFalse failed - The swipe never moved the form, so nothing was cancelled
+Test Case '-[ReferenceUITests.JourneyTests testACancelledSwipeBackLeavesAnUnchangedFormOpenAndUsable]' failed (24.030 seconds).
+Test Case '-[ReferenceUITests.JourneyTests testASaveThatFinishesInTheBackgroundIsShownOnReturn]' started.
+<path> error: -[ReferenceUITests.JourneyTests testASaveThatFinishesInTheBackgroundIsShownOnReturn] : XCTAssertLessThan failed: ("6.143911004066467") is not less than ("3.3429219722747803") - A save that restarted, or only carried on after the return, would still be running
+Test Case '-[ReferenceUITests.JourneyTests testASaveThatFinishesInTheBackgroundIsShownOnReturn]' failed (44.680 seconds).
+	 Executed 2 tests, with 2 failures (0 unexpected) in 68.710 (68.718) seconds
+	 Executed 2 tests, with 2 failures (0 unexpected) in 68.710 (68.719) seconds
+	 Executed 2 tests, with 2 failures (0 unexpected) in 68.710 (68.720) seconds

@@ -1,0 +1,155 @@
+23:36:52.504 Cobra Tasks
+23:36:53.708 m
+23:36:54.375 mike
+23:36:55.023 Editing. Edit box. 
+23:36:56.302 [STEP sign in with a wrong password]
+23:36:56.433 Sign in
+23:36:57.544 Heading
+23:37:00.599 Sign in
+23:37:01.563 Button
+23:37:02.706 Double-tap to activate
+23:37:05.949 Sign in
+23:37:06.911 Heading
+23:37:09.158 Editing. Edit box. 
+23:37:10.897 Email
+23:37:12.160 Double-tap and hold to long press. Actions available, use Tap with 3 fingers to view
+23:37:13.299 Showing English (US) (QWERTY)
+23:37:16.164 m
+23:37:18.102 password. Edit box. 
+23:37:19.976 Password
+23:37:21.282 Double-tap to edit text. Double-tap and hold to long press
+23:37:22.497 Showing Password keyboard
+23:37:24.777 Bullet. End of field
+23:37:24.780 Bullet
+23:37:24.821 Bullet
+23:37:24.822 Bullet
+23:37:24.823 Bullet
+23:37:24.829 Bullet
+23:37:27.035 Sign in
+23:37:27.988 Button
+23:37:29.156 Double-tap to activate
+23:37:31.396 keyboard hidden
+23:37:32.526 That email and password do not match. Check them and try again.
+23:37:37.546 [END wrong password]
+23:37:37.702 [STEP sign in with the right password]
+23:37:41.020 Sign in
+23:37:42.005 Heading
+23:37:46.582 alex@example.com
+23:37:48.876 Edit box. 
+23:37:50.333 Email
+23:37:51.436 password. 5 characters. Edit box. 
+23:37:56.005 Password
+23:38:01.469 Showing Password keyboard
+23:38:03.927 Cleared text
+23:38:05.194 Bullet. End of field
+23:38:05.199 Bullet
+23:38:05.391 Bullet
+23:38:05.409 Bullet
+23:38:05.410 Bullet
+23:38:05.515 Bullet
+23:38:05.525 Bullet
+23:38:05.532 Bullet
+23:38:05.546 Bullet
+23:38:05.552 Bullet
+23:38:07.685 That email and password do not match. Check them and try again.
+23:38:10.950 Sign in
+23:38:11.895 Button
+23:38:13.241 Double-tap to activate
+23:38:15.380 keyboard hidden
+23:38:16.514 Tasks
+23:38:23.956 [STEP open the task]
+23:38:24.931 Water the garden
+23:38:26.182 Due 12 March 2027
+23:38:29.589 Water the garden
+23:38:30.855 Heading. Out of list
+23:38:34.097 [STEP edit]
+23:38:34.538 Due 12 March 2027
+23:38:38.198 Start with the tomatoes.
+23:38:41.542 Edit
+23:38:42.257 Button
+23:38:43.420 Double-tap to activate
+23:38:46.089 Back
+23:38:46.796 Button
+23:38:47.948 Double-tap to activate
+23:38:50.234 [STEP save a title that fails]
+23:38:50.449 Edit task
+23:38:53.617 Water the garden
+23:38:54.857 Edit box. 
+23:38:55.918 Title
+23:38:57.034 Double-tap to edit text. Double-tap and hold to long press
+23:39:02.124 Showing English (US) (QWERTY)
+23:39:05.004 Cleared text
+23:39:05.596 capital F. End of field
+23:39:05.600 capital F
+23:39:05.821 a
+23:39:05.825 i
+23:39:05.826 l
+23:39:05.828 Fail 
+23:39:05.902 t
+23:39:05.905 o
+23:39:05.907 to 
+23:39:05.909 s
+23:39:05.911 a
+23:39:05.913 v
+23:39:05.915 e
+23:39:08.025 Start with the tomatoes.
+23:39:09.483 Edit box. 
+23:39:10.536 Notes
+23:39:11.423 Due date: 12 March 2027
+23:39:13.943 Button
+23:39:14.888 Save
+23:39:15.680 Button
+23:39:16.829 Double-tap to activate
+23:39:18.974 Back
+23:39:19.682 Button
+23:39:20.437 keyboard hidden
+23:39:21.569 The task was not saved. Check the title and try again.
+23:39:25.722 [END failed save]
+23:39:25.953 [STEP save a valid title]
+23:39:26.223 Edit task
+23:39:29.523 Fail to save
+23:39:30.710 Edit box. 
+23:39:31.772 Title
+23:39:32.869 Double-tap to edit text. Double-tap and hold to long press
+23:39:36.539 Showing English (US) (QWERTY)
+23:39:39.421 y
+23:39:40.242 Start with the tomatoes.
+23:39:41.711 Edit box. 
+23:39:42.771 Notes
+23:39:43.622 Due date: 12 March 2027
+23:39:46.127 Button
+23:39:46.969 The task was not saved. Check the title and try again.
+23:39:51.406 Save
+23:39:52.188 Button
+23:39:53.347 Double-tap to activate
+23:39:54.775 Back
+23:39:55.470 Button
+23:39:56.223 keyboard hidden
+23:39:57.357 selected. 
+23:39:58.279 Tasks
+23:39:59.086 Tab
+23:39:59.867 1 of 2. In list. 2 items
+23:40:02.968 [STEP sign out]
+23:40:03.292 Account
+23:40:04.083 Tab
+23:40:04.830 2 of 2
+23:40:06.230 Double-tap to activate
+23:40:07.276 Account
+23:40:07.390 Tasks
+23:40:08.227 Tab
+23:40:08.981 1 of 2
+23:40:09.909 selected
+23:40:10.849 Double-tap to activate
+23:40:11.652 selected. 
+23:40:12.536 Account
+23:40:13.306 Tab
+23:40:14.031 2 of 2
+23:40:18.388 Account
+23:40:19.192 Heading. Out of list
+23:40:21.853 Signed in as alex@example.com
+23:40:25.257 Sign out
+23:40:26.203 Button
+23:40:27.341 Double-tap to activate
+23:40:29.218 Sign in
+23:40:30.157 Heading
+23:40:35.292 [END]
