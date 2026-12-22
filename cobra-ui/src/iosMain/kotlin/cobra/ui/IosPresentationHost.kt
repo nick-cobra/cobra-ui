@@ -62,12 +62,14 @@ public class IosPresentationHost(
      */
     internal fun hasTaken(controller: UIViewController): Boolean = takenControllers().any { it === controller }
 
-    private fun takenControllers(): Sequence<UIViewController> =
-        generateSequence(root) { parentController(it) }.flatMap { owner ->
-            generateSequence(presentedController(owner)) { presentedController(it) }
-        }
+    private fun containers(): Sequence<UIViewController> = generateSequence(root) { parentController(it) }
 
-    private fun isBehindLeavingAlert(): Boolean = takenControllers().any { alertsLeavingOnceShown.containsObject(it) }
+    private fun takenControllers(): Sequence<UIViewController> = containers().flatMap { owner ->
+        generateSequence(presentedController(owner)) { presentedController(it) }
+    }
+
+    private fun isBehindLeavingAlert(): Boolean =
+        (containers() + takenControllers()).any { alertsLeavingOnceShown.containsObject(it) }
 
     /**
      * Awaits the frame of the next attempt, passing over those on which one of [alertsLeavingOnceShown]

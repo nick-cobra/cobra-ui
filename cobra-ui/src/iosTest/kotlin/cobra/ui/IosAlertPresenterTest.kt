@@ -364,6 +364,21 @@ class IosAlertPresenterTest {
     }
 
     @Test
+    fun anAlertIsNotPresentedFromWithinOneThatIsWaitingToLeave() {
+        val uiKit = HeldAlertUIKit(attachedWhileShowing = true)
+        uiKit.presenter().apply {
+            present(signOutSpec().copy(title = "First"), {}, {})
+            dispose()
+        }
+
+        val leaving = uiKit.alerts.single()
+        for (next in listOf(uiKit.presenter(uiKit.host(caller = leaving)), uiKit.childPresenter(parent = leaving))) {
+            assertFalse(next.present(signOutSpec().copy(title = "Second"), {}, {}))
+        }
+        assertEquals(listOf("present First"), uiKit.events)
+    }
+
+    @Test
     fun anAlertThatHasShownIsDismissedAtOnce() {
         val uiKit = HeldAlertUIKit()
         val presenter = uiKit.presenter()

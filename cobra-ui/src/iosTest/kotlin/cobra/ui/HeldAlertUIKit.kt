@@ -25,23 +25,24 @@ internal class HeldAlertUIKit(
 
     val events = mutableListOf<String>()
     val alerts = mutableListOf<Alert>()
-    private val root = UIViewController(nibName = null, bundle = null)
+    val root = UIViewController(nibName = null, bundle = null)
     private val chain = mutableListOf(root)
     private val shown = mutableSetOf<UIViewController>()
     private val completions = mutableMapOf<UIViewController, () -> Unit>()
     private var dismissal: () -> Unit = {}
 
     /** As in the library, each caller has its own host object over the same screen. */
-    fun host(caller: UIViewController = root) = IosPresentationHost(
+    fun host(caller: UIViewController = root, parent: UIViewController? = null) = IosPresentationHost(
         root = caller,
         presentedController = { if (it in chain) chain.getOrNull(chain.indexOf(it) + 1) else null },
         isDismissing = { false },
         isAttachedToWindow = { if (it === root || it === caller) hostReady() else attachedWhileShowing || it in shown },
-        parentController = { if (it === root) null else root },
+        parentController = { if (it === caller) parent else null },
     )
 
-    /** A caller inside a child controller, which does not itself report what [root] presents. */
-    fun childPresenter() = presenter(host(caller = UIViewController(nibName = null, bundle = null)))
+    /** A caller in a child of [parent], which does not itself report what [parent] presents. */
+    fun childPresenter(parent: UIViewController = root) =
+        presenter(host(caller = UIViewController(nibName = null, bundle = null), parent = parent))
 
     fun presenter(host: IosPresentationHost = host()) = IosAlertPresenter(
         host = host,
