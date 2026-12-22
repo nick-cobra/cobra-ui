@@ -175,6 +175,7 @@
 				584200000000000000000047,
 				584200000000000000000060,
 				584200000000000000000062,
+				584200000000000000000064,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -273,6 +274,7 @@
 				584200000000000000000046,
 				584200000000000000000061,
 				584200000000000000000063,
+				584200000000000000000065,
 				584200000000000000000002,
 				584200000000000000000005,
 			);
@@ -340,6 +342,16 @@
 		};
 		584200000000000000000063 = {
 			path = "UITests/PackagingGlassTrialTests.swift";
+			isa = PBXFileReference;
+			lastKnownFileType = sourcecode.swift;
+			sourceTree = "<group>";
+		};
+		584200000000000000000064 = {
+			isa = PBXBuildFile;
+			fileRef = 584200000000000000000065;
+		};
+		584200000000000000000065 = {
+			path = "UITests/PackagingNativeButtonTests.swift";
 			isa = PBXFileReference;
 			lastKnownFileType = sourcecode.swift;
 			sourceTree = "<group>";
