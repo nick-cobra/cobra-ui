@@ -1,0 +1,7 @@
+cobra.ui.NativeAlertPresentationTest.aChangedAlertNeedsNoReportThatItsPredecessorHasGone[iosSimulatorArm64] FAILED
+    kotlin.AssertionError at null:-1
+> Task :cobra-ui:iosSimulatorArm64Test FAILED
+16 tests completed, 1 failed
+FAILURE: Build failed with an exception.
+Execution failed for task ':cobra-ui:iosSimulatorArm64Test'.
+BUILD FAILED in 51s

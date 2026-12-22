@@ -1,0 +1,9 @@
+cobra.ui.NativeAlertPresentationTest.aChangedAlertOutlastsAPredecessorThatIsSlowToLeave[iosSimulatorArm64] FAILED
+    kotlin.AssertionError at <path>
+cobra.ui.NativeAlertPresentationTest.anAlertOutlastsAnotherCallersAlertThatIsSlowToLeave[iosSimulatorArm64] FAILED
+    kotlin.AssertionError at <path>
+> Task :cobra-ui:iosSimulatorArm64Test FAILED
+35 tests completed, 2 failed
+FAILURE: Build failed with an exception.
+Execution failed for task ':cobra-ui:iosSimulatorArm64Test'.
+BUILD FAILED in 38s
