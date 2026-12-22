@@ -66,7 +66,7 @@ internal fun EditTaskScreen(form: TaskForm, onSave: () -> Unit, onDiscard: () ->
             label = { Text("Notes") },
         )
         SecondaryButton("Due date: ${form.dueDate.spoken()}", isEnabled = !form.isLocked) {
-            form.isChoosingDate = true
+            form.chooseDate()
         }
         SubmitButton("Save", "Saving", form.isSaving, form.error, isEnabled = !form.isLocked, onClick = onSave)
     }

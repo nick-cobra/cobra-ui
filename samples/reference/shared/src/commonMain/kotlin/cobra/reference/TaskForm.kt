@@ -34,9 +34,16 @@ class TaskForm internal constructor(private val original: TaskItem) {
     /** An unchanged form can be left without a question. Nothing can be left while a save runs. */
     val canLeave: Boolean get() = !isLocked && !isChanged
 
+    /** A save, the discard question and the date picker exclude each other. */
+    internal val isFree: Boolean get() = !isLocked && !isAskingToDiscard && !isChoosingDate
+
     /** Call when leaving was refused. A running save refuses without a question. */
     fun askToDiscard() {
-        if (!isLocked && isChanged) isAskingToDiscard = true
+        if (isFree && isChanged) isAskingToDiscard = true
+    }
+
+    internal fun chooseDate() {
+        if (isFree) isChoosingDate = true
     }
 
     internal fun edited() = original.copy(title = title.trim(), notes = notes.trim(), dueDate = dueDate)

@@ -126,6 +126,35 @@ class ReferenceStateTest {
         assertEquals(1, service.saves.size)
     }
 
+    /** Two taps can land before the screen is redrawn, so the form itself keeps these apart. */
+    @Test fun savingAskingToDiscardAndChoosingADateExcludeEachOther() {
+        val (session, form) = edit()
+        form.title = "Changed"
+        form.askToDiscard()
+        state.save(session, form)
+        form.chooseDate()
+        assertTrue(form.isAskingToDiscard)
+        assertFalse(form.isSaving)
+        assertFalse(form.isChoosingDate)
+
+        form.isAskingToDiscard = false
+        form.chooseDate()
+        state.save(session, form)
+        form.askToDiscard()
+        assertTrue(form.isChoosingDate)
+        assertFalse(form.isSaving)
+        assertFalse(form.isAskingToDiscard)
+
+        form.isChoosingDate = false
+        state.save(session, form)
+        form.askToDiscard()
+        form.chooseDate()
+        assertTrue(form.isSaving)
+        assertFalse(form.isAskingToDiscard)
+        assertFalse(form.isChoosingDate)
+        assertEquals(1, service.saves.size)
+    }
+
     @Test fun onlyAChangedFormAsksBeforeLeaving() {
         val (_, form) = edit()
         assertTrue(form.canLeave)
