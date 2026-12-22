@@ -41,8 +41,10 @@ final class TaskNavigator: ObservableObject {
             link.navigator?.open(Session.companion.DETAIL, taskID: taskID)
         }
         list.title = "Tasks"
-        navigationController = makeCobraNavigationController(root: list)
+        navigationController = UINavigationController(navigationBarClass: TaskNavigationBar.self, toolbarClass: nil)
+        navigationController.viewControllers = [list]
         link.navigator = self
+        (navigationController.navigationBar as? TaskNavigationBar)?.goBack = { [weak self] in self?.goBack() }
         showRemainingHistory()
     }
 
@@ -114,6 +116,11 @@ final class TaskNavigator: ObservableObject {
     }
 
     // MARK: Leaving a step
+
+    private func goBack() {
+        guard let route = session.routes().last, host.visibleEntry == address(of: route) else { return }
+        if mayLeave(route, swipeToken: nil) { close(route) }
+    }
 
     private func mayLeave(_ route: TaskRoute, swipeToken: String?) -> Bool {
         guard let form = route.form, !form.canLeave else { return true }
@@ -204,5 +211,16 @@ private final class BackItemWithoutHistory: UIBarButtonItem {
 
     convenience init(title: String?) {
         self.init(title: title, style: .plain, target: nil, action: nil)
+    }
+}
+
+/// UIKit answers VoiceOver's escape gesture by going back without asking. Here it does what a tap on Back does.
+private final class TaskNavigationBar: UINavigationBar {
+    var goBack: () -> Void = {}
+
+    override func accessibilityPerformEscape() -> Bool {
+        guard backItem != nil else { return false }
+        goBack()
+        return true
     }
 }

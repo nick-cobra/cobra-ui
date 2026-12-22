@@ -73,6 +73,7 @@ The app owns:
 - the screens, their titles and the tabs
 - the history of open steps, and dropping it when the person signs out
 - its theme and colours
+- on iOS, the Back item of the task detail and the navigation bar. Until [#59](https://github.com/nick-cobra/cobra-ui/issues/59) and [#60](https://github.com/nick-cobra/cobra-ui/issues/60) are fixed, holding Back and VoiceOver's escape gesture would leave a form without asking. [`TaskNavigator.swift`](ios/App/TaskNavigator.swift) makes both do what a tap does.
 
 Cobra UI owns:
 

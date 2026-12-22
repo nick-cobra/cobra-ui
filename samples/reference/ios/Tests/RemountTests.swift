@@ -201,6 +201,62 @@ final class RemountTests: XCTestCase {
         XCTAssertNil(navigationController?.presentedViewController)
     }
 
+    func testVoiceOversEscapeGestureOnTheBarAsksLikeATap() async throws {
+        let form = try await openChangedForm()
+        XCTAssertTrue(try escape(from: XCTUnwrap(navigationController?.navigationBar)))
+        try await eventually("the question") { form.isAskingToDiscard }
+        try await eventually("the question on screen") { self.navigationController?.transitionCoordinator == nil }
+        XCTAssertEqual(navigationController?.viewControllers.map(\.title), ["Tasks", "Task detail", "Edit task"])
+        XCTAssertEqual(form.title, "Water the balcony")
+    }
+
+    func testVoiceOversEscapeGestureInsideTheFormNeverLosesIt() async throws {
+        let form = try await openChangedForm()
+        var deepest = try XCTUnwrap(navigationController?.topViewController?.view)
+        while let child = deepest.subviews.last { deepest = child }
+        print("Escape from the content was answered: \(try escape(from: deepest))")
+        try await Task.sleep(for: .seconds(1))
+        XCTAssertEqual(navigationController?.viewControllers.map(\.title), ["Tasks", "Task detail", "Edit task"])
+        XCTAssertEqual(form.title, "Water the balcony")
+    }
+
+    func testVoiceOversEscapeGestureDuringASaveDoesNothing() async throws {
+        let form = try await openChangedForm()
+        try await activate("Save")
+        try await waitFor("Saving")
+        XCTAssertTrue(try escape(from: XCTUnwrap(navigationController?.navigationBar)))
+        try await Task.sleep(for: .seconds(1))
+        XCTAssertEqual(navigationController?.viewControllers.map(\.title), ["Tasks", "Task detail", "Edit task"])
+        XCTAssertFalse(form.isAskingToDiscard)
+        service.saves[0](KotlinBoolean(bool: true), nil)
+        try await eventually("the detail to return") { self.state.currentSession?.routes().count == 2 }
+        XCTAssertTrue(try escape(from: XCTUnwrap(navigationController?.navigationBar)))
+        try await eventually("the list to return") { self.state.currentSession?.routes().count == 1 }
+        XCTAssertFalse(try escape(from: XCTUnwrap(navigationController?.navigationBar)))
+    }
+
+    private func openChangedForm() async throws -> TaskForm {
+        try await activate("Sign in")
+        service.signIns[0](heldAccount, nil)
+        try await activate("Water the garden")
+        try await eventually("the detail to settle") { self.state.currentSession?.routes().count == 2 }
+        try await activate("Edit")
+        try await eventually("the form to settle") { self.state.currentSession?.routes().count == 3 }
+        let form = try XCTUnwrap(state.currentSession?.routes().last?.form)
+        form.title = "Water the balcony"
+        return form
+    }
+
+    /// The gesture goes to the focused element and then up its responders until one answers.
+    private func escape(from view: UIView) throws -> Bool {
+        var responder: UIResponder? = view
+        while let current = responder {
+            if current.accessibilityPerformEscape() { return true }
+            responder = current.next
+        }
+        return false
+    }
+
     func testATabTappedRightAfterEditDoesNotHideTheForm() async throws { try await tapEditAndATab(editFirst: true) }
 
     func testATabTappedRightBeforeEditDoesNotHideTheForm() async throws { try await tapEditAndATab(editFirst: false) }
