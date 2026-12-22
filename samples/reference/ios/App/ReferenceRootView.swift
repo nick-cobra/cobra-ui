@@ -74,6 +74,10 @@ private struct SignedInTabs: View {
             // The shared forms make their own room for the keyboard.
             .ignoresSafeArea(.keyboard)
         }
-        .onChange(of: selection) { session.selectedTab = $0 }
+        .onChange(of: selection) { tab in
+            // A tap on a tab can land while a form is opening. The form then stays in front.
+            if !navigator.isEditing { session.selectedTab = tab }
+            if session.selectedTab != tab { selection = session.selectedTab }
+        }
     }
 }

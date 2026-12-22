@@ -181,6 +181,21 @@ class ReferenceJourneyTest {
         compose.onNodeWithText("Task detail").assertIsDisplayed()
     }
 
+    @Test fun aTabTappedBeforeTheScreenIsRedrawnCannotHideTheForm() {
+        signIn("alex@example.com", "garden-42")
+        compose.onNodeWithText("Water the garden").performClick()
+        val edit = requireNotNull(button("Edit").fetchSemanticsNode().config[SemanticsActions.OnClick].action)
+        val account = requireNotNull(
+            compose.onNodeWithText("Account").fetchSemanticsNode().config[SemanticsActions.OnClick].action,
+        )
+        compose.runOnIdle {
+            edit()
+            account()
+        }
+        compose.onNodeWithText("Edit task").assertIsDisplayed()
+        compose.onNodeWithText("Sign out").assertDoesNotExist()
+    }
+
     @Test fun aPasswordTypedBeforeTheScreenIsRedrawnCannotChangeARunningSignIn() {
         type("alex@example.com", "wrong")
         val signIn = requireNotNull(button("Sign in").fetchSemanticsNode().config[SemanticsActions.OnClick].action)

@@ -179,6 +179,23 @@ class ReferenceStateTest {
         assertEquals(1, service.saves.size)
     }
 
+    @Test fun anOpenFormCannotBeLeftByTab() {
+        val (session, _) = edit()
+        session.selectedTab = ReferenceTab.Account
+        assertEquals(ReferenceTab.Tasks, session.selectedTab)
+        session.history.removeAt(session.history.lastIndex)
+        session.selectedTab = ReferenceTab.Account
+        assertEquals(ReferenceTab.Account, session.selectedTab)
+    }
+
+    @Test fun aSignedOutSessionCannotStartASave() {
+        val (session, form) = edit()
+        state.signOut()
+        state.save(session, form)
+        assertTrue(service.saves.isEmpty())
+        assertFalse(form.isSaving)
+    }
+
     @Test fun onlyAChangedFormAsksBeforeLeaving() {
         val (_, form) = edit()
         assertTrue(form.canLeave)

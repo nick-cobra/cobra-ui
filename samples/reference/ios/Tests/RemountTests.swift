@@ -173,6 +173,28 @@ final class RemountTests: XCTestCase {
         XCTAssertEqual(navigationController?.viewControllers.map(\.title), ["Tasks", "Task detail"])
     }
 
+    func testATabTappedWhileTheFormOpensDoesNotHideTheForm() async throws {
+        guard #available(iOS 18.0, *) else { throw XCTSkip("Selecting a tab from a test needs UITab") }
+        try await activate("Sign in")
+        service.signIns[0](heldAccount, nil)
+        try await waitFor("Water the garden")
+        let tabs = try XCTUnwrap(tabBarController)
+        select(tabs.tabs[1], in: tabs)
+        try await waitFor("Sign out")
+        XCTAssertEqual(state.currentSession?.selectedTab, ReferenceTab.account)
+        select(tabs.tabs[0], in: tabs)
+        try await activate("Water the garden")
+        try await eventually("the detail to settle") { self.state.currentSession?.routes().count == 2 }
+        let edit = try await waitFor("Edit")
+        XCTAssertTrue(edit.accessibilityActivate())
+        XCTAssertEqual(state.currentSession?.routes().count, 2, "The tab must be tapped before the form has settled")
+        select(tabs.tabs[1], in: tabs)
+        try await eventually("the form to settle") { self.state.currentSession?.routes().last?.form != nil }
+        try await waitFor("Notes")
+        try await eventually("no way to sign out") { self.element("Sign out") == nil }
+        XCTAssertEqual(state.currentSession?.selectedTab, ReferenceTab.tasks)
+    }
+
     private let heldAccount = Account(email: "alex@example.com", tasks: [
         TaskItem(id: "one", title: "Water the garden", notes: "Start with the tomatoes.",
                  dueDate: Kotlinx_datetimeLocalDate(year: 2027, month: 3, day: 12)),
@@ -199,6 +221,22 @@ final class RemountTests: XCTestCase {
             return controller.children.lazy.compactMap(find).first
         }
         return find(window.rootViewController)
+    }
+
+    private var tabBarController: UITabBarController? {
+        func find(_ controller: UIViewController?) -> UITabBarController? {
+            controller as? UITabBarController ?? controller?.children.lazy.compactMap(find).first
+        }
+        return find(window.rootViewController)
+    }
+
+    /// Selects a tab and tells its owner, as UIKit does for a tap.
+    @available(iOS 18.0, *)
+    private func select(_ tab: UITab, in tabs: UITabBarController) {
+        guard tabs.delegate?.tabBarController?(tabs, shouldSelectTab: tab) ?? true else { return }
+        let previous = tabs.selectedTab
+        tabs.selectedTab = tab
+        tabs.delegate?.tabBarController?(tabs, didSelectTab: tab, previousTab: previous)
     }
 
     private var tabBar: UITabBar? {

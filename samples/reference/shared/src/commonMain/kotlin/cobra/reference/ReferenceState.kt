@@ -52,9 +52,12 @@ class ReferenceState(
         currentSession.value = null
     }
 
-    /** A form that is not in the history is on its way in or out. A rebuilt screen could not show its save. */
+    /**
+     * Only a form in the current session's history can be saved. No screen, rebuilt or not, could show the
+     * progress of another one.
+     */
     fun save(session: Session, form: TaskForm) {
-        if (!form.isFree || !session.holds(form)) return
+        if (session !== currentSession.value || !session.holds(form) || !form.isFree) return
         val task = form.edited()
         if (task.title.isEmpty()) {
             form.progress = SaveProgress.Failed("Enter a title before saving.")

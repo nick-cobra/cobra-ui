@@ -21,7 +21,12 @@ class Session internal constructor(account: Account) {
 
     var tasks by mutableStateOf(account.tasks)
         private set
-    var selectedTab by mutableStateOf(ReferenceTab.Tasks)
+    private var shownTab by mutableStateOf(ReferenceTab.Tasks)
+
+    /** A form hides the tabs. A tap that lands before they are gone must not hide the form. */
+    var selectedTab: ReferenceTab
+        get() = shownTab
+        set(value) { if (history.last().form == null) shownTab = value }
 
     /** The steps shown in the Tasks tab, list first. The Android host changes this stack directly. */
     internal val history = NavBackStack(TaskRoute(
