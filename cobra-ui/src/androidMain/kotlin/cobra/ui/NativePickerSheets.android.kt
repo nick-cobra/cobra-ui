@@ -57,16 +57,20 @@ private const val MONTH_TURN_MILLIS = 1_000L
 /** What a day must satisfy. Material re-checks a day it has drawn only when it is given another instance. */
 @OptIn(ExperimentalMaterial3Api::class)
 private class NativeSelectableDates(
-    val bounds: ClosedRange<LocalDate>?,
-    val selectable: (LocalDate) -> Boolean,
+    private val bounds: ClosedRange<LocalDate>?,
+    selectable: (LocalDate) -> Boolean,
     private val rule: NativeSelectableRule,
 ) : SelectableDates {
+    /** Null once other dates have replaced these. */
+    private var selectable: ((LocalDate) -> Boolean)? = selectable
     private val months = mutableMapOf<YearMonth, NativeCalendarMonth>()
     private val changes = Channel<Unit>(Channel.CONFLATED)
     private var lastAsked: LocalDate? = null
 
     override fun isSelectableDate(utcTimeMillis: Long): Boolean {
         val date = utcTimeMillis.toUtcDate()
+        // Material's text entry keeps the dates it was opened with.
+        if (selectable == null) return Snapshot.withoutReadObservation { isAllowed(date) }
         // Looking for a day to offer in a month that has none, Material steps one day past the end of the month. That
         // day may not be drawn, so the question is not watched. A month that is drawn asks about its days again.
         val previous = lastAsked
@@ -116,7 +120,16 @@ private class NativeSelectableDates(
     }
 
     /** Compose watches what this reads when it is called in a composition, as it is for Confirm. */
-    fun isAllowed(date: LocalDate): Boolean = (bounds == null || date in bounds) && selectable(date)
+    fun isAllowed(date: LocalDate): Boolean {
+        val selectable = selectable ?: return rule.dates?.isAllowed(date) ?: false
+        return (bounds == null || date in bounds) && selectable(date)
+    }
+
+    /** Lets go of the app's rule and of the days that it was asked about. */
+    fun retire() {
+        selectable = null
+        release { true }
+    }
 }
 
 /**
@@ -146,6 +159,8 @@ private data class NativeCalendarDay(val month: NativeCalendarMonth, val date: L
 private class NativeSelectableRule {
     var changes by mutableIntStateOf(0)
         private set
+    var dates: NativeSelectableDates? = null
+        private set
     private val observer = SnapshotStateObserver { it() }
     private val onChanged: (NativeCalendarDay) -> Unit = { it.month.dates.onChanged(it.month) }
 
@@ -158,6 +173,12 @@ private class NativeSelectableRule {
 
     fun forget(isForgotten: (NativeCalendarMonth) -> Boolean) =
         observer.clearIf { isForgotten((it as NativeCalendarDay).month) }
+
+    fun use(dates: NativeSelectableDates) {
+        val earlier = this.dates
+        this.dates = dates
+        if (earlier !== dates) earlier?.retire()
+    }
 
     fun start() = observer.start()
 
@@ -223,7 +244,8 @@ private fun rememberNativeDatePending(
     }
     val selectableDates = remember(bounds, selectable, rule.changes) { NativeSelectableDates(bounds, selectable, rule) }
     DisposableEffect(selectableDates) {
-        onDispose { rule.forget { it.dates === selectableDates } }
+        rule.use(selectableDates)
+        onDispose { }
     }
     val state = key(initial, yearRange) {
         rememberDatePickerState(

@@ -17,9 +17,11 @@ import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertIsNotSelected
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.hasScrollToIndexAction
+import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performTextReplacement
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.runComposeUiTest
 import kotlinx.datetime.LocalDate
@@ -452,6 +454,48 @@ abstract class NativeDatePickerChangingLimitsCases {
                 }
             }
             assertNull(earlier.get())
+        }
+    }
+
+    /** Material's text entry keeps asking the dates it was opened with. */
+    @Test
+    fun textEntryAsksTheLatestRuleAndReleasesTheEarlierOnes() {
+        val refused = day(9)
+        val tick by mutableStateOf(0)
+        val asked = mutableListOf<String>()
+        fun rule(name: String, allows: (LocalDate) -> Boolean): (LocalDate) -> Boolean = {
+            asked += name
+            tick >= 0 && allows(it)
+        }
+        picking { picker ->
+            change { picker.bounds = throughDecember }
+            val earlier = rule("earlier") { true }.let { rule ->
+                change { picker.selectable = rule }
+                press("Switch to text input mode")
+                WeakReference(rule)
+            }
+            repeat(3) { change { picker.selectable = rule("later") { it != refused } } }
+            asked.clear()
+            onNode(hasSetTextAction()).performTextReplacement("09092026")
+            waitForIdle()
+            assertEquals(listOf("later"), asked.distinct())
+            onNodeWithText(labels.confirm).assertIsNotEnabled()
+
+            onNode(hasSetTextAction()).performTextReplacement("09102026")
+            waitForIdle()
+            assertEquals(listOf("later"), asked.distinct())
+            onNodeWithText(labels.confirm).assertIsEnabled()
+            repeat(50) {
+                if (earlier.get() != null) {
+                    System.gc()
+                    Thread.sleep(20)
+                }
+            }
+            assertNull(earlier.get())
+
+            press("Switch to calendar input mode")
+            dayNode(day(10)).assertIsSelected()
+            dayNode(refused).assertIsNotEnabled()
         }
     }
 
