@@ -1,0 +1,5 @@
+PackagingJourneyTests.swift:41: error: -[PackagingConsumerTests.PackagingJourneyTests testLiveSystemTextSizeReflowsTheRetainedGalleryAndPresentedSheet] : XCTAssertTrue failed - The real presented composition did not publish the expected state
+Test Case '-[PackagingConsumerTests.PackagingJourneyTests testLiveSystemTextSizeReflowsTheRetainedGalleryAndPresentedSheet]' failed (8.260 seconds).
+	 Executed 1 test, with 1 failure (0 unexpected) in 8.260 (8.261) seconds
+	 Executed 1 test, with 1 failure (0 unexpected) in 8.260 (8.261) seconds
+	 Executed 1 test, with 1 failure (0 unexpected) in 8.260 (8.262) seconds

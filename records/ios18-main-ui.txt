@@ -1,0 +1,37 @@
+PackagingInteractionTests.swift:389: error: -[PackagingUITests.PackagingInteractionTests testCancelledDirtyNativeEditorSwipeKeepsItsExactTypedDraft] : XCTAssertEqual failed: ("XCTWaiterResult(rawValue: 2)") is not equal to ("XCTWaiterResult(rawValue: 1)") - The interrupted gesture must reach and cancel the current editor's deferred exit
+Test Case '-[PackagingUITests.PackagingInteractionTests testCancelledDirtyNativeEditorSwipeKeepsItsExactTypedDraft]' failed (20.966 seconds).
+PackagingInteractionTests.swift:346: error: -[PackagingUITests.PackagingInteractionTests testCancelledNativeEditorSwipeRetainsItsExactEntryAndHasNoCompletionAlert] : XCTAssertEqual failed: ("XCTWaiterResult(rawValue: 2)") is not equal to ("XCTWaiterResult(rawValue: 1)") - UIKit must report a cancelled native transition, not an ignored swipe
+Test Case '-[PackagingUITests.PackagingInteractionTests testCancelledNativeEditorSwipeRetainsItsExactEntryAndHasNoCompletionAlert]' failed (14.589 seconds).
+Test Case '-[PackagingUITests.PackagingInteractionTests testChangedDateRangeKeepsTheCommittedValueUntilDone]' passed (9.630 seconds).
+PackagingInteractionTests.swift:446: error: -[PackagingUITests.PackagingInteractionTests testCompletedDirtyNativeSwipeReleasesItsExactDeferredConfirmation] : XCTAssertTrue failed - Attributes: Application, 0x10b70f140, pid: 7923, label: 'Packaging proof'
+Test Case '-[PackagingUITests.PackagingInteractionTests testCompletedDirtyNativeSwipeReleasesItsExactDeferredConfirmation]' failed (24.468 seconds).
+<unknown>:0: error: -[PackagingUITests.PackagingInteractionTests testComposeCallbacksReachNativeStackAndPresentation] : Failed to tap "Cancel" Button: Find single matching element. Multiple matching elements found for <XCUIElementQuery: 0x600002113750>.
+Test Case '-[PackagingUITests.PackagingInteractionTests testComposeCallbacksReachNativeStackAndPresentation]' failed (9.461 seconds).
+Test Case '-[PackagingUITests.PackagingInteractionTests testDateConfirmationUpdatesTheRetainedTaskAndSwipeCancels]' passed (15.867 seconds).
+Test Case '-[PackagingUITests.PackagingInteractionTests testDirtyCancelKeepsTheDraftUntilTheNativeConfirmationExplicitlyDiscardsIt]' passed (20.439 seconds).
+Test Case '-[PackagingUITests.PackagingInteractionTests testEditorKeyboardKeepsTheFieldReadableAndGuardReachable]' passed (9.921 seconds).
+Test Case '-[PackagingUITests.PackagingInteractionTests testEditorSaveUpdatesOnlyItsTaskAndReturnsToTheRetainedList]' passed (14.655 seconds).
+Test Case '-[PackagingUITests.PackagingInteractionTests testElementExistenceChecksImmediatelyAndRetainsItsBoundedWait]' passed (0.062 seconds).
+Test Case '-[PackagingUITests.PackagingInteractionTests testGalleryTasksSaveReturnsToTheExactTaskAndRetainedTab]' passed (16.904 seconds).
+Test Case '-[PackagingUITests.PackagingInteractionTests testKeyboardReplacementPreservesEntireTitleFromExistingAndEmptyValues]' passed (30.547 seconds).
+Test Case '-[PackagingUITests.PackagingInteractionTests testNativeMenuCommitsSortAndConfirmsOnlyTheSecondTaskAcrossBack]' passed (18.960 seconds).
+Test Case '-[PackagingUITests.PackagingInteractionTests testSheetHoldsItsSingleDetentUntilRelease]' passed (13.512 seconds).
+Test Case '-[PackagingUITests.PackagingInteractionTests testSheetTypingLiveThemeGuardAndDismissal]' passed (16.740 seconds).
+Test Case '-[PackagingUITests.PackagingInteractionTests testTimeConfirmationUpdatesTheRetainedTaskAndSwipeCancels]' passed (13.249 seconds).
+Test Case '-[PackagingUITests.PackagingInteractionTests testTitleInputDeletionPolicy]' passed (0.051 seconds).
+Test Case '-[PackagingUITests.PackagingInteractionTests testTitleInputImmediateAndDelayedSettlement]' passed (0.048 seconds).
+Test Case '-[PackagingUITests.PackagingInteractionTests testTitleInputTimeoutStopsFurtherTyping]' passed (0.046 seconds).
+	 Executed 19 tests, with 4 failures (0 unexpected) in 250.115 (250.131) seconds
+PackagingStepSheetTests.swift:180: error: -[PackagingUITests.PackagingStepSheetTests testADirtyDraftSurvivesEveryDeclinedExitAndCompletesOnceOnDiscard] : XCTAssertTrue failed - Attributes: Application, 0x10d10e280, pid: 11301, label: 'Packaging proof'
+Test Case '-[PackagingUITests.PackagingStepSheetTests testADirtyDraftSurvivesEveryDeclinedExitAndCompletesOnceOnDiscard]' failed (25.898 seconds).
+PackagingStepSheetTests.swift:180: error: -[PackagingUITests.PackagingStepSheetTests testAGuardRefusesBackEdgeSwipeAndSwipeDown] : XCTAssertTrue failed - Attributes: Application, 0x106f15a40, pid: 20735, label: 'Packaging proof'
+Test Case '-[PackagingUITests.PackagingStepSheetTests testAGuardRefusesBackEdgeSwipeAndSwipeDown]' failed (14.096 seconds).
+PackagingStepSheetTests.swift:180: error: -[PackagingUITests.PackagingStepSheetTests testFullScreenHasTheSameStackAndNoInteractiveDismissal] : XCTAssertTrue failed - Attributes: Application, 0x132308650, pid: 27429, label: 'Packaging proof'
+Test Case '-[PackagingUITests.PackagingStepSheetTests testFullScreenHasTheSameStackAndNoInteractiveDismissal]' failed (18.653 seconds).
+PackagingStepSheetTests.swift:180: error: -[PackagingUITests.PackagingStepSheetTests testPickerStepsKeepTheOldValueOnBackAndCommitOnDone] : XCTAssertTrue failed - Attributes: Application, 0x13210ec80, pid: 36535, label: 'Packaging proof'
+Test Case '-[PackagingUITests.PackagingStepSheetTests testPickerStepsKeepTheOldValueOnBackAndCommitOnDone]' failed (14.850 seconds).
+PackagingStepSheetTests.swift:180: error: -[PackagingUITests.PackagingStepSheetTests testPushSystemBackEdgeSwipeAndRootClose] : XCTAssertTrue failed - Attributes: Application, 0x106333ff0, pid: 42456, label: 'Packaging proof'
+Test Case '-[PackagingUITests.PackagingStepSheetTests testPushSystemBackEdgeSwipeAndRootClose]' failed (14.519 seconds).
+	 Executed 5 tests, with 5 failures (0 unexpected) in 88.016 (88.019) seconds
+	 Executed 24 tests, with 9 failures (0 unexpected) in 338.131 (338.151) seconds
+	 Executed 24 tests, with 9 failures (0 unexpected) in 338.131 (338.156) seconds

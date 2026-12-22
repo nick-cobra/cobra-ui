@@ -1,0 +1,28 @@
+ShellTrialTests.swift:64: error: -[PackagingConsumerTests.ShellTrialTests testAReplacedActionGetsItsOwnButton] : XCTAssertEqual failed: ("2") is not equal to ("1")
+ShellTrialTests.swift:66: error: -[PackagingConsumerTests.ShellTrialTests testAReplacedActionGetsItsOwnButton] : XCTAssertEqual failed: ("4") is not equal to ("1") - a button kept from the replaced action must not run the new one
+Test Case '-[PackagingConsumerTests.ShellTrialTests testAReplacedActionGetsItsOwnButton]' failed (0.121 seconds).
+Test Case '-[PackagingConsumerTests.ShellTrialTests testARetiredShellReleasesItsNativePages]' passed (0.582 seconds).
+Test Case '-[PackagingConsumerTests.ShellTrialTests testBadgeChangeKeepsThePage]' passed (0.991 seconds).
+ShellTrialTests.swift:88: error: -[PackagingConsumerTests.ShellTrialTests testBusyActionCallsNothing] : XCTAssertEqual failed: ("1") is not equal to ("0")
+ShellTrialTests.swift:91: error: -[PackagingConsumerTests.ShellTrialTests testBusyActionCallsNothing] : XCTAssertEqual failed: ("3") is not equal to ("1") - the same kept action works again once idle
+Test Case '-[PackagingConsumerTests.ShellTrialTests testBusyActionCallsNothing]' failed (0.151 seconds).
+ShellTrialTests.swift:42: error: -[PackagingConsumerTests.ShellTrialTests testBusyActionReturnsToItsButton] : XCTAssertEqual failed: ("2") is not equal to ("1")
+Test Case '-[PackagingConsumerTests.ShellTrialTests testBusyActionReturnsToItsButton]' failed (0.161 seconds).
+Test Case '-[PackagingConsumerTests.ShellTrialTests testBusyChangeKeepsThePage]' passed (1.038 seconds).
+ShellTrialTests.swift:76: error: -[PackagingConsumerTests.ShellTrialTests testDisabledActionCallsNothing] : XCTAssertEqual failed: ("1") is not equal to ("0")
+ShellTrialTests.swift:79: error: -[PackagingConsumerTests.ShellTrialTests testDisabledActionCallsNothing] : XCTAssertEqual failed: ("3") is not equal to ("1") - the same kept action works again once enabled
+Test Case '-[PackagingConsumerTests.ShellTrialTests testDisabledActionCallsNothing]' failed (0.072 seconds).
+ShellTrialTests.swift:48: error: -[PackagingConsumerTests.ShellTrialTests testEnabledActionCallsTheCurrentCallbackOnce] : XCTAssertEqual failed: ("2") is not equal to ("1")
+ShellTrialTests.swift:53: error: -[PackagingConsumerTests.ShellTrialTests testEnabledActionCallsTheCurrentCallbackOnce] : XCTAssertEqual failed: ("2") is not equal to ("1") - the callback described last is the one that runs
+ShellTrialTests.swift:54: error: -[PackagingConsumerTests.ShellTrialTests testEnabledActionCallsTheCurrentCallbackOnce] : XCTAssertEqual failed: ("2") is not equal to ("1") - the replaced callback must not run
+Test Case '-[PackagingConsumerTests.ShellTrialTests testEnabledActionCallsTheCurrentCallbackOnce]' failed (0.230 seconds).
+Test Case '-[PackagingConsumerTests.ShellTrialTests testEnabledChangeKeepsThePage]' passed (1.050 seconds).
+ShellTrialTests.swift:98: error: -[PackagingConsumerTests.ShellTrialTests testKeptActionCallsNothingAfterTheShellIsRemoved] : XCTAssertEqual failed: ("2") is not equal to ("1") - the kept action is live before removal
+ShellTrialTests.swift:102: error: -[PackagingConsumerTests.ShellTrialTests testKeptActionCallsNothingAfterTheShellIsRemoved] : XCTAssertEqual failed: ("2") is not equal to ("1")
+Test Case '-[PackagingConsumerTests.ShellTrialTests testKeptActionCallsNothingAfterTheShellIsRemoved]' failed (0.135 seconds).
+Test Case '-[PackagingConsumerTests.ShellTrialTests testTheNativeScrollPositionFollowsThePageWithoutMovingIt]' passed (0.860 seconds).
+Test Case '-[PackagingConsumerTests.ShellTrialTests testThePageStaysBehindBothBarsWhileTyping]' passed (0.632 seconds).
+Test Case '-[PackagingConsumerTests.ShellTrialTests testTitleChangeKeepsThePage]' passed (1.384 seconds).
+	 Executed 13 tests, with 12 failures (0 unexpected) in 7.408 (7.412) seconds
+	 Executed 13 tests, with 12 failures (0 unexpected) in 7.408 (7.413) seconds
+	 Executed 13 tests, with 12 failures (0 unexpected) in 7.408 (7.413) seconds

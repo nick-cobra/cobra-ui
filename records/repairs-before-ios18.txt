@@ -1,0 +1,8 @@
+ShellTrialTests.swift:64: error: -[PackagingConsumerTests.ShellTrialTests testAReplacedActionGetsItsOwnButton] : XCTAssertEqual failed: ("0") is not equal to ("1")
+ShellTrialTests.swift:66: error: -[PackagingConsumerTests.ShellTrialTests testAReplacedActionGetsItsOwnButton] : XCTAssertEqual failed: ("0") is not equal to ("1") - a button kept from the replaced action must not run the new one
+Test Case '-[PackagingConsumerTests.ShellTrialTests testAReplacedActionGetsItsOwnButton]' failed (0.324 seconds).
+ShellTrialTests.swift:128: error: -[PackagingConsumerTests.ShellTrialTests testThePageStaysBehindBothBarsWhileTyping] : XCTAssertEqual failed: ("(0.0, -1.4210854715202004e-14, 393.0, 769.6666666666666)") is not equal to ("(0.0, 0.0, 393.0, 852.0)")
+Test Case '-[PackagingConsumerTests.ShellTrialTests testThePageStaysBehindBothBarsWhileTyping]' failed (0.912 seconds).
+	 Executed 2 tests, with 3 failures (0 unexpected) in 1.236 (1.237) seconds
+	 Executed 2 tests, with 3 failures (0 unexpected) in 1.236 (1.237) seconds
+	 Executed 2 tests, with 3 failures (0 unexpected) in 1.236 (1.238) seconds

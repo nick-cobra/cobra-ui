@@ -1,0 +1,8 @@
+PackagingJourneyTests.swift:170: error: -[PackagingConsumerTests.PackagingJourneyTests testRepeatedNativeRoundTripsReleaseDestinationsAndRecordBoundedTimings] : XCTAssertTrue failed - The real presented composition did not publish the expected state
+Test Case '-[PackagingConsumerTests.PackagingJourneyTests testRepeatedNativeRoundTripsReleaseDestinationsAndRecordBoundedTimings]' failed (8.437 seconds).
+Test Case '-[PackagingConsumerTests.PackagingJourneyTests testRepeatedNativeRoundTripsReleaseDestinationsAndRecordBoundedTimings]' passed (0.528 seconds).
+PackagingJourneyTests.swift:170: error: -[PackagingConsumerTests.PackagingJourneyTests testRepeatedNativeRoundTripsReleaseDestinationsAndRecordBoundedTimings] : XCTAssertTrue failed - The real presented composition did not publish the expected state
+Test Case '-[PackagingConsumerTests.PackagingJourneyTests testRepeatedNativeRoundTripsReleaseDestinationsAndRecordBoundedTimings]' failed (8.293 seconds).
+	 Executed 3 tests, with 2 failures (0 unexpected) in 17.258 (17.274) seconds
+	 Executed 3 tests, with 2 failures (0 unexpected) in 17.258 (17.274) seconds
+	 Executed 3 tests, with 2 failures (0 unexpected) in 17.258 (17.277) seconds

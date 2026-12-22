@@ -1,0 +1,21 @@
+ShellTrialTests.swift:116: error: -[PackagingConsumerTests.ShellTrialTests testAClosedConnectionCallsAndReceivesNothing] : XCTAssertEqual failed: ("1") is not equal to ("0") - a later connection closes the earlier one
+ShellTrialTests.swift:121: error: -[PackagingConsumerTests.ShellTrialTests testAClosedConnectionCallsAndReceivesNothing] : XCTAssertEqual failed: ("2") is not equal to ("1")
+ShellTrialTests.swift:126: error: -[PackagingConsumerTests.ShellTrialTests testAClosedConnectionCallsAndReceivesNothing] : XCTAssertEqual failed: ("3") is not equal to ("1")
+ShellTrialTests.swift:127: error: -[PackagingConsumerTests.ShellTrialTests testAClosedConnectionCallsAndReceivesNothing] : XCTAssertEqual failed: ("2") is not equal to ("1")
+Test Case '-[PackagingConsumerTests.ShellTrialTests testAClosedConnectionCallsAndReceivesNothing]' failed (0.617 seconds).
+Test Case '-[PackagingConsumerTests.ShellTrialTests testAReplacedActionGetsItsOwnButton]' passed (0.172 seconds).
+Test Case '-[PackagingConsumerTests.ShellTrialTests testARetiredShellReleasesItsNativePages]' passed (0.644 seconds).
+Test Case '-[PackagingConsumerTests.ShellTrialTests testBadgeChangeKeepsThePage]' passed (1.574 seconds).
+Test Case '-[PackagingConsumerTests.ShellTrialTests testBusyActionCallsNothing]' passed (0.391 seconds).
+Test Case '-[PackagingConsumerTests.ShellTrialTests testBusyActionReturnsToItsButton]' passed (0.247 seconds).
+Test Case '-[PackagingConsumerTests.ShellTrialTests testBusyChangeKeepsThePage]' passed (1.112 seconds).
+Test Case '-[PackagingConsumerTests.ShellTrialTests testDisabledActionCallsNothing]' passed (0.160 seconds).
+Test Case '-[PackagingConsumerTests.ShellTrialTests testEnabledActionCallsTheCurrentCallbackOnce]' passed (0.206 seconds).
+Test Case '-[PackagingConsumerTests.ShellTrialTests testEnabledChangeKeepsThePage]' passed (1.204 seconds).
+Test Case '-[PackagingConsumerTests.ShellTrialTests testKeptActionCallsNothingAfterTheShellIsRemoved]' passed (0.178 seconds).
+Test Case '-[PackagingConsumerTests.ShellTrialTests testTheNativeScrollPositionFollowsThePageWithoutMovingIt]' passed (1.001 seconds).
+Test Case '-[PackagingConsumerTests.ShellTrialTests testThePageStaysBehindBothBarsWhileTyping]' passed (0.654 seconds).
+Test Case '-[PackagingConsumerTests.ShellTrialTests testTitleChangeKeepsThePage]' passed (1.238 seconds).
+	 Executed 14 tests, with 4 failures (0 unexpected) in 9.398 (9.405) seconds
+	 Executed 14 tests, with 4 failures (0 unexpected) in 9.398 (9.406) seconds
+	 Executed 14 tests, with 4 failures (0 unexpected) in 9.398 (9.407) seconds

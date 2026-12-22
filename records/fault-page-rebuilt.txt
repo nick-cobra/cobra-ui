@@ -1,0 +1,24 @@
+Test Case '-[PackagingConsumerTests.ShellTrialTests testAReplacedActionGetsItsOwnButton]' passed (0.161 seconds).
+Test Case '-[PackagingConsumerTests.ShellTrialTests testARetiredShellReleasesItsNativePages]' passed (0.562 seconds).
+ShellTrialTests.swift:16: error: -[PackagingConsumerTests.ShellTrialTests testBadgeChangeKeepsThePage] : XCTAssertEqual failed: ("") is not equal to ("Typed note")
+ShellTrialTests.swift:16: error: -[PackagingConsumerTests.ShellTrialTests testBadgeChangeKeepsThePage] : XCTAssertEqual failed: ("0") is not equal to ("2556")
+Test Case '-[PackagingConsumerTests.ShellTrialTests testBadgeChangeKeepsThePage]' failed (1.048 seconds).
+Test Case '-[PackagingConsumerTests.ShellTrialTests testBusyActionCallsNothing]' passed (0.088 seconds).
+Test Case '-[PackagingConsumerTests.ShellTrialTests testBusyActionReturnsToItsButton]' passed (0.111 seconds).
+ShellTrialTests.swift:29: error: -[PackagingConsumerTests.ShellTrialTests testBusyChangeKeepsThePage] : XCTAssertEqual failed: ("") is not equal to ("Typed note")
+ShellTrialTests.swift:29: error: -[PackagingConsumerTests.ShellTrialTests testBusyChangeKeepsThePage] : XCTAssertEqual failed: ("0") is not equal to ("2556")
+Test Case '-[PackagingConsumerTests.ShellTrialTests testBusyChangeKeepsThePage]' failed (1.093 seconds).
+Test Case '-[PackagingConsumerTests.ShellTrialTests testDisabledActionCallsNothing]' passed (0.071 seconds).
+Test Case '-[PackagingConsumerTests.ShellTrialTests testEnabledActionCallsTheCurrentCallbackOnce]' passed (0.074 seconds).
+ShellTrialTests.swift:23: error: -[PackagingConsumerTests.ShellTrialTests testEnabledChangeKeepsThePage] : XCTAssertEqual failed: ("") is not equal to ("Typed note")
+ShellTrialTests.swift:23: error: -[PackagingConsumerTests.ShellTrialTests testEnabledChangeKeepsThePage] : XCTAssertEqual failed: ("0") is not equal to ("2556")
+Test Case '-[PackagingConsumerTests.ShellTrialTests testEnabledChangeKeepsThePage]' failed (1.138 seconds).
+Test Case '-[PackagingConsumerTests.ShellTrialTests testKeptActionCallsNothingAfterTheShellIsRemoved]' passed (0.093 seconds).
+Test Case '-[PackagingConsumerTests.ShellTrialTests testTheNativeScrollPositionFollowsThePageWithoutMovingIt]' passed (0.748 seconds).
+Test Case '-[PackagingConsumerTests.ShellTrialTests testThePageStaysBehindBothBarsWhileTyping]' passed (0.575 seconds).
+ShellTrialTests.swift:9: error: -[PackagingConsumerTests.ShellTrialTests testTitleChangeKeepsThePage] : XCTAssertEqual failed: ("") is not equal to ("Typed note")
+ShellTrialTests.swift:9: error: -[PackagingConsumerTests.ShellTrialTests testTitleChangeKeepsThePage] : XCTAssertEqual failed: ("0") is not equal to ("2556")
+Test Case '-[PackagingConsumerTests.ShellTrialTests testTitleChangeKeepsThePage]' failed (1.435 seconds).
+	 Executed 13 tests, with 8 failures (0 unexpected) in 7.197 (7.201) seconds
+	 Executed 13 tests, with 8 failures (0 unexpected) in 7.197 (7.202) seconds
+	 Executed 13 tests, with 8 failures (0 unexpected) in 7.197 (7.203) seconds
