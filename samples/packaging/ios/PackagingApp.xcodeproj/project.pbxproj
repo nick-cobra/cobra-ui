@@ -49,6 +49,7 @@
 			files = (
 				58420000000000000000000A,
 				58420000000000000000003D,
+				584200000000000000000071,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -175,6 +176,7 @@
 				584200000000000000000047,
 				584200000000000000000060,
 				584200000000000000000062,
+				584200000000000000000075,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -273,6 +275,9 @@
 				584200000000000000000046,
 				584200000000000000000061,
 				584200000000000000000063,
+				584200000000000000000074,
+				584200000000000000000072,
+				584200000000000000000070,
 				584200000000000000000002,
 				584200000000000000000005,
 			);
@@ -421,6 +426,7 @@
 			buildActionMask = 2147483647;
 			files = (
 				58420000000000000000000B,
+				584200000000000000000073,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -433,6 +439,36 @@
 			isa = PBXFileReference;
 			explicitFileType = wrapper.cfbundle;
 			sourceTree = BUILT_PRODUCTS_DIR;
+		};
+		584200000000000000000070 = {
+			path = "App/ShellTrial.swift";
+			isa = PBXFileReference;
+			lastKnownFileType = sourcecode.swift;
+			sourceTree = "<group>";
+		};
+		584200000000000000000071 = {
+			isa = PBXBuildFile;
+			fileRef = 584200000000000000000070;
+		};
+		584200000000000000000072 = {
+			path = "Tests/PackagingConsumerTests/ShellTrialTests.swift";
+			isa = PBXFileReference;
+			lastKnownFileType = sourcecode.swift;
+			sourceTree = "<group>";
+		};
+		584200000000000000000073 = {
+			isa = PBXBuildFile;
+			fileRef = 584200000000000000000072;
+		};
+		584200000000000000000074 = {
+			path = "UITests/ShellTrialUITests.swift";
+			isa = PBXFileReference;
+			lastKnownFileType = sourcecode.swift;
+			sourceTree = "<group>";
+		};
+		584200000000000000000075 = {
+			isa = PBXBuildFile;
+			fileRef = 584200000000000000000074;
 		};
 	};
 	rootObject = 584200000000000000000016;

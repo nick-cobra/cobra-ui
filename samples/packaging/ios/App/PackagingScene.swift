@@ -70,7 +70,8 @@ public final class PackagingScene {
     public private(set) var outcomes: [CobraNavigationOutcome] = []
     private let identity = CobraNavigationHostIdentity(context: "local-tasks", mount: UUID().uuidString, tab: "tasks")
     private var retired = false
-    private var confirmation: PackagingConfirmationState { gallery.confirmation }
+    // Hidden tabs stay composed, so the Tasks list and the Gallery each own the confirmation they present.
+    private lazy var confirmation = PackagingConfirmationState(tasks: tasks)
     private let permit = CobraSystemPopPermit()
     private var drafts: [String: PackagingTaskDraft] = [:]
     private var deferred: (entry: CobraNavigationEntryAddress, token: String)?
