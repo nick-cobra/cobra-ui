@@ -176,6 +176,7 @@
 			files = (
 				584200000000000000000047,
 				584200000000000000000060,
+				584200000000000000000062,
 				584200000000000000000075,
 				584200000000000000000085,
 			);
@@ -275,6 +276,7 @@
 				58420000000000000000003C,
 				584200000000000000000046,
 				584200000000000000000061,
+				584200000000000000000063,
 				584200000000000000000074,
 				584200000000000000000084,
 				584200000000000000000072,
@@ -338,6 +340,16 @@
 		};
 		584200000000000000000061 = {
 			path = "UITests/PackagingStepSheetTests.swift";
+			isa = PBXFileReference;
+			lastKnownFileType = sourcecode.swift;
+			sourceTree = "<group>";
+		};
+		584200000000000000000062 = {
+			isa = PBXBuildFile;
+			fileRef = 584200000000000000000063;
+		};
+		584200000000000000000063 = {
+			path = "UITests/PackagingGlassTrialTests.swift";
 			isa = PBXFileReference;
 			lastKnownFileType = sourcecode.swift;
 			sourceTree = "<group>";
