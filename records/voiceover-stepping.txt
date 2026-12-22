@@ -1,0 +1,31 @@
+# The VoiceOver test with extra steps after each error. PROBE back/forward: one step, and what VoiceOver then spoke.
+VoiceOver spoke: Cobra Tasks Sign in Heading
+VoiceOver focused: Email Text field Double-tap to edit.
+VoiceOver focused: Password Text field Double-tap to edit.
+VoiceOver focused: Sign in Button
+VoiceOver focused: Sign in Button
+VoiceOver spoke: That email and password do not match. Check them and try again.
+VoiceOver PROBE back: Password ••••• Text field Double-tap to edit.
+VoiceOver PROBE forward: That email and password do not match. Check them and try again.
+VoiceOver PROBE forward: Sign in Button
+VoiceOver PROBE forward: Sign in Button
+VoiceOver PROBE back: That email and password do not match. Check them and try again.
+VoiceOver PROBE back: Password ••••• Text field Double-tap to edit.
+VoiceOver PROBE forward: That email and password do not match. Check them and try again.
+VoiceOver focused: That email and password do not match. Check them and try again.
+VoiceOver focused: Sign in Button
+VoiceOver focused: Notes Start with the tomatoes. Text field Double-tap to edit.
+VoiceOver focused: Due date: 12 March 2027 Button
+VoiceOver focused: Save Button
+VoiceOver spoke: The task was not saved. Check the title and try again.
+VoiceOver PROBE back: Due date: 12 March 2027 Button
+VoiceOver PROBE forward: Save Button
+VoiceOver PROBE forward: Save Button
+VoiceOver PROBE forward: Save Button
+VoiceOver PROBE back: Due date: 12 March 2027 Button
+VoiceOver PROBE back: Notes Start with the tomatoes. Text field Double-tap to edit.
+VoiceOver PROBE forward: Due date: 12 March 2027 Button
+VoiceOver focused: Notes Start with the tomatoes. Text field Double-tap to edit.
+VoiceOver focused: Due date: 12 March 2027 Button
+VoiceOver focused: The task was not saved. Check the title and try again.
+VoiceOver focused: Save Button

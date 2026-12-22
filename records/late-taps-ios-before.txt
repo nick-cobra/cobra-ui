@@ -1,0 +1,15 @@
+Test Case '-[ReferenceTests.RemountTests testASecondRowTappedWhileATaskOpensDoesNotLoseThatTask]' passed (2.662 seconds).
+Test Case '-[ReferenceTests.RemountTests testATabTappedRightAfterEditDoesNotHideTheForm]' passed (1.408 seconds).
+Test Case '-[ReferenceTests.RemountTests testATabTappedRightBeforeEditDoesNotHideTheForm]' passed (0.939 seconds).
+Test Case '-[ReferenceTests.RemountTests testBackPressedWhileTheFormOpensDoesNotLoseTheForm]' passed (1.372 seconds).
+RemountTests.swift:195: error: -[ReferenceTests.RemountTests testEditArrivingAfterTheAccountTabIsShownOpensNoForm] : XCTAssertEqual failed: ("Optional(true)") is not equal to ("Optional(false)")
+RemountTests.swift:321: error: -[ReferenceTests.RemountTests testEditArrivingAfterTheAccountTabIsShownOpensNoForm] : failed: caught error: "Expected the form to settle. Shown: ["Account=", "Signed in as alex@example.com=", "Sign out="]"
+Test Case '-[ReferenceTests.RemountTests testEditArrivingAfterTheAccountTabIsShownOpensNoForm]' failed (12.149 seconds).
+Test Case '-[ReferenceTests.RemountTests testRemountingDuringASaveKeepsTheFormAndCompletesItOnce]' passed (2.108 seconds).
+Test Case '-[ReferenceTests.RemountTests testRemountingDuringSignInKeepsTheFormAndCompletesItOnce]' passed (1.737 seconds).
+Test Case '-[ReferenceTests.RemountTests testSavePressedWhileTheFormLeavesStartsNothing]' passed (2.057 seconds).
+Test Case '-[ReferenceTests.RemountTests testSavePressedWhileTheFormOpensWaitsUntilTheFormIsInTheHistory]' passed (1.695 seconds).
+** TEST EXECUTE FAILED **
+RemountTests.swift:197: error: -[ReferenceTests.RemountTests testDueDatePressedWhileTheFormLeavesOpensNothing] : XCTAssertFalse failed - The date picker of this form would open over the detail
+Test Case '-[ReferenceTests.RemountTests testDueDatePressedWhileTheFormLeavesOpensNothing]' failed (2.728 seconds).
+** TEST EXECUTE FAILED **

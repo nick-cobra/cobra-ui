@@ -1,12 +1,18 @@
-Test Case 'JourneyTests testAWrongPasswordShowsTheErrorAndKeepsTheEmail]' started.
-Test Case 'JourneyTests testAWrongPasswordShowsTheErrorAndKeepsTheEmail]' passed (34.695 seconds).
 Test Case 'VoiceOverTests testTheWholeJourneyAndBothErrorsAreSpoken]' started.
 VoiceOver spoke: Cobra Tasks Sign in Heading
-VoiceOver focused: Email Text field Double tap to edit.
-VoiceOver focused: Password Text field Double tap to edit.
+VoiceOver focused: Email Text field Double-tap to edit.
+VoiceOver focused: Password Text field Double-tap to edit.
+VoiceOver focused: Sign in Button
 VoiceOver focused: Sign in Button
 VoiceOver spoke: That email and password do not match. Check them and try again.
-VoiceOver focused: Email alex@example.com Text field Double tap to edit.
+VoiceOver focused: That email and password do not match. Check them and try again.
+VoiceOver focused: Sign in Button
+VoiceOver focused: Notes Start with the tomatoes. Text field Double-tap to edit.
+VoiceOver focused: Due date: 12 March 2027 Button
+VoiceOver focused: Save Button
 VoiceOver spoke: The task was not saved. Check the title and try again.
-VoiceOver focused: Edit task Heading
-Test Case 'VoiceOverTests testTheWholeJourneyAndBothErrorsAreSpoken]' passed (84.909 seconds).
+VoiceOver focused: Notes Start with the tomatoes. Text field Double-tap to edit.
+VoiceOver focused: Due date: 12 March 2027 Button
+VoiceOver focused: The task was not saved. Check the title and try again.
+VoiceOver focused: Save Button
+Test Case 'VoiceOverTests testTheWholeJourneyAndBothErrorsAreSpoken]' passed (77.527 seconds).

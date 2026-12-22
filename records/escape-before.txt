@@ -1,0 +1,5 @@
+RemountTests.swift:229: error: -[ReferenceTests.RemountTests testVoiceOversEscapeGestureDuringASaveDoesNothing] : XCTAssertEqual failed: ("Optional([Optional("Tasks"), Optional("Task detail")])") is not equal to ("Optional([Optional("Tasks"), Optional("Task detail"), Optional("Edit task")])")
+Test Case '-[ReferenceTests.RemountTests testVoiceOversEscapeGestureDuringASaveDoesNothing]' failed (4.354 seconds).
+Test Case '-[ReferenceTests.RemountTests testVoiceOversEscapeGestureInsideTheFormNeverLosesIt]' passed (2.363 seconds).
+RemountTests.swift:406: error: -[ReferenceTests.RemountTests testVoiceOversEscapeGestureOnTheBarAsksLikeATap] : failed: caught error: "Expected the question. Shown: ["Water the garden=", "Due 12 March 2027=", "Start with the tomatoes.=", "Edit=", "Tasks=", "Task detail=", "Tasks=", "Account=", "Tasks=", "Account="]"
+Test Case '-[ReferenceTests.RemountTests testVoiceOversEscapeGestureOnTheBarAsksLikeATap]' failed (11.315 seconds).

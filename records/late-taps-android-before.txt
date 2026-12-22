@@ -1,0 +1,8 @@
+# A temporary probe in the sign-out test also failed in this run, on purpose. Its lines are left out: it only showed that Back finishes the activity.
+> Task :shared:testAndroidHostTest FAILED
+ReferenceStateTest > anUnchangedFormCannotBeLeftWhileItsDatePickerOpens FAILED
+    java.lang.AssertionError at ReferenceStateTest.kt:186
+ReferenceJourneyTest > backBeforeTheDatePickerIsDrawnCannotLeaveTheForm FAILED
+    java.lang.AssertionError: Assert failed: The component with Text + InputText + EditableText contains 'Choose' (ignoreCase: false) is not displayed!
+> Task :androidApp:testDebugUnitTest FAILED
+BUILD FAILED in 28s

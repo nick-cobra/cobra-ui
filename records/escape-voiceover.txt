@@ -1,0 +1,3 @@
+Test Case '-[ReferenceTests.RemountTests testVoiceOversEscapeGestureDuringASaveDoesNothing]' passed (4.433 seconds).
+Test Case '-[ReferenceTests.RemountTests testVoiceOversEscapeGestureInsideTheFormNeverLosesIt]' passed (2.323 seconds).
+Test Case '-[ReferenceTests.RemountTests testVoiceOversEscapeGestureOnTheBarAsksLikeATap]' passed (1.343 seconds).

@@ -1,0 +1,4 @@
+JourneyTests.swift:84: error: -[ReferenceUITests.JourneyTests testHoldingBackAsksLikeATap] : XCTAssertTrue failed - Attributes: Application, 0x106b7c500, pid: 65832, label: 'Cobra Tasks'
+Test Case '-[ReferenceUITests.JourneyTests testHoldingBackAsksLikeATap]' failed (48.302 seconds).
+JourneyTests.swift:100: error: -[ReferenceUITests.JourneyTests testHoldingBackDuringASaveDoesNothing] : XCTAssertTrue failed - The form left while its save was running
+Test Case '-[ReferenceUITests.JourneyTests testHoldingBackDuringASaveDoesNothing]' failed (34.467 seconds).
