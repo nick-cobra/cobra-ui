@@ -302,4 +302,239 @@ class IosStepSheetCompletionTest {
         sheet.driver.completeDismissals()
         assertEquals(emptyList(), sheet.events)
     }
+
+    /** Asks for the sheet from a UIKit that records no presented controller and completes nothing. */
+    private fun declined(state: IosStepSheetState = stepState("lists")) = StepSheetFixture(state).also { sheet ->
+        sheet.driver.holdPresentations = true
+        sheet.presenter.update(sheet.state)
+        assertFalse(sheet.presenter.present(), "UIKit has not taken the sheet")
+        assertFalse(sheet.presenter.present(), "the attempt is still inside its waiting period")
+        assertEquals(1, sheet.driver.presented.size)
+    }
+
+    @Test
+    fun closingASheetUIKitDeclinedEndsItAtOnceAndItCanBeShownAgain() {
+        val sheet = declined()
+        val first = sheet.navigation
+
+        sheet.change { copy(presented = false) }
+
+        assertEquals(listOf("dismissed"), sheet.events, "no completion will ever come for a declined sheet")
+        assertTrue(sheet.presenter.present(), "nothing is wanted any more")
+        assertEquals(1, sheet.driver.presented.size)
+
+        sheet.driver.holdPresentations = false
+        sheet.change { copy(presented = true) }
+        assertEquals(2, sheet.presentationsNeeded)
+        assertTrue(sheet.presenter.present())
+        assertEquals(2, sheet.driver.presented.size)
+        assertNotEquals(first, sheet.navigation)
+        assertEquals(listOf("dismissed"), sheet.events)
+        assertEquals(emptyList(), sheet.driver.dismissed)
+    }
+
+    private fun aDeclinedSheetIsReplacedOnce(
+        from: IosStepSheetState,
+        restyle: IosStepSheetState.() -> IosStepSheetState,
+    ): StepSheetFixture {
+        val sheet = declined(from)
+        val first = sheet.navigation
+
+        sheet.change(restyle)
+        assertEquals(2, sheet.presentationsNeeded, "the replacement asks to be presented")
+        // The late completion of the first attempt stays held; only the replacement completes.
+        sheet.driver.holdPresentations = false
+        assertTrue(sheet.presenter.present(), "nothing is on screen for the replacement to wait for")
+        assertTrue(sheet.presenter.present())
+
+        assertEquals(2, sheet.driver.presented.size)
+        assertNotEquals(first, sheet.navigation)
+        assertEquals(emptyList(), sheet.driver.dismissed)
+        assertEquals(emptyList(), sheet.events)
+        return sheet
+    }
+
+    private fun replacedByFullScreen() =
+        aDeclinedSheetIsReplacedOnce(stepState("lists")) { copy(presentation = NativeStepPresentation.FullScreen) }
+
+    private fun replacedBySheet() =
+        aDeclinedSheetIsReplacedOnce(stepState("lists").copy(presentation = NativeStepPresentation.FullScreen)) {
+            copy(presentation = NativeStepPresentation.Sheet(NativeSheetDetent.Large))
+        }
+
+    private fun replacedBySystemMaterial() =
+        aDeclinedSheetIsReplacedOnce(stepState("lists")) { copy(background = NativeSheetBackground.SystemMaterial) }
+
+    @Test
+    fun aDeclinedSheetSwitchedToFullScreenIsReplacedOnce() {
+        assertEquals(UIModalPresentationFullScreen, replacedByFullScreen().navigation.modalPresentationStyle)
+    }
+
+    @Test
+    fun aDeclinedFullScreenSwitchedToASheetIsReplacedOnce() {
+        assertNotEquals(UIModalPresentationFullScreen, replacedBySheet().navigation.modalPresentationStyle)
+    }
+
+    @Test
+    fun aDeclinedOpaqueSheetSwitchedToSystemMaterialIsReplacedOnce() {
+        assertFalse(replacedBySystemMaterial().navigation.view.opaque)
+    }
+
+    @Test
+    fun aLateCompletionAfterADeclinedSheetWasClosedOnlyTakesThatSheetAway() {
+        val sheet = declined()
+        val first = sheet.navigation
+        sheet.change { copy(presented = false) }
+        assertEquals(listOf("dismissed"), sheet.events)
+
+        assertLateCompletionOnlyDismisses(sheet, first)
+    }
+
+    @Test
+    fun aLateCompletionAfterTheFlowWasShownAgainLeavesTheNewSheetOpen() {
+        val sheet = declined()
+        val first = sheet.navigation
+        sheet.change { copy(presented = false) }
+        sheet.driver.holdPresentations = false
+        sheet.change { copy(presented = true) }
+        assertTrue(sheet.presenter.present())
+        assertEquals(2, sheet.driver.presented.size)
+
+        assertLateCompletionOnlyDismisses(sheet, first)
+        sheet.activate(sheet.closeAction)
+        assertEquals(listOf("dismissed", "request"), sheet.events, "the new sheet still answers its Close button")
+    }
+
+    @Test
+    fun aLateCompletionAfterADeclinedSheetWasReplacedOnlyTakesThatSheetAway() {
+        listOf(replacedByFullScreen(), replacedBySheet(), replacedBySystemMaterial()).forEach { sheet ->
+            assertLateCompletionOnlyDismisses(sheet, sheet.driver.presented.first() as UINavigationController)
+            sheet.activate(sheet.closeAction)
+            assertEquals(listOf("request"), sheet.events, "the replacement still answers its Close button")
+        }
+    }
+
+    private fun assertLateCompletionOnlyDismisses(sheet: StepSheetFixture, dropped: UINavigationController) {
+        val events = sheet.events.toList()
+        val needed = sheet.presentationsNeeded
+        val presented = sheet.driver.presented.size
+
+        sheet.driver.completePresentations()
+        assertEquals(listOf(dropped), sheet.driver.dismissed.map { it as UINavigationController })
+        sheet.driver.completeDismissals().forEach { it() }
+
+        assertTrue(sheet.presenter.present())
+        assertEquals(1, sheet.driver.dismissed.size)
+        assertEquals(presented, sheet.driver.presented.size)
+        assertEquals(needed, sheet.presentationsNeeded)
+        assertEquals(events, sheet.events, "a dropped sheet reports nothing")
+    }
+
+    @Test
+    fun severalChangesWhileUIKitDeclinesPresentOnlyTheLastOne() {
+        val sheet = declined()
+
+        sheet.change { copy(presentation = NativeStepPresentation.FullScreen) }
+        assertFalse(sheet.presenter.present(), "UIKit declines the replacement too")
+        sheet.change { copy(presentation = NativeStepPresentation.Sheet(NativeSheetDetent.Large)) }
+        sheet.change { copy(background = NativeSheetBackground.SystemMaterial) }
+        sheet.change { copy(presented = false) }
+        sheet.change { copy(presented = true) }
+        sheet.driver.holdPresentations = false
+        assertTrue(sheet.presenter.present())
+
+        assertEquals(3, sheet.driver.presented.size)
+        assertFalse(sheet.navigation.view.opaque)
+        assertEquals(emptyList(), sheet.events)
+        val dropped = sheet.driver.presented.take(2)
+        sheet.driver.completePresentations()
+        sheet.driver.completeDismissals()
+        assertEquals(dropped, sheet.driver.dismissed)
+        assertEquals(emptyList(), sheet.events)
+        assertTrue(sheet.closeItem.enabled)
+    }
+
+    @Test
+    fun restylingThenClosingADeclinedSheetReportsOneDismissal() {
+        val sheet = declined()
+
+        sheet.change { copy(presentation = NativeStepPresentation.FullScreen) }
+        sheet.change { copy(presented = false) }
+        assertTrue(sheet.presenter.present())
+        assertTrue(sheet.presenter.present())
+
+        assertEquals(1, sheet.driver.presented.size)
+        assertEquals(listOf("dismissed"), sheet.events)
+    }
+
+    @Test
+    fun aReplacementIsNotStackedOnADroppedSheetThatUIKitTookLate() {
+        val sheet = declined()
+        val first = sheet.navigation
+        sheet.change { copy(presentation = NativeStepPresentation.FullScreen) }
+
+        sheet.hostTakesPresentations = true
+        assertFalse(sheet.presenter.present())
+        assertEquals(1, sheet.driver.presented.size, "dismissing the late sheet would take a sheet above it away")
+        sheet.presenter.presentationGaveUp()
+        assertEquals(emptyList(), sheet.events, "waiting for the late sheet is not a refusal by the host")
+        sheet.driver.completePresentations()
+        assertEquals(listOf(first), sheet.driver.dismissed.map { it as UINavigationController })
+        sheet.hostTakesPresentations = false
+        sheet.driver.holdPresentations = false
+        val needed = sheet.presentationsNeeded
+        sheet.driver.completeDismissals().forEach { it() }
+
+        assertEquals(needed + 1, sheet.presentationsNeeded, "the replacement gets a fresh retry budget")
+        assertTrue(sheet.presenter.present())
+        assertEquals(2, sheet.driver.presented.size)
+        assertEquals(1, sheet.driver.dismissed.size)
+        assertEquals(emptyList(), sheet.events)
+    }
+
+    @Test
+    fun closingASheetUIKitTookWaitsForItsCompletionAndReportsOnce() {
+        val sheet = StepSheetFixture()
+        sheet.driver.holdPresentations = true
+        sheet.hostTakesPresentations = true
+        sheet.presentationsOnScreen = false
+        sheet.presenter.update(sheet.state)
+        assertTrue(sheet.presenter.present())
+
+        sheet.change { copy(presented = false) }
+        assertEquals(emptyList(), sheet.driver.dismissed, "UIKit is still showing the sheet")
+        assertEquals(emptyList(), sheet.events)
+        sheet.driver.completePresentations()
+        assertEquals(listOf(sheet.navigation), sheet.driver.dismissed.map { it as UINavigationController })
+        assertEquals(emptyList(), sheet.events, "the dismissal has not ended")
+        sheet.driver.completeDismissals().forEach { it() }
+
+        assertEquals(listOf("dismissed"), sheet.events)
+    }
+
+    @Test
+    fun restylingASheetUIKitTookWaitsForItToLeave() {
+        val sheet = StepSheetFixture()
+        sheet.driver.holdPresentations = true
+        sheet.hostTakesPresentations = true
+        sheet.presentationsOnScreen = false
+        sheet.presenter.update(sheet.state)
+        assertTrue(sheet.presenter.present())
+        val first = sheet.navigation
+
+        sheet.change { copy(presentation = NativeStepPresentation.FullScreen) }
+        assertFalse(sheet.presenter.present())
+        assertEquals(emptyList(), sheet.driver.dismissed)
+        sheet.driver.completePresentations()
+        assertEquals(listOf(first), sheet.driver.dismissed.map { it as UINavigationController })
+        assertFalse(sheet.presenter.present())
+        assertEquals(1, sheet.driver.presented.size)
+        sheet.hostTakesPresentations = false
+        sheet.driver.holdPresentations = false
+        sheet.driver.completeDismissals()
+
+        assertTrue(sheet.presenter.present())
+        assertEquals(2, sheet.driver.presented.size)
+        assertEquals(emptyList(), sheet.events)
+    }
 }
