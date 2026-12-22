@@ -90,6 +90,26 @@ public final class cobra/ui/NativeAlertDialog_androidKt {
 	public static final fun NativeAlertDialog (Ljava/lang/String;Ljava/lang/String;Lcobra/ui/NativeDialogAction;Lcobra/ui/NativeDialogAction;Lcobra/ui/NativeDialogAction;Lkotlin/jvm/functions/Function0;Landroidx/compose/ui/Modifier;Lkotlin/jvm/functions/Function2;Lkotlin/jvm/functions/Function2;Lkotlin/jvm/functions/Function2;Landroidx/compose/runtime/Composer;II)V
 }
 
+public final class cobra/ui/NativeButtonRole : java/lang/Enum {
+	public static final field Destructive Lcobra/ui/NativeButtonRole;
+	public static final field Normal Lcobra/ui/NativeButtonRole;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public static fun valueOf (Ljava/lang/String;)Lcobra/ui/NativeButtonRole;
+	public static fun values ()[Lcobra/ui/NativeButtonRole;
+}
+
+public final class cobra/ui/NativeButtonStyle : java/lang/Enum {
+	public static final field Prominent Lcobra/ui/NativeButtonStyle;
+	public static final field Standard Lcobra/ui/NativeButtonStyle;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public static fun valueOf (Ljava/lang/String;)Lcobra/ui/NativeButtonStyle;
+	public static fun values ()[Lcobra/ui/NativeButtonStyle;
+}
+
+public final class cobra/ui/NativeButton_androidKt {
+	public static final fun NativeButton (Ljava/lang/String;Lkotlin/jvm/functions/Function0;Landroidx/compose/ui/Modifier;Lcobra/ui/NativeButtonStyle;Lcobra/ui/NativeButtonRole;ZZLjava/lang/String;Landroidx/compose/runtime/Composer;II)V
+}
+
 public final class cobra/ui/NativeClockFormatKt {
 	public static final fun rememberNativeUses24HourClock (Landroidx/compose/runtime/Composer;I)Z
 }
