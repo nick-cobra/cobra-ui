@@ -606,7 +606,7 @@ abstract class NativeDatePickerChangingLimitsCases {
         }
     }
 
-    /** A month still watched after it left would cost one more refresh when it comes back. */
+    /** A month still watched after it left would cost one more refresh, when it changes or when it comes back. */
     @Test
     fun aMonthThatHasLeftIsNoLongerWatched() {
         val forward = "Change to next month"
@@ -633,8 +633,8 @@ abstract class NativeDatePickerChangingLimitsCases {
                     settle()
                     leave.forEach { press(it) }
                     if (waits) settle()
-                    if (changes) change { allowed = false }
                     calls = 0
+                    if (changes) change { allowed = false }
                     comeBack.forEach { press(it) }
                     calls
                 }
