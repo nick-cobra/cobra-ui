@@ -56,6 +56,14 @@ Android API 26 and iOS 16. The Android build uses compile SDK 37.1. Native verif
 records the actual device, OS, Xcode/Swift toolchain, source digests and results.
 These build minima do not substitute for that runtime evidence.
 
+## Kotlin shell trial
+
+Launch the iOS sample with `--shell-trial` to open two tabs whose labels, badge,
+title, toolbar action and background are described in Kotlin. Add
+`--shell-trial-solid` for a solid background. These types are a trial and stay in
+the sample. The [trial record](../../docs/trials/kotlin-ios-shell.md) has the
+results and decisions.
+
 ## Renderer and modifier boundaries
 
 - Android uses the extracted Material Compose presentations and a Material
