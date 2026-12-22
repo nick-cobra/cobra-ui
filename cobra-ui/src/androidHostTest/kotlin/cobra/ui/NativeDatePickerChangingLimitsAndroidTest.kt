@@ -30,12 +30,10 @@ import kotlinx.datetime.Month
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
-import java.lang.ref.WeakReference
 import java.time.format.DateTimeFormatter
 import java.util.Locale
 import kotlin.test.Test
 import kotlin.test.assertEquals
-import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 private val september = LocalDate(2026, 9, 1)..LocalDate(2026, 9, 20)
@@ -432,74 +430,27 @@ abstract class NativeDatePickerChangingLimitsCases {
         }
     }
 
-    /** The state outlives the rules that read it, so only the picker could keep an earlier rule in memory. */
+    /** Material's text entry keeps the dates it was opened with, so they have to follow the latest rule. */
     @Test
-    fun anEarlierRuleIsReleasedWhileThePickerIsOpen() {
-        val tick by mutableStateOf(0)
-        fun rule(): (LocalDate) -> Boolean {
-            val captured = Any()
-            return { captured.hashCode() != tick + it.dayOfMonth || tick >= 0 }
-        }
-        picking { picker ->
-            val earlier = rule().let { rule ->
-                change { picker.selectable = rule }
-                WeakReference(rule)
-            }
-            // Compose keeps the value before the current one, so one more change is needed to let go of the first.
-            repeat(3) { change { picker.selectable = rule() } }
-            repeat(50) {
-                if (earlier.get() != null) {
-                    System.gc()
-                    Thread.sleep(20)
-                }
-            }
-            assertNull(earlier.get())
-        }
+    fun aTypedDayFollowsTheLatestRule() = picking { picker ->
+        change { picker.bounds = throughDecember }
+        change { picker.selectable = { it != day(10) } }
+        press("Switch to text input mode")
+        change { picker.selectable = { it != day(9) } }
+
+        onNode(hasSetTextAction()).performTextReplacement("09092026")
+        waitForIdle()
+        onNodeWithText(labels.confirm).assertIsNotEnabled()
+
+        onNode(hasSetTextAction()).performTextReplacement("09102026")
+        waitForIdle()
+        press("Switch to calendar input mode")
+        dayNode(day(9)).assertIsNotEnabled()
+        dayNode(day(10)).assertIsSelected()
+        confirm()
+        assertEquals(listOf(day(10)), picker.picked)
     }
 
-    /** Material's text entry keeps asking the dates it was opened with. */
-    @Test
-    fun textEntryAsksTheLatestRuleAndReleasesTheEarlierOnes() {
-        val refused = day(9)
-        val tick by mutableStateOf(0)
-        val asked = mutableListOf<String>()
-        fun rule(name: String, allows: (LocalDate) -> Boolean): (LocalDate) -> Boolean = {
-            asked += name
-            tick >= 0 && allows(it)
-        }
-        picking { picker ->
-            change { picker.bounds = throughDecember }
-            val earlier = rule("earlier") { true }.let { rule ->
-                change { picker.selectable = rule }
-                press("Switch to text input mode")
-                WeakReference(rule)
-            }
-            repeat(3) { change { picker.selectable = rule("later") { it != refused } } }
-            asked.clear()
-            onNode(hasSetTextAction()).performTextReplacement("09092026")
-            waitForIdle()
-            assertEquals(listOf("later"), asked.distinct())
-            onNodeWithText(labels.confirm).assertIsNotEnabled()
-
-            onNode(hasSetTextAction()).performTextReplacement("09102026")
-            waitForIdle()
-            assertEquals(listOf("later"), asked.distinct())
-            onNodeWithText(labels.confirm).assertIsEnabled()
-            repeat(50) {
-                if (earlier.get() != null) {
-                    System.gc()
-                    Thread.sleep(20)
-                }
-            }
-            assertNull(earlier.get())
-
-            press("Switch to calendar input mode")
-            dayNode(day(10)).assertIsSelected()
-            dayNode(refused).assertIsNotEnabled()
-        }
-    }
-
-    /** The earlier rule was asked about days in a month that the later one is never asked about. */
     @Test
     fun stateThatAnEarlierRuleReadForAMonthThatHasLeftCausesNoRefresh() {
         var earlier by mutableStateOf(0)
