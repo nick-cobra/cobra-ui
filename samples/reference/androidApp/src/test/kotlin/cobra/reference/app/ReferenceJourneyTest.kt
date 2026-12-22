@@ -167,6 +167,19 @@ class ReferenceJourneyTest {
         assertEquals(2, app.service.calls.size, "Back must not start or repeat an operation")
     }
 
+    @Test fun backBeforeTheScreenIsRedrawnCannotLeaveARunningSave() {
+        openEditor()
+        val save = requireNotNull(button("Save").fetchSemanticsNode().config[SemanticsActions.OnClick].action)
+        compose.runOnIdle {
+            save()
+            compose.activity.onBackPressedDispatcher.onBackPressed()
+        }
+        compose.waitForIdle()
+        assertSaveIsRunning("Water the garden")
+        release()
+        compose.onNodeWithText("Task detail").assertIsDisplayed()
+    }
+
     @Test fun recreatingTheActivityDuringSignInKeepsTheFormAndCompletesItOnce() {
         type("alex@example.com", "garden-42")
         button("Sign in").performClick()

@@ -79,7 +79,11 @@ private fun SignedInScreens(state: ReferenceState, session: Session) {
     }) { padding ->
         Box(Modifier.padding(padding).consumeWindowInsets(padding)) {
             when (session.selectedTab) {
-                ReferenceTab.Tasks -> NavDisplay(entries = entries, onBack = host::onBack)
+                ReferenceTab.Tasks -> NavDisplay(entries = entries, onBack = {
+                    // Back can arrive before a change to the form has reached the step's own BackHandler.
+                    val form = session.history.last().form
+                    if (form == null || form.canLeave) host.onBack() else form.askToDiscard()
+                })
                 ReferenceTab.Account -> AccountScreen(state, session)
             }
         }
