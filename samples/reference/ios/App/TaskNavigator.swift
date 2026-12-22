@@ -15,7 +15,8 @@ final class TaskNavigator: ObservableObject {
     private let session: Session
     private let identity: CobraNavigationHostIdentity
     private let permit = CobraSystemPopPermit()
-    private var opening: TaskRoute?
+    /// The step being pushed. Only the outcome of its own request may clear it.
+    private var opening: (route: TaskRoute, request: CobraNavigationRequestIdentity)?
     private var refusedSwipe: (step: CobraNavigationEntryAddress, token: String)?
 
     private lazy var backGates = CobraSystemBackGateRegistry(
@@ -26,7 +27,7 @@ final class TaskNavigator: ObservableObject {
         identity: identity,
         navigationController: navigationController,
         rootEntry: entry(for: session.routes()[0]),
-        makeController: { [weak self] _ in self.flatMap { $0.opening.flatMap($0.makeController) } },
+        makeController: { [weak self] _ in self.flatMap { $0.opening.map(\.route).flatMap($0.makeController) } },
         onOutcome: { [weak self] in self?.apply($0) }
     )
 
@@ -53,40 +54,45 @@ final class TaskNavigator: ObservableObject {
     // MARK: Moving between steps
 
     private func open(_ destination: String, taskID: String) {
-        guard let source = host.visibleEntry else { return }
+        // A second tap can land while the first is still opening its step.
+        guard opening == nil, let source = host.visibleEntry else { return }
         let route = session.createRoute(destination: destination, taskId: taskID, parentId: source.entryID)
         push(route, from: source, animated: true)
     }
 
     private func push(_ route: TaskRoute, from source: CobraNavigationEntryAddress, animated: Bool) {
-        opening = route
-        execute(.push(entry(for: route)), from: source, animated: animated)
+        let request = request(.push(entry(for: route)), from: source)
+        opening = (route, request.identity)
+        host.execute(request, animated: animated)
     }
 
     private func close(_ route: TaskRoute) {
         guard let parentID = route.parentId, host.visibleEntry == address(of: route) else { return }
-        execute(.pop(parentID: parentID), from: address(of: route), animated: true)
+        host.execute(request(.pop(parentID: parentID), from: address(of: route)))
     }
 
-    private func execute(_ operation: CobraNavigationOperation, from source: CobraNavigationEntryAddress, animated: Bool) {
-        host.execute(CobraNavigationRequest(
+    private func request(_ operation: CobraNavigationOperation, from source: CobraNavigationEntryAddress) -> CobraNavigationRequest {
+        CobraNavigationRequest(
             identity: CobraNavigationRequestIdentity(source: source, operationID: UUID().uuidString),
             operation: operation
-        ), animated: animated)
+        )
     }
 
     private func apply(_ outcome: CobraNavigationOutcome) {
         switch outcome {
         case .accepted:
-            if opening?.form != nil { isEditing = true }
+            if opening?.route.form != nil { isEditing = true }
         case .committed(let request, let visible):
             _ = permit.consume(for: AnyHashable(request.source))
-            let isRestoring = session.routes().contains { $0.id == opening?.id }
-            if !isRestoring { session.settle(visibleId: visible.entryID, opened: opening) }
+            let isRestoring = session.routes().contains { $0.id == opening?.route.id }
+            if !isRestoring { session.settle(visibleId: visible.entryID, opened: opening?.route) }
             opening = nil
             updateAfterMove()
             showRemainingHistory()
-        case .rejected, .cancelled:
+        case .rejected(let request):
+            // A request refused because a move is running must leave that move alone.
+            if request == opening?.request { opening = nil }
+        case .cancelled:
             opening = nil
             updateAfterMove()
         }

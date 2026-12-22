@@ -4,6 +4,7 @@ import XCTest
 @testable import ReferenceApp
 
 /// Hosted in the app: a rebuilt root view shows a running operation, and its result is applied once.
+/// The history it is rebuilt from must also survive a tap that lands while a step is still opening.
 @MainActor
 final class RemountTests: XCTestCase {
     private let service = HeldService()
@@ -25,6 +26,11 @@ final class RemountTests: XCTestCase {
     func testRemountingDuringSignInKeepsTheFormAndCompletesItOnce() async throws {
         try await waitFor("Email")
         state.signInForm.email = "alex@example.com"
+        let passwordField = try await waitFor("Password")
+        XCTAssertTrue(passwordField.accessibilityActivate())
+        try await eventually("the password to be focused") { self.firstResponder(in: self.window) is any UIKeyInput }
+        (firstResponder(in: window) as? any UIKeyInput)?.insertText("garden-42")
+        try await eventually("the typed password") { self.element("Password")?.accessibilityValue == "•••••••••" }
         try await activate("Sign in")
         try await waitFor("Signing in")
 
@@ -33,6 +39,8 @@ final class RemountTests: XCTestCase {
         XCTAssertTrue(button.accessibilityTraits.contains(.notEnabled))
         let email = try await waitFor("Email")
         XCTAssertEqual(email.accessibilityValue, "alex@example.com")
+        let password = try await waitFor("Password")
+        XCTAssertEqual(password.accessibilityValue, "•••••••••")
         XCTAssertEqual(service.signIns.count, 1, "A rebuilt root must not start the sign-in again")
 
         service.signIns[0](heldAccount, nil)
@@ -73,9 +81,57 @@ final class RemountTests: XCTestCase {
         XCTAssertEqual(service.saves.count, 1)
     }
 
+    func testASecondRowTappedWhileATaskOpensDoesNotLoseThatTask() async throws {
+        try await activate("Sign in")
+        service.signIns[0](heldAccount, nil)
+        let first = try await waitFor("Water the garden")
+        let second = try await waitFor("Book the hall")
+        XCTAssertTrue(first.accessibilityActivate())
+        XCTAssertEqual(state.currentSession?.routes().count, 1, "The second tap must land before the task has settled")
+        _ = second.accessibilityActivate()
+        try await eventually("the detail to settle") { self.state.currentSession?.routes().count == 2 }
+
+        try await activate("Edit")
+        try await eventually("the task and its form in the history") {
+            self.state.currentSession?.routes().map(\.taskId) == [nil, "one", "one"]
+        }
+        let form = try XCTUnwrap(state.currentSession?.routes().last?.form)
+        form.title = "Water the balcony"
+        try await activate("Save")
+        try await waitFor("Saving")
+        try await remount()
+        try await waitFor("Saving")
+        XCTAssertEqual(navigationController?.viewControllers.map(\.title), ["Tasks", "Task detail", "Edit task"])
+        service.saves[0](KotlinBoolean(bool: true), nil)
+        try await eventually("the detail to return") { self.state.currentSession?.routes().count == 2 }
+        XCTAssertEqual(tabBar?.isHidden, false)
+    }
+
+    func testBackPressedWhileTheFormOpensDoesNotLoseTheForm() async throws {
+        try await activate("Sign in")
+        service.signIns[0](heldAccount, nil)
+        try await activate("Water the garden")
+        try await eventually("the detail to settle") { self.state.currentSession?.routes().count == 2 }
+        try await activate("Edit")
+        try await eventually("the form's Back button") {
+            self.navigationController?.topViewController?.title == "Edit task"
+                && self.navigationController?.topViewController?.navigationItem.backAction != nil
+        }
+        let back = try XCTUnwrap(navigationController?.topViewController?.navigationItem.backAction)
+        XCTAssertEqual(state.currentSession?.routes().count, 2, "Back must be pressed before the form has settled")
+        UIButton(type: .system, primaryAction: back).sendActions(for: .primaryActionTriggered)
+
+        try await eventually("the native push to finish") { self.navigationController?.transitionCoordinator == nil }
+        try await waitFor("Notes")
+        try await eventually("the form in the history") { self.state.currentSession?.routes().last?.form != nil }
+        XCTAssertEqual(tabBar?.isHidden, true)
+    }
+
     private let heldAccount = Account(email: "alex@example.com", tasks: [
         TaskItem(id: "one", title: "Water the garden", notes: "Start with the tomatoes.",
-                 dueDate: Kotlinx_datetimeLocalDate(year: 2027, month: 3, day: 12))
+                 dueDate: Kotlinx_datetimeLocalDate(year: 2027, month: 3, day: 12)),
+        TaskItem(id: "two", title: "Book the hall", notes: "",
+                 dueDate: Kotlinx_datetimeLocalDate(year: 2027, month: 3, day: 18))
     ])
 
     private func mount() { window.rootViewController = makeReferenceRootController(state: state) }
@@ -97,6 +153,15 @@ final class RemountTests: XCTestCase {
             return controller.children.lazy.compactMap(find).first
         }
         return find(window.rootViewController)
+    }
+
+    private var tabBar: UITabBar? {
+        func find(_ view: UIView) -> UITabBar? { view as? UITabBar ?? view.subviews.lazy.compactMap(find).first }
+        return find(window)
+    }
+
+    private func firstResponder(in view: UIView) -> UIResponder? {
+        view.isFirstResponder ? view : view.subviews.lazy.compactMap(firstResponder).first
     }
 
     private func activate(_ label: String) async throws {
