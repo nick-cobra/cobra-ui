@@ -73,7 +73,12 @@ class ReferenceState(
 }
 
 class SignInForm {
-    var email by mutableStateOf("")
+    private var typedEmail by mutableStateOf("")
+
+    /** Typing can arrive before the field is redrawn as disabled, so a running sign-in keeps its values. */
+    var email: String
+        get() = typedEmail
+        set(value) { if (!isRunning) typedEmail = value }
 
     /** The secure field edits this directly, so its text and cursor survive a rebuilt screen. */
     val password = TextFieldState()

@@ -20,6 +20,7 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextReplacement
+import androidx.compose.ui.text.AnnotatedString
 import androidx.lifecycle.Lifecycle
 import cobra.reference.Account
 import cobra.reference.FakeReferenceService
@@ -178,6 +179,19 @@ class ReferenceJourneyTest {
         assertSaveIsRunning("Water the garden")
         release()
         compose.onNodeWithText("Task detail").assertIsDisplayed()
+    }
+
+    @Test fun aPasswordTypedBeforeTheScreenIsRedrawnCannotChangeARunningSignIn() {
+        type("alex@example.com", "wrong")
+        val signIn = requireNotNull(button("Sign in").fetchSemanticsNode().config[SemanticsActions.OnClick].action)
+        val insert = requireNotNull(
+            field("Password").fetchSemanticsNode().config[SemanticsActions.InsertTextAtCursor].action,
+        )
+        compose.runOnIdle {
+            signIn()
+            insert(AnnotatedString("-later"))
+        }
+        field("Password").assertTextContains("•".repeat("wrong".length))
     }
 
     @Test fun recreatingTheActivityDuringSignInKeepsTheFormAndCompletesItOnce() {

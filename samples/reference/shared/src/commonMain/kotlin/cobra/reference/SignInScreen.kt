@@ -35,6 +35,7 @@ internal fun SignInScreen(state: ReferenceState) {
                 editableText = AnnotatedString("•".repeat(form.password.text.length))
             },
             enabled = !form.isRunning,
+            inputTransformation = { if (form.isRunning) revertAllChanges() },
             label = { Text("Password") },
             keyboardOptions = KeyboardOptions(
                 autoCorrectEnabled = false, keyboardType = KeyboardType.Password, imeAction = ImeAction.Done,

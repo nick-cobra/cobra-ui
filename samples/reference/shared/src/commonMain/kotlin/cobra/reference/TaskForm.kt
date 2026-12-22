@@ -3,6 +3,8 @@ package cobra.reference
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import kotlin.properties.ReadWriteProperty
+import kotlin.reflect.KProperty
 
 internal sealed interface SaveProgress {
     data object Editing : SaveProgress
@@ -13,9 +15,9 @@ internal sealed interface SaveProgress {
 
 /** The values being edited and the rules for leaving them. */
 class TaskForm internal constructor(private val original: TaskItem) {
-    var title by mutableStateOf(original.title)
-    var notes by mutableStateOf(original.notes)
-    var dueDate by mutableStateOf(original.dueDate)
+    var title by Editable(original.title)
+    var notes by Editable(original.notes)
+    var dueDate by Editable(original.dueDate)
 
     var isChoosingDate by mutableStateOf(false)
         internal set
@@ -44,6 +46,15 @@ class TaskForm internal constructor(private val original: TaskItem) {
 
     internal fun chooseDate() {
         if (isFree) isChoosingDate = true
+    }
+
+    /** Keeps its value while a save runs, because typing can arrive before the field is redrawn as disabled. */
+    private inner class Editable<Value>(initial: Value) : ReadWriteProperty<TaskForm, Value> {
+        private var value by mutableStateOf(initial)
+        override fun getValue(thisRef: TaskForm, property: KProperty<*>): Value = value
+        override fun setValue(thisRef: TaskForm, property: KProperty<*>, value: Value) {
+            if (!isLocked) this.value = value
+        }
     }
 
     internal fun edited() = original.copy(title = title.trim(), notes = notes.trim(), dueDate = dueDate)

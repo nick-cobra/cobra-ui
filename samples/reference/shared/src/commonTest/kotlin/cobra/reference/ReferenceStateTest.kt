@@ -53,6 +53,30 @@ class ReferenceStateTest {
         assertEquals("alex@example.com", state.session.value?.email)
     }
 
+    @Test fun valuesCannotChangeWhileTheyAreBeingSent() {
+        type("alex@example.com", "wrong")
+        state.signIn()
+        state.signInForm.email = "late@example.com"
+        assertEquals("alex@example.com", state.signInForm.email)
+        service.signIns.last().complete(null)
+        state.signInForm.email = "sam@example.com"
+        assertEquals("sam@example.com", state.signInForm.email)
+
+        val (session, form) = edit()
+        fun change(title: String) {
+            form.title = title
+            form.notes = "$title notes"
+            form.dueDate = LocalDate(2027, 6, title.length)
+        }
+        change("Sent")
+        state.save(session, form)
+        change("Too late")
+        assertEquals(listOf("Sent", "Sent notes", LocalDate(2027, 6, 4)), listOf(form.title, form.notes, form.dueDate))
+        service.saves.last().complete(false)
+        change("Again")
+        assertEquals(listOf("Again", "Again notes", LocalDate(2027, 6, 5)), listOf(form.title, form.notes, form.dueDate))
+    }
+
     @Test fun aRunningSignInIgnoresASecondRequest() {
         state.signIn()
         state.signIn()
