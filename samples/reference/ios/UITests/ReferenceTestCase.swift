@@ -10,8 +10,9 @@ class ReferenceTestCase: XCTestCase {
         XCUIDevice.shared.orientation = .portrait
     }
 
-    func launch(serviceDelayMilliseconds: Int = 300) {
+    func launch(serviceDelayMilliseconds: Int = 300, appearance: String? = nil) {
         app.launchArguments += ["-ServiceDelayMilliseconds", "\(serviceDelayMilliseconds)"]
+        if let appearance { app.launchArguments += ["-Appearance", appearance] }
         app.launch()
     }
 

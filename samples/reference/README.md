@@ -53,7 +53,7 @@ cp -R shared/build/XCFrameworks/debug/ReferenceShared.xcframework ios/Artifacts/
 open ios/ReferenceApp.xcodeproj
 ```
 
-Choose the **ReferenceApp** scheme and a simulator, then run. Repeat this step after a change to the shared Kotlin code. To keep a sign-in or save running for longer, add the launch argument `-ServiceDelayMilliseconds 5000` to the scheme.
+Choose the **ReferenceApp** scheme and a simulator, then run. Repeat this step after a change to the shared Kotlin code. To keep a sign-in or save running for longer, add the launch argument `-ServiceDelayMilliseconds 5000` to the scheme. Add `-Appearance dark` or `-Appearance light` to keep one appearance.
 
 Run the tests with an identifier from `xcrun simctl list devices`:
 

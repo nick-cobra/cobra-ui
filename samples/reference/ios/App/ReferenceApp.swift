@@ -15,9 +15,19 @@ final class ReferenceWindowScene: UIResponder, UIWindowSceneDelegate {
     func scene(_ scene: UIScene, willConnectTo session: UISceneSession, options: UIScene.ConnectionOptions) {
         guard let windowScene = scene as? UIWindowScene else { return }
         let window = UIWindow(windowScene: windowScene)
+        window.overrideUserInterfaceStyle = appearance()
         window.rootViewController = makeReferenceRootController(state: state)
         window.makeKeyAndVisible()
         self.window = window
+    }
+}
+
+/// Launch with `-Appearance dark` or `-Appearance light` to keep that appearance. Otherwise the app follows the system.
+private func appearance() -> UIUserInterfaceStyle {
+    switch UserDefaults.standard.string(forKey: "Appearance") {
+    case "dark": .dark
+    case "light": .light
+    default: .unspecified
     }
 }
 

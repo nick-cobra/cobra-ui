@@ -2,22 +2,17 @@ import XCTest
 
 /// Audits the five screens in light and dark, and keeps a capture of each one and of the main states.
 final class AccessibilityTests: ReferenceTestCase {
-    override func tearDown() {
-        XCUIDevice.shared.appearance = .light
-        super.tearDown()
-    }
+    func testEveryScreenPassesTheAuditInLight() throws { try auditEveryScreen("light") }
 
-    func testEveryScreenPassesTheAuditInLight() throws { try auditEveryScreen(.light, "light") }
+    func testEveryScreenPassesTheAuditInDark() throws { try auditEveryScreen("dark") }
 
-    func testEveryScreenPassesTheAuditInDark() throws { try auditEveryScreen(.dark, "dark") }
-
-    private func auditEveryScreen(_ appearance: XCUIDevice.Appearance, _ name: String) throws {
+    /// The app is told its appearance at launch. `XCUIDevice.appearance` can leave a new simulator unchanged.
+    private func auditEveryScreen(_ name: String) throws {
         guard #available(iOS 17.0, *) else { throw XCTSkip("The accessibility audit needs iOS 17") }
         continueAfterFailure = true
-        XCUIDevice.shared.appearance = appearance
-        launch(serviceDelayMilliseconds: 2_000)
+        launch(serviceDelayMilliseconds: 2_000, appearance: name)
         assertShown(app.buttons["Sign in"])
-        XCTAssertEqual(isScreenDark(), appearance == .dark, "The app is not shown in \(name), so this would audit the wrong colours")
+        XCTAssertEqual(isScreenDark(), name == "dark", "The app is not shown in \(name), so this would audit the wrong colours")
         try audit("1-sign-in-\(name)")
         signIn("alex@example.com", "wrong")
         assertShown(text(Self.signInError))
@@ -63,8 +58,36 @@ final class AccessibilityTests: ReferenceTestCase {
         Thread.sleep(forTimeInterval: 0.7)
         capture(name)
         try app.performAccessibilityAudit { issue in
+            // The audit works out the colour of a native title from the device's appearance, not the app's. Measure it instead.
+            if issue.auditType == .contrast, let title = issue.element, self.isNavigationTitle(title), self.measuredContrast(of: title) >= 4.5 {
+                return true
+            }
             print("AUDIT \(name): \(issue.compactDescription) | \(issue.detailedDescription) | \(issue.element?.debugDescription.prefix(120) ?? "-")")
             return false
         }
+    }
+
+    private func isNavigationTitle(_ element: XCUIElement) -> Bool {
+        element.elementType == .staticText && app.navigationBars.staticTexts[element.label].exists
+    }
+
+    /// The WCAG contrast between the lightest and darkest pixels of a plain text element.
+    private func measuredContrast(of element: XCUIElement) -> Double {
+        guard let image = element.screenshot().image.cgImage else { return 1 }
+        let (width, height) = (image.width, image.height)
+        var pixels = [UInt8](repeating: 0, count: width * height * 4)
+        let context = CGContext(data: &pixels, width: width, height: height, bitsPerComponent: 8, bytesPerRow: width * 4,
+                                space: CGColorSpace(name: CGColorSpace.sRGB)!, bitmapInfo: CGImageAlphaInfo.noneSkipLast.rawValue)
+        context?.draw(image, in: CGRect(x: 0, y: 0, width: width, height: height))
+        func linear(_ value: UInt8) -> Double {
+            let part = Double(value) / 255
+            return part <= 0.04045 ? part / 12.92 : pow((part + 0.055) / 1.055, 2.4)
+        }
+        let luminance = stride(from: 0, to: pixels.count, by: 4).map {
+            0.2126 * linear(pixels[$0]) + 0.7152 * linear(pixels[$0 + 1]) + 0.0722 * linear(pixels[$0 + 2])
+        }
+        guard let lightest = luminance.max(), let darkest = luminance.min() else { return 1 }
+        print("CONTRAST \(element.label): \((lightest + 0.05) / (darkest + 0.05))")
+        return (lightest + 0.05) / (darkest + 0.05)
     }
 }
