@@ -1,0 +1,22 @@
+cobra.ui.NativeDatePickerChangingLimitsTest.aSelectionMovedToAnotherMonthIsShown[iosSimulatorArm64] PASSED
+cobra.ui.NativeDatePickerChangingLimitsTest.aSelectionMovedToAnotherMonthIsShownInABuddhistCalendar[iosSimulatorArm64] FAILED
+    kotlin.AssertionError: Expected <(2026, 9)>, actual <(2569, 9)>.
+        at kotlin.Error#<init>(Unknown Source)
+        at kotlin.AssertionError#<init>(Unknown Source)
+cobra.ui.NativeDatePickerSystemCalendarTest.theWeekAndLocaleAreTheSystemCalendars[iosSimulatorArm64] PASSED
+cobra.ui.NativeDatePickerSystemCalendarTest.aLocaleSavedForTheAppIsPutBack[iosSimulatorArm64] PASSED
+cobra.ui.NativeDatePickerSystemCalendarTest.theLocaleAndCalendarArePutBackAfterAFailure[iosSimulatorArm64] PASSED
+cobra.ui.NativeDatePickerSystemCalendarTest.aBuddhistCalendarIsShownWhileTheConfirmedDateStaysIso[iosSimulatorArm64] PASSED
+cobra.ui.NativeDatePickerSystemCalendarTest.theDayIsLocalOnASydneyMorning[iosSimulatorArm64] PASSED
+cobra.ui.NativeDatePickerSystemCalendarTest.theDayIsLocalOnALosAngelesEvening[iosSimulatorArm64] PASSED
+cobra.ui.NativeDatePickerSystemCalendarTest.aBlankPickerRestsOnTheLocalDayWhenUtcIsOnAnother[iosSimulatorArm64] PASSED
+cobra.ui.NativeDatePickerSystemCalendarTest.aDayTheZoneSkippedIsShownAndConfirmedUnchanged[iosSimulatorArm64] PASSED
+cobra.ui.NativeDatePickerSystemCalendarTest.datesAndBoundsRoundTripBehindAndAheadOfUtc[iosSimulatorArm64] PASSED
+cobra.ui.NativeDatePickerSystemCalendarTest.aDayChosenAcrossADaylightSavingChangeIsTheDayReturned[iosSimulatorArm64] PASSED
+cobra.ui.NativeDatePickerSystemCalendarTest.theReturnedDayDoesNotDependOnTheOffsetThePickerOpenedWith[iosSimulatorArm64] PASSED
+cobra.ui.NativeDatePickerSystemCalendarTest.aPickerLeftOpenAcrossMidnightKeepsTheChosenDay[iosSimulatorArm64] PASSED
+14 tests completed, 1 failed
+> Task :cobra-ui:iosSimulatorArm64Test FAILED
+FAILURE: Build failed with an exception.
+Execution failed for task ':cobra-ui:iosSimulatorArm64Test'.
+BUILD FAILED in 1m 15s
