@@ -220,6 +220,25 @@ class NativeButtonHostTest {
         }
     }
 
+    /** The guide says what `darkTheme` changes. */
+    @Test
+    fun aDarkCobraThemeChangesOnlyTheAccentOfAProminentButton() {
+        for (glass in ranges) for (style in NativeButtonStyle.entries) for (accent in listOf(null, Accent)) {
+            var dark by mutableStateOf(false)
+            buttonWindow({
+                CobraTheme(darkTheme = dark, accent = accent, applyMaterialTheme = false) {
+                    IosNativeButton("Save", {}, style = style, glass = glass)
+                }
+            }) {
+                val light = buttons.single().configuration
+                dark = true
+                settle()
+                val changes = style == NativeButtonStyle.Prominent && accent == null
+                assertEquals(changes, light != buttons.single().configuration, "glass=$glass $style $accent")
+            }
+        }
+    }
+
     @Test
     fun anActionKeptFromAMountedButtonCallsNothingAfterItsRemoval() {
         var shown by mutableStateOf(true)

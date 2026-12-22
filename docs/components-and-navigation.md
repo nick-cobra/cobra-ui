@@ -348,7 +348,7 @@ NativeButton(
 
 - **Colours:** a normal prominent button on iOS uses `CobraTheme.colors.accent`, with `onAccent` for its label. Android uses the `MaterialTheme` around the call.
 - **Destructive:** set `role = NativeButtonRole.Destructive`. iOS uses the system red and tells UIKit the role. Android uses `error` and `onError` for a prominent button, and `errorContainer` and `onErrorContainer` for a standard one.
-- **Light and dark on iOS:** the button follows the view controller it is in, as the other native controls do. Passing `darkTheme` to `CobraTheme` does not change it.
+- **Light and dark on iOS:** the button follows the view controller it is in, as the other native controls do. Passing `darkTheme` to `CobraTheme` changes only a normal prominent button, whose accent colour is then the light or dark one. If you pass your own `accent`, it changes nothing.
 
 Your app owns the action and the `enabled` and `busy` values. The button starts no work and never sets itself busy. If a second tap must not repeat the work, guard against it in your action, because a tap can arrive before your new `busy` value does.
 
