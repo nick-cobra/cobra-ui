@@ -11,7 +11,9 @@ Prevent exit control retains a successfully saved editor with No changes.
 
 The task state owns committed titles and completion/removal. Drafts belong to
 editor entries. Menu and confirmation callbacks use the same current records as
-the list, including titles edited before returning to Gallery. Removing the
+the list, including titles edited before returning to Gallery. On iOS the Tasks
+list and Gallery each own the confirmation they present, because a hidden tab
+stays composed and would otherwise present the other's request too. Removing the
 second task retires its parked detail/editor history; the first task remains.
 All mutations are in memory and reset when the sample process restarts.
 

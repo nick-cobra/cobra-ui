@@ -302,6 +302,72 @@ final class PackagingJourneyTests: XCTestCase {
         XCTAssertTrue(scene.navigationController.topViewController === root)
     }
 
+    func testTasksConfirmationIsPresentedOnceByTheTasksListAfterBothTabsHaveOpened() async throws {
+        try await checkOneConfirmation(from: "tasks") { $0.showConfirmation() }
+    }
+
+    func testGalleryConfirmationIsPresentedOnceByTheGalleryAfterBothTabsHaveOpened() async throws {
+        try await checkOneConfirmation(from: "gallery") { $0.gallery.confirmation.visible = true }
+    }
+
+    private func checkOneConfirmation(from tab: String, ask: (PackagingScene) -> Void) async throws {
+        let scene = PackagingScene()
+        let window = try makeWindow()
+        window.rootViewController = scene.makeShellController()
+        window.makeKeyAndVisible()
+        defer {
+            window.rootViewController?.dismiss(animated: false)
+            scene.retire()
+            window.isHidden = true
+            window.rootViewController = nil
+        }
+        let list = try XCTUnwrap(scene.navigationController.topViewController)
+        func shows(_ label: String, in controller: UIViewController) -> Bool {
+            controller.viewIfLoaded?.window === window &&
+                accessibleElements(in: controller.view).contains { $0.accessibilityLabel == label }
+        }
+        // Open both tabs, so that both screens are composed, and finish on the one that asks.
+        for next in tab == "tasks" ? ["gallery", "tasks"] : ["gallery", "tasks", "gallery"] {
+            scene.selectedTab = next
+            try await eventually {
+                next == "tasks" ? shows("Your tasks", in: list) : shows("Component gallery", in: scene.galleryController)
+            }
+        }
+
+        // UIKit reports the window's root as the presenter, so record which controller asked it to present.
+        var presenters: [UIViewController] = []
+        let stopRecording = try recordAlertPresentations { presenters.append($0) }
+        defer { stopRecording() }
+        func alerts() -> [UIAlertController] {
+            guard let first = window.rootViewController?.presentedViewController else { return [] }
+            return sequence(first: first, next: { $0.presentedViewController }).compactMap { $0 as? UIAlertController }
+        }
+        ask(scene)
+        try await eventually { !alerts().isEmpty }
+        // A second screen can only present once the first alert has settled.
+        try await Task.sleep(for: .seconds(2))
+        XCTAssertEqual(alerts().map(\.title), ["Complete task?"], "One request must show one alert")
+        let asker = tab == "tasks" ? list : scene.galleryController
+        XCTAssertFalse(presenters.isEmpty)
+        XCTAssertTrue(presenters.allSatisfy { $0 === asker }, "Only the screen that asked may present: \(presenters)")
+    }
+
+    /// Reports the controller that receives each request to present an alert, until the returned closure runs.
+    private func recordAlertPresentations(_ record: @escaping (UIViewController) -> Void) throws -> () -> Void {
+        typealias Completion = @convention(block) () -> Void
+        typealias Present = @convention(c) (UIViewController, Selector, UIViewController, Bool, Completion?) -> Void
+        let selector = #selector(UIViewController.present(_:animated:completion:))
+        let method = try XCTUnwrap(class_getInstanceMethod(UIViewController.self, selector))
+        let original = method_getImplementation(method)
+        let present = unsafeBitCast(original, to: Present.self)
+        let recording: @convention(block) (UIViewController, UIViewController, Bool, Completion?) -> Void = {
+            if $1 is UIAlertController { record($0) }
+            present($0, selector, $1, $2, $3)
+        }
+        method_setImplementation(method, imp_implementationWithBlock(recording))
+        return { method_setImplementation(method, original) }
+    }
+
     func testPresentedSheetUsesLiveCallerEnvironmentAndItsOwnRoot() async throws {
         let probe = SheetControllerProbe()
         let host = probe.createController()
