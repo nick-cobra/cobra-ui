@@ -61,11 +61,13 @@ All four configurations set `isNativeAccessibilityEnabled = true` and use the gl
 | Recordings with an offset over 2 points | 0 | 0 |
 | Largest offset | 0.67 pt | 0.67 pt |
 | Frames without the button | 0 | 0 |
-| Flings with no sign of a missed picture | 22 of 24 | 10 of 12 |
+| Flings without a long step (see below) | 20 of 24 | 6 of 12 |
 
-**Pauses in the recordings.** The simulator's recorder writes a frame when the screen changes, up to 60 times a second. Each recording has some intervals over 20 ms while the row moves. In such an interval, either the screen showed one picture for longer, or the recorder missed one. A missed picture leaves a longer step, because the row then moves about twice as far as it usually does at that point. A script looked for steps more than 1.4 times the median of the nearest frames that came on time. For B, 22 of the 24 flings have none, 11 in light and 11 in dark. They are the proof for condition 4. One fling of `B-dark-1` has 1 and one of `B-light-6` has 3, so those two cover only their recorded frames. Most of the slow intervals are at the end of a fling, where the list moves by one or two pixels at a time.
+**Gaps in the recordings.** The simulator's recorder writes a frame when the screen changes, up to 60 times a second. If it misses a picture, the row moves about twice as far as usual in one step. A script lists every such step: over 2 points, and more than 1.4 times the median of the nearest moving frames. A long step can also mean that the app itself skipped a frame. The recording cannot tell the two apart, so a fling with a long step proves nothing about the pictures between its frames.
 
-Seven recordings of a debug build were made first. The recorder missed 5 pictures in them, so the page was recorded again with a release build. In those seven, too, the button was never more than 0.67 points out of place.
+For B, 20 of the 24 flings have no long step: 11 of 12 in light and 9 of 12 in dark. These are the proof for condition 4. In five of them, all in light, every frame with over 2 points of movement also came within 20 ms. In the other 15, one or two such frames came later, but the row had moved only by its usual step, so the screen had shown the same picture for longer. Steps of up to 2 points, at the slow end of a fling, are not checked in this way. The other four flings are the first of `B-dark-1`, `B-dark-3` and `B-dark-4`, and the second of `B-light-6`.
+
+Seven recordings of a debug build were made first. More of their flings had gaps, so the page was recorded again with a release build. In those seven, too, the button was never more than 0.67 points out of place.
 
 ### Earlier recordings
 
