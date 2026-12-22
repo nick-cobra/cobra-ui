@@ -37,6 +37,18 @@ class ReferenceStateTest {
         assertNull(fake.signIn("nobody@example.com", "garden-42"))
     }
 
+    @Test fun aSavedTaskIsStillThereAfterSigningOutAndInAgain() = test.runTest {
+        val fake = FakeReferenceService()
+        val task = assertNotNull(fake.signIn("alex@example.com", "garden-42")).tasks.first()
+        assertTrue(fake.save(task.copy(title = "Water the balcony")))
+        assertFalse(fake.save(task.copy(title = FakeReferenceService.FAILING_TITLE)))
+        assertEquals(
+            listOf("Water the balcony", "Book the community hall", "Return library books"),
+            assertNotNull(fake.signIn("alex@example.com", "garden-42")).tasks.map(TaskItem::title),
+        )
+        assertEquals("Repair the bicycle", assertNotNull(fake.signIn("sam@example.com", "harbour-17")).tasks.first().title)
+    }
+
     @Test fun aFailedSignInKeepsWhatWasTypedAndCanBeTriedAgain() {
         type("alex@example.com", "wrong")
         state.signIn()

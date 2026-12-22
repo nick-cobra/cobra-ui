@@ -50,6 +50,7 @@ private final class BackgroundSaves: ReferenceService {
     func save(task: TaskItem, completionHandler: @escaping (KotlinBoolean?, (any Error)?) -> Void) {
         var time = UIBackgroundTaskIdentifier.invalid
         func endTime() {
+            guard time != .invalid else { return }
             UIApplication.shared.endBackgroundTask(time)
             time = .invalid
         }

@@ -16,16 +16,21 @@ interface ReferenceService {
     suspend fun save(task: TaskItem): Boolean
 }
 
-/** Answers from memory after a fixed time. It makes no network requests. */
+/** Answers from memory after a fixed time, and keeps saved tasks until the app closes. It makes no network requests. */
 class FakeReferenceService(private val delayMilliseconds: Long = DEFAULT_DELAY_MILLISECONDS) : ReferenceService {
+    private val saved = mutableMapOf<String, TaskItem>()
+
     override suspend fun signIn(email: String, password: String): Account? {
         delay(delayMilliseconds)
-        return accounts[email.trim().lowercase()]?.takeIf { it.password == password }?.account
+        val known = accounts[email.trim().lowercase()]?.takeIf { it.password == password } ?: return null
+        return Account(known.account.email, known.account.tasks.map { saved[it.id] ?: it })
     }
 
     override suspend fun save(task: TaskItem): Boolean {
         delay(delayMilliseconds)
-        return task.title != FAILING_TITLE
+        if (task.title == FAILING_TITLE) return false
+        saved[task.id] = task
+        return true
     }
 
     companion object {
