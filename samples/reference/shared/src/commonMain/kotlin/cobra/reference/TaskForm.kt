@@ -1,0 +1,43 @@
+package cobra.reference
+
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+
+internal sealed interface SaveProgress {
+    data object Editing : SaveProgress
+    data object Saving : SaveProgress
+    data class Failed(val message: String) : SaveProgress
+    data object Saved : SaveProgress
+}
+
+/** The values being edited and the rules for leaving them. */
+class TaskForm internal constructor(private val original: TaskItem) {
+    var title by mutableStateOf(original.title)
+    var notes by mutableStateOf(original.notes)
+    var dueDate by mutableStateOf(original.dueDate)
+
+    var isChoosingDate by mutableStateOf(false)
+        internal set
+    var isAskingToDiscard by mutableStateOf(false)
+        internal set
+    internal var progress by mutableStateOf<SaveProgress>(SaveProgress.Editing)
+
+    val isSaving: Boolean get() = progress == SaveProgress.Saving
+    val isSaved: Boolean get() = progress == SaveProgress.Saved
+    val error: String? get() = (progress as? SaveProgress.Failed)?.message
+    internal val isLocked: Boolean get() = isSaving || isSaved
+
+    val isChanged: Boolean
+        get() = title != original.title || notes != original.notes || dueDate != original.dueDate
+
+    /** An unchanged form can be left without a question. Nothing can be left while a save runs. */
+    val canLeave: Boolean get() = !isLocked && !isChanged
+
+    /** Call when leaving was refused. A running save refuses without a question. */
+    fun askToDiscard() {
+        if (!isLocked && isChanged) isAskingToDiscard = true
+    }
+
+    internal fun edited() = original.copy(title = title.trim(), notes = notes.trim(), dueDate = dueDate)
+}
