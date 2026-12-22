@@ -5,15 +5,29 @@ final class PackagingApp: UIResponder, UIApplicationDelegate {}
 
 final class PackagingWindowScene: UIResponder, UIWindowSceneDelegate {
     var window: UIWindow?
-    private let content = PackagingScene()
+    private var retireContent: () -> Void = {}
 
-    func sceneDidDisconnect(_ scene: UIScene) { content.retire() }
+    func sceneDidDisconnect(_ scene: UIScene) { retireContent() }
 
     func scene(_ scene: UIScene, willConnectTo session: UISceneSession, options: UIScene.ConnectionOptions) {
         guard let windowScene = scene as? UIWindowScene else { return }
         let window = UIWindow(windowScene: windowScene)
-        window.rootViewController = content.makeShellController()
+        window.rootViewController = makeRootController()
         window.makeKeyAndVisible()
         self.window = window
+    }
+
+    private func makeRootController() -> UIViewController {
+        if ProcessInfo.processInfo.arguments.contains(ShellTrialScene.launchArgument) {
+            let trial = ShellTrialScene()
+            retireContent = trial.retire
+            return trial.controller
+        }
+        if ProcessInfo.processInfo.arguments.contains(StackedAlertsScene.launchArgument) {
+            return StackedAlertsScene.makeController()
+        }
+        let content = PackagingScene()
+        retireContent = content.retire
+        return content.makeShellController()
     }
 }

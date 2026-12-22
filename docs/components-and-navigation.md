@@ -215,6 +215,10 @@ once on iOS; the caller removes the composable after accepting a result.
 Callback-only recomposition retains the UIKit controller. Changed visual content
 replaces it, and removed/replaced controllers cannot dispatch obsolete actions.
 A failed bounded presentation attempt reports the current `onDismissRequest`.
+Closing an iOS alert or sheet also removes an alert over it. If that alert is
+still wanted, it is presented again and no callback runs. An alert inside a
+closed sheet does not return. A sheet over a closed alert or sheet leaves
+without a callback and does not return, so close the upper one first.
 
 Android retains Material 3's alert and action order/colour roles. The container
 and action modifiers apply only there; optional `android*Button` slots preserve

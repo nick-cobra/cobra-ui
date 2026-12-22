@@ -1,6 +1,9 @@
 package cobra.ui
 
+import kotlinx.cinterop.BetaInteropApi
 import kotlinx.cinterop.ExperimentalForeignApi
+import kotlinx.cinterop.interpretObjCPointer
+import kotlinx.cinterop.objcPtr
 import platform.UIKit.UIAction
 import platform.UIKit.UIBarButtonItem
 import platform.UIKit.UIButton
@@ -41,6 +44,12 @@ internal class HeldStepDriver : IosStepPresentationDriver {
 
     fun completePresentations() = drain(presentations)
 
+    /** UIKit lets go of the attempts it declined, and their completions never run. */
+    fun forgetPresentations() {
+        presented.clear()
+        presentations.clear()
+    }
+
     /** Releases every held dismissal, and keeps them so a repeated UIKit completion can be replayed. */
     fun completeDismissals(): List<() -> Unit> = dismissals.toList().also { drain(dismissals) }
 
@@ -70,6 +79,9 @@ internal class StepSheetFixture(
 
     /** UIKit records a presentation it takes at once, before its view is on screen. */
     var hostTakesPresentations = false
+
+    /** An earlier attempt that UIKit takes after newer ones were asked for. */
+    var takenLate: UIViewController? = null
     var presentationsOnScreen = true
     var presentationsNeeded = 0
     var settlesNeeded = 0
@@ -77,7 +89,10 @@ internal class StepSheetFixture(
     val presenter = IosStepSheetPresenter(
         presentationHost = IosPresentationHost(
             root = host,
-            presentedController = { if (hostTakesPresentations && it === host) driver.presented.lastOrNull() else null },
+            presentedController = lookup@{
+                if (it !== host) return@lookup null
+                (takenLate ?: driver.presented.lastOrNull().takeIf { hostTakesPresentations })?.let(::asUIKitReturnsIt)
+            },
             isDismissing = { false },
             isAttachedToWindow = { hostReady && (it === host || presentationsOnScreen) },
         ),
@@ -142,6 +157,11 @@ internal class StepSheetFixture(
         presenter.presentationControllerDidAttemptToDismiss(UIPresentationController(controller, host))
     }
 }
+
+/** UIKit's getters give Kotlin a new reference each time: equal to the controller, but not identical. */
+@OptIn(ExperimentalForeignApi::class, BetaInteropApi::class)
+internal fun asUIKitReturnsIt(controller: UIViewController): UIViewController =
+    interpretObjCPointer(controller.objcPtr())
 
 internal fun stepState(vararg steps: String) = IosStepSheetState(
     steps = steps.toList(),

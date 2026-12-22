@@ -12,7 +12,9 @@ Prevent exit control retains a successfully saved editor with No changes.
 
 The task state owns committed titles and completion/removal. Drafts belong to
 editor entries. Menu and confirmation callbacks use the same current records as
-the list, including titles edited before returning to Gallery. Removing the
+the list, including titles edited before returning to Gallery. On iOS the Tasks
+list and Gallery each own the confirmation they present, because a hidden tab
+stays composed and would otherwise present the other's request too. Removing the
 second task retires its parked detail/editor history; the first task remains.
 All mutations are in memory and reset when the sample process restarts.
 
@@ -54,6 +56,14 @@ The standalone build pins Kotlin 2.4.20, Compose 1.13.0, Material 3
 Android API 26 and iOS 16. The Android build uses compile SDK 37.1. Native verification
 records the actual device, OS, Xcode/Swift toolchain, source digests and results.
 These build minima do not substitute for that runtime evidence.
+
+## Kotlin shell trial
+
+Launch the iOS sample with `--shell-trial` to open two tabs whose labels, badge,
+title, toolbar action and background are described in Kotlin. Add
+`--shell-trial-solid` for a solid background. These types are a trial and stay in
+the sample. The [trial record](../../docs/trials/kotlin-ios-shell.md) has the
+results and decisions.
 
 ## Renderer and modifier boundaries
 

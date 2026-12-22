@@ -5,13 +5,13 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.asPaddingValues
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.safeDrawingPadding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.material3.Button
 import androidx.compose.material3.Surface
@@ -45,7 +45,14 @@ import platform.UIKit.UIViewController
 
 private const val ROWS = 40
 private const val BUTTON_ROW = 5
-private val RowColours = listOf(Color(0xFFD50000), Color(0xFF1A4BFF), Color(0xFFFFC400), Color(0xFF00893D))
+
+/** The colour of a row and of its label, which has a contrast of at least 4.5:1. */
+private val RowColours = listOf(
+    Color(0xFFD50000) to Color.White,
+    Color(0xFF1A4BFF) to Color.White,
+    Color(0xFFFFC400) to Color.Black,
+    Color(0xFF00893D) to Color.White,
+)
 
 @OptIn(ExperimentalForeignApi::class)
 private val hasGlass = NSProcessInfo.processInfo.isOperatingSystemAtLeastVersion(
@@ -83,19 +90,23 @@ private fun GlassButtonTrialPage(onClose: () -> Unit) {
     Surface(Modifier.fillMaxSize()) {
         LazyColumn(Modifier.fillMaxSize(), contentPadding = WindowInsets.safeDrawing.asPaddingValues()) {
             items(ROWS) { row ->
+                val (colour, label) = RowColours[row % RowColours.size]
                 Row(
-                    Modifier.fillMaxWidth().height(96.dp).background(RowColours[row % RowColours.size]).padding(24.dp),
+                    Modifier.fillMaxWidth().height(96.dp).background(colour).padding(24.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    Text("Row ${row + 1}", Modifier.weight(1f), color = Color.White)
-                    if (row == BUTTON_ROW) TrialButton("In a row: $rowTaps taps") { rowTaps++ }
+                    Text("Row ${row + 1}", Modifier.weight(1f), color = label)
+                    if (row == BUTTON_ROW) TrialButton("In a row: $rowTaps taps", Modifier.weight(1f)) { rowTaps++ }
                 }
             }
         }
         Box(Modifier.fillMaxSize().safeDrawingPadding().padding(24.dp)) {
-            // An overlaid view draws above all Compose content, so Close stays clear of the button in the row.
-            Button(onClick = onClose, modifier = Modifier.align(Alignment.TopStart)) { Text("Close trial") }
-            TrialButton("Fixed: $fixedTaps taps", Modifier.align(Alignment.BottomCenter)) { fixedTaps++ }
+            // An overlaid view draws above all Compose content and takes its touches. The button in the row passes
+            // these two while the list scrolls, so it has the end half of the width and they share the start half.
+            Box(Modifier.fillMaxHeight().fillMaxWidth(0.5f).padding(end = 12.dp)) {
+                Button(onClick = onClose, modifier = Modifier.align(Alignment.TopStart)) { Text("Close trial") }
+                TrialButton("Fixed: $fixedTaps taps", Modifier.align(Alignment.BottomStart).fillMaxWidth()) { fixedTaps++ }
+            }
         }
     }
 }
@@ -118,7 +129,7 @@ private fun TrialButton(title: String, modifier: Modifier = Modifier, onTap: () 
                 primaryAction = UIAction.actionWithHandler { onTap() },
             )
         },
-        modifier = modifier.size(width = 200.dp, height = 48.dp),
+        modifier = modifier.height(48.dp),
         update = { button ->
             val current = button.configuration ?: return@UIKitView
             current.title = title
