@@ -43,6 +43,12 @@ final class ShellTrialUITests: XCTestCase {
         capture("second-tab")
         plan.tap()
         XCTAssertTrue(app.navigationBars["Changed plan"].waitForExistence(timeout: 5))
+
+        let note = app.textViews["Session note"]
+        note.tap()
+        note.typeText("Example")
+        XCTAssertTrue(waitUntil { (note.value as? String ?? "").contains("Example") })
+        capture("typing")
     }
 
     func testCaptureThePageAtTheTopAndScrolled() {

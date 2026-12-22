@@ -96,6 +96,10 @@ class ShellTrialDemo(solidBackground: Boolean) {
 
     fun replaceCallback(onInvoke: () -> Unit) = updateAction { it.copy(onInvoke = onInvoke) }
 
+    fun describeAction(id: String, label: String, onInvoke: () -> Unit) = updateAction {
+        it.copy(state = NavigationToolbarAction(NavigationActionId(id), label), onInvoke = onInvoke)
+    }
+
     private fun updateAction(change: (ShellTrialToolbarAction) -> ShellTrialToolbarAction) =
         updateTab(PLAN) { it.copy(action = it.action?.let(change)) }
 

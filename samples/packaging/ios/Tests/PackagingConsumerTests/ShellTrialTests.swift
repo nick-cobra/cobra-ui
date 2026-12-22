@@ -54,6 +54,19 @@ final class ShellTrialTests: XCTestCase {
         XCTAssertEqual(shell.demo.saves, 1, "the replaced callback must not run")
     }
 
+    func testAReplacedActionGetsItsOwnButton() async throws {
+        let shell = try await mountShell()
+        let replaced = try XCTUnwrap(shell.keptAction)
+        var publishes = 0
+        shell.demo.describeAction(id: "publish", label: "Publish") { publishes += 1 }
+        try await eventually { shell.actionControl(named: "Publish") != nil }
+        try XCTUnwrap(shell.actionControl(named: "Publish")).sendActions(for: .primaryActionTriggered)
+        XCTAssertEqual(publishes, 1)
+        fire(replaced)
+        XCTAssertEqual(publishes, 1, "a button kept from the replaced action must not run the new one")
+        XCTAssertEqual(shell.demo.saves, 0)
+    }
+
     func testDisabledActionCallsNothing() async throws {
         let shell = try await mountShell()
         let kept = try XCTUnwrap(shell.keptAction)
@@ -106,6 +119,17 @@ final class ShellTrialTests: XCTestCase {
         }
     }
 
+    func testThePageStaysBehindBothBarsWhileTyping() async throws {
+        let shell = try await mountShell()
+        let page = try XCTUnwrap(shell.page)
+        try await type("Typed note", in: shell)
+        // SwiftUI lays the tab out again a few frames after the field takes focus.
+        try await Task.sleep(for: .milliseconds(500))
+        let frame = page.view.convert(page.view.bounds, to: shell.window)
+        XCTAssertEqual(frame.minY, 0, accuracy: 0.01, "the page reaches behind the navigation bar")
+        XCTAssertEqual(frame.maxY, shell.window.bounds.maxY, accuracy: 0.01, "the page reaches behind the tab bar")
+    }
+
     func testARetiredShellReleasesItsNativePages() async throws {
         let demo = ShellTrialDemo(solidBackground: false)
         weak var weakController: UIViewController?
@@ -127,10 +151,6 @@ final class ShellTrialTests: XCTestCase {
         XCTAssertNil(autoreleasepool { weakPage })
         demo.changeTitle()
         XCTAssertEqual(demo.shell.description_.tabs.first?.title, "Changed plan", "the description outlives its renderer")
-    }
-
-    func testReduceTransparencyStateIsRecorded() {
-        print("SHELL_TRIAL_REDUCE_TRANSPARENCY \(UIAccessibility.isReduceTransparencyEnabled)")
     }
 
     private func assertChangeKeepsThePage(
@@ -226,14 +246,16 @@ private final class MountedShell {
     var tabBarLabels: [String] { labels(in: tabs?.tabBar) }
     var navigationBarLabels: [String] { labels(in: navigation?.navigationBar) }
     var keptAction: UIAction? { root?.navigationItem.rightBarButtonItem?.primaryAction }
-    var actionControl: UIControl? {
-        descendants(navigation?.navigationBar).compactMap { $0 as? UIControl }
-            .first { labels(in: $0).contains("Save") }
-    }
+    var actionControl: UIControl? { actionControl(named: "Save") }
     var spinner: UIActivityIndicatorView? {
         descendants(navigation?.navigationBar).compactMap { $0 as? UIActivityIndicatorView }.first
     }
     var keyInput: UIKeyInput? { descendants(window).first { $0.isFirstResponder } as? UIKeyInput }
+
+    func actionControl(named label: String) -> UIControl? {
+        descendants(navigation?.navigationBar).compactMap { $0 as? UIControl }
+            .first { labels(in: $0).contains(label) }
+    }
 
     func element(_ label: String) -> NSObject? {
         (page.map { elements($0.view) } ?? []).first { ($0.accessibilityLabel ?? "").contains(label) }

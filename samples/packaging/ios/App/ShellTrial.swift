@@ -78,6 +78,7 @@ private final class ShellTrialPage {
     private let root: ShellTrialPageRoot
     private let host: CobraNavigationHost
     private let connection: ShellTrialConnection
+    private var shownAction: NavigationActionId?
     private lazy var spinner = UIActivityIndicatorView(style: .medium)
 
     init(tab: ShellTrialTab, content: UIViewController, connection: ShellTrialConnection) {
@@ -96,10 +97,13 @@ private final class ShellTrialPage {
 
     func mirrorScroll(offset: Double, range: Double) { root.mirrorScroll(offset: offset, range: range) }
 
-    /// Changes values on the mounted controls, so the bar, its item and the page are never rebuilt.
+    /// Changes values on the mounted controls, so a change of state never rebuilds the bar, its button or the page.
     func apply(_ tab: ShellTrialTab) {
         root.navigationItem.title = tab.title
-        guard let action = tab.action else { root.navigationItem.rightBarButtonItem = nil; return }
+        // A button keeps its action's ID, so another action gets another button.
+        if shownAction != tab.action?.state.id { root.navigationItem.rightBarButtonItem = nil }
+        shownAction = tab.action?.state.id
+        guard let action = tab.action else { return }
         let item = root.navigationItem.rightBarButtonItem ?? makeItem(tab: tab.id, action: action.state.id)
         item.title = action.state.label
         item.isEnabled = action.state.enabled && !action.state.busy
@@ -184,10 +188,12 @@ private struct ShellTrialTabs: View {
             CobraTabContent(
                 CobraControllerHost(factory: { [weak renderer] in
                     renderer?.pages[id]?.navigation ?? UIViewController()
-                }), barVisible: true
+                })
+                // The Compose page owns its insets. Ignoring only the keyboard here would end the page
+                // above the tab bar while typing.
+                .ignoresSafeArea(),
+                barVisible: true
             )
-            // The Compose page owns its keyboard inset.
-            .ignoresSafeArea(.keyboard)
         }
     }
 }
