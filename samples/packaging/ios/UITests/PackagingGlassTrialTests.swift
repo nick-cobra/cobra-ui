@@ -11,9 +11,6 @@ final class PackagingGlassTrialTests: XCTestCase {
         if device.orientation != .portrait {
             device.orientation = .portrait
         }
-        for name in ["GLASS_TRIAL_CONFIGURATION", "GLASS_TRIAL_STYLE"] {
-            app.launchEnvironment[name] = ProcessInfo.processInfo.environment[name]
-        }
         app.launch()
     }
 
@@ -95,36 +92,6 @@ final class PackagingGlassTrialTests: XCTestCase {
         XCTAssertTrue(button("Fixed").existsWithin(5), app.debugDescription)
         XCTAssertTrue(button("In a row").existsWithin(5), app.debugDescription)
         settle()
-        let environment = ProcessInfo.processInfo.environment
-        if let wanted = environment["GLASS_TRIAL_CONFIGURATION"], let style = environment["GLASS_TRIAL_STYLE"] {
-            XCTAssertTrue(app.staticTexts["\(wanted) \(style)"].exists, "wrong configuration: \(app.debugDescription)")
-        }
-    }
-
-    func testObservationFlingForRecording() throws {
-        try openTrial()
-        for direction in [-1.0, 1.0] {
-            let from = app.coordinate(withNormalizedOffset: CGVector(dx: 0.2, dy: direction < 0 ? 0.6 : 0.4))
-            from.press(forDuration: 0, thenDragTo: from.withOffset(CGVector(dx: 0, dy: direction * 150)),
-                       withVelocity: XCUIGestureVelocity(rawValue: 800), thenHoldForDuration: 0)
-            settle(); settle()
-            print("OBSERVED fling direction \(direction): row button \(button("In a row").frame)")
-        }
-    }
-
-    func testObservationDragAfterHolding() throws {
-        for hold in [0.05, 0.1, 0.3, 0.6] {
-            app.terminate()
-            app.launch()
-            try openTrial()
-            let inRow = button("In a row")
-            let before = inRow.frame.minY
-            let from = inRow.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
-            from.press(forDuration: hold, thenDragTo: from.withOffset(CGVector(dx: 0, dy: -160)),
-                       withVelocity: .default, thenHoldForDuration: 0.3)
-            settle()
-            print("OBSERVED hold \(hold) s: moved \(inRow.frame.minY - before) pt, label \(inRow.label)")
-        }
     }
 
     private func assertCount(_ count: Int, of name: String) {

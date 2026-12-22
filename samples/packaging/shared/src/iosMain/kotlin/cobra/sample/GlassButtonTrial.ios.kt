@@ -93,24 +93,20 @@ private fun GlassButtonTrialPage(onClose: () -> Unit) {
             }
         }
         Box(Modifier.fillMaxSize().safeDrawingPadding().padding(24.dp)) {
-            Text("$configuration ${if (filled) "filled" else "glass"}", Modifier.background(Color.Black), Color.White)
-            Button(onClick = onClose, modifier = Modifier.align(Alignment.TopEnd)) { Text("Close trial") }
+            // An overlaid view draws above all Compose content, so Close stays clear of the button in the row.
+            Button(onClick = onClose, modifier = Modifier.align(Alignment.TopStart)) { Text("Close trial") }
             TrialButton("Fixed: $fixedTaps taps", Modifier.align(Alignment.BottomCenter)) { fixedTaps++ }
         }
     }
 }
 
-// Trial switches, read from the launch environment.
-private val environment = NSProcessInfo.processInfo.environment
-private val configuration = environment["GLASS_TRIAL_CONFIGURATION"] as? String ?: "A"
-private val filled = environment["GLASS_TRIAL_STYLE"] == "filled"
-
+// Configuration B in docs/trials/ios-glass-button.md. Without the overlay the button sits beneath
+// Compose's drawing, and its glass has no rows to show.
 @OptIn(ExperimentalComposeUiApi::class)
 private val interop = UIKitInteropProperties(
-    interactionMode = if (configuration in "AB") UIKitInteropInteractionMode.Cooperative()
-    else UIKitInteropInteractionMode.NonCooperative,
+    interactionMode = UIKitInteropInteractionMode.Cooperative(),
     isNativeAccessibilityEnabled = true,
-    placedAsOverlay = configuration in "BD",
+    placedAsOverlay = true,
 )
 
 @Composable
@@ -118,8 +114,7 @@ private fun TrialButton(title: String, modifier: Modifier = Modifier, onTap: () 
     UIKitView(
         factory = {
             UIButton.buttonWithConfiguration(
-                if (filled) UIButtonConfiguration.filledButtonConfiguration()
-                else UIButtonConfiguration.glassButtonConfiguration(),
+                UIButtonConfiguration.glassButtonConfiguration(),
                 primaryAction = UIAction.actionWithHandler { onTap() },
             )
         },
