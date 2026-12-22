@@ -26,7 +26,8 @@ class ButtonDemonstrationTest {
         compose.activityRule.scenario.onActivity { it.setContentView(createPackagingView(it)) }
         fun tap(label: String) = compose.onNodeWithText(label).performScrollTo().assertIsDisplayed().performClick()
 
-        val ready = listOf("Add note", "Save note", "Discard draft", "Delete note", "Save changes")
+        val ready = listOf("Add note", "Save note", "Discard draft", "Delete note", "Save changes",
+            "Download the training schedule")
         for (label in ready) tap(label).assertIsEnabled()
         for (label in listOf("Share note", "Send note", "Clear draft", "Erase note")) tap(label).assertIsNotEnabled()
         val busy = mapOf("Load notes" to "Loading", "Sync notes" to "Syncing", "Revert draft" to "Reverting", "Reset notes" to "Resetting")

@@ -116,6 +116,56 @@ class NativeButtonMeasuringTest {
         }
     }
 
+    /** Long words of equal width, one to a line, reach further into the corners than any other label. */
+    @Test
+    fun everyLineOfALongLabelIsClearOfTheRoundCorners() {
+        for (style in NativeButtonStyle.entries) for ((textSize, letters) in listOf(TestTextSize.Default to 20, TestTextSize.Largest to 6)) {
+            val word = "H".repeat(letters)
+            for (lines in 2..5) {
+                val label = List(lines) { word }.joinToString(" ")
+                var busy by mutableStateOf(false)
+                buttonWindow({ NativeButton(label, {}, Modifier.width(300.dp), style, busy = busy) }, textSize) {
+                    val case = "$style, $lines lines at $textSize"
+                    val button = buttons.single()
+                    val height = button.heightInPoints
+                    button.assertLabelFits(case)
+                    assertTrue(button.titleLabel!!.widthInPoints > 220, "$case: ${button.titleLabel!!.widthInPoints}")
+                    assertEquals(lines.toDouble(), (height - 14) / button.titleLabel!!.font.lineHeight, 0.4, case)
+                    button.assertLinesClearTheCorners(case)
+                    val radius = button.layer.cornerRadius
+                    busy = true
+                    settle()
+                    assertEquals(radius, button.layer.cornerRadius, 0.01, "$case, busy")
+                    assertEquals(height, button.heightInPoints, 0.01, "$case, busy")
+                }
+            }
+        }
+    }
+
+    /** iOS 26 and later round a button of one line completely. */
+    @Test
+    fun aGlassButtonIsACapsuleOnOneLineAndKeepsThoseCornersWhenItIsTaller() {
+        if (!isIos26OrLater()) return
+        var label by mutableStateOf("Save")
+        buttonWindow({ TestButton(label, Modifier.width(160.dp)) }) {
+            fun radius() = buttons.single().layer.cornerRadius
+            fun check(expected: Double, case: String) {
+                settle()
+                assertEquals(expected, radius(), 0.5, case)
+            }
+            check(22.0, "one line")
+            label = "Send this note to everyone"
+            check(22.0, "two lines")
+            setTextSize(TestTextSize.Largest)
+            val oneLine = buttons.single().titleLabel!!.font.lineHeight + 14
+            check(oneLine / 2, "larger")
+            label = "Save"
+            check(oneLine / 2, "one line again, larger")
+            setTextSize(TestTextSize.Default)
+            check(22.0, "one line again")
+        }
+    }
+
     /** A lazy list composes its rows while it measures them, so the label must be known by then. */
     @Test
     fun aRowInALazyListHasItsHeightFromTheStart() {

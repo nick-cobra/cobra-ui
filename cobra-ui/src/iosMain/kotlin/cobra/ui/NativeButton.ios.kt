@@ -39,6 +39,8 @@ import platform.UIKit.UIActivityIndicatorView
 import platform.UIKit.UIActivityIndicatorViewStyleMedium
 import platform.UIKit.UIButton
 import platform.UIKit.UIButtonConfiguration
+import platform.UIKit.UIButtonConfigurationCornerStyleCapsule
+import platform.UIKit.UIButtonConfigurationCornerStyleFixed
 import platform.UIKit.UIButtonRole
 import platform.UIKit.UIColor
 import platform.UIKit.UIControlEventPrimaryActionTriggered
@@ -255,7 +257,32 @@ private class CobraButtonView(var onTraitsChanged: (() -> Unit)?) : UIButton(fra
         super.setHighlighted(highlighted && spinner == null)
     }
 
+    /**
+     * Glass is a capsule, and the ends of a tall one would cut into the first and last lines of a long label.
+     * A button taller than one line keeps the corners it has on one line.
+     */
+    private fun limitGlassCorners() {
+        val current = configuration ?: return
+        if (!glass) return
+        val oneLine = maxOf(sizeThatFits(CGSizeMake(Double.MAX_VALUE, Double.MAX_VALUE)).useContents { height }, MINIMUM_HEIGHT)
+        val style = if (bounds.useContents { size.height } > oneLine + 1) {
+            UIButtonConfigurationCornerStyleFixed
+        } else {
+            UIButtonConfigurationCornerStyleCapsule
+        }
+        val radius = oneLine / 2
+        if (current.cornerStyle == style &&
+            (style == UIButtonConfigurationCornerStyleCapsule || current.background.cornerRadius == radius)
+        ) {
+            return
+        }
+        if (style == UIButtonConfigurationCornerStyleFixed) current.background.cornerRadius = radius
+        current.cornerStyle = style
+        configuration = current
+    }
+
     override fun layoutSubviews() {
+        limitGlassCorners()
         // Lines that start at the leading edge would run into the round corners of a tall glass button.
         titleLabel?.textAlignment = NSTextAlignmentCenter
         super.layoutSubviews()

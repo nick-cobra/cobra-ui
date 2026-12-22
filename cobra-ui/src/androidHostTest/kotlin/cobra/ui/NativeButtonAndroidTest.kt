@@ -386,10 +386,45 @@ class NativeButtonAndroidTest {
         assertEquals(save, check("Save again"))
     }
 
-    private fun ComposeUiTest.assertLabelFits(label: String, case: String) {
+    /** Long words of equal width, one to a line, reach further into the corners than any other label. */
+    @Test
+    fun everyLineOfALongLabelIsClearOfTheRoundCorners() {
+        for (style in NativeButtonStyle.entries) for ((fontScale, letters) in listOf(1f to 23, 2f to 12)) for (lines in 2..8) runComposeUiTest {
+            val label = List(lines) { "H".repeat(letters) }.joinToString(" ")
+            setContent {
+                Coloured {
+                    CompositionLocalProvider(LocalDensity provides Density(LocalDensity.current.density, fontScale)) {
+                        NativeButton(label, {}, Modifier.width(300.dp).testTag("button"), style)
+                    }
+                }
+            }
+            val case = "$style, $lines lines at $fontScale"
+            val layout = textLayout(label)
+            assertEquals(lines, layout.lineCount, case)
+            assertTrue(layout.getLineRight(0) - layout.getLineLeft(0) > layout.size.width * 0.85f, "$case: a short line")
+            val button = onNodeWithTag("button").fetchSemanticsNode().boundsInRoot
+            val text = onNodeWithText(label, useUnmergedTree = true).fetchSemanticsNode().boundsInRoot
+            val pixels = onNodeWithTag("button").captureToImage().toPixelMap()
+            val container = expected.getValue(style to NativeButtonRole.Normal).first
+            val capital = with(layout.layoutInput.density) { layout.layoutInput.style.fontSize.toPx() } * 0.72f
+            for (line in 0 until lines) {
+                val baseline = layout.getLineBaseline(line)
+                for (x in listOf(layout.getLineLeft(line) - 2, layout.getLineRight(line) + 2)) for (y in listOf(baseline - capital, baseline)) {
+                    val at = pixels[(text.left - button.left + x).toInt(), (text.top - button.top + y).toInt()]
+                    assertEquals(container, at, "$case: beside line $line at $x, $y")
+                }
+            }
+        }
+    }
+
+    private fun ComposeUiTest.textLayout(label: String): TextLayoutResult {
         val layouts = mutableListOf<TextLayoutResult>()
         onNodeWithText(label, useUnmergedTree = true).performSemanticsAction(SemanticsActions.GetTextLayoutResult) { it(layouts) }
-        val layout = layouts.single()
+        return layouts.single()
+    }
+
+    private fun ComposeUiTest.assertLabelFits(label: String, case: String) {
+        val layout = textLayout(label)
         // Not hasVisualOverflow: a centred line is laid out in all the width on offer, which reads as an overflow.
         assertFalse(layout.didOverflowHeight, case)
         assertEquals(label.length, layout.getLineEnd(layout.lineCount - 1), case)

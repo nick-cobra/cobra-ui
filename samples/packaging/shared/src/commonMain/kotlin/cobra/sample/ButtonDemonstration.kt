@@ -62,6 +62,13 @@ internal fun ButtonDemonstration(state: ButtonDemonstrationState) {
             ButtonExamples("Busy", BusyButtons, state, busy = true)
             Text("160 wide", style = MaterialTheme.typography.labelLarge)
             NativeButton("Save changes", { state.taps++ }, Modifier.width(160.dp), style = NativeButtonStyle.Prominent)
+            Text("300 wide", style = MaterialTheme.typography.labelLarge)
+            NativeButton(
+                "Download the training schedule",
+                { state.taps++ },
+                Modifier.width(300.dp),
+                style = NativeButtonStyle.Prominent,
+            )
         }
     }
 }

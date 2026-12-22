@@ -3,6 +3,7 @@ package cobra.ui
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.requiredSize
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonColors
 import androidx.compose.material3.ButtonDefaults
@@ -17,11 +18,13 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 
 @Composable
@@ -63,10 +66,22 @@ public actual fun NativeButton(
         onClick = { action() },
         modifier = sized,
         enabled = acceptsTaps,
-        shape = if (tonal) ButtonDefaults.filledTonalShape else ButtonDefaults.shape,
+        shape = RoundedCornerShape(nativeButtonCornerRadius()),
         colors = colors,
         elevation = if (tonal) ButtonDefaults.filledTonalButtonElevation() else ButtonDefaults.buttonElevation(),
     ) { NativeButtonContent(label, busy) }
+}
+
+/**
+ * Half the height of a button with one line, so that button is round at the ends as Material's own is. A taller one
+ * keeps these corners: Material's would cut into the first and last lines of a long label.
+ */
+@Composable
+private fun nativeButtonCornerRadius(): Dp {
+    val padding = ButtonDefaults.ContentPadding
+    val lineHeight = MaterialTheme.typography.labelLarge.lineHeight
+    val line = if (lineHeight.isSp) with(LocalDensity.current) { lineHeight.toDp() } else 0.dp
+    return maxOf(padding.calculateTopPadding() + line + padding.calculateBottomPadding(), 48.dp) / 2
 }
 
 @Composable

@@ -362,6 +362,8 @@ An action that UIKit or Android delivers after the button has been removed calls
 
 The button is as wide as its label unless the `modifier` sets a width. A label that does not fit wraps, and the button grows taller. It is at least 44 points high on iOS and 48 dp on Android. A `modifier` that sets a smaller height wins, and can cut off the label.
 
+A button of one line has fully round ends on Android and on iOS 26 or later. A taller button keeps corners of that size, so that they do not cut into a long label.
+
 A word that is wider than the button breaks across lines. At the largest text sizes that can happen in a narrow button, so give the button more width there if you can.
 
 A parent can ask for the size before it places the button, so `Modifier.height(IntrinsicSize.Min)` and `Modifier.width(IntrinsicSize.Max)` work. The largest width is that of the label on one line. The height for a width is the height the button has at that width. On iOS, the smallest width is also that of the label on one line. On Android it is that of the longest word.

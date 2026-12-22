@@ -81,20 +81,26 @@ final class PackagingNativeButtonTests: XCTestCase {
         XCTAssertEqual(app.activityIndicators.count, 0, app.debugDescription)
     }
 
-    func testSaveChangesWrapsInsideItsWidthAtTheLargestTextSize() {
+    func testLongLabelsWrapInsideTheirWidthsAtTheLargestTextSize() {
         app.terminate()
         app.launchArguments += ["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"]
         app.launch()
-        reveal("Save changes")
+        reveal("Download the training schedule")
         // To the end of the page, clear of the tab bar.
         app.swipeUp()
         settle()
-        let button = app.buttons["Save changes"]
-        XCTAssertEqual(button.frame.width, 160, accuracy: 0.5)
-        let text = button.staticTexts["Save changes"].frame
+        assertWraps("Save changes", width: 160)
+        assertWraps("Download the training schedule", width: 300)
+        keepScreen("long labels at the largest text size")
+    }
+
+    private func assertWraps(_ label: String, width: CGFloat) {
+        let button = app.buttons[label]
+        XCTAssertEqual(button.frame.width, width, accuracy: 0.5)
+        let text = button.staticTexts[label].frame
         XCTAssertGreaterThan(text.height, 120, "the largest text size did not reach the button")
         XCTAssertTrue(button.frame.contains(text), "\(text) in \(button.frame)")
-        keepScreen("save changes at the largest text size")
+        XCTAssertTrue(app.frame.contains(button.frame), "the capture does not show all of \(button.frame)")
     }
 
     private func keepScreen(_ name: String) {
