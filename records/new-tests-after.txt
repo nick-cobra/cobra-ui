@@ -1,0 +1,6 @@
+Test Case '-[PackagingConsumerTests.PackagingJourneyTests testGalleryConfirmationIsPresentedOnceByTheGalleryAfterBothTabsHaveOpened]' passed (2.299 seconds).
+Test Case '-[PackagingConsumerTests.PackagingJourneyTests testNativePresentationKeepsTheOriginatingRoot]' passed (0.550 seconds).
+Test Case '-[PackagingConsumerTests.PackagingJourneyTests testTasksConfirmationIsPresentedOnceByTheTasksListAfterBothTabsHaveOpened]' passed (2.256 seconds).
+	 Executed 3 tests, with 0 failures (0 unexpected) in 5.106 (5.112) seconds
+	 Executed 3 tests, with 0 failures (0 unexpected) in 5.106 (5.112) seconds
+	 Executed 3 tests, with 0 failures (0 unexpected) in 5.106 (5.113) seconds

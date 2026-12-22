@@ -1,0 +1,9 @@
+PackagingJourneyTests.swift:349: error: -[PackagingConsumerTests.PackagingJourneyTests testGalleryConfirmationIsPresentedOnceByTheGalleryAfterBothTabsHaveOpened] : XCTAssertEqual failed: ("[Optional("Complete task?"), Optional("Complete task?")]") is not equal to ("[Optional("Complete task?")]") - One request must show one alert
+PackagingJourneyTests.swift:352: error: -[PackagingConsumerTests.PackagingJourneyTests testGalleryConfirmationIsPresentedOnceByTheGalleryAfterBothTabsHaveOpened] : XCTAssertTrue failed - Only the screen that asked may present: [<ComposeHostingViewController: 0x102e07200>, <UIAlertController: 0x1113b0c00>]
+Test Case '-[PackagingConsumerTests.PackagingJourneyTests testGalleryConfirmationIsPresentedOnceByTheGalleryAfterBothTabsHaveOpened]' failed (2.446 seconds).
+PackagingJourneyTests.swift:349: error: -[PackagingConsumerTests.PackagingJourneyTests testTasksConfirmationIsPresentedOnceByTheTasksListAfterBothTabsHaveOpened] : XCTAssertEqual failed: ("[Optional("Complete task?"), Optional("Complete task?")]") is not equal to ("[Optional("Complete task?")]") - One request must show one alert
+PackagingJourneyTests.swift:352: error: -[PackagingConsumerTests.PackagingJourneyTests testTasksConfirmationIsPresentedOnceByTheTasksListAfterBothTabsHaveOpened] : XCTAssertTrue failed - Only the screen that asked may present: [<ComposeHostingViewController: 0x111342d00>, <UIAlertController: 0x1113b0600>]
+Test Case '-[PackagingConsumerTests.PackagingJourneyTests testTasksConfirmationIsPresentedOnceByTheTasksListAfterBothTabsHaveOpened]' failed (2.264 seconds).
+	 Executed 2 tests, with 4 failures (0 unexpected) in 4.710 (4.714) seconds
+	 Executed 2 tests, with 4 failures (0 unexpected) in 4.710 (4.714) seconds
+	 Executed 2 tests, with 4 failures (0 unexpected) in 4.710 (4.715) seconds

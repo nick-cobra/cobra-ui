@@ -1,0 +1,6 @@
+== the original fault checks
+PackagingJourneyTests.swift:172: error: -[PackagingConsumerTests.PackagingJourneyTests testRepeatedNativeRoundTripsReleaseDestinationsAndRecordBoundedTimings] : XCTAssertTrue failed - The real presented composition did not publish the expected state
+Test Case '-[PackagingConsumerTests.PackagingJourneyTests testRepeatedNativeRoundTripsReleaseDestinationsAndRecordBoundedTimings]' failed (8.909 seconds).
+Test Case '-[PackagingUITests.PackagingInteractionTests testComposeCallbacksReachNativeStackAndPresentation]' passed (26.403 seconds).
+PackagingStepSheetTests.swift:25: error: -[PackagingUITests.PackagingStepSheetTests testPushSystemBackEdgeSwipeAndRootClose] : XCTAssertTrue failed - a pushed step has the system Back only
+Test Case '-[PackagingUITests.PackagingStepSheetTests testPushSystemBackEdgeSwipeAndRootClose]' failed (18.679 seconds).

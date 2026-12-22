@@ -1,0 +1,5 @@
+PackagingJourneyTests.swift:352: error: -[PackagingConsumerTests.PackagingJourneyTests testTasksConfirmationIsPresentedOnceByTheTasksListAfterBothTabsHaveOpened] : XCTAssertTrue failed - Only the screen that asked may present: [<ComposeHostingViewController: 0x10762b200>]
+Test Case '-[PackagingConsumerTests.PackagingJourneyTests testTasksConfirmationIsPresentedOnceByTheTasksListAfterBothTabsHaveOpened]' failed (2.300 seconds).
+	 Executed 1 test, with 1 failure (0 unexpected) in 2.300 (2.305) seconds
+	 Executed 1 test, with 1 failure (0 unexpected) in 2.300 (2.305) seconds
+	 Executed 1 test, with 1 failure (0 unexpected) in 2.300 (2.306) seconds

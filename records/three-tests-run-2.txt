@@ -1,0 +1,10 @@
+Test Case '-[PackagingConsumerTests.PackagingJourneyTests testRepeatedNativeRoundTripsReleaseDestinationsAndRecordBoundedTimings]' passed (0.334 seconds).
+	 Executed 1 test, with 0 failures (0 unexpected) in 0.334 (0.338) seconds
+	 Executed 1 test, with 0 failures (0 unexpected) in 0.334 (0.338) seconds
+	 Executed 1 test, with 0 failures (0 unexpected) in 0.334 (0.338) seconds
+Test Case '-[PackagingUITests.PackagingInteractionTests testComposeCallbacksReachNativeStackAndPresentation]' passed (13.619 seconds).
+	 Executed 1 test, with 0 failures (0 unexpected) in 13.619 (13.626) seconds
+Test Case '-[PackagingUITests.PackagingStepSheetTests testPushSystemBackEdgeSwipeAndRootClose]' passed (18.227 seconds).
+	 Executed 1 test, with 0 failures (0 unexpected) in 18.227 (18.228) seconds
+	 Executed 2 tests, with 0 failures (0 unexpected) in 31.846 (31.855) seconds
+	 Executed 2 tests, with 0 failures (0 unexpected) in 31.846 (31.856) seconds
