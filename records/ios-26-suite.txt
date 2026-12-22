@@ -1,3 +1,2 @@
-simulator <device>, iOS 26 (iOS-26-5)
 232 run 0 failed
-51 51-next3-ios26 exit 0
+51 51-next5-ios26 exit 0
