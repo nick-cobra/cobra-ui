@@ -1,0 +1,63 @@
+package cobra.ui
+
+import kotlinx.cinterop.ExperimentalForeignApi
+import platform.UIKit.UIViewController
+
+/**
+ * A UIKit stand-in that records an alert as soon as it takes it, then holds the completion until
+ * [show]. [events] lists what reached the screen's owner, in order.
+ */
+@OptIn(ExperimentalForeignApi::class)
+internal class HeldAlertUIKit(
+    /** Whether an alert's view is already in the window while it is still being shown. */
+    private val attachedWhileShowing: Boolean = false,
+    private val declines: Boolean = false,
+    private val hostReady: () -> Boolean = { true },
+) {
+    class Alert(val name: String, val confirm: () -> Unit, private val onDismiss: (Alert) -> Unit) :
+        UIViewController(nibName = null, bundle = null) {
+        override fun dismissViewControllerAnimated(flag: Boolean, completion: (() -> Unit)?) {
+            onDismiss(this)
+            completion?.invoke()
+        }
+    }
+
+    val events = mutableListOf<String>()
+    val alerts = mutableListOf<Alert>()
+    private val root = UIViewController(nibName = null, bundle = null)
+    private val chain = mutableListOf(root)
+    private val shown = mutableSetOf<UIViewController>()
+    private val completions = mutableMapOf<UIViewController, () -> Unit>()
+
+    /** Each call is another caller's presenter over the same host. */
+    fun presenter() = IosAlertPresenter(
+        host = IosPresentationHost(
+            root = root,
+            presentedController = { chain.getOrNull(chain.indexOf(it) + 1) },
+            isDismissing = { false },
+            isAttachedToWindow = { if (it === root) hostReady() else attachedWhileShowing || it in shown },
+        ),
+        controllerFactory = { spec, onConfirm, _, _ ->
+            Alert(spec.title, onConfirm) { alert ->
+                events += "dismiss ${alert.name}"
+                chain -= alert
+            }.also { alerts += it }
+        },
+        presentController = { target, controller, onPresented ->
+            events += "present ${(controller as Alert).name}" + if (target === root) "" else " over an alert"
+            if (!declines) {
+                chain += controller
+                completions[controller] = onPresented
+            }
+        },
+        dismissController = { controller, onDismissed ->
+            controller.dismissViewControllerAnimated(false, completion = onDismissed)
+        },
+    )
+
+    fun show(alert: Alert) {
+        events += "shown ${alert.name}"
+        shown += alert
+        completions.getValue(alert).invoke()
+    }
+}

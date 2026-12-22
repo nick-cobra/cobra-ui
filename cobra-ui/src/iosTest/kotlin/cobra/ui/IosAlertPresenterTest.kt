@@ -277,6 +277,88 @@ class IosAlertPresenterTest {
     }
 
     @Test
+    fun aChangedSpecWaitsForTheTakenAlertToFinishShowing() {
+        for (attachedWhileShowing in listOf(false, true)) {
+            val uiKit = HeldAlertUIKit(attachedWhileShowing)
+            val presenter = uiKit.presenter()
+            var callbacks = 0
+            val present = { title: String ->
+                presenter.present(signOutSpec().copy(title = title), { callbacks++ }, { callbacks++ })
+            }
+
+            present("First")
+            repeat(SLOW_FRAMES) { assertFalse(present("Second")) }
+            assertEquals(listOf("present First"), uiKit.events, "attachedWhileShowing=$attachedWhileShowing")
+            uiKit.show(uiKit.alerts.single())
+            present("Second")
+            uiKit.show(uiKit.alerts.last())
+            assertTrue(present("Second"))
+            uiKit.alerts.first().confirm()
+
+            assertEquals(
+                listOf("present First", "shown First", "dismiss First", "present Second", "shown Second"),
+                uiKit.events,
+                "attachedWhileShowing=$attachedWhileShowing",
+            )
+            assertEquals(0, callbacks)
+        }
+    }
+
+    @Test
+    fun anAlertRemovedWhileShowingIsDismissedOnceItHasShown() {
+        // Removed in the same frame, once accepted, and after its content changed.
+        for (updates in listOf(emptyList(), listOf("First"), listOf("First", "Second"))) {
+            val uiKit = HeldAlertUIKit(attachedWhileShowing = true)
+            val presenter = uiKit.presenter()
+            var callbacks = 0
+            for (title in listOf("First") + updates) {
+                presenter.present(signOutSpec().copy(title = title), { callbacks++ }, { callbacks++ })
+            }
+
+            presenter.dispose()
+            presenter.dispose()
+            assertEquals(listOf("present First"), uiKit.events, "updates=$updates")
+            uiKit.show(uiKit.alerts.single())
+            uiKit.alerts.single().confirm()
+
+            assertEquals(listOf("present First", "shown First", "dismiss First"), uiKit.events, "updates=$updates")
+            assertEquals(0, callbacks, "updates=$updates")
+        }
+    }
+
+    @Test
+    fun anotherAlertIsNotPresentedOverOneThatIsWaitingToLeave() {
+        val uiKit = HeldAlertUIKit(attachedWhileShowing = true)
+        val removed = uiKit.presenter()
+        removed.present(signOutSpec().copy(title = "First"), {}, {})
+        removed.dispose()
+
+        val next = uiKit.presenter()
+        repeat(3) { assertFalse(next.present(signOutSpec().copy(title = "Second"), {}, {})) }
+        uiKit.show(uiKit.alerts.first())
+        next.present(signOutSpec().copy(title = "Second"), {}, {})
+
+        assertEquals(listOf("present First", "shown First", "dismiss First", "present Second"), uiKit.events)
+    }
+
+    @Test
+    fun anAlertThatHasShownIsDismissedAtOnce() {
+        val uiKit = HeldAlertUIKit()
+        val presenter = uiKit.presenter()
+        presenter.present(signOutSpec().copy(title = "First"), {}, {})
+        uiKit.show(uiKit.alerts.single())
+        assertTrue(presenter.present(signOutSpec().copy(title = "First"), {}, {}))
+        presenter.present(signOutSpec().copy(title = "Second"), {}, {})
+        assertEquals("dismiss First", uiKit.events.last())
+
+        presenter.present(signOutSpec().copy(title = "Second"), {}, {})
+        uiKit.show(uiKit.alerts.last())
+        presenter.dispose()
+        assertEquals("dismiss Second", uiKit.events.last())
+        assertEquals(2, uiKit.events.count { it.startsWith("dismiss") })
+    }
+
+    @Test
     fun nativeActionHandlersReachDistinctConfirmAndDismissCallbacks() {
         val handlers = mutableMapOf<String, (UIAlertAction?) -> Unit>()
         var confirms = 0
