@@ -20,6 +20,7 @@ final class JourneyTests: ReferenceTestCase {
         signIn("alex@example.com", "wrong")
         assertShown(text(Self.signInError))
         XCTAssertEqual(field("Email").value as? String, "alex@example.com")
+        XCTAssertEqual(field("Password").value as? String, "•••••", "A screen reader must not speak the password")
         XCTAssertTrue(app.buttons["Sign in"].isEnabled)
         replaceText(in: field("Password"), with: "garden-42")
         tapRevealed(app.buttons["Sign in"])

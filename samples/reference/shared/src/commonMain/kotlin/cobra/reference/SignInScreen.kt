@@ -8,8 +8,10 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.editableText
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 
@@ -27,7 +29,12 @@ internal fun SignInScreen(state: ReferenceState) {
             ),
         )
         OutlinedSecureTextField(
-            state = form.password, modifier = Modifier.fillMaxWidth(), enabled = !form.isRunning,
+            state = form.password,
+            // Without this, Compose Multiplatform 1.13 gives VoiceOver the password itself to speak.
+            modifier = Modifier.fillMaxWidth().semantics {
+                editableText = AnnotatedString("•".repeat(form.password.text.length))
+            },
+            enabled = !form.isRunning,
             label = { Text("Password") },
             keyboardOptions = KeyboardOptions(
                 autoCorrectEnabled = false, keyboardType = KeyboardType.Password, imeAction = ImeAction.Done,

@@ -80,7 +80,10 @@ final class VoiceOverTests: ReferenceTestCase {
         activate(field(label))
         assertShown(app.keyboards.firstMatch)
         app.typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: count) + text)
-        if label != "Password" { XCTAssertEqual(field(label).value as? String, text) }
+        let spoken = label == "Password" ? String(repeating: "•", count: text.count) : text
+        // Typing reaches the field a little later while VoiceOver is on.
+        let arrived = XCTNSPredicateExpectation(predicate: NSPredicate(format: "value == %@", spoken), object: field(label))
+        XCTAssertEqual(XCTWaiter().wait(for: [arrived], timeout: 15), .completed, "\(field(label).value ?? "nothing")")
     }
 
     private func activate(_ element: XCUIElement) {
