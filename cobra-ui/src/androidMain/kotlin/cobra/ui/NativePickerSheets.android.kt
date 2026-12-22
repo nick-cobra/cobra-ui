@@ -23,27 +23,20 @@ import androidx.compose.material3.TimeInput
 import androidx.compose.material3.rememberDatePickerState
 import androidx.compose.material3.rememberTimePickerState
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
-import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshots.Snapshot
-import androidx.compose.runtime.snapshots.SnapshotStateObserver
-import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
-import kotlinx.coroutines.channels.Channel
-import kotlinx.coroutines.delay
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.LocalTime
 import kotlinx.datetime.TimeZone
-import kotlinx.datetime.YearMonth
 import kotlinx.datetime.atStartOfDayIn
 import kotlinx.datetime.daysUntil
 import kotlinx.datetime.toLocalDateTime
@@ -52,148 +45,40 @@ import kotlin.math.abs
 import kotlin.time.Clock
 import kotlin.time.Instant
 
-private const val MONTH_TURN_MILLIS = 1_000L
+private class NativeDateRule(val bounds: ClosedRange<LocalDate>?, val selectable: (LocalDate) -> Boolean) {
+    fun isAllowed(date: LocalDate): Boolean = (bounds == null || date in bounds) && selectable(date)
+}
 
-/** What a day must satisfy. Material re-checks a day it has drawn only when it is given another instance. */
+/**
+ * What a day must satisfy, for as long as the picker is open.
+ *
+ * Material asks about every day of a month in that month's own composition. Compose therefore watches what the answers
+ * read for as long as the month is drawn, and no longer. A change composes the month again.
+ */
 @OptIn(ExperimentalMaterial3Api::class)
-private class NativeSelectableDates(
-    private val bounds: ClosedRange<LocalDate>?,
-    selectable: (LocalDate) -> Boolean,
-    private val rule: NativeSelectableRule,
-) : SelectableDates {
-    /** Null once other dates have replaced these. */
-    private var selectable: ((LocalDate) -> Boolean)? = selectable
-    private val months = mutableMapOf<YearMonth, NativeCalendarMonth>()
-    private val changes = Channel<Unit>(Channel.CONFLATED)
+private class NativeSelectableDates(rule: NativeDateRule) : SelectableDates {
+    var rule by mutableStateOf(rule)
     private var lastAsked: LocalDate? = null
 
     override fun isSelectableDate(utcTimeMillis: Long): Boolean {
         val date = utcTimeMillis.toUtcDate()
-        // Material's text entry keeps the dates it was opened with.
-        if (selectable == null) return Snapshot.withoutReadObservation { isAllowed(date) }
         // Looking for a day to offer in a month that has none, Material steps one day past the end of the month. That
-        // day may not be drawn, so the question is not watched. A month that is drawn asks about its days again.
+        // day may not be drawn, so the question is not watched. A month that is drawn asks about all its days again.
         val previous = lastAsked
         if (previous != null && previous.yearMonth != date.yearMonth && abs(previous.daysUntil(date)) == 1) {
             return Snapshot.withoutReadObservation { isAllowed(date) }
         }
         lastAsked = date
-        val month = months.getOrPut(date.yearMonth) { NativeCalendarMonth(this) }
-        month.hasAnswered(month.rollCall)
-        return rule.observe(NativeCalendarDay(month, date)) { isAllowed(date) }
+        return isAllowed(date)
     }
 
-    /** Called on any thread when what a day of [month] read has changed. */
-    fun onChanged(month: NativeCalendarMonth) {
-        month.changed = true
-        changes.trySend(Unit)
-    }
+    fun isAllowed(date: LocalDate): Boolean = rule.isAllowed(date)
 
-    /** Stops watching a month that has left as soon as it changes, so that it costs nothing when it comes back. */
-    suspend fun releaseMonthsThatChangeAfterLeaving() {
-        for (change in changes) {
-            val changed = months.values.filter { it.changed }
-            // Had one of them been drawn, it would have replaced these dates by the end of this wait, which ends this
-            // call. A month that changes during the wait gets a wait of its own.
-            awaitComposition()
-            release { it in changed }
-        }
-    }
+    /** Material keeps a day's answer until it is given unequal dates, so each composition of a month has to ask. */
+    override fun equals(other: Any?): Boolean = false
 
-    /** Stops watching the months that are no longer drawn. The ones that are ask about their days again when called. */
-    suspend fun releaseMonthsThatLeft() {
-        val asked = months.values.toList()
-        asked.forEach { it.call() }
-        awaitComposition()
-        release { it in asked && !it.answered }
-    }
-
-    private suspend fun awaitComposition() {
-        // The first frame may already be past its composition.
-        repeat(2) { withFrameNanos { } }
-    }
-
-    private fun release(hasLeft: (NativeCalendarMonth) -> Boolean) {
-        val left = months.values.filter(hasLeft)
-        months.values.removeAll(left.toSet())
-        rule.forget { it in left }
-    }
-
-    /** Compose watches what this reads when it is called in a composition, as it is for Confirm. */
-    fun isAllowed(date: LocalDate): Boolean {
-        val selectable = selectable ?: return rule.dates?.isAllowed(date) ?: false
-        return (bounds == null || date in bounds) && selectable(date)
-    }
-
-    /** Lets go of the app's rule and of the days that it was asked about. */
-    fun retire() {
-        selectable = null
-        release { true }
-    }
+    override fun hashCode(): Int = System.identityHashCode(this)
 }
-
-/**
- * A month that the calendar asked [dates] about. A month asks about its first and last days each time it is composed,
- * so while it is drawn Compose composes it again when [changed] or [rollCall] is set. Once it has left, nothing reads
- * them.
- */
-private class NativeCalendarMonth(val dates: NativeSelectableDates) {
-    var changed by mutableStateOf(false)
-    var rollCall by mutableIntStateOf(0)
-        private set
-    private var lastAnswered = 0
-    val answered: Boolean get() = lastAnswered == rollCall
-
-    fun call() {
-        rollCall += 1
-    }
-
-    fun hasAnswered(call: Int) {
-        lastAnswered = call
-    }
-}
-
-private data class NativeCalendarDay(val month: NativeCalendarMonth, val date: LocalDate)
-
-/** Counts the times that a month still drawn found one of its days changed, so the days can be checked again. */
-private class NativeSelectableRule {
-    var changes by mutableIntStateOf(0)
-        private set
-    var dates: NativeSelectableDates? = null
-        private set
-    private val observer = SnapshotStateObserver { it() }
-    private val onChanged: (NativeCalendarDay) -> Unit = { it.month.dates.onChanged(it.month) }
-
-    fun observe(day: NativeCalendarDay, isAllowed: () -> Boolean): Boolean {
-        if (day.month.changed) changes += 1
-        var allowed = false
-        observer.observeReads(day, onChanged) { allowed = isAllowed() }
-        return allowed
-    }
-
-    fun forget(isForgotten: (NativeCalendarMonth) -> Boolean) =
-        observer.clearIf { isForgotten((it as NativeCalendarDay).month) }
-
-    fun use(dates: NativeSelectableDates) {
-        val earlier = this.dates
-        this.dates = dates
-        if (earlier !== dates) earlier?.retire()
-    }
-
-    fun start() = observer.start()
-
-    fun stop() {
-        observer.stop()
-        observer.clear()
-    }
-}
-
-/** One picker's state, with the limits and rule of the current composition. */
-@OptIn(ExperimentalMaterial3Api::class)
-private class NativeLimitedDatePickerState(
-    state: DatePickerState,
-    override val selectableDates: SelectableDates,
-) : DatePickerState by state
 
 @OptIn(ExperimentalMaterial3Api::class)
 private class NativeDatePending(
@@ -237,16 +122,9 @@ private fun rememberNativeDatePending(
     var pendingDateMillis by rememberSaveable(initial, yearRange) {
         mutableStateOf(initialDateMillis)
     }
-    val rule = remember { NativeSelectableRule() }
-    DisposableEffect(rule) {
-        rule.start()
-        onDispose(rule::stop)
-    }
-    val selectableDates = remember(bounds, selectable, rule.changes) { NativeSelectableDates(bounds, selectable, rule) }
-    DisposableEffect(selectableDates) {
-        rule.use(selectableDates)
-        onDispose { }
-    }
+    val rule = remember(bounds, selectable) { NativeDateRule(bounds, selectable) }
+    val selectableDates = remember { NativeSelectableDates(rule) }
+    selectableDates.rule = rule
     val state = key(initial, yearRange) {
         rememberDatePickerState(
             initialSelectedDateMillis = pendingDateMillis,
@@ -255,19 +133,12 @@ private fun rememberNativeDatePending(
             selectableDates = selectableDates,
         )
     }
-    LaunchedEffect(selectableDates) { selectableDates.releaseMonthsThatChangeAfterLeaving() }
-    // Text entry takes the calendar away, and with it the month that was drawn.
-    LaunchedEffect(selectableDates, state.displayedMonthMillis, state.displayMode) {
-        // While a turn is still moving, the month that is leaving is drawn as well.
-        delay(MONTH_TURN_MILLIS)
-        selectableDates.releaseMonthsThatLeft()
-    }
     LaunchedEffect(state.selectedDateMillis) {
         pendingDateMillis = state.selectedDateMillis
     }
     // A choice the limits still allow is kept. One they exclude, or one restored after they moved, goes to the
     // nearest limit, as it does when the picker opens. One the rule refuses stays, but cannot be confirmed.
-    LaunchedEffect(state, selectableDates) {
+    LaunchedEffect(state, rule) {
         val selected = state.selectedDate() ?: return@LaunchedEffect
         val nearest = clampNativeDateCandidate(selected, bounds)
         if (nearest != selected) {
@@ -275,8 +146,7 @@ private fun rememberNativeDatePending(
             state.displayedMonthMillis = nearest.toUtcMillis()
         }
     }
-    val limited = remember(state, selectableDates) { NativeLimitedDatePickerState(state, selectableDates) }
-    return NativeDatePending(limited, initialDateMillis, selectableDates)
+    return NativeDatePending(state, initialDateMillis, selectableDates)
 }
 
 /** The Material calendar and its actions, laid out in the host's own composition. */

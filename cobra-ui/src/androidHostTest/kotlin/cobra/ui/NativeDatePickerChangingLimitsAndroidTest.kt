@@ -128,7 +128,7 @@ abstract class NativeDatePickerChangingLimitsCases {
         dayNode(day(18)).assertIsDisplayed()
     }
 
-    /** Lets a turn end, and the picker look for months that have left. */
+    /** Lets a turn or a swipe end. */
     private fun ComposeUiTest.settle() {
         mainClock.advanceTimeBy(3_000)
         waitForIdle()
@@ -689,34 +689,56 @@ abstract class NativeDatePickerChangingLimitsCases {
         assertEquals(emptyList(), withAnotherRefresh)
     }
 
-    /** The picker waits two frames before it forgets a month that changed after it left. */
+    /** The calendar may keep a month that was only partly shown. Once it is left behind, it must not be watched. */
     @Test
-    fun aDayOnDisplayThatChangesJustAfterAMonthThatHasLeftShowsItsNewAnswer() {
-        val december = LocalDate(2026, 12, 5)
-        for (frames in 0..3) {
-            var departedAllowed by mutableStateOf(true)
-            var displayedAllowed by mutableStateOf(true)
+    fun aMonthSeenInAnUnfinishedSwipeIsNotWatchedOnceItHasLeft() {
+        val october = LocalDate(2026, 10, 5)
+        for (held in listOf(false, true)) {
+            var allowed by mutableStateOf(true)
+            var calls = 0
             picking { picker ->
                 change {
-                    picker.bounds = throughDecember
-                    picker.selectable = {
-                        when (it) {
-                            day(5) -> departedAllowed
-                            december -> displayedAllowed
-                            else -> true
-                        }
-                    }
+                    picker.bounds = LocalDate(2026, 1, 1)..LocalDate(2026, 12, 31)
+                    picker.selectable = { calls++; it != october || allowed }
                 }
-                nextMonth(times = 3)
-                dayNode(december).assertIsEnabled()
-                mainClock.autoAdvance = false
-                runOnIdle { departedAllowed = false }
-                repeat(frames) { mainClock.advanceTimeByFrame() }
-                runOnIdle { displayedAllowed = false }
-                mainClock.autoAdvance = true
-                waitForIdle()
-                dayNode(december).assertIsNotEnabled()
+                swipeTowardsTheNextMonthAndBack(held)
+                previousMonth()
+                dayNode(october).assertDoesNotExist()
+                calls = 0
+                change { allowed = false }
+                assertEquals(0, calls)
             }
+        }
+    }
+
+    /** Text entry asks about the day that was typed. Only the selected day may be watched afterwards. */
+    @Test
+    fun aDayTypedAndThenReplacedIsNotWatched() {
+        val october = LocalDate(2026, 10, 5)
+        var allowed by mutableStateOf(true)
+        var calls = 0
+        picking { picker ->
+            change {
+                picker.bounds = throughDecember
+                picker.selectable = { calls++; it != october || allowed }
+            }
+            press("Switch to text input mode")
+            settle()
+            for (typed in listOf("10052026", "09102026")) {
+                onNode(hasSetTextAction()).performTextReplacement(typed)
+                waitForIdle()
+                onNodeWithText(labels.confirm).assertIsEnabled()
+            }
+            calls = 0
+            change { allowed = false }
+            assertEquals(0, calls)
+            onNodeWithText(labels.confirm).assertIsEnabled()
+
+            press("Switch to calendar input mode")
+            dayNode(day(10)).assertIsSelected()
+            calls = 0
+            change { allowed = true }
+            assertEquals(0, calls)
         }
     }
 
@@ -742,9 +764,9 @@ abstract class NativeDatePickerChangingLimitsCases {
         }
     }
 
-    /** The picker looks for months that have left a moment after a turn. A month still drawn must stay watched. */
+    /** However the month was reached, it is watched for as long as it stays. */
     @Test
-    fun daysStayCurrentAfterThePickerHasLookedForMonthsThatLeft() {
+    fun aDayStaysCurrentAfterEachWayOfReachingItsMonth() {
         val october = LocalDate(2026, 10, 5)
         var allowed by mutableStateOf(true)
         picking { picker ->
