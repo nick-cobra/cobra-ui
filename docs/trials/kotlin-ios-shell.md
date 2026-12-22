@@ -76,7 +76,8 @@ one connection to it.**
   tab bar then follows it like any other change.
 - **Callback:** a native action keeps only its tab and action IDs. The connection
   finds the action when it fires, refuses it if it is missing, disabled or busy, and
-  runs the callback described last. A replaced callback cannot run.
+  runs the callback described last. A replaced callback cannot run. A different action
+  ID gets a new button.
 - **Scroll:** the page reports its offset separately, because it changes on every
   frame of a scroll. Part 3 says why the bars need it.
 - **Release:** the scene owns the renderer and must call `retire()` when it
@@ -96,6 +97,10 @@ constructor and `copy`.
 **Decision: the page draws its own background over its whole view, and the system
 draws the bars on top. Support a solid colour and a vertical gradient. Do not offer
 a colour for the bars.**
+
+The page must ignore every safe area, inside `CobraTabContent`. When the trial ignored
+only the keyboard's, the page ended above the tab bar while typing and left a blank
+strip, which iOS 27.0 shows through its keyboard. A test now covers this.
 
 There is one drawing, so nothing has to match in Swift, and the
 `CobraNavigationChrome` strip is not needed. The solid colour and the gradient
@@ -167,6 +172,9 @@ The solid colour, in light and dark, then light and dark with Reduce Transparenc
 ![iOS 18.6 solid colour](kotlin-ios-shell/ios18-solid.png)
 
 ![iOS 27.0 solid colour](kotlin-ios-shell/ios27-solid.png)
+
+All 16 solid captures have the same verdict at both bars as the gradient capture in the
+matching row of the table. Where there is no seam, the step is 0.
 
 ### The tab bar
 
@@ -250,6 +258,9 @@ class ShellConnection {
 }
 ```
 
+Swift sees a Kotlin property called `description` as `description_`, because `NSObject`
+already uses that name. Phase 2 should choose another name for it.
+
 Each tab in this sketch has one screen, as in the trial. Phase 2 must decide how a
 pushed screen is described, using `NavigationEntryAddress` so that a value belongs to
 one exact entry.
@@ -268,5 +279,5 @@ one exact entry.
   unreadable. Reword the seam criterion as in part 3.
 
 Risks to test in phase 4, none of which the trial covered: a tap on the status bar to
-return to the top, the keyboard, landscape, Increase Contrast, iPad, and pages with
-more than one scrolling area.
+return to the top, scrolling with the keyboard open, landscape, Increase Contrast,
+iPad, and pages with more than one scrolling area.
