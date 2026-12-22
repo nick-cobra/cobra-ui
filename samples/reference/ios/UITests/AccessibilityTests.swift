@@ -17,6 +17,7 @@ final class AccessibilityTests: ReferenceTestCase {
         XCUIDevice.shared.appearance = appearance
         launch(serviceDelayMilliseconds: 2_000)
         assertShown(app.buttons["Sign in"])
+        XCTAssertEqual(isScreenDark(), appearance == .dark, "The app is not shown in \(name), so this would audit the wrong colours")
         try audit("1-sign-in-\(name)")
         signIn("alex@example.com", "wrong")
         assertShown(text(Self.signInError))
@@ -44,6 +45,17 @@ final class AccessibilityTests: ReferenceTestCase {
         app.tabBars.buttons["Account"].tap()
         assertShown(app.buttons["Sign out"])
         try audit("5-account-\(name)")
+    }
+
+    /// Averages the screen, which is mostly background.
+    private func isScreenDark() -> Bool {
+        guard let image = XCUIScreen.main.screenshot().image.cgImage else { return false }
+        var average: UInt8 = 255
+        let context = CGContext(data: &average, width: 1, height: 1, bitsPerComponent: 8, bytesPerRow: 1,
+                                space: CGColorSpaceCreateDeviceGray(), bitmapInfo: CGImageAlphaInfo.none.rawValue)
+        context?.interpolationQuality = .medium
+        context?.draw(image, in: CGRect(x: 0, y: 0, width: 1, height: 1))
+        return average < 128
     }
 
     @available(iOS 17.0, *)
