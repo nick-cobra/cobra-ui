@@ -176,6 +176,7 @@ final class TaskNavigator: ObservableObject {
                 ).allowsHitTesting(false))
         )
         controller.title = route.form == nil ? "Task detail" : "Edit task"
+        if route.form == nil { controller.navigationItem.backBarButtonItem = BackItemWithoutHistory(title: controller.title) }
         return controller
     }
 
@@ -191,4 +192,17 @@ final class TaskNavigator: ObservableObject {
 /// The list is needed before the navigator is fully initialised, so its callback goes through this.
 private final class NavigatorLink {
     weak var navigator: TaskNavigator?
+}
+
+/// Holding Back normally opens a list of earlier screens, which leaves a form without asking.
+/// Without that list, holding Back does what a tap does.
+private final class BackItemWithoutHistory: UIBarButtonItem {
+    override var menu: UIMenu? {
+        get { nil }
+        set {}
+    }
+
+    convenience init(title: String?) {
+        self.init(title: title, style: .plain, target: nil, action: nil)
+    }
 }

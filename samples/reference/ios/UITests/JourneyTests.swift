@@ -75,6 +75,35 @@ final class JourneyTests: ReferenceTestCase {
         XCTAssertFalse(text("Half-finished title").exists)
     }
 
+    func testHoldingBackAsksLikeATap() {
+        launch()
+        signIn()
+        openEditor()
+        replaceText(in: field("Title"), with: "Half-finished title")
+        backButton.press(forDuration: 1.5)
+        assertShown(app.alerts.buttons["Keep editing"])
+        capture("back-held")
+        app.alerts.buttons["Keep editing"].tap()
+        XCTAssertEqual(field("Title").value as? String, "Half-finished title")
+        XCTAssertFalse(app.alerts.firstMatch.exists)
+    }
+
+    func testHoldingBackDuringASaveDoesNothing() {
+        launch(serviceDelayMilliseconds: 8_000)
+        signIn()
+        openEditor()
+        replaceText(in: field("Title"), with: "Water the balcony")
+        tapRevealed(app.buttons["Save"])
+        let saving = app.buttons["Saving"]
+        assertShown(saving)
+        backButton.press(forDuration: 1.5)
+        XCTAssertTrue(saving.exists, "The form left while its save was running")
+        XCTAssertFalse(saving.isEnabled)
+        XCTAssertFalse(app.alerts.firstMatch.exists)
+        assertShown(app.navigationBars["Task detail"])
+        assertShown(text("Water the balcony"))
+    }
+
     func testBackDuringASaveDoesNothing() {
         launch(serviceDelayMilliseconds: 8_000)
         signIn()
