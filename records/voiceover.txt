@@ -1,0 +1,22 @@
+(start) Packaging proof destructive
+Aa
+Open glass step sheet Button
+Native buttons
+Button taps: 0
+Ready
+Add note Button
+Save note Button
+Discard draft Button
+Delete note Button
+Disabled
+Share note dimmed Button
+Send note dimmed Button
+Clear draft dimmed Button
+Erase note dimmed Button
+Busy
+Load notes Loading dimmed Button
+Sync notes Syncing dimmed Button
+Revert draft Reverting dimmed Button
+Reset notes Resetting dimmed Button
+160 wide
+Save changes Button

@@ -1,0 +1,13 @@
+== before
+NativeButtonAndroidTest > anActionKeptFromADisabledButtonCallsNothing FAILED
+    java.lang.IllegalStateException: Cannot read CompositionLocal because the Modifier node is not currently attached.
+        at androidx.compose.ui.internal.InlineClassHelperKt.throwIllegalStateException(InlineClassHelper.kt:28)
+NativeButtonAndroidTest > anActionKeptFromABusyButtonCallsNothing FAILED
+    java.lang.IllegalStateException: Cannot read CompositionLocal because the Modifier node is not currently attached.
+        at androidx.compose.ui.internal.InlineClassHelperKt.throwIllegalStateException(InlineClassHelper.kt:28)
+19 tests completed, 2 failed
+> Task :cobra-ui:testAndroidHostTest FAILED
+BUILD FAILED in 44s
+== after
+> Task :cobra-ui:testAndroidHostTest
+BUILD SUCCESSFUL in 1m 14s

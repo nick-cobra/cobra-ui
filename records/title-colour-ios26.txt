@@ -1,0 +1,14 @@
+== hosted test before the repair, iOS 26.5
+cobra.ui.NativeButtonHostTest.theTitleOfAProminentGlassButtonKeepsItsColour[iosSimulatorArm64] FAILED
+    kotlin.AssertionError at null:-1
+14 tests completed, 1 failed
+> Task :cobra-ui:iosSimulatorArm64Test FAILED
+BUILD FAILED in 1m 47s
+== after
+BUILD SUCCESSFUL in 2m 18s
+== white pixels in the sample, before, iOS 26.5
+PackagingNativeButtonTests.swift:94: error: -[PackagingUITests.PackagingNativeButtonTests testProminentTitlesAreDrawnInTheColourTheyAskFor] : XCTAssertGreaterThan failed: ("0") is not greater than ("100") - Save note after System
+Test Case '-[PackagingUITests.PackagingNativeButtonTests testProminentTitlesAreDrawnInTheColourTheyAskFor]' failed (16.451 seconds).
+== after
+Test Case '-[PackagingUITests.PackagingNativeButtonTests testProminentTitlesAreDrawnInTheColourTheyAskFor]' passed (33.475 seconds).
+Test Case '-[PackagingUITests.PackagingNativeButtonTests testProminentTitlesAreDrawnInTheColourTheyAskFor]' passed (42.207 seconds).

@@ -1,0 +1,13 @@
+cobra.ui.NativeButtonHostTest.theSpinnerOfAGrayButtonFollowsTheTint[iosSimulatorArm64] FAILED
+    kotlin.AssertionError at null:-1
+cobra.ui.NativeButtonMeasuringTest.everyLineOfALongLabelIsClearOfTheRoundCorners[iosSimulatorArm64] FAILED
+    kotlin.AssertionError at null:-1
+cobra.ui.NativeButtonMeasuringTest.aGlassButtonIsACapsuleOnOneLineAndKeepsThoseCornersWhenItIsTaller[iosSimulatorArm64] FAILED
+    kotlin.AssertionError at null:-1
+> Task :cobra-ui:iosSimulatorArm64Test FAILED
+22 tests completed, 3 failed
+BUILD FAILED in 2m 9s
+  FAIL NativeButtonHostTest theSpinnerOfAGrayButtonFollowsTheTint[iosSimulatorArm64] | kotlin.AssertionError: kotlin.AssertionError: busy from the start. Expected <UIExtendedSRGBColorSpace 0.5 0 0.5 1>, actual <<UIDynamicCatalogSystemColor: 0x106c90700; name = systemBlueColor>>.
+  FAIL NativeButtonMeasuringTest everyLineOfALongLabelIsClearOfTheRoundCorners[iosSimulatorArm64] | kotlin.AssertionError: kotlin.AssertionError: Standard, 3 lines at Largest: the first line is 4.357253731225953 points outside a corner of 98.66666666666667
+  FAIL NativeButtonMeasuringTest aGlassButtonIsACapsuleOnOneLineAndKeepsThoseCornersWhenItIsTaller[iosSimulatorArm64] | kotlin.AssertionError: kotlin.AssertionError: two lines. Expected <22.0> with absolute tolerance <0.5>, actual <27.166666666666668>.
+TOTAL 22 FAILED 3 SKIPPED 0

@@ -1,0 +1,53 @@
+Android sample tests on 8cbc4da:
+cobra.sample.AdaptiveThemeJourneyTest 3
+  ok   AdaptiveThemeJourneyTest aCustomDarkSchemeReachesTheContentAndTheOpenStepSheet  
+  ok   AdaptiveThemeJourneyTest aCustomLightSchemeReachesTheContentAndTheOpenStepSheet  
+  ok   AdaptiveThemeJourneyTest changingTheSchemeKeepsTheControl  
+cobra.sample.ButtonDemonstrationTest 1
+  ok   ButtonDemonstrationTest galleryShowsEveryStateAndOnlyReadyButtonsCountTaps  
+cobra.sample.GalleryJourneyTest 8
+  ok   GalleryJourneyTest confirmedRemovalRetiresTheRemovedTasksParkedEditorAndReturnsToTheList  
+  ok   GalleryJourneyTest confirmationCompletesTheEditedTaskOnlyAfterConfirmAndReturnsThatStateToTasks  
+  ok   GalleryJourneyTest nativeBackAtTheTasksRootReturnsToGalleryAndTheNextTaskStillOpens  
+  ok   GalleryJourneyTest anOldEditorActionCannotBorrowTheReplacementHostsMountIdentity  
+  ok   GalleryJourneyTest galleryTasksSaveReturnsTheCommittedValueToItsExactRetainedRoot  
+  ok   GalleryJourneyTest menuRemovalUsesTheEditedTaskAndUpdatesTheSameRetainedList  
+  ok   GalleryJourneyTest switchingTabsRemountsTheSameEditorWithoutLosingItsDraftOrInventingAPop  
+  ok   GalleryJourneyTest appearanceUpdatesTheRetainedEditorSurfaceWithoutResettingItsDraft  
+cobra.sample.GalleryPickerJourneyTest 2
+  ok   GalleryPickerJourneyTest rangeChangeAffectsThePendingCalendarWithoutWritingUntilConfirm  
+  ok   GalleryPickerJourneyTest aDeviceClockChangeOnResumeDismissesTheOldTimeSessionWithoutCommittingItsDraft  
+cobra.sample.GlassButtonTrialTest 1
+  ok   GlassButtonTrialTest galleryHasNoGlassTrialEntryOnAndroid  
+cobra.sample.PackagingJourneyTest 3
+  ok   PackagingJourneyTest publishedSheetUpdatesItsOpenContentAndReturnsToTheList  
+  ok   PackagingJourneyTest publishedNavigationContractCorrelatesTheExactParent  
+  ok   PackagingJourneyTest packagedContentReturnsToItsOriginalListAfterBackAndPresentation  
+cobra.sample.PackagingMenuJourneyTest 1
+  ok   PackagingMenuJourneyTest menuCommitsSortAndConfirmsOnlyTheExactLocalRemovalAcrossBack  
+cobra.sample.PackagingNavigationJourneyTest 7
+  ok   PackagingNavigationJourneyTest actualEditorSaveUpdatesItsExactTaskAndReturnsThroughTheRetainedDetailToTheOriginalList  
+  ok   PackagingNavigationJourneyTest realCancelledPredictiveBackRetainsDraftAndCompletedCleanBackReturnsToExactDetail  
+  ok   PackagingNavigationJourneyTest dirtyCancelCanKeepItsDraftThenDiscardToTheExactUnchangedTask  
+  ok   PackagingNavigationJourneyTest refusedSaveRetainsTheSameCleanEditorUntilTheCallerReleasesItsGuard  
+  ok   PackagingNavigationJourneyTest returningToTasksRevalidatesTheRetainedEditorAgainstItsConsumerOwnedData  
+  ok   PackagingNavigationJourneyTest completedBackConsumesInnerOptionsAndRefusesAHeldExitBeforeReturningNormally  
+  ok   PackagingNavigationJourneyTest blankTitleDisablesTheActualEditorToolbarSave  
+cobra.sample.PackagingPickerJourneyTest 2
+  ok   PackagingPickerJourneyTest timeConfirmUpdatesTheOriginalTaskFieldAndCancelKeepsIt  
+  ok   PackagingPickerJourneyTest dateConfirmUpdatesTheOriginalTaskFieldAndCancelKeepsIt  
+cobra.sample.PackagingTaskStateTest 3
+  ok   PackagingTaskStateTest blankSaveCannotChangeEitherTaskOrDismissTheDirtyConfirmation  
+  ok   PackagingTaskStateTest saveUpdatesOnlyItsExactTaskAndNormalisesTheRetainedDraftUnderAnExitGuard  
+  ok   PackagingTaskStateTest innerChildConsumesBackBeforeTheNativeLeafAndDirtyExitWaitsForSettlement  
+cobra.sample.StepFlowJourneyTest 5
+  ok   StepFlowJourneyTest pickerStepsKeepTheOldValueOnBackAndCommitOnConfirm  
+  ok   StepFlowJourneyTest pushBackAndCloseStayWithTheCallersStack  
+  ok   StepFlowJourneyTest aDirtyDraftSurvivesEveryDeclinedExitAndCompletesOnceOnDiscard  
+  ok   StepFlowJourneyTest aDirtySwipeHidesOnAndroidThenTheDeclinedChoiceBringsTheDraftBack  
+  ok   StepFlowJourneyTest aGuardRefusesBackScrimAndSwipeAndCloseIsUnavailable  
+TOTAL 36 FAILED 0 SKIPPED 0
+
+The same task on the tree of the final head (try/39-next5 suite, no list kept):
+> Task :shared:testAndroidHostTest
+BUILD SUCCESSFUL in 1m 39s

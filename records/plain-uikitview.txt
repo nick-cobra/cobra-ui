@@ -1,0 +1,19 @@
+cobra.ui.NativeButtonMeasuringTest.aRowOfMinimumHeightGivesBothButtonsTheHeightOfTheTaller[iosSimulatorArm64] FAILED
+    kotlin.AssertionError at null:-1
+cobra.ui.NativeButtonMeasuringTest.aColumnOfMaximumWidthIsAsWideAsItsWidestButton[iosSimulatorArm64] FAILED
+    kotlin.AssertionError at null:-1
+cobra.ui.NativeButtonMeasuringTest.theReportedHeightForAWidthIsTheHeightAtThatWidth[iosSimulatorArm64] FAILED
+    kotlin.AssertionError at null:-1
+cobra.ui.NativeButtonMeasuringTest.aChangedLabelIsReportedAndUsed[iosSimulatorArm64] FAILED
+    kotlin.AssertionError at null:-1
+cobra.ui.NativeButtonMeasuringTest.aChangedTextSizeIsReportedAndUsed[iosSimulatorArm64] FAILED
+    kotlin.AssertionError at null:-1
+> Task :cobra-ui:iosSimulatorArm64Test FAILED
+6 tests completed, 5 failed
+BUILD FAILED in 53s
+  FAIL NativeButtonMeasuringTest aRowOfMinimumHeightGivesBothButtonsTheHeightOfTheTaller[iosSimulatorArm64] | kotlin.AssertionError: kotlin.AssertionError: Save at Default: 14.0
+  FAIL NativeButtonMeasuringTest aColumnOfMaximumWidthIsAsWideAsItsWidestButton[iosSimulatorArm64] | kotlin.AssertionError: kotlin.AssertionError: Save at Default
+  FAIL NativeButtonMeasuringTest theReportedHeightForAWidthIsTheHeightAtThatWidth[iosSimulatorArm64] | kotlin.AssertionError: kotlin.AssertionError: Save at Default, 160 wide: Asked(minHeight=42, maxHeight=42, maxWidth=72, laidOut=480 x 42, density=3.0)
+  FAIL NativeButtonMeasuringTest aChangedLabelIsReportedAndUsed[iosSimulatorArm64] | kotlin.AssertionError: kotlin.AssertionError: Save to Save changes at Default: Asked(minHeight=42, maxHeight=42, maxWidth=72, laidOut=480 x 42, density=3.0)
+  FAIL NativeButtonMeasuringTest aChangedTextSizeIsReportedAndUsed[iosSimulatorArm64] | kotlin.AssertionError: kotlin.AssertionError: Save, back to the default size. Expected <Asked(minHeight=42, maxHeight=42, maxWidth=72, laidOut=480 x 42, density=3.0)>, actual <Asked(minHeight=103, maxHeight=103, maxWidth=183, laidOut=480 x 103, density=3.0)>.
+TOTAL 6 FAILED 5 SKIPPED 0

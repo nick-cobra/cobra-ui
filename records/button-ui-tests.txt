@@ -1,0 +1,36 @@
+== ios272-light
+Test Case '-[PackagingUITests.PackagingNativeButtonTests testADragFromTheButtonScrollsWithoutATap]' passed (26.723 seconds).
+Test Case '-[PackagingUITests.PackagingNativeButtonTests testDisabledAndBusyButtonsCallNothing]' passed (26.379 seconds).
+Test Case '-[PackagingUITests.PackagingNativeButtonTests testEachButtonIsOneElementWithItsState]' passed (19.812 seconds).
+Test Case '-[PackagingUITests.PackagingNativeButtonTests testLongLabelsWrapInsideTheirWidthsAtTheLargestTextSize]' passed (32.564 seconds).
+Test Case '-[PackagingUITests.PackagingNativeButtonTests testOneTapCallsTheCallbackOnce]' passed (31.888 seconds).
+	 Executed 5 tests, with 0 failures (0 unexpected) in 137.365 (137.377) seconds
+	 Executed 5 tests, with 0 failures (0 unexpected) in 137.365 (137.377) seconds
+	 Executed 5 tests, with 0 failures (0 unexpected) in 137.365 (137.379) seconds
+== ios272-dark
+Test Case '-[PackagingUITests.PackagingNativeButtonTests testADragFromTheButtonScrollsWithoutATap]' passed (26.429 seconds).
+Test Case '-[PackagingUITests.PackagingNativeButtonTests testDisabledAndBusyButtonsCallNothing]' passed (30.116 seconds).
+Test Case '-[PackagingUITests.PackagingNativeButtonTests testEachButtonIsOneElementWithItsState]' passed (24.829 seconds).
+Test Case '-[PackagingUITests.PackagingNativeButtonTests testLongLabelsWrapInsideTheirWidthsAtTheLargestTextSize]' passed (35.658 seconds).
+Test Case '-[PackagingUITests.PackagingNativeButtonTests testOneTapCallsTheCallbackOnce]' passed (25.782 seconds).
+	 Executed 5 tests, with 0 failures (0 unexpected) in 142.815 (142.823) seconds
+	 Executed 5 tests, with 0 failures (0 unexpected) in 142.815 (142.823) seconds
+	 Executed 5 tests, with 0 failures (0 unexpected) in 142.815 (142.826) seconds
+== ios186-light
+Test Case '-[PackagingUITests.PackagingNativeButtonTests testADragFromTheButtonScrollsWithoutATap]' passed (43.204 seconds).
+Test Case '-[PackagingUITests.PackagingNativeButtonTests testDisabledAndBusyButtonsCallNothing]' passed (25.662 seconds).
+Test Case '-[PackagingUITests.PackagingNativeButtonTests testEachButtonIsOneElementWithItsState]' passed (18.207 seconds).
+Test Case '-[PackagingUITests.PackagingNativeButtonTests testLongLabelsWrapInsideTheirWidthsAtTheLargestTextSize]' passed (24.999 seconds).
+Test Case '-[PackagingUITests.PackagingNativeButtonTests testOneTapCallsTheCallbackOnce]' passed (18.210 seconds).
+	 Executed 5 tests, with 0 failures (0 unexpected) in 130.283 (130.286) seconds
+	 Executed 5 tests, with 0 failures (0 unexpected) in 130.283 (130.287) seconds
+	 Executed 5 tests, with 0 failures (0 unexpected) in 130.283 (130.288) seconds
+== ios186-dark
+Test Case '-[PackagingUITests.PackagingNativeButtonTests testADragFromTheButtonScrollsWithoutATap]' passed (19.332 seconds).
+Test Case '-[PackagingUITests.PackagingNativeButtonTests testDisabledAndBusyButtonsCallNothing]' passed (19.170 seconds).
+Test Case '-[PackagingUITests.PackagingNativeButtonTests testEachButtonIsOneElementWithItsState]' passed (16.534 seconds).
+Test Case '-[PackagingUITests.PackagingNativeButtonTests testLongLabelsWrapInsideTheirWidthsAtTheLargestTextSize]' passed (24.794 seconds).
+Test Case '-[PackagingUITests.PackagingNativeButtonTests testOneTapCallsTheCallbackOnce]' passed (16.774 seconds).
+	 Executed 5 tests, with 0 failures (0 unexpected) in 96.604 (96.607) seconds
+	 Executed 5 tests, with 0 failures (0 unexpected) in 96.604 (96.608) seconds
+	 Executed 5 tests, with 0 failures (0 unexpected) in 96.604 (96.609) seconds

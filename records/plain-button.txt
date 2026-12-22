@@ -1,0 +1,69 @@
+cobra.ui.NativeButtonHostTest.eachStyleAndRoleHasItsConfigurationInBothIosRanges[iosSimulatorArm64] FAILED
+    kotlin.AssertionError at null:-1
+cobra.ui.NativeButtonHostTest.thePublicButtonUsesGlassFromIos26[iosSimulatorArm64] FAILED
+    kotlin.AssertionError at null:-1
+cobra.ui.NativeButtonHostTest.everyChangeUpdatesTheSameButtonAndATapCallsTheCurrentCallbackOnce[iosSimulatorArm64] FAILED
+    kotlin.AssertionError at null:-1
+cobra.ui.NativeButtonHostTest.aDisabledButtonCallsNothing[iosSimulatorArm64] FAILED
+    kotlin.AssertionError at <path>
+cobra.ui.NativeButtonHostTest.aBusyButtonCallsNothing[iosSimulatorArm64] FAILED
+    kotlin.AssertionError at <path>
+cobra.ui.NativeButtonHostTest.aDisabledAndBusyButtonCallsNothing[iosSimulatorArm64] FAILED
+    kotlin.AssertionError at <path>
+cobra.ui.NativeButtonHostTest.anActionKeptFromAMountedButtonCallsNothingAfterItsRemoval[iosSimulatorArm64] FAILED
+    kotlin.AssertionError at null:-1
+cobra.ui.NativeButtonHostTest.busyKeepsTheButtonsSize[iosSimulatorArm64] FAILED
+    kotlin.AssertionError at null:-1
+cobra.ui.NativeButtonHostTest.voiceOverGetsOneButtonWithItsLabelStateAndBusyLabel[iosSimulatorArm64] FAILED
+    kotlin.AssertionError at null:-1
+9 tests completed, 9 failed
+> Task :cobra-ui:iosSimulatorArm64Test FAILED
+BUILD FAILED in 1m 21s
+  FAIL NativeButtonHostTest eachStyleAndRoleHasItsConfigurationInBothIosRanges[iosSimulatorArm64] | kotlin.AssertionError: kotlin.AssertionError: glass=false Standard Normal. Expected <<UIButtonConfiguration: 0x1046d75c0> baseStyle=gray macStyle=automatic buttonSize=medium cornerStyle=dynamic title=<0x10471a200>:'Save' contentInsets=default imagePlacement=leading imagePadding=0 titlePadding=1 titleAlignment=automatic automaticallyUpdateForSelection background=<UIBackgroundConfiguration: 0x1046d0380; Base Style = Cu
+  FAIL NativeButtonHostTest thePublicButtonUsesGlassFromIos26[iosSimulatorArm64] | kotlin.AssertionError: kotlin.AssertionError: Expected <<UIButtonConfiguration: 0x117455680> baseStyle=glass macStyle=automatic buttonSize=medium cornerStyle=capsule title=<0x10a482e00>:'Save' contentInsets=default imagePlacement=leading imagePadding=0 titlePadding=1 titleAlignment=automatic background=<UIBackgroundConfiguration: 0x1046d0e00; Base Style = Custom; cornerRadius = 5.95>>, actual <<UIButtonConfiguration:
+  FAIL NativeButtonHostTest everyChangeUpdatesTheSameButtonAndATapCallsTheCurrentCallbackOnce[iosSimulatorArm64] | kotlin.AssertionError: kotlin.AssertionError: Illegal value: <<UIButtonConfiguration: 0x11748f980> baseStyle=gray macStyle=automatic buttonSize=medium cornerStyle=dynamic title=<0x11747f6a0>:'Save changes' contentInsets=default imagePlacement=leading imagePadding=0 titlePadding=1 titleAlignment=automatic automaticallyUpdateForSelection background=<UIBackgroundConfiguration: 0x1046d1dc0; Base Style = Custom; cornerRad
+  FAIL NativeButtonHostTest aDisabledButtonCallsNothing[iosSimulatorArm64] | kotlin.AssertionError: kotlin.AssertionError: glass=false. Expected <0>, actual <4>.
+  FAIL NativeButtonHostTest aBusyButtonCallsNothing[iosSimulatorArm64] | kotlin.AssertionError: kotlin.AssertionError: glass=false. Expected <0>, actual <4>.
+  FAIL NativeButtonHostTest aDisabledAndBusyButtonCallsNothing[iosSimulatorArm64] | kotlin.AssertionError: kotlin.AssertionError: glass=false. Expected <0>, actual <4>.
+  FAIL NativeButtonHostTest anActionKeptFromAMountedButtonCallsNothingAfterItsRemoval[iosSimulatorArm64] | kotlin.AssertionError: kotlin.AssertionError: Expected <1>, actual <4>.
+  FAIL NativeButtonHostTest busyKeepsTheButtonsSize[iosSimulatorArm64] | kotlin.AssertionError: kotlin.AssertionError: OK at Default, glass=false
+  FAIL NativeButtonHostTest voiceOverGetsOneButtonWithItsLabelStateAndBusyLabel[iosSimulatorArm64] | kotlin.AssertionError: kotlin.AssertionError: Expected value to be true.
+TOTAL 9 FAILED 9 SKIPPED 0
+NativeButtonAndroidTest > aChangedLabelOrTextSizeIsReportedAndUsed FAILED
+    java.lang.AssertionError: Save: Asked(minHeight=96, maxHeight=96, maxWidth=159, laidOut=320 x 96) expected:<96> but was:<80>
+NativeButtonAndroidTest > eachStyleAndRoleTakesItsColoursFromTheAppsMaterialTheme FAILED
+    java.lang.AssertionError: (Prominent, Normal) has no container Color(0.0627451, 0.1254902, 0.1882353, 1.0, sRGB IEC61966-2.1)
+NativeButtonAndroidTest > aDisabledButtonCallsNothing FAILED
+    java.lang.AssertionError: expected:<0> but was:<2>
+NativeButtonAndroidTest > aDisabledAndBusyButtonCallsNothing FAILED
+    java.lang.AssertionError: expected:<0> but was:<2>
+NativeButtonAndroidTest > aBusyButtonShowsAProgressIndicatorInPlaceOfItsLabel FAILED
+    java.lang.AssertionError: 75,20 expected:<Color(0.1254902, 0.1882353, 0.2509804, 1.0, sRGB IEC61966-2.1)> but was:<Color(0.101960786, 0.105882354, 0.1254902, 1.0, sRGB IEC61966-2.1)>
+NativeButtonAndroidTest > aDisabledButtonLooksDisabledAndABusyOneKeepsItsColoursEvenWhenDisabled FAILED
+    java.lang.AssertionError: (Prominent, Normal) busy, enabled=true: container
+NativeButtonAndroidTest > everyChangeIsShownAndATapCallsTheCurrentCallbackOnce FAILED
+    java.lang.AssertionError: mount
+NativeButtonAndroidTest > aBusyButtonCallsNothing FAILED
+    java.lang.AssertionError: expected:<0> but was:<2>
+NativeButtonAndroidTest > talkBackGetsOneButtonWithItsLabelStateAndBusyLabel FAILED
+    java.lang.AssertionError: expected:<true> but was:<false>
+NativeButtonAndroidTest > theReportedHeightForAWidthIsTheHeightAtThatWidth FAILED
+    java.lang.AssertionError: Save at 1.0, 100 wide: Asked(minHeight=96, maxHeight=96, maxWidth=159, laidOut=200 x 96) expected:<96> but was:<80>
+NativeButtonAndroidTest > aRowOfMinimumHeightGivesBothButtonsTheHeightOfTheTaller FAILED
+    java.lang.AssertionError: Save at 1.0
+NativeButtonAndroidTest > anActionKeptFromAMountedButtonCallsNothingAfterItsRemoval FAILED
+14 tests completed, 12 failed
+> Task :cobra-ui:testAndroidHostTest FAILED
+BUILD FAILED in 58s
+  FAIL NativeButtonAndroidTest aChangedLabelOrTextSizeIsReportedAndUsed | java.lang.AssertionError: Save: Asked(minHeight=96, maxHeight=96, maxWidth=159, laidOut=320 x 96) expected:<96> but was:<80>
+  FAIL NativeButtonAndroidTest eachStyleAndRoleTakesItsColoursFromTheAppsMaterialTheme | java.lang.AssertionError: (Prominent, Normal) has no container Color(0.0627451, 0.1254902, 0.1882353, 1.0, sRGB IEC61966-2.1)
+  FAIL NativeButtonAndroidTest aDisabledButtonCallsNothing | java.lang.AssertionError: expected:<0> but was:<2>
+  FAIL NativeButtonAndroidTest aDisabledAndBusyButtonCallsNothing | java.lang.AssertionError: expected:<0> but was:<2>
+  FAIL NativeButtonAndroidTest aBusyButtonShowsAProgressIndicatorInPlaceOfItsLabel | java.lang.AssertionError: 75,20 expected:<Color(0.1254902, 0.1882353, 0.2509804, 1.0, sRGB IEC61966-2.1)> but was:<Color(0.101960786, 0.105882354, 0.1254902, 1.0, sRGB IEC61966-2.1)>
+  FAIL NativeButtonAndroidTest aDisabledButtonLooksDisabledAndABusyOneKeepsItsColoursEvenWhenDisabled | java.lang.AssertionError: (Prominent, Normal) busy, enabled=true: container
+  FAIL NativeButtonAndroidTest everyChangeIsShownAndATapCallsTheCurrentCallbackOnce | java.lang.AssertionError: mount
+  FAIL NativeButtonAndroidTest aBusyButtonCallsNothing | java.lang.AssertionError: expected:<0> but was:<2>
+  FAIL NativeButtonAndroidTest talkBackGetsOneButtonWithItsLabelStateAndBusyLabel | java.lang.AssertionError: expected:<true> but was:<false>
+  FAIL NativeButtonAndroidTest theReportedHeightForAWidthIsTheHeightAtThatWidth | java.lang.AssertionError: Save at 1.0, 100 wide: Asked(minHeight=96, maxHeight=96, maxWidth=159, laidOut=200 x 96) expected:<96> but was:<80>
+  FAIL NativeButtonAndroidTest aRowOfMinimumHeightGivesBothButtonsTheHeightOfTheTaller | java.lang.AssertionError: Save at 1.0
+TOTAL 14 FAILED 12 SKIPPED 0

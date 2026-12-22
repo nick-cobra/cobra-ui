@@ -1,0 +1,4 @@
+:cobra-ui iOS suite on an iOS 18.6 simulator, commit 8cbc4da. The names of the tests were not kept.
+> Task :cobra-ui:iosSimulatorArm64Test
+BUILD SUCCESSFUL in 2m 21s
+TOTAL 214 FAILED 0 SKIPPED 0
