@@ -32,15 +32,19 @@ internal class HeldAlertUIKit(
     private var dismissal: () -> Unit = {}
 
     /** As in the library, each caller has its own host object over the same screen. */
-    fun host() = IosPresentationHost(
-        root = root,
-        presentedController = { chain.getOrNull(chain.indexOf(it) + 1) },
+    fun host(caller: UIViewController = root) = IosPresentationHost(
+        root = caller,
+        presentedController = { if (it in chain) chain.getOrNull(chain.indexOf(it) + 1) else null },
         isDismissing = { false },
-        isAttachedToWindow = { if (it === root) hostReady() else attachedWhileShowing || it in shown },
+        isAttachedToWindow = { if (it === root || it === caller) hostReady() else attachedWhileShowing || it in shown },
+        parentController = { if (it === root) null else root },
     )
 
-    fun presenter() = IosAlertPresenter(
-        host = host(),
+    /** A caller inside a child controller, which does not itself report what [root] presents. */
+    fun childPresenter() = presenter(host(caller = UIViewController(nibName = null, bundle = null)))
+
+    fun presenter(host: IosPresentationHost = host()) = IosAlertPresenter(
+        host = host,
         controllerFactory = { spec, onConfirm, _, _ ->
             Alert(spec.title, onConfirm) { alert, onDismissed ->
                 events += "dismiss ${alert.name}"
@@ -52,7 +56,7 @@ internal class HeldAlertUIKit(
             }.also { alerts += it }
         },
         presentController = { target, controller, onPresented ->
-            events += "present ${(controller as Alert).name}" + if (target === root) "" else " over an alert"
+            events += "present ${(controller as Alert).name}" + if (target is Alert) " over an alert" else ""
             if (!declines) {
                 chain += controller
                 completions[controller] = onPresented

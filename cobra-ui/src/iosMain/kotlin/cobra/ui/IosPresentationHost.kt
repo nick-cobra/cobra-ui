@@ -48,9 +48,10 @@ public class IosPresentationHost(
     },
 ) {
     fun topMostPresentableController(): UIViewController? {
+        if (isBehindLeavingAlert()) return null
         var top = root
         while (true) {
-            if (isDismissing(top) || alertsLeavingOnceShown.containsObject(top) || !isAttachedToWindow(top)) return null
+            if (isDismissing(top) || !isAttachedToWindow(top)) return null
             top = presentedController(top) ?: return top
         }
     }
@@ -66,12 +67,14 @@ public class IosPresentationHost(
             generateSequence(presentedController(owner)) { presentedController(it) }
         }
 
+    private fun isBehindLeavingAlert(): Boolean = takenControllers().any { alertsLeavingOnceShown.containsObject(it) }
+
     /**
      * Awaits the frame of the next attempt, passing over those on which one of [alertsLeavingOnceShown]
      * is in the way. Waiting for it is not a refusal, so it uses no retry.
      */
     internal suspend fun awaitRetryFrame(isWanted: () -> Boolean = { true }) {
-        do withFrameNanos { } while (isWanted() && takenControllers().any { alertsLeavingOnceShown.containsObject(it) })
+        do withFrameNanos { } while (isWanted() && isBehindLeavingAlert())
     }
 
     fun containsPresentedController(controller: UIViewController): Boolean {

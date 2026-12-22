@@ -155,12 +155,21 @@ class NativeAlertPresentationTest {
     }
 
     @Test
-    fun anAlertOutlastsAnotherCallersSlowAlert() = runComposeUiTest {
+    fun anAlertOutlastsAnotherCallersSlowAlert() = assertWaitsForAnotherCaller { presenter() }
+
+    @Test
+    fun anAlertFromAChildControllerOutlastsASlowAlertOfItsParent() = assertWaitsForAnotherCaller { childPresenter() }
+
+    private fun assertWaitsForAnotherCaller(second: HeldAlertUIKit.() -> IosAlertPresenter) = runComposeUiTest {
         val uiKit = HeldAlertUIKit(attachedWhileShowing = true)
         var caller by mutableStateOf("First")
         val received = mutableListOf<String>()
         mainClock.autoAdvance = false
-        setContent { key(caller) { HeldAlert(caller, uiKit, received) } }
+        setContent {
+            key(caller) {
+                HeldAlert(caller, uiKit, received) { if (caller == "First") uiKit.presenter() else uiKit.second() }
+            }
+        }
         mainClock.advanceTimeByFrame()
         caller = "Second"
         repeat(SLOW_FRAMES) { mainClock.advanceTimeByFrame() }
@@ -216,7 +225,12 @@ class NativeAlertPresentationTest {
     }
 
     @Composable
-    private fun HeldAlert(title: String, uiKit: HeldAlertUIKit, received: MutableList<String>) {
+    private fun HeldAlert(
+        title: String,
+        uiKit: HeldAlertUIKit,
+        received: MutableList<String>,
+        presenter: () -> IosAlertPresenter = { uiKit.presenter() },
+    ) {
         NativeAlertPresentation(
             title = title,
             text = null,
@@ -224,7 +238,7 @@ class NativeAlertPresentationTest {
             additional = null,
             dismiss = null,
             onDismissRequest = { received += "request $title" },
-            presenter = remember { uiKit.presenter() },
+            presenter = remember { presenter() },
         )
     }
 
