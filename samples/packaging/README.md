@@ -75,6 +75,10 @@ These build minima do not substitute for that runtime evidence.
   body-text scale to Compose. Presented content inherits that font scale while
   keeping its own physical window density. Text reflow and keyboard avoidance
   preserve the same actions and draft.
+- On Android, "Material scheme" in the Adaptive theme section switches between
+  the platform colours and a custom Material scheme passed to `CobraTheme`. The
+  section and its step sheet use the same theme root. iOS keeps its UIKit
+  colours, so it does not show the control.
 
 ## Compatibility and lifetime proof
 

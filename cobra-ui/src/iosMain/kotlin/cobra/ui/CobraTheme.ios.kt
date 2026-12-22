@@ -1,6 +1,7 @@
 package cobra.ui
 
 import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.material3.ColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
@@ -77,6 +78,7 @@ private class CobraTraitObserverView(
 @OptIn(ExperimentalForeignApi::class)
 @Composable
 internal actual fun rememberPlatformCobraThemeState(
+    androidColorScheme: ColorScheme?,
     darkTheme: Boolean?,
     accent: Color?,
 ): CobraThemeState {
