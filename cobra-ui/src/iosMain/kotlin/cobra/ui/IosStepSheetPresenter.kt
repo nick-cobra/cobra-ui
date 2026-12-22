@@ -145,6 +145,9 @@ internal class IosStepSheetPresenter(
 
     /** A superseded presentation that has not yet left the screen. */
     private var departing: Presentation? = null
+
+    /** Presentations given up before UIKit took them; it may still show one late. */
+    private val dropped = mutableListOf<Presentation>()
     private var requested = false
 
     /** The user, or an exhausted retry, ended this request; an unchanged one must not reopen it. */
@@ -180,7 +183,7 @@ internal class IosStepSheetPresenter(
         pendingSheet?.let { awaiting ->
             if (awaiting !== current || awaiting.dismissing) {
                 pendingSheet = null
-            } else if (awaiting.appeared || presentationHost.hasTaken(awaiting.navigation)) {
+            } else if (isTaken(awaiting)) {
                 pendingSheet = null
                 return true
             } else if (pendingGraceFrames > 0) {
@@ -203,6 +206,13 @@ internal class IosStepSheetPresenter(
             callbacks.onDismissed()
             return true
         }
+        dropped.firstOrNull { presentationHost.hasTaken(it.navigation) }?.let { late ->
+            // UIKit took it after all. Its dismissal would also remove a sheet presented over it.
+            dropped.remove(late)
+            late.gone = false
+            departing = late
+            return false
+        }
         val target = presentationHost.topMostPresentableController() ?: return false
         requested = false
         val sheet = createPresentation(request)
@@ -211,7 +221,7 @@ internal class IosStepSheetPresenter(
         pendingGraceFrames = STEP_PRESENT_ACCEPTANCE_GRACE_FRAMES
         refresh(sheet)
         driver.present(target, sheet.navigation) { arrived(sheet) }
-        if (sheet.appeared || presentationHost.hasTaken(sheet.navigation)) {
+        if (isTaken(sheet)) {
             if (pendingSheet === sheet) pendingSheet = null
             return true
         }
@@ -343,10 +353,19 @@ internal class IosStepSheetPresenter(
         sheet.appeared = true
         if (pendingSheet === sheet) pendingSheet = null
         // A dismissal asked for during the animation, or a retirement, waits until here.
-        if (sheet !== current || sheet.dismissing) startDismissal(sheet)
+        if (sheet !== current || sheet.dismissing) startDismissal(sheet) else dropped.clear()
     }
 
+    /** False while UIKit has neither shown nor accepted [sheet], so its completion may never come. */
+    private fun isTaken(sheet: Presentation): Boolean =
+        sheet.appeared || presentationHost.hasTaken(sheet.navigation)
+
     private fun beginDismissal(sheet: Presentation) {
+        if (!isTaken(sheet)) {
+            drop(sheet)
+            callbacks.onDismissed()
+            return
+        }
         sheet.dismissing = true
         if (pendingSheet === sheet) pendingSheet = null
         refresh(sheet)
@@ -354,13 +373,26 @@ internal class IosStepSheetPresenter(
     }
 
     private fun supersede(sheet: Presentation) {
-        current = null
-        if (pendingSheet === sheet) pendingSheet = null
-        departing = sheet
         spent = false
         requested = true
-        retire(sheet)
+        if (isTaken(sheet)) {
+            current = null
+            if (pendingSheet === sheet) pendingSheet = null
+            departing = sheet
+            retire(sheet)
+        } else {
+            drop(sheet)
+        }
         callbacks.onPresentationNeeded()
+    }
+
+    /** Forgets a presentation UIKit has not taken; [arrived] still takes it away if it comes late. */
+    private fun drop(sheet: Presentation) {
+        current = null
+        if (pendingSheet === sheet) pendingSheet = null
+        retire(sheet)
+        release(sheet)
+        dropped += sheet
     }
 
     /** Takes a presentation away without any further report from it. */
