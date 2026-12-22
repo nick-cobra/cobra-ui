@@ -45,8 +45,10 @@ final class RemountTests: XCTestCase {
         try await activate("Sign in")
         service.signIns[0](heldAccount, nil)
         try await activate("Water the garden")
+        try await eventually("the detail to settle") { self.state.currentSession?.routes().count == 2 }
         try await activate("Edit")
         try await waitFor("Notes")
+        try await eventually("the form to settle") { self.state.currentSession?.routes().count == 3 }
         let form = try XCTUnwrap(state.currentSession?.routes().last?.form)
         form.title = "Water the balcony"
         form.notes = "Kept notes"
@@ -67,8 +69,8 @@ final class RemountTests: XCTestCase {
             self.navigationController?.viewControllers.map(\.title) == ["Tasks", "Task detail"]
         }
         try await waitFor("Water the balcony")
+        try await eventually("the form to be dropped") { self.state.currentSession?.routes().count == 2 }
         XCTAssertEqual(service.saves.count, 1)
-        XCTAssertEqual(state.currentSession?.routes().count, 2)
     }
 
     private let heldAccount = Account(email: "alex@example.com", tasks: [
