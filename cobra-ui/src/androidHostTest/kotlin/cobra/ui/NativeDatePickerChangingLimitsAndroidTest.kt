@@ -457,6 +457,67 @@ abstract class NativeDatePickerChangingLimitsCases {
         }
     }
 
+    /** One turn, so that nothing else changes the calendar after the month has left. */
+    @Test
+    fun stateReadForTheMonthJustLeftCausesNoRefresh() {
+        var allowed by mutableStateOf(true)
+        var calls = 0
+        picking { picker ->
+            change {
+                picker.bounds = throughDecember
+                picker.selectable = { calls++; it != LocalDate(2026, 10, 5) || allowed }
+            }
+            nextMonth()
+            val turns = listOf<Pair<() -> Unit, () -> Unit>>(
+                { nextMonth() } to { previousMonth() },
+                { previousMonth() } to { nextMonth() },
+            )
+            turns.forEach { (leave, comeBack) ->
+                leave()
+                dayNode(LocalDate(2026, 10, 5)).assertDoesNotExist()
+                calls = 0
+                change { allowed = !allowed }
+                assertEquals(0, calls)
+
+                comeBack()
+                dayNode(LocalDate(2026, 10, 5)).assertIsDisplayed()
+                    .run { if (allowed) assertIsEnabled() else assertIsNotEnabled() }
+            }
+        }
+    }
+
+    /** Halfway through a turn two months are drawn and only one of them is the month on display. */
+    @Test
+    fun stateReadForANeighbouringMonthStillDrawnRefreshesIt() {
+        val october = LocalDate(2026, 10, 5)
+        var allowed by mutableStateOf(true)
+        var calls = 0
+        picking { picker ->
+            change {
+                picker.bounds = throughDecember
+                picker.selectable = { calls++; it != october || allowed }
+            }
+            mainClock.autoAdvance = false
+            onNodeWithContentDescription("Change to next month").performClick()
+            mainClock.advanceTimeBy(100)
+            onNodeWithText("September 2026").assertIsDisplayed()
+            dayNode(day(5)).assertExists()
+            dayNode(october).assertIsEnabled()
+
+            calls = 0
+            runOnIdle { allowed = false }
+            mainClock.advanceTimeBy(64)
+            assertTrue(calls > 0)
+            onNodeWithText("September 2026").assertIsDisplayed()
+            dayNode(day(5)).assertExists()
+            dayNode(october).assertIsNotEnabled()
+
+            mainClock.autoAdvance = true
+            waitForIdle()
+            dayNode(october).assertIsDisplayed().assertIsNotEnabled()
+        }
+    }
+
     @Test
     fun aSelectedDayInAMonthThatHasLeftStillDecidesConfirm() {
         var allowed by mutableStateOf(true)
