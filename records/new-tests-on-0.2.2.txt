@@ -1,0 +1,51 @@
+cobra.ui.IosAlertPresenterTest.aChangedSpecWaitsForTheTakenAlertToFinishShowing[iosSimulatorArm64] FAILED
+    kotlin.AssertionError at null:-1
+cobra.ui.IosAlertPresenterTest.anAlertRemovedWhileShowingIsDismissedOnceItHasShown[iosSimulatorArm64] FAILED
+    kotlin.AssertionError at null:-1
+cobra.ui.IosAlertPresenterTest.anAlertRemovedWhileItsPredecessorLeavesDoesNotDismissItAgain[iosSimulatorArm64] FAILED
+    kotlin.AssertionError at null:-1
+cobra.ui.IosAlertPresenterTest.anotherAlertIsNotPresentedOverOneThatIsWaitingToLeave[iosSimulatorArm64] FAILED
+    kotlin.AssertionError at null:-1
+cobra.ui.IosAlertPresenterTest.anAlertIsNotPresentedFromWithinOneThatIsWaitingToLeave[iosSimulatorArm64] FAILED
+    kotlin.AssertionError at null:-1
+cobra.ui.NativeAlertPresentationTest.aSlowAlertThatUIKitTookIsNeitherRepeatedNorLost[iosSimulatorArm64] FAILED
+    kotlin.AssertionError at <path>
+cobra.ui.NativeAlertPresentationTest.aSlowAlertCanBeAnsweredBeforeUIKitHasFinishedShowingIt[iosSimulatorArm64] FAILED
+    kotlin.AssertionError at <path>
+cobra.ui.NativeAlertPresentationTest.anAlertTakenOnTheLastAllowedFrameIsNotReportedAsDismissed[iosSimulatorArm64] FAILED
+    kotlin.AssertionError at null:-1
+cobra.ui.NativeAlertPresentationTest.aChangedAlertOutlastsASlowPredecessor[iosSimulatorArm64] FAILED
+    kotlin.AssertionError at null:-1
+cobra.ui.NativeAlertPresentationTest.anAlertOutlastsAnotherCallersSlowAlert[iosSimulatorArm64] FAILED
+    kotlin.AssertionError at <path>
+cobra.ui.NativeAlertPresentationTest.anAlertFromAChildControllerOutlastsASlowAlertOfItsParent[iosSimulatorArm64] FAILED
+    kotlin.AssertionError at <path>
+cobra.ui.NativeAlertPresentationTest.anAlertRemovedWhileItWaitsForAnotherIsNeverPresented[iosSimulatorArm64] FAILED
+    kotlin.IllegalArgumentException at null:-1
+cobra.ui.SheetBehindSlowAlertTest.aSheetOutlastsTheAlert[iosSimulatorArm64] FAILED
+    kotlin.AssertionError at null:-1
+cobra.ui.SheetBehindSlowAlertTest.aStepSheetOutlastsTheAlert[iosSimulatorArm64] FAILED
+    kotlin.AssertionError at null:-1
+cobra.ui.SheetBehindSlowAlertTest.aStepSheetWithdrawnWhileItWaitsEndsAtOnce[iosSimulatorArm64] FAILED
+    kotlin.AssertionError at null:-1
+> Task :cobra-ui:iosSimulatorArm64Test FAILED
+32 tests completed, 15 failed
+FAILURE: Build failed with an exception.
+Execution failed for task ':cobra-ui:iosSimulatorArm64Test'.
+BUILD FAILED in 33s
+  FAIL aChangedSpecWaitsForTheTakenAlertToFinishShowing[iosSimulatorArm64] | kotlin.AssertionError: kotlin.AssertionError: attachedWhileShowing=false. Expected <[present First, shown First, dismiss First, present Second, shown Second]>, actual <[present First, shown First, present Second over an alert, shown Second]>.
+  FAIL anAlertRemovedWhileShowingIsDismissedOnceItHasShown[iosSimulatorArm64] | kotlin.AssertionError: kotlin.AssertionError: updates=[]. Expected <[present First]>, actual <[present First, dismiss First]>.
+  FAIL anAlertRemovedWhileItsPredecessorLeavesDoesNotDismissItAgain[iosSimulatorArm64] | kotlin.AssertionError: kotlin.AssertionError: changedWhileShowing=false. Expected <[present First, shown First, dismiss First]>, actual <[present First, shown First, dismiss First, dismiss First]>.
+  FAIL anotherAlertIsNotPresentedOverOneThatIsWaitingToLeave[iosSimulatorArm64] | kotlin.AssertionError: kotlin.AssertionError: Expected value to be false.
+  FAIL anAlertIsNotPresentedFromWithinOneThatIsWaitingToLeave[iosSimulatorArm64] | kotlin.AssertionError: kotlin.AssertionError: Expected <[present First]>, actual <[present First, dismiss First, present Second over an alert, present Second]>.
+  FAIL aSlowAlertThatUIKitTookIsNeitherRepeatedNorLost[iosSimulatorArm64] | kotlin.AssertionError: kotlin.AssertionError: A slow alert is not a dismissed one. Expected <[]>, actual <[request First]>.
+  FAIL aSlowAlertCanBeAnsweredBeforeUIKitHasFinishedShowingIt[iosSimulatorArm64] | kotlin.AssertionError: kotlin.AssertionError: A slow alert is not a dismissed one. Expected <[]>, actual <[request First]>.
+  FAIL anAlertTakenOnTheLastAllowedFrameIsNotReportedAsDismissed[iosSimulatorArm64] | kotlin.AssertionError: kotlin.AssertionError: Expected <[]>, actual <[request First]>.
+  FAIL aChangedAlertOutlastsASlowPredecessor[iosSimulatorArm64] | kotlin.AssertionError: kotlin.AssertionError: Expected <[present First]>, actual <[present First, dismiss First, present Second]>.
+  FAIL anAlertOutlastsAnotherCallersSlowAlert[iosSimulatorArm64] | kotlin.AssertionError: kotlin.AssertionError: Expected <[present First]>, actual <[present First, dismiss First, present Second]>.
+  FAIL anAlertFromAChildControllerOutlastsASlowAlertOfItsParent[iosSimulatorArm64] | kotlin.AssertionError: kotlin.AssertionError: Expected <[present First]>, actual <[present First, dismiss First, present Second]>.
+  FAIL anAlertRemovedWhileItWaitsForAnotherIsNeverPresented[iosSimulatorArm64] | kotlin.IllegalArgumentException: kotlin.IllegalArgumentException: List has more than one element.
+  FAIL aSheetOutlastsTheAlert[iosSimulatorArm64] | kotlin.AssertionError: kotlin.AssertionError: A sheet that is waiting its turn is not a dismissed one. Expected <[]>, actual <[sheet dismissed]>.
+  FAIL aStepSheetOutlastsTheAlert[iosSimulatorArm64] | kotlin.AssertionError: kotlin.AssertionError: Expected <0>, actual <1>.
+  FAIL aStepSheetWithdrawnWhileItWaitsEndsAtOnce[iosSimulatorArm64] | kotlin.AssertionError: kotlin.AssertionError: The caller does not wait for somebody else's alert. Expected <[dismissed]>, actual <[]>.
+TOTAL 32 FAILED 15 SKIPPED 0

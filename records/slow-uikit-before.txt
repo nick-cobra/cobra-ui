@@ -1,0 +1,4 @@
+PROBE slow-alert end=[A, A] log=[request A] seen=[0ms[], 25ms[A+], 4925ms[A, A+]]
+PROBE   LEFT [A]
+PROBE slow-sheet end=[sheet] log=[] seen=[0ms[], 25ms[sheet+], 6100ms[sheet]]
+PROBE remove gap=0 at=[] end=[] log=[] seen=[0ms[], 25ms[A+], 450ms[A-], 850ms[]]

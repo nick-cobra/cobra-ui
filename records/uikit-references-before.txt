@@ -1,0 +1,7 @@
+cobra.ui.IosAlertPresenterTest.aSlowAlertIsRecognisedThroughTheReferenceUIKitReturns[iosSimulatorArm64] FAILED
+    kotlin.AssertionError at null:-1
+17 tests completed, 1 failed
+> Task :cobra-ui:iosSimulatorArm64Test FAILED
+FAILURE: Build failed with an exception.
+Execution failed for task ':cobra-ui:iosSimulatorArm64Test'.
+BUILD FAILED in 49s

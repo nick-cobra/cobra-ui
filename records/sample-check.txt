@@ -1,0 +1,19 @@
+Ignoring --strip-bitcode because --sign was not passed
+Ignoring --strip-bitcode because --sign was not passed
+RegisterExecutionPolicyException <path> (in target 'PackagingConsumerTests' from project 'PackagingApp')
+    builtin-RegisterExecutionPolicyException <path>
+RegisterExecutionPolicyException <path> (in target 'PackagingApp' from project 'PackagingApp')
+    builtin-RegisterExecutionPolicyException <path>
+Ignoring --strip-bitcode because --sign was not passed
+RegisterExecutionPolicyException <path> (in target 'PackagingUITests' from project 'PackagingApp')
+    builtin-RegisterExecutionPolicyException <path>
+Test Case '-[PackagingUITests.PackagingInteractionTests testOrdinaryAlertCheck]' started.
+2026-12-22 12:59:25.009 xcodebuild[31181:272980189] [MT] IDELaunchParametersSnapshot: debugger version lookup failed for path '<nil>': noURL
+Test Case '-[PackagingUITests.PackagingInteractionTests testOrdinaryAlertCheck]' passed (18.567 seconds).
+Test Suite 'PackagingInteractionTests' passed at 2026-12-22 12:59:42.899.
+	 Executed 1 test, with 0 failures (0 unexpected) in 18.567 (18.573) seconds
+Test Suite 'PackagingUITests.xctest' passed at 2026-12-22 12:59:42.901.
+	 Executed 1 test, with 0 failures (0 unexpected) in 18.567 (18.575) seconds
+Test Suite 'Selected tests' passed at 2026-12-22 12:59:42.901.
+	 Executed 1 test, with 0 failures (0 unexpected) in 18.567 (18.578) seconds
+** TEST SUCCEEDED **
