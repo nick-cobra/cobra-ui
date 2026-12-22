@@ -77,6 +77,7 @@ public final class cobra/ui/CobraTheme {
 
 public final class cobra/ui/CobraThemeKt {
 	public static final fun CobraTheme-bWB7cM8 (Ljava/lang/Boolean;Landroidx/compose/ui/graphics/Color;ZLkotlin/jvm/functions/Function2;Landroidx/compose/runtime/Composer;II)V
+	public static final fun CobraTheme-et4H-rQ (Landroidx/compose/material3/ColorScheme;Ljava/lang/Boolean;Landroidx/compose/ui/graphics/Color;ZLkotlin/jvm/functions/Function2;Landroidx/compose/runtime/Composer;II)V
 	public static final fun getLocalCobraAppearance ()Landroidx/compose/runtime/ProvidableCompositionLocal;
 	public static final fun getLocalCobraColors ()Landroidx/compose/runtime/ProvidableCompositionLocal;
 }

@@ -17,7 +17,8 @@ import androidx.compose.ui.graphics.luminance
  *
  * On iOS these resolve dynamically from UIKit semantic colors against the hosting view controller's
  * live `UITraitCollection` (light/dark, elevated modal level, increased contrast). On Android they
- * map from Material 3 dynamic colors (API 31+) or standard Material 3 light/dark palettes.
+ * map from Material 3 dynamic colors (API 31+) or standard Material 3 light/dark palettes, or from the
+ * scheme passed to [CobraTheme].
  */
 @Immutable
 public data class CobraColors(
@@ -118,7 +119,46 @@ public fun CobraTheme(
     applyMaterialTheme: Boolean = true,
     content: @Composable () -> Unit,
 ) {
-    val state = rememberPlatformCobraThemeState(darkTheme = darkTheme, accent = accent)
+    ProvideCobraTheme(
+        state = rememberPlatformCobraThemeState(androidColorScheme = null, darkTheme = darkTheme, accent = accent),
+        applyMaterialTheme = applyMaterialTheme,
+        content = content,
+    )
+}
+
+/**
+ * [CobraTheme] for an app that has its own Material 3 color scheme.
+ *
+ * - [androidColorScheme]: on Android, [CobraTheme.colors] map from this scheme instead of the wallpaper
+ *   or standard palettes. iOS ignores it and keeps the UIKit semantic colors.
+ * - [darkTheme]: sets [CobraAppearance.isDark]; `null` follows the system. Pass the matching light or
+ *   dark scheme.
+ * - [accent]: overrides the scheme's `primary`, with a contrasting `onAccent`. Without it, `accent` and
+ *   `onAccent` are the scheme's `primary` and `onPrimary`.
+ * - [applyMaterialTheme]: set `false` inside the app's own [MaterialTheme] to leave its colors,
+ *   typography and shapes in place.
+ */
+@Composable
+public fun CobraTheme(
+    androidColorScheme: ColorScheme,
+    darkTheme: Boolean? = null,
+    accent: Color? = null,
+    applyMaterialTheme: Boolean = true,
+    content: @Composable () -> Unit,
+) {
+    ProvideCobraTheme(
+        state = rememberPlatformCobraThemeState(androidColorScheme, darkTheme = darkTheme, accent = accent),
+        applyMaterialTheme = applyMaterialTheme,
+        content = content,
+    )
+}
+
+@Composable
+private fun ProvideCobraTheme(
+    state: CobraThemeState,
+    applyMaterialTheme: Boolean,
+    content: @Composable () -> Unit,
+) {
     CompositionLocalProvider(
         LocalCobraColors provides state.colors,
         LocalCobraAppearance provides state.appearance,
@@ -141,6 +181,7 @@ internal data class CobraThemeState(
 
 @Composable
 internal expect fun rememberPlatformCobraThemeState(
+    androidColorScheme: ColorScheme?,
     darkTheme: Boolean?,
     accent: Color?,
 ): CobraThemeState
