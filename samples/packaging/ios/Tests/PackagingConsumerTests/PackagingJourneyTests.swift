@@ -167,7 +167,11 @@ final class PackagingJourneyTests: XCTestCase {
                 returnMilliseconds.append((returned - shown) * 1_000)
             }
         }
-        try await eventually { released.allSatisfy { $0.value == nil } }
+        // Kotlin/Native keeps unreachable interop wrappers until its next collection, up to 10 seconds away.
+        try await eventually {
+            SampleRuntimeProbeKt.collectSampleGarbage()
+            return released.allSatisfy { $0.value == nil }
+        }
         let metrics: [String: Any] = [
             "warmupCycles": 2, "measuredCycles": 6, "pollMilliseconds": 20,
             "pushMilliseconds": pushMilliseconds, "returnMilliseconds": returnMilliseconds,
