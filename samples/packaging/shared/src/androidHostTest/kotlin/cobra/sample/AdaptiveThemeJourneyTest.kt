@@ -74,4 +74,18 @@ class AdaptiveThemeJourneyTest {
 
     @Test fun aCustomDarkSchemeReachesTheContentAndTheOpenStepSheet() =
         customSchemeReachesTheContentAndTheSheet("Dark", Color(0xFFFFB68F))
+
+    /** A screen reader keeps its place on the control only while the control keeps its semantics identity. */
+    @Test fun changingTheSchemeKeepsTheControl() {
+        compose.activityRule.scenario.onActivity { activity ->
+            activity.setContentView(createPackagingView(activity))
+        }
+        fun control() = compose.onNodeWithText("Material scheme:", substring = true).fetchSemanticsNode().id
+        val before = control()
+
+        tapInGallery("Material scheme: System")
+        assertEquals(before, control())
+        tapInGallery("Material scheme: Custom")
+        assertEquals(before, control())
+    }
 }

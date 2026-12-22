@@ -20,8 +20,11 @@ import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.movableContentOf
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -87,8 +90,11 @@ private val CustomDarkScheme = darkColorScheme(
 /** The section and its sheet share this root. The custom scheme shows an app that has its own Material theme. */
 @Composable
 private fun AdaptiveThemeRoot(customScheme: Boolean, darkTheme: Boolean?, content: @Composable () -> Unit) {
+    val currentContent by rememberUpdatedState(content)
+    // The two branches would otherwise rebuild the content, and a screen reader would lose the control just pressed.
+    val keptContent = remember { movableContentOf { currentContent() } }
     if (!customScheme) {
-        CobraTheme(darkTheme = darkTheme, content = content)
+        CobraTheme(darkTheme = darkTheme, content = keptContent)
         return
     }
     val dark = darkTheme ?: isSystemInDarkTheme()
@@ -98,7 +104,7 @@ private fun AdaptiveThemeRoot(customScheme: Boolean, darkTheme: Boolean?, conten
             androidColorScheme = scheme,
             darkTheme = dark,
             applyMaterialTheme = false,
-            content = content,
+            content = keptContent,
         )
     }
 }
