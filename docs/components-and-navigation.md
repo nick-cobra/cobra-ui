@@ -55,6 +55,8 @@ replay, navigation policy or process-death guarantee is introduced.
 
 On iOS, dynamic `UIColor` values resolve against the hosting `UIViewController`'s live `traitCollection` (including `overrideUserInterfaceStyle`, modal elevation, and high contrast) and recompose automatically when traits or accessibility notifications change. On Android, colors map from Material 3 dynamic colors (API 31+), standard Material 3 light/dark schemes or the scheme the app supplies, with API 34+ contrast detection. Pass `applyMaterialTheme = false` to coexist with an existing custom `MaterialTheme`.
 
+Pass an `accent` to use your app's own colour. `onAccent` is then black or white, whichever has more contrast with it. The platform's own accent keeps the platform's look, so text on the iOS system blue stays white.
+
 ### Use your app's own Material theme
 
 By default, `CobraTheme.colors` on Android comes from the wallpaper or the standard Material schemes, even inside your own `MaterialTheme`. Pass your scheme as `androidColorScheme` to take the colours from it instead. Put both themes in one function, and give that same function to every presentation environment:
@@ -128,7 +130,7 @@ fun App() {
 ```
 
 - `darkTheme` sets `CobraTheme.appearance.isDark` and does not change the supplied scheme. Pass the scheme that matches it.
-- Without an `accent`, `accent` and `onAccent` are the scheme's `primary` and `onPrimary`. With one, `accent` is that colour, `onAccent` is black or white for contrast, and the other colours still come from the scheme.
+- Without an `accent`, `accent` and `onAccent` are the scheme's `primary` and `onPrimary`. With one, `accent` is that colour, `onAccent` is black or white, whichever has more contrast with it, and the other colours still come from the scheme.
 - With `applyMaterialTheme = false`, the colours, typography and shapes of your `MaterialTheme` stay in place. With the default `true`, `CobraTheme` applies its own `MaterialTheme` built from `CobraTheme.colors`. That theme has no value for roles such as `secondary` and `primaryContainer`, so they return to the Material defaults.
 - iOS ignores the scheme. `CobraTheme.colors` stays with the UIKit colours, while Material components still use your `MaterialTheme`.
 
@@ -378,7 +380,7 @@ NativeButton(
 | iOS 16–25 | `UIButton.Configuration.gray()` | `UIButton.Configuration.filled()` |
 | Android | Material `FilledTonalButton` | Material `Button` |
 
-- **Colours:** a normal prominent button on iOS uses `CobraTheme.colors.accent`, with `onAccent` for its label. For an accent of medium brightness, such as orange, `onAccent` is white, which is hard to read ([#52](https://github.com/nick-cobra/cobra-ui/issues/52)); choose a darker or lighter accent. Android uses the `MaterialTheme` around the call. The theme that `CobraTheme` applies by default has no `secondaryContainer` or `errorContainer` of its own, so a standard button inside it gets the Material defaults. To give it your app's colours, keep your own `MaterialTheme` and pass `applyMaterialTheme = false`.
+- **Colours:** a normal prominent button on iOS uses `CobraTheme.colors.accent`, with `onAccent` for its label. Android uses the `MaterialTheme` around the call. The theme that `CobraTheme` applies by default has no `secondaryContainer` or `errorContainer` of its own, so a standard button inside it gets the Material defaults. To give it your app's colours, keep your own `MaterialTheme` and pass `applyMaterialTheme = false`.
 - **Destructive:** set `role = NativeButtonRole.Destructive`. iOS uses the system red and tells UIKit the role. Android uses `error` and `onError` for a prominent button, and `errorContainer` and `onErrorContainer` for a standard one.
 - **Light and dark on iOS:** the button follows the view controller it is in, as the other native controls do. Passing `darkTheme` to `CobraTheme` changes only a normal prominent button, whose accent colour is then the light or dark one. If you pass your own `accent`, it changes nothing.
 

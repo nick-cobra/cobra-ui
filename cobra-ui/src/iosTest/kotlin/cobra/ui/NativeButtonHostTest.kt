@@ -277,6 +277,19 @@ class NativeButtonHostTest {
     }
 
     @Test
+    fun aProminentButtonWithAnOrangeAccentHasABlackLabel() {
+        for (glass in ranges) {
+            buttonWindow({
+                CobraTheme(accent = Color(0xFFFF9500), applyMaterialTheme = false) {
+                    IosNativeButton("Save", {}, style = NativeButtonStyle.Prominent, glass = glass)
+                }
+            }) {
+                assertEquals(Color.Black.uiColor(), button("Save").configuration!!.baseForegroundColor, "glass=$glass")
+            }
+        }
+    }
+
+    @Test
     fun anActionKeptFromAMountedButtonCallsNothingAfterItsRemoval() {
         var shown by mutableStateOf(true)
         var calls = 0

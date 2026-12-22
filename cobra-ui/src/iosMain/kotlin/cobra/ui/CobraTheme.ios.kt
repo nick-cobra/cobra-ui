@@ -181,7 +181,7 @@ internal fun resolveIosCobraThemeState(
         tertiaryFill = UIColor.tertiarySystemFillColor.resolve(),
         quaternaryFill = UIColor.quaternarySystemFillColor.resolve(),
         accent = resolvedAccent,
-        onAccent = contrastingForeground(resolvedAccent),
+        onAccent = accentForeground(accentOverride, resolvedAccent),
         destructive = resolvedDestructive,
         onDestructive = contrastingForeground(resolvedDestructive),
     )

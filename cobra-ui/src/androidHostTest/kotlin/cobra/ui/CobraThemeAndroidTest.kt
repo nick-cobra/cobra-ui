@@ -6,6 +6,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Shapes
 import androidx.compose.material3.Text
 import androidx.compose.material3.Typography
+import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.dynamicLightColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
@@ -97,6 +98,58 @@ class CobraThemeAndroidTest {
 
         val expected = mappedColors(wallpaper!!)
         assertEquals(expected.copy(onAccent = contrastingForeground(expected.accent)), seenColors)
+    }
+
+    @Test
+    fun anAppsAccentGetsTheMoreReadableForeground() = runComposeUiTest {
+        val foregrounds = mapOf(
+            Color(0xFFFF9500) to Color.Black,
+            Color(0xFF34C759) to Color.Black,
+            Color(0xFF6CB2FF) to Color.Black,
+            Color(0xFFFFE066) to Color.Black,
+            Color(0xFF0052CC) to Color.White,
+        )
+        val seen = mutableMapOf<Color, Color>()
+
+        setContent {
+            for (accent in foregrounds.keys) CobraTheme(accent = accent) { seen[accent] = CobraTheme.colors.onAccent }
+        }
+        waitForIdle()
+
+        assertEquals(foregrounds, seen)
+    }
+
+    @Test
+    @Config(sdk = [30])
+    fun theStandardSchemesKeepTheirForegrounds() = runComposeUiTest {
+        val seen = mutableMapOf<Boolean, CobraColors>()
+
+        setContent {
+            for (dark in listOf(false, true)) CobraTheme(darkTheme = dark) { seen[dark] = CobraTheme.colors }
+        }
+        waitForIdle()
+
+        assertEquals(Color.White, seen.getValue(false).onAccent)
+        assertEquals(Color.Black, seen.getValue(true).onAccent)
+        assertEquals(lightColorScheme().onError, seen.getValue(false).onDestructive)
+        assertEquals(darkColorScheme().onError, seen.getValue(true).onDestructive)
+    }
+
+    @Test
+    fun aPlatformAccentOfMediumBrightnessKeepsItsForegroundInTheColors() {
+        val orange = Color(0xFFFF9500)
+        val onError = Color(0xFF123456)
+        val platformSchemes = listOf(
+            lightColorScheme(primary = orange, onError = onError),
+            darkColorScheme(primary = orange, onError = onError),
+        )
+
+        for (scheme in platformSchemes) {
+            val colors = androidCobraColors(scheme, appAccent = null, isAppScheme = false)
+            assertEquals(orange, colors.accent)
+            assertEquals(Color.White, colors.onAccent)
+            assertEquals(onError, colors.onDestructive)
+        }
     }
 
     @Test
