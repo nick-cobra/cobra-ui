@@ -99,17 +99,13 @@ internal actual fun rememberPlatformCobraThemeState(
     val fontScale = LocalDensity.current.fontScale
     val fonts = LocalIosFontSource.current
     var revision by remember { mutableIntStateOf(0) }
-    // Null until the view loads. As a key it brings the observer to a view that loads after the first composition.
-    val view = controller.viewIfLoaded
-    var tint by remember(controller, view) { mutableStateOf(view?.tintColor) }
+    var tint by remember(controller) { mutableStateOf(controller.viewIfLoaded?.tintColor) }
 
-    DisposableEffect(controller, view) {
+    DisposableEffect(controller) {
         val observerView = CobraTraitObserverView(onChange = { revision++ }, onTint = { tint = it })
-        // Read again, because the view can load while the theme's content is composed.
-        controller.viewIfLoaded?.let {
-            it.addSubview(observerView)
-            tint = observerView.tintColor
-        }
+        // Loads the view if it is not loaded yet, because UIKit does not report when that happens later.
+        controller.view.addSubview(observerView)
+        tint = observerView.tintColor
         val center = NSNotificationCenter.defaultCenter
         val names = listOf(
             UIAccessibilityDarkerSystemColorsStatusDidChangeNotification,

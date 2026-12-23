@@ -134,7 +134,6 @@ class CobraThemeTintTest {
     fun withoutATintTheAccentIsSystemBlue() {
         val controller = UIViewController(nibName = null, bundle = null)
         themeIn({ controller }) {
-            assertNull(controller.viewIfLoaded, "no view, so no tint")
             assertEquals(systemBlue(UIUserInterfaceStyle.UIUserInterfaceStyleLight), seen, "light")
             changeToDark()
             assertEquals(systemBlue(UIUserInterfaceStyle.UIUserInterfaceStyleDark), seen, "dark")
@@ -227,40 +226,30 @@ class CobraThemeTintTest {
         }
     }
 
-    @Test
-    fun aViewThatLoadsLaterGivesItsTintWhenTheThemeChanges() = lateViewWindow {
-        changeToDark()
-        assertEquals(Color.Green, seen)
-    }
-
-    @Test
-    fun theAccentFollowsALateViewFirstSeenWhileThePageIsDimmed() = lateViewWindow {
-        dimTint(true)
-        changeToDark()
-        assertGrey()
-
-        dimTint(false)
-        assertEquals(Color.Green, seen, "no longer dimmed")
-
-        setTint(UIColor.redColor)
-        assertEquals(Color.Red, seen, "a new tint")
-    }
-
-    /** The theme's controller loads its view, in a window with a green tint, only after the theme was first shown. */
+    /** Nothing but the tint changes here, so nothing else makes the theme look at the view again. */
     @OptIn(ExperimentalForeignApi::class)
-    private fun lateViewWindow(inspect: ButtonWindow.() -> Unit) {
+    @Test
+    fun theAccentFollowsAControllerWhoseViewWasNotLoaded() {
         val controller = UIViewController(nibName = null, bundle = null)
+        assertNull(controller.viewIfLoaded)
         themeIn({ controller }) {
-            assertEquals(systemBlue(UIUserInterfaceStyle.UIUserInterfaceStyleLight), seen, "no tint yet")
-            assertNull(controller.viewIfLoaded)
+            assertEquals(systemBlue(UIUserInterfaceStyle.UIUserInterfaceStyleLight), seen, "no window yet")
             val window = UIWindow(frame = CGRectMake(0.0, 0.0, 402.0, 874.0))
             window.tintColor = UIColor.greenColor
             window.rootViewController = controller
             window.hidden = false
             try {
-                ButtonWindow(window, controller.view).apply {
+                with(ButtonWindow(window, controller.view)) {
                     settle()
-                    inspect()
+                    assertEquals(Color.Green, seen, "in a window with a tint")
+
+                    dimTint(true)
+                    assertGrey()
+                    dimTint(false)
+                    assertEquals(Color.Green, seen, "no longer dimmed")
+
+                    setTint(UIColor.redColor)
+                    assertEquals(Color.Red, seen, "a new tint")
                 }
             } finally {
                 window.hidden = true
