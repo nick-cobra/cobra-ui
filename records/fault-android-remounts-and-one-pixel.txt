@@ -1,0 +1,26 @@
+Fault: The group makes the actions again for a new text size, and stacks at the exact width that fits.
+
+Run on the branch of #43 before it was put on top of #42, #45 and #52. It was an earlier version of the branch: the group had the same code, with other documentation, and the shared layout tests had no custom-action cases yet.
+
+FAIL cobra.ui.NativeActionGroupAndroidLayoutTest sideBySideActionsHaveEqualSizesAndFillTheGroup java.lang.AssertionError: 3 actions, Ltr, 324 wide expected:<324 x 50> but was:<324 x 124>
+FAIL cobra.ui.NativeActionGroupAndroidLayoutTest withoutAWidthLimitTheActionsAreSideBySideEachAsWideAsTheWidest java.lang.AssertionError: expected:<1524 x 20> but was:<1524 x 84>
+ok cobra.ui.NativeActionGroupAndroidLayoutTest oneActionFillsTheGroup
+ok cobra.ui.NativeActionGroupAndroidLayoutTest tabMovesTheKeyboardFocusInTheDeclaredOrder
+FAIL cobra.ui.NativeActionGroupAndroidLayoutTest theGroupIsSideBySideAtExactlyTheWidthThatFitsAndStackedOnePixelBelow java.lang.AssertionError: expected:<[IntRect.fromLTRB(0, 0, 100, 20), IntRect.fromLTRB(112, 0, 212, 20)]> but was:<[IntRect.fromLTRB(0, 0, 212, 20), IntRect.fromLTRB(0, 32, 212, 52)]>
+FAIL cobra.ui.NativeActionGroupAndroidLayoutTest aParentThatAsksGetsTheSizeTheGroupThenHas java.lang.AssertionError: largest width expected:<332 x 50> but was:<332 x 82>
+ok cobra.ui.NativeActionGroupAndroidLayoutTest noActionTakesNoSpace
+ok cobra.ui.NativeActionGroupAndroidLayoutTest stackedActionsHaveTheFullWidthTheirOwnHeightsAndTheDeclaredOrder
+FAIL cobra.ui.NativeActionGroupAndroidTest aLongerLabelOrLargerTextStacksTheSameActionsAndTheOppositePutsThemBack java.lang.AssertionError: larger text expected:<{first=1, second=2}> but was:<{first=3, second=4}>
+ok cobra.ui.NativeActionGroupAndroidTest talkBackReadsTheActionsInTheDeclaredOrder
+FAIL cobra.ui.NativeActionGroupAndroidTest aParentThatAsksGetsTheSizeTheGroupThenHas java.lang.AssertionError: side by side at 1.0 expected:<96> but was:<336>
+11 run 6 failed 0 skipped
+
+The fault, as a diff of NativeActionGroup.kt:
+43c43
+<     Layout(content, modifier.semantics { isTraversalGroup = true }, ActionGroupMeasurePolicy(spacing))
+---
+>     Layout({ androidx.compose.runtime.key(androidx.compose.ui.platform.LocalDensity.current.fontScale) { content() } }, modifier.semantics { isTraversalGroup = true }, ActionGroupMeasurePolicy(spacing))
+51c51
+<         if (width < oneRow) {
+---
+>         if (width <= oneRow) {

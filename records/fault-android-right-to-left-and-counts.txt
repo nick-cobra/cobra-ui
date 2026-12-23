@@ -1,0 +1,43 @@
+Fault: The group ignores right to left, adds up the wrong width without a limit, and has no case for one or no action.
+
+Run on the branch of #43 before it was put on top of #42, #45 and #52. It was an earlier version of the branch: the group had the same code, with other documentation, and the shared layout tests had no custom-action cases yet.
+
+FAIL cobra.ui.NativeActionGroupAndroidLayoutTest sideBySideActionsHaveEqualSizesAndFillTheGroup java.lang.AssertionError: 2 actions, Rtl, 324 wide expected:<0> but was:<168>
+FAIL cobra.ui.NativeActionGroupAndroidLayoutTest withoutAWidthLimitTheActionsAreSideBySideEachAsWideAsTheWidest java.lang.AssertionError: expected:<1524 x 20> but was:<590 x 84>
+FAIL cobra.ui.NativeActionGroupAndroidLayoutTest oneActionFillsTheGroup java.lang.ArithmeticException: / by zero
+ok cobra.ui.NativeActionGroupAndroidLayoutTest tabMovesTheKeyboardFocusInTheDeclaredOrder
+ok cobra.ui.NativeActionGroupAndroidLayoutTest theGroupIsSideBySideAtExactlyTheWidthThatFitsAndStackedOnePixelBelow
+ok cobra.ui.NativeActionGroupAndroidLayoutTest aParentThatAsksGetsTheSizeTheGroupThenHas
+FAIL cobra.ui.NativeActionGroupAndroidLayoutTest noActionTakesNoSpace java.lang.ArithmeticException: / by zero
+ok cobra.ui.NativeActionGroupAndroidLayoutTest stackedActionsHaveTheFullWidthTheirOwnHeightsAndTheDeclaredOrder
+ok cobra.ui.NativeActionGroupAndroidTest aLongerLabelOrLargerTextStacksTheSameActionsAndTheOppositePutsThemBack
+FAIL cobra.ui.NativeActionGroupAndroidTest talkBackReadsTheActionsInTheDeclaredOrder java.lang.AssertionError: Rtl, 600 wide expected:<[43, 46]> but was:<[-1, 39]>
+ok cobra.ui.NativeActionGroupAndroidTest aParentThatAsksGetsTheSizeTheGroupThenHas
+11 run 5 failed 0 skipped
+
+The fault, as a diff of NativeActionGroup.kt:
+48c48
+<         if (measurables.isEmpty()) return layout(constraints.minWidth, constraints.minHeight) {}
+---
+>         if (false) return layout(constraints.minWidth, constraints.minHeight) {}
+50c50
+<         val width = if (constraints.hasBoundedWidth) constraints.maxWidth else constraints.constrainWidth(oneRow)
+---
+>         val width = if (constraints.hasBoundedWidth) constraints.maxWidth else constraints.constrainWidth(actionsWide(measurables))
+56c56
+<                     action.placeRelative(0, y)
+---
+>                     action.place(0, y)
+66,67c66,67
+<             val spaces = actions.lastIndex.coerceAtLeast(1)
+<             actions.forEachIndexed { index, action -> action.placeRelative(index * (width - share) / spaces, 0) }
+---
+>             val spaces = actions.lastIndex
+>             actions.forEachIndexed { index, action -> action.place(index * (width - share) / spaces, 0) }
+92a93,94
+>     private fun actionsWide(actions: List<IntrinsicMeasurable>): Int = actions.sumOf { it.maxIntrinsicWidth(Constraints.Infinity) }
+> 
+95c97
+<     private fun Density.gaps(actions: List<*>): Int = spacing.roundToPx() * (actions.size - 1).coerceAtLeast(0)
+---
+>     private fun Density.gaps(actions: List<*>): Int = spacing.roundToPx() * (actions.size - 1)

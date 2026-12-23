@@ -1,0 +1,69 @@
+Asked and measured heights of NativeActionGroup, for actions with their own width and a height that follows the width.
+Android host test, API 36, one dp is one pixel, on commit 249463de77b5bcbfa3d08c5f4a7b09ff7021680b. The probe is not part of the change; its source is below.
+'Asked' is minIntrinsicHeight, 'measured' is the size with Constraints.fixedWidth(80).
+
+alone, no group | aspectRatio(1) | widest 0 | asked at 80: 80, at 200: 200 | measured at 80: 80 x 80
+alone, no group | size(40) | widest 40 | asked at 80: 40, at 200: 40 | measured at 80: 80 x 40
+alone, no group | width(40).aspectRatio(1) | widest 40 | asked at 80: 80, at 200: 200 | measured at 80: 80 x 80
+alone, no group | widthIn(max=40).aspectRatio(1) | widest 0 | asked at 80: 80, at 200: 200 | measured at 80: 80 x 80
+alone, no group | widthIn(min=40).aspectRatio(1) | widest 40 | asked at 80: 80, at 200: 200 | measured at 80: 80 x 80
+group of 1 | aspectRatio(1) | widest 0 | asked at 80: 80, at 200: 200 | measured at 80: 80 x 80
+group of 1 | size(40) | widest 40 | asked at 80: 40, at 200: 40 | measured at 80: 80 x 40
+group of 1 | width(40).aspectRatio(1) | widest 40 | asked at 80: 80, at 200: 200 | measured at 80: 80 x 80
+group of 1 | widthIn(max=40).aspectRatio(1) | widest 0 | asked at 80: 80, at 200: 200 | measured at 80: 80 x 80
+group of 1 | widthIn(min=40).aspectRatio(1) | widest 40 | asked at 80: 80, at 200: 200 | measured at 80: 80 x 80
+group of 2 | aspectRatio(1) | widest 12 | asked at 80: 34, at 200: 94 | measured at 80: 80 x 34
+group of 2 | size(40) | widest 92 | asked at 80: 92, at 200: 40 | measured at 80: 80 x 92
+group of 2 | width(40).aspectRatio(1) | widest 92 | asked at 80: 172, at 200: 94 | measured at 80: 80 x 172
+group of 2 | widthIn(max=40).aspectRatio(1) | widest 12 | asked at 80: 34, at 200: 94 | measured at 80: 80 x 34
+group of 2 | widthIn(min=40).aspectRatio(1) | widest 92 | asked at 80: 172, at 200: 94 | measured at 80: 80 x 172
+
+package cobra.ui
+
+import androidx.compose.foundation.layout.*
+import androidx.compose.runtime.*
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.layout.Layout
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.runComposeUiTest
+import androidx.compose.ui.unit.*
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
+import kotlin.test.Test
+
+@OptIn(ExperimentalTestApi::class)
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [36])
+class ProbeTest {
+    @Test
+    fun probe() {
+        val out = StringBuilder()
+        val actions = mapOf(
+            "width(40).aspectRatio(1)" to Modifier.width(40.dp).aspectRatio(1f),
+            "widthIn(min=40).aspectRatio(1)" to Modifier.widthIn(min = 40.dp).aspectRatio(1f),
+            "widthIn(max=40).aspectRatio(1)" to Modifier.widthIn(max = 40.dp).aspectRatio(1f),
+            "size(40)" to Modifier.size(40.dp),
+            "aspectRatio(1)" to Modifier.aspectRatio(1f),
+        )
+        for ((name, modifier) in actions) for (count in 1..2) for (group in listOf(true, false)) runComposeUiTest {
+            setContent {
+                CompositionLocalProvider(LocalDensity provides Density(1f)) {
+                    Layout({
+                        if (group) NativeActionGroup { repeat(count) { Box(modifier) } } else Box(modifier)
+                    }) { m, _ ->
+                        val c = m.single()
+                        val asked = listOf(80, 200).map { it to c.minIntrinsicHeight(it) }
+                        val w = c.maxIntrinsicWidth(Constraints.Infinity)
+                        val p = c.measure(Constraints.fixedWidth(80))
+                        out.append("${if (group) "group of $count" else "alone, no group"} | $name | widest $w | asked at 80: ${asked[0].second}, at 200: ${asked[1].second} | measured at 80: ${p.width} x ${p.height}\n")
+                        layout(10, 10) { p.place(0, 0) }
+                    }
+                }
+            }
+            waitForIdle()
+        }
+        java.io.File("build/probe2.txt").writeText(out.toString())
+    }
+}

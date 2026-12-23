@@ -1,0 +1,20 @@
+Android host tests of the action group with the old question at an unlimited width put back:
+diff --git a/cobra-ui/src/commonMain/kotlin/cobra/ui/NativeActionGroup.kt b/cobra-ui/src/commonMain/kotlin/cobra/ui/NativeActionGroup.kt
+index f5d25eb..ecd1272 100644
+--- a/cobra-ui/src/commonMain/kotlin/cobra/ui/NativeActionGroup.kt
++++ b/cobra-ui/src/commonMain/kotlin/cobra/ui/NativeActionGroup.kt
+@@ -90,7 +90,7 @@ private data class ActionGroupMeasurePolicy(private val spacing: Dp) : MeasurePo
+     private fun Density.heightAt(actions: List<IntrinsicMeasurable>, width: Int): Int {
+         if (actions.isEmpty()) return 0
+         if (width < widthSideBySide(actions)) return actions.sumOf { it.minIntrinsicHeight(width) } + gaps(actions)
+-        val share = share(actions, if (width == Constraints.Infinity) widthSideBySide(actions) else width)
++        val share = if (width == Constraints.Infinity) width else share(actions, width)
+         return actions.maxOf { it.minIntrinsicHeight(share) }
+     }
+ 
+
+NativeActionGroupAndroidLayoutTest > withoutAWidthLimitAParentThatAsksGetsTheHeightTheGroupThenHas FAILED
+    java.lang.AssertionError: expected:<Group(size=112 x 50, actions=[IntRect.fromLTRB(0, 0, 50, 50), IntRect.fromLTRB(62, 0, 112, 50)])> but was:<Group(size=112 x 20, actions=[IntRect.fromLTRB(0, -15, 50, 35), IntRect.fromLTRB(62, -15, 112, 35)])>
+16 tests completed, 1 failed
+> Task :cobra-ui:testAndroidHostTest FAILED
+BUILD FAILED in 47s

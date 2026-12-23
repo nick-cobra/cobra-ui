@@ -1,0 +1,9 @@
+Fault: the sample puts its buttons in a Row at a large text size and in a Column otherwise, instead of in the group.
+
+Run on the branch of #43 before it was put on top of #42, #45 and #52.
+
+FAIL cobra.sample.ActionGroupDemonstrationTest theActionsAreStackedInANarrowWindow java.lang.AssertionError: expected:<93.0> but was:<136.0>
+FAIL cobra.sample.ActionGroupDemonstrationTest theActionsAreSideBySideAtTheDefaultTextSize java.lang.AssertionError: expected:<false> but was:<true>
+FAIL cobra.sample.ActionGroupDemonstrationTest theActionsAreStackedAtTheLargestTextSizeInANarrowWindow java.lang.AssertionError: expected:<true> but was:<false>
+FAIL cobra.sample.ActionGroupDemonstrationTest theActionsAreStackedAtTheLargestTextSize java.lang.AssertionError: expected:<true> but was:<false>
+4 run 4 failed 0 skipped

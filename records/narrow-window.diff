@@ -1,0 +1,20 @@
+diff App/PackagingApp.swift
+14a15,16
+>         let screen = windowScene.screen.bounds
+>         window.frame = CGRect(x: (screen.width - 320) / 2, y: 0, width: 320, height: screen.height)
+diff UITests/PackagingActionGroupTests.swift
+20,24c20,21
+<         XCTAssertEqual(report.frame.minY, complete.frame.minY, accuracy: 0.5)
+<         XCTAssertEqual(report.frame.width, complete.frame.width, accuracy: 0.5)
+<         XCTAssertEqual(report.frame.height, complete.frame.height, accuracy: 0.5)
+<         XCTAssertEqual(complete.frame.minX - report.frame.maxX, 24, accuracy: 0.5)
+<         checkActions("side by side")
+---
+>         XCTAssertEqual(complete.frame.minY - report.frame.maxY, 24, accuracy: 0.5)
+>         checkActions("stacked at the default size")
+60c57
+<             let from = app.coordinate(withNormalizedOffset: CGVector(dx: 0.97, dy: 0.7))
+---
+>             let from = app.coordinate(withNormalizedOffset: CGVector(dx: 0.86, dy: 0.7))
+63a61
+>         XCTAssertEqual(app.scrollViews.firstMatch.frame.width, 320, app.debugDescription)

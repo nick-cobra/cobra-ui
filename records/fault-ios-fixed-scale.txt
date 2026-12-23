@@ -1,0 +1,27 @@
+Fault: The group compares a font scale with 1.25 instead of the widths.
+
+Run on the branch of #43 before it was put on top of #42, #45 and #52. The group and its tests were the ones in this pull request.
+
+FAIL cobra.ui.NativeActionGroupHostTest aLongerLabelOrLargerTextStacksTheSameButtonsAndTheOppositePutsThemBack kotlin.AssertionError: longer label. Expected <66.33333333333334> with absolute tolerance <0.5>, actual <0.0>.
+FAIL cobra.ui.NativeActionGroupHostTest aParentThatAsksGetsTheSizeTheGroupThenHas kotlin.AssertionError: stacked at Default. Expected <110.33333333333334> with absolute tolerance <0.5>, actual <44.0>.
+FAIL cobra.ui.NativeActionGroupHostTest voiceOverReadsTheButtonsInTheDeclaredOrder kotlin.AssertionError: Ltr, 200 wide. Expected <true>, actual <false>.
+FAIL cobra.ui.NativeActionGroupIosLayoutTest aParentThatAsksGetsTheSizeTheGroupThenHas kotlin.AssertionError: smallest width. Expected <80 x 152>, actual <80 x 250>.
+FAIL cobra.ui.NativeActionGroupIosLayoutTest anActionOfARowAndTextWorksInBothArrangements kotlin.AssertionError: Ltr, stacked, 219 wide. Expected <[IntRect.fromLTRB(0, 0, 219, 17), IntRect.fromLTRB(0, 29, 219, 63)]>, actual <[IntRect.fromLTRB(0, 0, 103, 34), IntRect.fromLTRB(116, 0, 219, 34)]>.
+ok cobra.ui.NativeActionGroupIosLayoutTest anActionOfBoxWithConstraintsFailsWithComposesErrorAboutIntrinsicMeasurements
+ok cobra.ui.NativeActionGroupIosLayoutTest noActionTakesNoSpace
+ok cobra.ui.NativeActionGroupIosLayoutTest oneActionFillsTheGroup
+ok cobra.ui.NativeActionGroupIosLayoutTest sideBySideActionsHaveEqualSizesAndFillTheGroup
+FAIL cobra.ui.NativeActionGroupIosLayoutTest stackedActionsHaveTheFullWidthTheirOwnHeightsAndTheDeclaredOrder kotlin.AssertionError: Ltr. Expected <[IntRect.fromLTRB(0, 0, 100, 20), IntRect.fromLTRB(0, 32, 100, 132)]>, actual <[IntRect.fromLTRB(0, 0, 44, 200), IntRect.fromLTRB(56, 0, 100, 200)]>.
+FAIL cobra.ui.NativeActionGroupIosLayoutTest theGroupIsSideBySideAtExactlyTheWidthThatFitsAndStackedOnePixelBelow kotlin.AssertionError: Expected <[IntRect.fromLTRB(0, 0, 211, 20), IntRect.fromLTRB(0, 32, 211, 52)]>, actual <[IntRect.fromLTRB(0, 0, 99, 40), IntRect.fromLTRB(112, 0, 211, 40)]>.
+ok cobra.ui.NativeActionGroupIosLayoutTest withoutAWidthLimitTheActionsAreSideBySideEachAsWideAsTheWidest
+12 run 7 failed
+
+The fault, as a diff of NativeActionGroup.kt:
+52c52
+<         if (width < oneRow) {
+---
+>         if (fontScale > 1.25f) {
+89c89
+<         if (width < widthSideBySide(actions)) return actions.sumOf { it.minIntrinsicHeight(width) } + gaps(actions)
+---
+>         if (fontScale > 1.25f) return actions.sumOf { it.minIntrinsicHeight(width) } + gaps(actions)

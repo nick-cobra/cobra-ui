@@ -1,0 +1,30 @@
+Fault: The group leaves the spaces out of the size it gives a parent.
+
+Run on the branch of #43 before it was put on top of #42, #45 and #52. It was an earlier version of the branch: the group had the same code, with other documentation, and the shared layout tests had no custom-action cases yet.
+
+ok cobra.ui.NativeActionGroupAndroidLayoutTest sideBySideActionsHaveEqualSizesAndFillTheGroup
+ok cobra.ui.NativeActionGroupAndroidLayoutTest withoutAWidthLimitTheActionsAreSideBySideEachAsWideAsTheWidest
+ok cobra.ui.NativeActionGroupAndroidLayoutTest oneActionFillsTheGroup
+ok cobra.ui.NativeActionGroupAndroidLayoutTest tabMovesTheKeyboardFocusInTheDeclaredOrder
+ok cobra.ui.NativeActionGroupAndroidLayoutTest theGroupIsSideBySideAtExactlyTheWidthThatFitsAndStackedOnePixelBelow
+FAIL cobra.ui.NativeActionGroupAndroidLayoutTest aParentThatAsksGetsTheSizeTheGroupThenHas java.lang.AssertionError: largest width expected:<332 x 50> but was:<320 x 82>
+ok cobra.ui.NativeActionGroupAndroidLayoutTest noActionTakesNoSpace
+ok cobra.ui.NativeActionGroupAndroidLayoutTest stackedActionsHaveTheFullWidthTheirOwnHeightsAndTheDeclaredOrder
+ok cobra.ui.NativeActionGroupAndroidTest aLongerLabelOrLargerTextStacksTheSameActionsAndTheOppositePutsThemBack
+ok cobra.ui.NativeActionGroupAndroidTest talkBackReadsTheActionsInTheDeclaredOrder
+FAIL cobra.ui.NativeActionGroupAndroidTest aParentThatAsksGetsTheSizeTheGroupThenHas java.lang.AssertionError: side by side at 1.0 expected:<96> but was:<336>
+11 run 2 failed 0 skipped
+
+The fault, as a diff of NativeActionGroup.kt:
+49c49
+<         val oneRow = widthSideBySide(measurables)
+---
+>         val oneRow = widthSideBySide(measurables) + gaps(measurables)
+84c84
+<         actions.size * (actions.maxOfOrNull { it.maxIntrinsicWidth(Constraints.Infinity) } ?: 0) + gaps(actions)
+---
+>         actions.size * (actions.maxOfOrNull { it.maxIntrinsicWidth(Constraints.Infinity) } ?: 0)
+88c88
+<         if (width < widthSideBySide(actions)) return actions.sumOf { it.minIntrinsicHeight(width) } + gaps(actions)
+---
+>         if (width < widthSideBySide(actions)) return actions.sumOf { it.minIntrinsicHeight(width) }

@@ -1,0 +1,8 @@
+The sample with the default spacing of 12 in a 320-point window, iOS 27.0, before it used 24. At the default text size both buttons are on one line, 130 points wide each. The second test stopped before its checks and shows nothing about the group.
+
+Run on the branch of #43 before it was put on top of #42, #45 and #52.
+
+PackagingActionGroupTests.swift:21: error: -[PackagingUITests.PackagingActionGroupTests testTheActionsAreSideBySideAtTheDefaultTextSize] : XCTAssertEqualWithAccuracy failed: ("-44.0") is not equal to ("12.0") +/- ("0.5") - (65.0, 504.3333435058594, 130.0, 44.0) (207.0, 504.3333435058594, 130.0, 44.0)
+Test Case '-[PackagingUITests.PackagingActionGroupTests testTheActionsAreSideBySideAtTheDefaultTextSize]' failed (39.697 seconds).
+PackagingActionGroupTests.swift:63: error: -[PackagingUITests.PackagingActionGroupTests testTheActionsAreStackedAndReadableAtTheLargestTextSize] : XCTAssertTrue failed - Attributes: Application
+Test Case '-[PackagingUITests.PackagingActionGroupTests testTheActionsAreStackedAndReadableAtTheLargestTextSize]' failed (60.886 seconds).

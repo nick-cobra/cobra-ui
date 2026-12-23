@@ -1,0 +1,16 @@
+Fault: the group is not a traversal group of its own.
+
+Run on the branch of #43 before it was put on top of #42, #45 and #52. It was an earlier version of the branch, whose source was not kept: the group did not yet mark itself as a traversal group, and the shared layout tests had no custom-action cases yet.
+
+ok cobra.ui.NativeActionGroupAndroidLayoutTest sideBySideActionsHaveEqualSizesAndFillTheGroup
+ok cobra.ui.NativeActionGroupAndroidLayoutTest withoutAWidthLimitTheActionsAreSideBySideEachAsWideAsTheWidest
+ok cobra.ui.NativeActionGroupAndroidLayoutTest oneActionFillsTheGroup
+ok cobra.ui.NativeActionGroupAndroidLayoutTest tabMovesTheKeyboardFocusInTheDeclaredOrder
+ok cobra.ui.NativeActionGroupAndroidLayoutTest theGroupIsSideBySideAtExactlyTheWidthThatFitsAndStackedOnePixelBelow
+ok cobra.ui.NativeActionGroupAndroidLayoutTest aParentThatAsksGetsTheSizeTheGroupThenHas
+ok cobra.ui.NativeActionGroupAndroidLayoutTest noActionTakesNoSpace
+ok cobra.ui.NativeActionGroupAndroidLayoutTest stackedActionsHaveTheFullWidthTheirOwnHeightsAndTheDeclaredOrder
+ok cobra.ui.NativeActionGroupAndroidTest aLongerLabelOrLargerTextStacksTheSameActionsAndTheOppositePutsThemBack
+FAIL cobra.ui.NativeActionGroupAndroidTest talkBackReadsTheActionsInTheDeclaredOrder java.lang.AssertionError: Rtl, 600 wide expected:<[43, 46]> but was:<[-1, 39]>
+ok cobra.ui.NativeActionGroupAndroidTest aParentThatAsksGetsTheSizeTheGroupThenHas
+11 run 1 failed 0 skipped

@@ -1,0 +1,58 @@
+iPhone 17 simulator, iOS 27.0, group tests only. The change below adds the tests to the version before the correction of NativeActionGroup.kt.
+
+ok iosSimulatorArm64Test.cobra.ui.NativeActionGroupHostTest aLongerLabelOrLargerTextStacksTheSameButtonsAndTheOppositePutsThemBack[iosSimulatorArm64] 
+ok iosSimulatorArm64Test.cobra.ui.NativeActionGroupHostTest aParentThatAsksGetsTheSizeTheGroupThenHas[iosSimulatorArm64] 
+ok iosSimulatorArm64Test.cobra.ui.NativeActionGroupHostTest voiceOverReadsTheButtonsInTheDeclaredOrder[iosSimulatorArm64] 
+ok iosSimulatorArm64Test.cobra.ui.NativeActionGroupIosLayoutTest aParentThatAsksGetsTheSizeTheGroupThenHas[iosSimulatorArm64] 
+ok iosSimulatorArm64Test.cobra.ui.NativeActionGroupIosLayoutTest anActionOfARowAndTextWorksInBothArrangements[iosSimulatorArm64] 
+ok iosSimulatorArm64Test.cobra.ui.NativeActionGroupIosLayoutTest anActionOfBoxWithConstraintsFailsWithComposesErrorAboutIntrinsicMeasurements[iosSimulatorArm64] 
+ok iosSimulatorArm64Test.cobra.ui.NativeActionGroupIosLayoutTest noActionTakesNoSpace[iosSimulatorArm64] 
+FAIL iosSimulatorArm64Test.cobra.ui.NativeActionGroupIosLayoutTest oneActionFillsAGroupWithASetHeight[iosSimulatorArm64] kotlin.AssertionError: kotlin.AssertionError: Expected <[]>, actual <[Ltr 99: Group(size=99 x 120, actions=[IntRect.fromLTRB(0, 0, 99, 40)]), Ltr 60: Group(size=60 x 120, actions=[IntRect.fromLTRB(0, 0, 60, 40)]), Rtl 99: Group(size=99 x 120, actions=[IntRect.fromLTRB(0, 0, 99, 40)]), Rtl 60: Group(size=60 x 120, actions=[IntRect.fromLTRB(0, 0, 60, 40)])]>.
+ok iosSimulatorArm64Test.cobra.ui.NativeActionGroupIosLayoutTest oneActionFillsTheGroup[iosSimulatorArm64] 
+ok iosSimulatorArm64Test.cobra.ui.NativeActionGroupIosLayoutTest sideBySideActionsHaveEqualSizesAndFillTheGroup[iosSimulatorArm64] 
+ok iosSimulatorArm64Test.cobra.ui.NativeActionGroupIosLayoutTest stackedActionsHaveTheFullWidthTheirOwnHeightsAndTheDeclaredOrder[iosSimulatorArm64] 
+ok iosSimulatorArm64Test.cobra.ui.NativeActionGroupIosLayoutTest theGroupIsSideBySideAtExactlyTheWidthThatFitsAndStackedOnePixelBelow[iosSimulatorArm64] 
+ok iosSimulatorArm64Test.cobra.ui.NativeActionGroupIosLayoutTest withoutAWidthLimitTheActionsAreSideBySideEachAsWideAsTheWidest[iosSimulatorArm64] 
+13 run 1 failed 0 skipped
+exit 1
+
+diff -r before/androidHostTest/kotlin/cobra/ui/NativeActionGroupAndroidTest.kt cobra-ui/src/androidHostTest/kotlin/cobra/ui/NativeActionGroupAndroidTest.kt
+70a71
+>         var width by mutableStateOf(300.dp)
+81c82
+<                 NativeActionGroup(Modifier.width(300.dp)) {
+---
+>                 NativeActionGroup(Modifier.width(width)) {
+102a104,107
+>         width = 150.dp
+>         check(stacked = true, "narrower")
+>         width = 300.dp
+>         check(stacked = false, "default width again")
+diff -r before/commonTest/kotlin/cobra/ui/NativeActionGroupLayoutTest.kt cobra-ui/src/commonTest/kotlin/cobra/ui/NativeActionGroupLayoutTest.kt
+101a102,111
+>     fun oneActionFillsAGroupWithASetHeight() {
+>         val failures = mutableListOf<String>()
+>         for (direction in directions) for (width in listOf(200, 100, 99, 60)) {
+>             val group = layOut(listOf(Label(100)), width, direction, group = Modifier.height(120.dp))
+>             if (group != Group(IntSize(width, 120), listOf(IntRect(0, 0, width, 120)))) failures += "$direction $width: $group"
+>         }
+>         assertEquals(emptyList(), failures)
+>     }
+> 
+>     @Test
+diff -r before/iosTest/kotlin/cobra/ui/NativeActionGroupIosTest.kt cobra-ui/src/iosTest/kotlin/cobra/ui/NativeActionGroupIosTest.kt
+38a39
+>         var width by mutableStateOf(340)
+47c48
+<             NativeActionGroup(Modifier.width(340.dp)) {
+---
+>             NativeActionGroup(Modifier.width(width.dp)) {
+60c61
+<                     for (button in buttons) assertEquals(340.0, button.box.width, 0.5, case)
+---
+>                     for (button in buttons) assertEquals(width.toDouble(), button.box.width, 0.5, case)
+76a78,81
+>             width = 200
+>             check(stacked = true, "narrower")
+>             width = 340
+>             check(stacked = false, "default width again")

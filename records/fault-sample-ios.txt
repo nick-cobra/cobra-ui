@@ -1,0 +1,8 @@
+Fault: the sample puts its buttons in a Row at a large text size and in a Column otherwise, instead of in the group.
+
+Run on the branch of #43 before it was put on top of #42, #45 and #52.
+
+PackagingActionGroupTests.swift:20: error: -[PackagingUITests.PackagingActionGroupTests testTheActionsAreSideBySideAtTheDefaultTextSize] : XCTAssertEqualWithAccuracy failed: ("359.6666564941406") is not equal to ("415.6666564941406") +/- ("0.5")
+Test Case '-[PackagingUITests.PackagingActionGroupTests testTheActionsAreSideBySideAtTheDefaultTextSize]' failed (33.193 seconds).
+PackagingActionGroupTests.swift:29: error: -[PackagingUITests.PackagingActionGroupTests testTheActionsAreStackedAndReadableAtTheLargestTextSize] : XCTAssertEqualWithAccuracy failed: ("-77.33333333333331") is not equal to ("24.0") +/- ("0.5")
+Test Case '-[PackagingUITests.PackagingActionGroupTests testTheActionsAreStackedAndReadableAtTheLargestTextSize]' failed (37.961 seconds).

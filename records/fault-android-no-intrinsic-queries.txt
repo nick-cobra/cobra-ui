@@ -1,0 +1,36 @@
+Fault: The group never asks an action for its intrinsic size.
+
+Run on the branch of #43 before it was put on top of #42, #45 and #52. The group and its tests were the ones in this pull request.
+
+FAIL cobra.ui.NativeActionGroupAndroidLayoutTest sideBySideActionsHaveEqualSizesAndFillTheGroup java.lang.AssertionError: 2 actions, Ltr, 324 wide expected:<324 x 50> but was:<324 x 0>
+FAIL cobra.ui.NativeActionGroupAndroidLayoutTest withoutAWidthLimitTheActionsAreSideBySideEachAsWideAsTheWidest java.lang.ArithmeticException: / by zero
+FAIL cobra.ui.NativeActionGroupAndroidLayoutTest oneActionFillsTheGroup java.lang.AssertionError: expected:<Group(size=200 x 20, actions=[IntRect.fromLTRB(0, 0, 200, 20)])> but was:<Group(size=200 x 0, actions=[IntRect.fromLTRB(0, 0, 0, 0)])>
+FAIL cobra.ui.NativeActionGroupAndroidLayoutTest anActionOfARowAndTextWorksInBothArrangements java.lang.AssertionError: Ltr expected:<16> but was:<0>
+FAIL cobra.ui.NativeActionGroupAndroidLayoutTest anActionOfBoxWithConstraintsFailsWithComposesErrorAboutIntrinsicMeasurements java.lang.AssertionError: 400 wide. Expected an exception of class java.lang.IllegalStateException to be thrown, but was completed successfully with the result: <Group(size=400 x 0, actions=[IntRect.fromL
+FAIL cobra.ui.NativeActionGroupAndroidLayoutTest theGroupIsSideBySideAtExactlyTheWidthThatFitsAndStackedOnePixelBelow java.lang.AssertionError: expected:<[IntRect.fromLTRB(0, 0, 100, 20), IntRect.fromLTRB(112, 0, 212, 20)]> but was:<[IntRect.fromLTRB(0, 0, 0, 0), IntRect.fromLTRB(0, 0, 0, 0)]>
+FAIL cobra.ui.NativeActionGroupAndroidLayoutTest aParentThatAsksGetsTheSizeTheGroupThenHas java.lang.ArithmeticException: / by zero
+ok cobra.ui.NativeActionGroupAndroidLayoutTest noActionTakesNoSpace
+FAIL cobra.ui.NativeActionGroupAndroidLayoutTest stackedActionsHaveTheFullWidthTheirOwnHeightsAndTheDeclaredOrder java.lang.AssertionError: Ltr expected:<[IntRect.fromLTRB(0, 0, 100, 20), IntRect.fromLTRB(0, 32, 100, 132)]> but was:<[IntRect.fromLTRB(0, 0, 0, 0), IntRect.fromLTRB(0, 0, 0, 0)]>
+FAIL cobra.ui.NativeActionGroupAndroidTest tabMovesTheKeyboardFocusInTheDeclaredOrder java.lang.AssertionError: Ltr, 600 wide
+FAIL cobra.ui.NativeActionGroupAndroidTest aLongerLabelOrLargerTextStacksTheSameActionsAndTheOppositePutsThemBack java.lang.AssertionError: default expected:<false> but was:<true>
+FAIL cobra.ui.NativeActionGroupAndroidTest talkBackReadsTheActionsInTheDeclaredOrder java.lang.NullPointerException
+FAIL cobra.ui.NativeActionGroupAndroidTest aParentThatAsksGetsTheSizeTheGroupThenHas java.lang.AssertionError: stacked at 1.0 expected:<24> but was:<0>
+13 run 12 failed 0 skipped
+
+The fault, as a diff of NativeActionGroup.kt:
+73c73
+<         measurables.maxOfOrNull { it.minIntrinsicWidth(Constraints.Infinity) } ?: 0
+---
+>         measurables.maxOfOrNull { 0 } ?: 0
+85c85
+<         actions.size * (actions.maxOfOrNull { it.maxIntrinsicWidth(Constraints.Infinity) } ?: 0) + gaps(actions)
+---
+>         actions.size * (actions.maxOfOrNull { 0 } ?: 0) + gaps(actions)
+89c89
+<         if (width < widthSideBySide(actions)) return actions.sumOf { it.minIntrinsicHeight(width) } + gaps(actions)
+---
+>         if (width < widthSideBySide(actions)) return actions.sumOf { 0 } + gaps(actions)
+91c91
+<         return actions.maxOf { it.minIntrinsicHeight(share) }
+---
+>         return actions.maxOf { 0 }

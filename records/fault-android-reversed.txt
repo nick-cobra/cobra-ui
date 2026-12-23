@@ -1,0 +1,28 @@
+Fault: The group places the last action first.
+
+Run on the branch of #43 before it was put on top of #42, #45 and #52. The group and its tests were the ones in this pull request.
+
+FAIL cobra.ui.NativeActionGroupAndroidLayoutTest sideBySideActionsHaveEqualSizesAndFillTheGroup java.lang.AssertionError: 2 actions, Ltr, 324 wide expected:<0> but was:<168>
+FAIL cobra.ui.NativeActionGroupAndroidLayoutTest withoutAWidthLimitTheActionsAreSideBySideEachAsWideAsTheWidest java.lang.AssertionError: expected:<[IntRect.fromLTRB(0, 0, 500, 20), IntRect.fromLTRB(512, 0, 1012, 20), IntRect.fromLTRB(1024, 0, 1524, 20)]> but was:<[IntRect.fromLTRB(1024, 0, 1524, 20), IntRect.fromLTRB(512, 0, 10
+ok cobra.ui.NativeActionGroupAndroidLayoutTest oneActionFillsTheGroup
+FAIL cobra.ui.NativeActionGroupAndroidLayoutTest anActionOfARowAndTextWorksInBothArrangements java.lang.AssertionError: expected:<[IntRect.fromLTRB(0, 0, 97, 16), IntRect.fromLTRB(109, 0, 206, 16)]> but was:<[IntRect.fromLTRB(109, 0, 206, 16), IntRect.fromLTRB(0, 0, 97, 16)]>
+ok cobra.ui.NativeActionGroupAndroidLayoutTest anActionOfBoxWithConstraintsFailsWithComposesErrorAboutIntrinsicMeasurements
+FAIL cobra.ui.NativeActionGroupAndroidLayoutTest theGroupIsSideBySideAtExactlyTheWidthThatFitsAndStackedOnePixelBelow java.lang.AssertionError: expected:<[IntRect.fromLTRB(0, 0, 100, 20), IntRect.fromLTRB(112, 0, 212, 20)]> but was:<[IntRect.fromLTRB(112, 0, 212, 20), IntRect.fromLTRB(0, 0, 100, 20)]>
+ok cobra.ui.NativeActionGroupAndroidLayoutTest aParentThatAsksGetsTheSizeTheGroupThenHas
+ok cobra.ui.NativeActionGroupAndroidLayoutTest noActionTakesNoSpace
+FAIL cobra.ui.NativeActionGroupAndroidLayoutTest stackedActionsHaveTheFullWidthTheirOwnHeightsAndTheDeclaredOrder java.lang.AssertionError: Ltr expected:<[IntRect.fromLTRB(0, 0, 100, 20), IntRect.fromLTRB(0, 32, 100, 132)]> but was:<[IntRect.fromLTRB(0, 112, 100, 132), IntRect.fromLTRB(0, 0, 100, 100)]>
+FAIL cobra.ui.NativeActionGroupAndroidTest tabMovesTheKeyboardFocusInTheDeclaredOrder org.junit.ComparisonFailure: Ltr, 600 wide expected:<t[wo]> but was:<t[hree]>
+FAIL cobra.ui.NativeActionGroupAndroidTest aLongerLabelOrLargerTextStacksTheSameActionsAndTheOppositePutsThemBack java.lang.AssertionError: longer label expected:<true> but was:<false>
+FAIL cobra.ui.NativeActionGroupAndroidTest talkBackReadsTheActionsInTheDeclaredOrder java.lang.AssertionError: Ltr, 600 wide expected:<[167, 170]> but was:<[-1, 163]>
+FAIL cobra.ui.NativeActionGroupAndroidTest aParentThatAsksGetsTheSizeTheGroupThenHas java.lang.AssertionError: Expected value to be true.
+13 run 9 failed 0 skipped
+
+The fault, as a diff of NativeActionGroup.kt:
+53c53
+<             val actions = measurables.map { it.measure(Constraints.fixedWidth(width)) }
+---
+>             val actions = measurables.map { it.measure(Constraints.fixedWidth(width)) }.reversed()
+64c64
+<         val actions = measurables.map { it.measure(Constraints.fixed(share, height)) }
+---
+>         val actions = measurables.map { it.measure(Constraints.fixed(share, height)) }.reversed()

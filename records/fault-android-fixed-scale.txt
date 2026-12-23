@@ -1,0 +1,28 @@
+Fault: The group compares a font scale with 1.25 instead of the widths.
+
+Run on the branch of #43 before it was put on top of #42, #45 and #52. The group and its tests were the ones in this pull request.
+
+ok cobra.ui.NativeActionGroupAndroidLayoutTest sideBySideActionsHaveEqualSizesAndFillTheGroup
+ok cobra.ui.NativeActionGroupAndroidLayoutTest withoutAWidthLimitTheActionsAreSideBySideEachAsWideAsTheWidest
+ok cobra.ui.NativeActionGroupAndroidLayoutTest oneActionFillsTheGroup
+FAIL cobra.ui.NativeActionGroupAndroidLayoutTest anActionOfARowAndTextWorksInBothArrangements java.lang.AssertionError: Ltr, stacked, 205 wide expected:<[IntRect.fromLTRB(0, 0, 205, 16), IntRect.fromLTRB(0, 28, 205, 60)]> but was:<[IntRect.fromLTRB(0, 0, 96, 32), IntRect.fromLTRB(109, 0, 205, 32)]>
+ok cobra.ui.NativeActionGroupAndroidLayoutTest anActionOfBoxWithConstraintsFailsWithComposesErrorAboutIntrinsicMeasurements
+FAIL cobra.ui.NativeActionGroupAndroidLayoutTest theGroupIsSideBySideAtExactlyTheWidthThatFitsAndStackedOnePixelBelow java.lang.AssertionError: expected:<[IntRect.fromLTRB(0, 0, 211, 20), IntRect.fromLTRB(0, 32, 211, 52)]> but was:<[IntRect.fromLTRB(0, 0, 99, 40), IntRect.fromLTRB(112, 0, 211, 40)]>
+FAIL cobra.ui.NativeActionGroupAndroidLayoutTest aParentThatAsksGetsTheSizeTheGroupThenHas java.lang.AssertionError: smallest width expected:<80 x 152> but was:<80 x 250>
+ok cobra.ui.NativeActionGroupAndroidLayoutTest noActionTakesNoSpace
+FAIL cobra.ui.NativeActionGroupAndroidLayoutTest stackedActionsHaveTheFullWidthTheirOwnHeightsAndTheDeclaredOrder java.lang.AssertionError: Ltr expected:<[IntRect.fromLTRB(0, 0, 100, 20), IntRect.fromLTRB(0, 32, 100, 132)]> but was:<[IntRect.fromLTRB(0, 0, 44, 200), IntRect.fromLTRB(56, 0, 100, 200)]>
+FAIL cobra.ui.NativeActionGroupAndroidTest tabMovesTheKeyboardFocusInTheDeclaredOrder java.lang.AssertionError: Ltr, 200 wide expected:<true> but was:<false>
+FAIL cobra.ui.NativeActionGroupAndroidTest aLongerLabelOrLargerTextStacksTheSameActionsAndTheOppositePutsThemBack java.lang.AssertionError: longer label expected:<true> but was:<false>
+FAIL cobra.ui.NativeActionGroupAndroidTest talkBackReadsTheActionsInTheDeclaredOrder java.lang.AssertionError: Ltr, 200 wide expected:<true> but was:<false>
+FAIL cobra.ui.NativeActionGroupAndroidTest aParentThatAsksGetsTheSizeTheGroupThenHas java.lang.AssertionError: Expected value to be true.
+13 run 8 failed 0 skipped
+
+The fault, as a diff of NativeActionGroup.kt:
+52c52
+<         if (width < oneRow) {
+---
+>         if (fontScale > 1.25f) {
+89c89
+<         if (width < widthSideBySide(actions)) return actions.sumOf { it.minIntrinsicHeight(width) } + gaps(actions)
+---
+>         if (fontScale > 1.25f) return actions.sumOf { it.minIntrinsicHeight(width) } + gaps(actions)
