@@ -3,6 +3,7 @@
 ## Unreleased
 
 - Choose black or white text for an accent that the app passes to `CobraTheme`, whichever has more contrast. Accents of medium brightness, such as orange `#FF9500`, change from white to black text. The platform's own colours do not change (#52).
+- Follow the page's tint colour in a `CobraTheme` without an `accent` on iOS. A new window tint had no effect until the theme, the text size or the contrast changed; now it shows at once. The accent is grey, together with the native buttons, exactly while the page is dimmed, as it is behind an alert or a sheet. An `accent` that the app passes does not change (#69).
 
 ## 0.2.2
 
