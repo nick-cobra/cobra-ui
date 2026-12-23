@@ -26,10 +26,10 @@ data class NativeMenuItem(
 /**
  * Resolves an action against the menu state that is current when UIKit invokes it.
  *
- * UIKit can retain an old [NativeMenuItem] action while Compose has already rebuilt the owner
- * surface. The generation check rejects that stale action, and the ID lookup avoids dispatching by
- * the old list position after rows have been inserted or removed. [precedingEqualIds] is the number of
- * earlier items with the same ID, disabled ones included.
+ * UIKit can retain an action of an old menu. The generation check rejects it only once the host has rebuilt
+ * or removed that menu. Until then the host must first compare the menu's current items and key itself. The
+ * ID lookup avoids dispatching by the old list position after rows have been inserted or removed.
+ * [precedingEqualIds] is the number of earlier items with the same ID, disabled ones included.
  */
 internal fun resolveNativeMenuItem(
     currentItems: List<NativeMenuItem>,
