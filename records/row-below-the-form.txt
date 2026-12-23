@@ -1,0 +1,98 @@
+What happens when a person chooses a row of UIKit's list on a screen without a bridge above the guarded form.
+commit 39ade2653f7e5ee60ef099db08f58d60a372fc36
+git tree c0bd2e2fe54c6406b1d8c5c65e693fa9b89c234f
+plus the test below, in a copy that also holds the switchable faults of tests-with-faults.txt, all off. The test is not part of the change, because it would state a fault as wanted behaviour.
+
+Steps: type a note in Form, which refuses Back. Open Details, which has no bridge. Hold Back for 1.5 seconds, slide off, choose a row, wait 2 seconds.
+Result, the same on both iOS versions and with both bridges:
+- Row "Tasks": the guard is asked 0 times. No outcome is reported for the move; "accepted, committed Details" is from opening Details. Form is gone: the bar says Tasks, and holding Back again lists only Lists.
+- Row "Form": the guard is asked 0 times, one accepted and one committed outcome, and Form is still there.
+"--guarded-back" is CobraSystemBackBridge, "--child-bridge" is CobraChildSystemBackBridge.
+
+== iOS 27.0, iPhone 18 Pro simulator
+RECORD --guarded-back | on Details, before | bar Details | note field false | ["Asked: 0", "Outcomes: accepted, committed Details"]
+RECORD --guarded-back | on Details, list open, rows ["Form", "Tasks", "Lists"] | bar Details | note field false | ["Asked: 0", "Outcomes: accepted, committed Details"]
+RECORD --guarded-back | 2 s after choosing Form | bar Form | note field true | ["Asked: 0", "Outcomes: accepted, committed Details, accepted, committed Form"]
+RECORD --guarded-back | on Details, before | bar Details | note field false | ["Asked: 0", "Outcomes: accepted, committed Details"]
+RECORD --guarded-back | on Details, list open, rows ["Form", "Tasks", "Lists"] | bar Details | note field false | ["Asked: 0", "Outcomes: accepted, committed Details"]
+RECORD --guarded-back | 2 s after choosing Tasks | bar Tasks | note field false | ["Asked: 0", "Outcomes: accepted, committed Details"]
+RECORD --guarded-back | holding Back on Tasks afterwards, rows ["Lists"] | bar Tasks | note field false | ["Asked: 0", "Outcomes: accepted, committed Details"]
+RECORD --child-bridge | on Details, before | bar Details | note field false | ["Asked: 0", "Outcomes: accepted, committed Details"]
+RECORD --child-bridge | on Details, list open, rows ["Form", "Tasks", "Lists"] | bar Details | note field false | ["Asked: 0", "Outcomes: accepted, committed Details"]
+RECORD --child-bridge | 2 s after choosing Form | bar Form | note field true | ["Asked: 0", "Outcomes: accepted, committed Details, accepted, committed Form"]
+RECORD --child-bridge | on Details, before | bar Details | note field false | ["Asked: 0", "Outcomes: accepted, committed Details"]
+RECORD --child-bridge | on Details, list open, rows ["Form", "Tasks", "Lists"] | bar Details | note field false | ["Asked: 0", "Outcomes: accepted, committed Details"]
+RECORD --child-bridge | 2 s after choosing Tasks | bar Tasks | note field false | ["Asked: 0", "Outcomes: accepted, committed Details"]
+RECORD --child-bridge | holding Back on Tasks afterwards, rows ["Lists"] | bar Tasks | note field false | ["Asked: 0", "Outcomes: accepted, committed Details"]
+Test Case '-[PackagingUITests.GuardedBackUITests testRecordChoosingARowFromTheScreenAboveTheForm]' passed (152.518 seconds).
+
+== iOS 26.5, iPhone 17 Pro simulator
+RECORD --guarded-back | on Details, before | bar Details | note field false | ["Asked: 0", "Outcomes: accepted, committed Details"]
+RECORD --guarded-back | on Details, list open, rows ["Form", "Tasks", "Lists"] | bar Details | note field false | ["Asked: 0", "Outcomes: accepted, committed Details"]
+RECORD --guarded-back | 2 s after choosing Form | bar Form | note field true | ["Asked: 0", "Outcomes: accepted, committed Details, accepted, committed Form"]
+RECORD --guarded-back | on Details, before | bar Details | note field false | ["Asked: 0", "Outcomes: accepted, committed Details"]
+RECORD --guarded-back | on Details, list open, rows ["Form", "Tasks", "Lists"] | bar Details | note field false | ["Asked: 0", "Outcomes: accepted, committed Details"]
+RECORD --guarded-back | 2 s after choosing Tasks | bar Tasks | note field false | ["Asked: 0", "Outcomes: accepted, committed Details"]
+RECORD --guarded-back | holding Back on Tasks afterwards, rows ["Lists"] | bar Tasks | note field false | ["Asked: 0", "Outcomes: accepted, committed Details"]
+RECORD --child-bridge | on Details, before | bar Details | note field false | ["Asked: 0", "Outcomes: accepted, committed Details"]
+RECORD --child-bridge | on Details, list open, rows ["Form", "Tasks", "Lists"] | bar Details | note field false | ["Asked: 0", "Outcomes: accepted, committed Details"]
+RECORD --child-bridge | 2 s after choosing Form | bar Form | note field true | ["Asked: 0", "Outcomes: accepted, committed Details, accepted, committed Form"]
+RECORD --child-bridge | on Details, before | bar Details | note field false | ["Asked: 0", "Outcomes: accepted, committed Details"]
+RECORD --child-bridge | on Details, list open, rows ["Form", "Tasks", "Lists"] | bar Details | note field false | ["Asked: 0", "Outcomes: accepted, committed Details"]
+RECORD --child-bridge | 2 s after choosing Tasks | bar Tasks | note field false | ["Asked: 0", "Outcomes: accepted, committed Details"]
+RECORD --child-bridge | holding Back on Tasks afterwards, rows ["Lists"] | bar Tasks | note field false | ["Asked: 0", "Outcomes: accepted, committed Details"]
+Test Case '-[PackagingUITests.GuardedBackUITests testRecordChoosingARowFromTheScreenAboveTheForm]' passed (114.231 seconds).
+
+== The test, as a difference to the UI tests
+--- samples/packaging/ios/UITests/GuardedBackUITests.swift
++++ samples/packaging/ios/UITests/GuardedBackUITests.swift
+@@ -103,6 +103,45 @@
+         XCTAssertTrue(app.navigationBars["Form"].exists, app.debugDescription)
+     }
+
++    func testRecordChoosingARowFromTheScreenAboveTheForm() {
++        eachBridge {
++            for choice in ["Form", "Tasks"] {
++                self.launch(self.app.launchArguments.contains("--child-bridge") ? ["--child-bridge"] : [])
++                self.recordChoosing(choice)
++            }
++        }
++    }
++
++    private func recordChoosing(_ choice: String) {
++        let note = app.textFields["Note"]
++        note.tap()
++        note.typeText("Half-finished")
++        app.buttons["Open details"].tap()
++        assertShown(app.navigationBars["Details"])
++        report("on Details, before")
++        holdBackAndSlideOff()
++        assertShown(row(choice))
++        report("on Details, list open, rows \(rows())")
++        row(choice).tap()
++        assertShown(app.navigationBars[choice])
++        Thread.sleep(forTimeInterval: 2)
++        report("2 s after choosing \(choice)")
++        capture("after choosing \(choice) from Details")
++        guard choice == "Tasks" else { return }
++        holdBackAndSlideOff()
++        assertShown(row("Lists"))
++        report("holding Back on Tasks afterwards, rows \(rows())")
++    }
++
++    private func rows() -> [String] {
++        ["Form", "Tasks", "Lists"].filter { row($0).exists }
++    }
++
++    private func report(_ when: String) {
++        let texts = app.staticTexts.allElementsBoundByIndex.map(\.label).filter { $0.hasPrefix("Asked") || $0.hasPrefix("Outcomes") }
++        print("RECORD \(app.launchArguments.last ?? "") | \(when) | bar \(app.navigationBars.firstMatch.identifier) | note field \(app.textFields["Note"].exists) | \(texts)")
++    }
++
+     private func listOpensOnlyBelow() {
+         holdBackAndSlideOff()
+         Thread.sleep(forTimeInterval: 1)
+
+
+Trial of the design for the follow-up issue. Not part of the change.
+The bridge keeps the list off while its screen is anywhere in the stack. On the same git tree, with the difference below.

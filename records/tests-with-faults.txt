@@ -1,0 +1,304 @@
+commit 39ade2653f7e5ee60ef099db08f58d60a372fc36
+git tree c0bd2e2fe54c6406b1d8c5c65e693fa9b89c234f
+The UI tests ran on this commit. The Swift package tests ran on the head:
+commit 9721ace4bf733e59672f6781eeeb88faebaf9aab
+git tree 9b3d4b05e20a1f78526b33589fbe886460b0f841
+It has one more test in BackHistoryTests.swift and no other difference.
+The tests with a fault put in on purpose, one fault in each run, iOS 27.0, iPhone 18 Pro simulator. Each run holds only the tests that the fault concerns; the package runs hold all of BackHistoryTests.
+The environment variable FAULT chooses the fault. The code of all of them is at the end. None of it is in the change. Without a fault the same tests pass: back-tests.txt and swift-package-27.txt.
+
+== own-item-replaced: the bridge replaces the backBarButtonItem of the screen below. Swift package: 4 passed, 3 failed
+BackHistoryTests.swift:45: error: -[CobraNavigationTests.BackHistoryTests testAGateTurnsOnlyTheBackListOffAtEachTouchAndRetiringReturnsIt] : XCTAssertTrue failed
+BackHistoryTests.swift:49: error: -[CobraNavigationTests.BackHistoryTests testAGateTurnsOnlyTheBackListOffAtEachTouchAndRetiringReturnsIt] : XCTAssertTrue failed
+Test Case '-[CobraNavigationTests.BackHistoryTests testAGateTurnsOnlyTheBackListOffAtEachTouchAndRetiringReturnsIt]' failed (0.598 seconds).
+Test Case '-[CobraNavigationTests.BackHistoryTests testAnActionTheAppSetBeforeTheBridgeIsReplacedAndDoesNotComeBack]' passed (0.311 seconds).
+Test Case '-[CobraNavigationTests.BackHistoryTests testAScreenAboveTheGuardedOneKeepsItsList]' passed (0.129 seconds).
+Test Case '-[CobraNavigationTests.BackHistoryTests testControlsInTheAppsOwnViewsOnTheBarKeepTheirMenus]' passed (0.127 seconds).
+Test Case '-[CobraNavigationTests.BackHistoryTests testOnlyAListThatWasOnIsGivenBack]' passed (0.026 seconds).
+BackHistoryTests.swift:61: error: -[CobraNavigationTests.BackHistoryTests testRemovingTheBridgeReturnsTheListAndUIKitsOwnBack] : XCTAssertTrue failed
+Test Case '-[CobraNavigationTests.BackHistoryTests testRemovingTheBridgeReturnsTheListAndUIKitsOwnBack]' failed (0.128 seconds).
+BackHistoryTests.swift:153: error: -[CobraNavigationTests.BackHistoryTests testTheChildBridgeTurnsTheListOffAndReturnsItWhenDismantled] : XCTAssertTrue failed
+Test Case '-[CobraNavigationTests.BackHistoryTests testTheChildBridgeTurnsTheListOffAndReturnsItWhenDismantled]' failed (0.047 seconds).
+Executed 7 tests, with 4 failures (0 unexpected) in 1.365 (1.370) seconds
+
+== own-item-replaced: the bridge replaces the backBarButtonItem of the screen below. UI tests: 0 passed, 2 failed
+GuardedBackUITests.swift:203: error: -[PackagingUITests.GuardedBackUITests testRemovingTheBridgeGivesHoldingBackItsListAgain] : XCTAssertEqual failed: ("Back") is not equal to ("Tasks")
+Test Case '-[PackagingUITests.GuardedBackUITests testRemovingTheBridgeGivesHoldingBackItsListAgain]' failed (11.940 seconds).
+GuardedBackUITests.swift:203: error: -[PackagingUITests.GuardedBackUITests testRetiringTheBridgeGivesHoldingBackItsListAgain] : XCTAssertEqual failed: ("Back") is not equal to ("Tasks")
+Test Case '-[PackagingUITests.GuardedBackUITests testRetiringTheBridgeGivesHoldingBackItsListAgain]' failed (10.294 seconds).
+Executed 2 tests, with 2 failures (0 unexpected) in 22.234 (22.244) seconds
+
+== off-everywhere: the list stays off on every screen and is never given back. Swift package: 2 passed, 5 failed
+BackHistoryTests.swift:48: error: -[CobraNavigationTests.BackHistoryTests testAGateTurnsOnlyTheBackListOffAtEachTouchAndRetiringReturnsIt] : XCTAssertEqual failed: ("3") is not equal to ("4")
+Test Case '-[CobraNavigationTests.BackHistoryTests testAGateTurnsOnlyTheBackListOffAtEachTouchAndRetiringReturnsIt]' failed (0.864 seconds).
+Test Case '-[CobraNavigationTests.BackHistoryTests testAnActionTheAppSetBeforeTheBridgeIsReplacedAndDoesNotComeBack]' passed (0.339 seconds).
+BackHistoryTests.swift:75: error: -[CobraNavigationTests.BackHistoryTests testAScreenAboveTheGuardedOneKeepsItsList] : XCTAssertEqual failed: ("0") is not equal to ("1")
+Test Case '-[CobraNavigationTests.BackHistoryTests testAScreenAboveTheGuardedOneKeepsItsList]' failed (0.144 seconds).
+Test Case '-[CobraNavigationTests.BackHistoryTests testControlsInTheAppsOwnViewsOnTheBarKeepTheirMenus]' passed (0.190 seconds).
+BackHistoryTests.swift:90: error: -[CobraNavigationTests.BackHistoryTests testOnlyAListThatWasOnIsGivenBack] : XCTAssertEqual failed: ("false") is not equal to ("true")
+BackHistoryTests.swift:91: error: -[CobraNavigationTests.BackHistoryTests testOnlyAListThatWasOnIsGivenBack] : XCTAssertFalse failed
+BackHistoryTests.swift:91: error: -[CobraNavigationTests.BackHistoryTests testOnlyAListThatWasOnIsGivenBack] : XCTAssertFalse failed
+Test Case '-[CobraNavigationTests.BackHistoryTests testOnlyAListThatWasOnIsGivenBack]' failed (0.157 seconds).
+BackHistoryTests.swift:59: error: -[CobraNavigationTests.BackHistoryTests testRemovingTheBridgeReturnsTheListAndUIKitsOwnBack] : XCTAssertEqual failed: ("0") is not equal to ("1")
+BackHistoryTests.swift:63: error: -[CobraNavigationTests.BackHistoryTests testRemovingTheBridgeReturnsTheListAndUIKitsOwnBack] : XCTAssertEqual failed: ("0") is not equal to ("1")
+Test Case '-[CobraNavigationTests.BackHistoryTests testRemovingTheBridgeReturnsTheListAndUIKitsOwnBack]' failed (0.253 seconds).
+BackHistoryTests.swift:152: error: -[CobraNavigationTests.BackHistoryTests testTheChildBridgeTurnsTheListOffAndReturnsItWhenDismantled] : XCTAssertEqual failed: ("0") is not equal to ("1")
+Test Case '-[CobraNavigationTests.BackHistoryTests testTheChildBridgeTurnsTheListOffAndReturnsItWhenDismantled]' failed (0.048 seconds).
+Executed 7 tests, with 8 failures (0 unexpected) in 1.995 (2.013) seconds
+
+== off-everywhere: the list stays off on every screen and is never given back. UI tests: 0 passed, 4 failed
+GuardedBackUITests.swift:139: error: -[PackagingUITests.GuardedBackUITests testAScreenAboveTheGuardedOneKeepsUIKitsList] : XCTAssertTrue failed
+Test Case '-[PackagingUITests.GuardedBackUITests testAScreenAboveTheGuardedOneKeepsUIKitsList]' failed (30.741 seconds).
+GuardedBackUITests.swift:177: error: -[PackagingUITests.GuardedBackUITests testHoldingBackOpensNoListOnAGuardedScreenAndUIKitsListBelowIt] : XCTAssertTrue failed
+Test Case '-[PackagingUITests.GuardedBackUITests testHoldingBackOpensNoListOnAGuardedScreenAndUIKitsListBelowIt]' failed (35.277 seconds).
+GuardedBackUITests.swift:211: error: -[PackagingUITests.GuardedBackUITests testRemovingTheBridgeGivesHoldingBackItsListAgain] : XCTAssertTrue failed
+Test Case '-[PackagingUITests.GuardedBackUITests testRemovingTheBridgeGivesHoldingBackItsListAgain]' failed (30.786 seconds).
+GuardedBackUITests.swift:211: error: -[PackagingUITests.GuardedBackUITests testRetiringTheBridgeGivesHoldingBackItsListAgain] : XCTAssertTrue failed
+Test Case '-[PackagingUITests.GuardedBackUITests testRetiringTheBridgeGivesHoldingBackItsListAgain]' failed (28.007 seconds).
+Executed 4 tests, with 4 failures (0 unexpected) in 124.812 (124.825) seconds
+
+== every-button: every button in the bar is taken for Back. Swift package: 5 passed, 2 failed
+BackHistoryTests.swift:38: error: -[CobraNavigationTests.BackHistoryTests testAGateTurnsOnlyTheBackListOffAtEachTouchAndRetiringReturnsIt] : XCTAssertEqual failed: ("0") is not equal to ("3")
+Test Case '-[CobraNavigationTests.BackHistoryTests testAGateTurnsOnlyTheBackListOffAtEachTouchAndRetiringReturnsIt]' failed (1.170 seconds).
+Test Case '-[CobraNavigationTests.BackHistoryTests testAnActionTheAppSetBeforeTheBridgeIsReplacedAndDoesNotComeBack]' passed (0.337 seconds).
+Test Case '-[CobraNavigationTests.BackHistoryTests testAScreenAboveTheGuardedOneKeepsItsList]' passed (0.203 seconds).
+BackHistoryTests.swift:111: error: -[CobraNavigationTests.BackHistoryTests testControlsInTheAppsOwnViewsOnTheBarKeepTheirMenus] : XCTAssertEqual failed: ("[]") is not equal to ("[<_TtC20CobraNavigationTestsP33_2538A3B6D249CD03267F9030002A47329OwnButton: 0x; baseClass = UIButton; frame = (0 0; 0 0); opaque = NO; gestureRecognizers = <NSArray: 0x>; layer = <CALayer: 0x>>, <UIButton: 0x; frame = (0 0; 0 0); opaque = NO; gestureRecognizers = <NSArray: 0x>; layer = <CALayer: 0x>>, <UIButton: 0x; frame = (0 0; 0 0); opaque = NO; gestureRecognizers = <NSArray: 0x>; layer = <CALayer: 0x>>, <_TtC20CobraNavigationTestsP33_2538A3B6D249CD03267F9030002A47329OwnButton: 0x; baseClass = UIButton; frame = (0 0; 0 0); opaque = NO; gestureRecognizers = <NSArray: 0x>; layer = <CALayer: 0x>>]")
+Test Case '-[CobraNavigationTests.BackHistoryTests testControlsInTheAppsOwnViewsOnTheBarKeepTheirMenus]' failed (0.190 seconds).
+Test Case '-[CobraNavigationTests.BackHistoryTests testOnlyAListThatWasOnIsGivenBack]' passed (0.071 seconds).
+Test Case '-[CobraNavigationTests.BackHistoryTests testRemovingTheBridgeReturnsTheListAndUIKitsOwnBack]' passed (0.191 seconds).
+Test Case '-[CobraNavigationTests.BackHistoryTests testTheChildBridgeTurnsTheListOffAndReturnsItWhenDismantled]' passed (0.069 seconds).
+Executed 7 tests, with 2 failures (0 unexpected) in 2.230 (2.242) seconds
+
+== every-button: every button in the bar is taken for Back. UI tests: 0 passed, 1 failed
+GuardedBackUITests.swift:160: error: -[PackagingUITests.GuardedBackUITests testTheFormsOwnMenuOpensAfterBackWasTouched] : XCTAssertTrue failed
+Test Case '-[PackagingUITests.GuardedBackUITests testTheFormsOwnMenuOpensAfterBackWasTouched]' failed (27.432 seconds).
+Executed 1 test, with 1 failure (0 unexpected) in 27.432 (27.439) seconds
+
+== apps-button: a button in a view that the app puts on the bar is told apart only by the place it reports to. Swift package: 6 passed, 1 failed
+Test Case '-[CobraNavigationTests.BackHistoryTests testAGateTurnsOnlyTheBackListOffAtEachTouchAndRetiringReturnsIt]' passed (0.204 seconds).
+Test Case '-[CobraNavigationTests.BackHistoryTests testAnActionTheAppSetBeforeTheBridgeIsReplacedAndDoesNotComeBack]' passed (0.266 seconds).
+Test Case '-[CobraNavigationTests.BackHistoryTests testAScreenAboveTheGuardedOneKeepsItsList]' passed (0.133 seconds).
+BackHistoryTests.swift:111: error: -[CobraNavigationTests.BackHistoryTests testControlsInTheAppsOwnViewsOnTheBarKeepTheirMenus] : XCTAssertEqual failed: ("[<_TtC20CobraNavigationTestsP33_2538A3B6D249CD03267F9030002A47329OwnButton: 0x; baseClass = UIButton; frame = (0 0; 0 0); opaque = NO; gestureRecognizers = <NSArray: 0x>; layer = <CALayer: 0x>>, <UIButton: 0x; frame = (0 0; 0 0); opaque = NO; gestureRecognizers = <NSArray: 0x>; layer = <CALayer: 0x>>]") is not equal to ("[<_TtC20CobraNavigationTestsP33_2538A3B6D249CD03267F9030002A47329OwnButton: 0x; baseClass = UIButton; frame = (0 0; 0 0); opaque = NO; gestureRecognizers = <NSArray: 0x>; layer = <CALayer: 0x>>, <_TtC20CobraNavigationTestsP33_2538A3B6D249CD03267F9030002A47329OwnButton: 0x; baseClass = UIButton; frame = (0 0; 0 0); opaque = NO; gestureRecognizers = <NSArray: 0x>; layer = <CALayer: 0x>>, <UIButton: 0x; frame = (0 0; 0 0); opaque = NO; gestureRecognizers = <NSArray: 0x>; layer = <CALayer: 0x>>, <UIButton: 0x; frame = (0 0; 0 0); opaque = NO; gestureRecognizers = <NSArray: 0x>; layer = <CALayer: 0x>>]")
+Test Case '-[CobraNavigationTests.BackHistoryTests testControlsInTheAppsOwnViewsOnTheBarKeepTheirMenus]' failed (0.494 seconds).
+Test Case '-[CobraNavigationTests.BackHistoryTests testOnlyAListThatWasOnIsGivenBack]' passed (0.060 seconds).
+Test Case '-[CobraNavigationTests.BackHistoryTests testRemovingTheBridgeReturnsTheListAndUIKitsOwnBack]' passed (0.131 seconds).
+Test Case '-[CobraNavigationTests.BackHistoryTests testTheChildBridgeTurnsTheListOffAndReturnsItWhenDismantled]' passed (0.120 seconds).
+Executed 7 tests, with 1 failure (0 unexpected) in 1.408 (1.416) seconds
+
+== off-only-once: the list is turned off at the first touch only. Swift package: 6 passed, 1 failed
+BackHistoryTests.swift:42: error: -[CobraNavigationTests.BackHistoryTests testAGateTurnsOnlyTheBackListOffAtEachTouchAndRetiringReturnsIt] : XCTAssertEqual failed: ("[<_UIButtonBarButton 0x; frame: {{0, 0}, {89.333333333333329, 44}}; barButtonItem: <UIBarButtonItem: 0x> menuOnTouchDown menu=0x title='Mine'>, <_UIButtonBarButton 0x; frame: {{0, 0}, {54, 36}}; barButtonItem: <UIBarButtonItem: 0x> primaryAction=<UIAction: 0x> menuOnLongPress menu=0x title='B'>, <_UIButtonBarButton 0x; frame: {{0, 0}, {54, 36}}; barButtonItem: <UIBarButtonItem: 0x> target=0x action=pressed menuOnLongPress menu=0x title='C'>, <_UIButtonBarButton 0x; frame: {{0, 0}, {54, 36}}; barButtonItem: <UIBarButtonItem: 0x> menuOnTouchDown menu=0x title='A'>]") is not equal to ("[<_UIButtonBarButton 0x; frame: {{0, 0}, {54, 36}}; barButtonItem: <UIBarButtonItem: 0x> primaryAction=<UIAction: 0x> menuOnLongPress menu=0x title='B'>, <_UIButtonBarButton 0x; frame: {{0, 0}, {54, 36}}; barButtonItem: <UIBarButtonItem: 0x> menuOnTouchDown menu=0x title='A'>, <_UIButtonBarButton 0x; frame: {{0, 0}, {54, 36}}; barButtonItem: <UIBarButtonItem: 0x> target=0x action=pressed menuOnLongPress menu=0x title='C'>]")
+Test Case '-[CobraNavigationTests.BackHistoryTests testAGateTurnsOnlyTheBackListOffAtEachTouchAndRetiringReturnsIt]' failed (1.195 seconds).
+Test Case '-[CobraNavigationTests.BackHistoryTests testAnActionTheAppSetBeforeTheBridgeIsReplacedAndDoesNotComeBack]' passed (0.319 seconds).
+Test Case '-[CobraNavigationTests.BackHistoryTests testAScreenAboveTheGuardedOneKeepsItsList]' passed (0.141 seconds).
+Test Case '-[CobraNavigationTests.BackHistoryTests testControlsInTheAppsOwnViewsOnTheBarKeepTheirMenus]' passed (0.131 seconds).
+Test Case '-[CobraNavigationTests.BackHistoryTests testOnlyAListThatWasOnIsGivenBack]' passed (0.036 seconds).
+Test Case '-[CobraNavigationTests.BackHistoryTests testRemovingTheBridgeReturnsTheListAndUIKitsOwnBack]' passed (0.136 seconds).
+Test Case '-[CobraNavigationTests.BackHistoryTests testTheChildBridgeTurnsTheListOffAndReturnsItWhenDismantled]' passed (0.057 seconds).
+Executed 7 tests, with 1 failure (0 unexpected) in 2.017 (2.032) seconds
+
+== off-only-once: the list is turned off at the first touch only. UI tests: 0 passed, 1 failed
+GuardedBackUITests.swift:146: error: -[PackagingUITests.GuardedBackUITests testAScreenAboveTheGuardedOneKeepsUIKitsList] : XCTAssertFalse failed
+Test Case '-[PackagingUITests.GuardedBackUITests testAScreenAboveTheGuardedOneKeepsUIKitsList]' failed (34.860 seconds).
+Executed 1 test, with 1 failure (0 unexpected) in 34.860 (34.874) seconds
+
+== list-for-all: a removed bridge also gives a list to a button that had none. Swift package: 6 passed, 1 failed
+Test Case '-[CobraNavigationTests.BackHistoryTests testAGateTurnsOnlyTheBackListOffAtEachTouchAndRetiringReturnsIt]' passed (0.389 seconds).
+Test Case '-[CobraNavigationTests.BackHistoryTests testAnActionTheAppSetBeforeTheBridgeIsReplacedAndDoesNotComeBack]' passed (0.284 seconds).
+Test Case '-[CobraNavigationTests.BackHistoryTests testAScreenAboveTheGuardedOneKeepsItsList]' passed (0.157 seconds).
+Test Case '-[CobraNavigationTests.BackHistoryTests testControlsInTheAppsOwnViewsOnTheBarKeepTheirMenus]' passed (0.148 seconds).
+BackHistoryTests.swift:90: error: -[CobraNavigationTests.BackHistoryTests testOnlyAListThatWasOnIsGivenBack] : XCTAssertEqual failed: ("true") is not equal to ("false")
+Test Case '-[CobraNavigationTests.BackHistoryTests testOnlyAListThatWasOnIsGivenBack]' failed (1.446 seconds).
+Test Case '-[CobraNavigationTests.BackHistoryTests testRemovingTheBridgeReturnsTheListAndUIKitsOwnBack]' passed (0.173 seconds).
+Test Case '-[CobraNavigationTests.BackHistoryTests testTheChildBridgeTurnsTheListOffAndReturnsItWhenDismantled]' passed (0.077 seconds).
+Executed 7 tests, with 1 failure (0 unexpected) in 2.673 (2.680) seconds
+
+== asked-again-later: the guard is asked a second time 0.7 seconds later. UI tests: 0 passed, 3 failed
+GuardedBackUITests.swift:90: error: -[PackagingUITests.GuardedBackUITests testHoldingBackAsksTheGuardOnceAndKeepsARefusedForm] : XCTAssertTrue failed
+Test Case '-[PackagingUITests.GuardedBackUITests testHoldingBackAsksTheGuardOnceAndKeepsARefusedForm]' failed (22.832 seconds).
+GuardedBackUITests.swift:103: error: -[PackagingUITests.GuardedBackUITests testHoldingBackDuringASaveKeepsTheFormWithoutAQuestion] : XCTAssertTrue failed
+Test Case '-[PackagingUITests.GuardedBackUITests testHoldingBackDuringASaveKeepsTheFormWithoutAQuestion]' failed (25.415 seconds).
+GuardedBackUITests.swift:128: error: -[PackagingUITests.GuardedBackUITests testHoldingBackGoesBackOneScreenWhenLeavingIsAllowed] : XCTAssertTrue failed
+Test Case '-[PackagingUITests.GuardedBackUITests testHoldingBackGoesBackOneScreenWhenLeavingIsAllowed]' failed (14.273 seconds).
+Executed 3 tests, with 3 failures (0 unexpected) in 62.520 (62.526) seconds
+
+== question-during-save: a running save asks the question too. UI tests: 0 passed, 1 failed
+GuardedBackUITests.swift:104: error: -[PackagingUITests.GuardedBackUITests testHoldingBackDuringASaveKeepsTheFormWithoutAQuestion] : XCTAssertFalse failed
+Test Case '-[PackagingUITests.GuardedBackUITests testHoldingBackDuringASaveKeepsTheFormWithoutAQuestion]' failed (23.739 seconds).
+Executed 1 test, with 1 failure (0 unexpected) in 23.739 (23.799) seconds
+
+== bridge-only-while-refusing: the bridge is there only while leaving is refused. UI tests: 0 passed, 1 failed
+GuardedBackUITests.swift:173: error: -[PackagingUITests.GuardedBackUITests testHoldingBackOpensNoListOnAGuardedScreenAndUIKitsListBelowIt] : XCTAssertFalse failed
+Test Case '-[PackagingUITests.GuardedBackUITests testHoldingBackOpensNoListOnAGuardedScreenAndUIKitsListBelowIt]' failed (30.842 seconds).
+Executed 1 test, with 1 failure (0 unexpected) in 30.842 (30.848) seconds
+
+== authorised-twice: leaving is carried out twice. UI tests: 0 passed, 1 failed
+GuardedBackUITests.swift:124: error: -[PackagingUITests.GuardedBackUITests testHoldingBackGoesBackOneScreenWhenLeavingIsAllowed] : XCTAssertTrue failed
+Test Case '-[PackagingUITests.GuardedBackUITests testHoldingBackGoesBackOneScreenWhenLeavingIsAllowed]' failed (26.069 seconds).
+Executed 1 test, with 1 failure (0 unexpected) in 26.069 (26.076) seconds
+
+== two-screens-back: a second screen is left 0.5 seconds later. UI tests: 0 passed, 1 failed
+GuardedBackUITests.swift:123: error: -[PackagingUITests.GuardedBackUITests testHoldingBackGoesBackOneScreenWhenLeavingIsAllowed] : XCTAssertTrue failed
+Test Case '-[PackagingUITests.GuardedBackUITests testHoldingBackGoesBackOneScreenWhenLeavingIsAllowed]' failed (27.825 seconds).
+Executed 1 test, with 1 failure (0 unexpected) in 27.825 (27.842) seconds
+
+== step-guard-off: the guard of the step sheet is not turned on in testHoldingBackCannotSkipAStep. UI tests: 0 passed, 1 failed
+PackagingStepSheetTests.swift:88: error: -[PackagingUITests.PackagingStepSheetTests testHoldingBackCannotSkipAStep] : XCTAssertTrue failed
+Test Case '-[PackagingUITests.PackagingStepSheetTests testHoldingBackCannotSkipAStep]' failed (40.233 seconds).
+Executed 1 test, with 1 failure (0 unexpected) in 40.233 (40.242) seconds
+
+== The code of the faults
+--- samples/packaging/ios/App/GuardedBack.swift
++++ samples/packaging/ios/App/GuardedBack.swift
+@@ -64,7 +64,12 @@
+     private func makePage(_ id: String) -> UIViewController {
+         let page = UIHostingController(rootView: GuardedBackPage(
+             state: state, isForm: id == "Form", registry: registry, permit: permit,
+-            goBack: { [weak self] in self?.execute(.pop(parentID: "Tasks"), from: "Form") },
++            goBack: { [weak self] in
++                self?.execute(.pop(parentID: "Tasks"), from: "Form")
++                if ProcessInfo.processInfo.environment["FAULT"] == "two-screens-back" {
++                    DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) { self?.controller.popToRootViewController(animated: false) }
++                }
++            },
+             openDetails: { [weak self] in self?.open("Details", from: "Form") },
+             retireBridges: { [weak self] in self?.registry.retire() }
+         ))
+@@ -75,6 +80,7 @@
+ 
+ @MainActor
+ private final class GuardedBackState: ObservableObject {
++    let fault = ProcessInfo.processInfo.environment["FAULT"]
+     var usesChildBridge = false
+     @Published var note = ""
+     @Published var mayLeave = false
+@@ -87,7 +93,8 @@
+     /// A changed form asks its question. A running save refuses without one.
+     func requestExit() -> Bool {
+         asked += 1
+-        isAsking = !mayLeave && !isSaving && !note.isEmpty
++        isAsking = !mayLeave && (!isSaving || fault == "question-during-save") && !note.isEmpty
++        if fault == "asked-again-later" { DispatchQueue.main.asyncAfter(deadline: .now() + 0.7) { self.asked += 1 } }
+         return mayLeave
+     }
+ }
+@@ -118,7 +125,7 @@
+         .alert("Discard changes?", isPresented: isForm ? $state.isAsking : .constant(false)) {
+             Button("Keep editing", role: .cancel) {}
+         }
+-        .background { if isForm, state.hasBridge { bridge } }
++        .background { if isForm, state.hasBridge, !(state.fault == "bridge-only-while-refusing" && state.mayLeave) { bridge } }
+         .toolbar {
+             if isForm {
+                 ToolbarItem(placement: .navigationBarTrailing) {
+--- samples/packaging/ios/UITests/GuardedBackUITests.swift
++++ samples/packaging/ios/UITests/GuardedBackUITests.swift
+@@ -32,6 +32,45 @@
+         listReturns(after: "Retire bridge")
+     }
+ 
++    (the test of row-below-the-form.txt is left out here)
+     private func eachBridge(_ check: () -> Void) {
+         for arguments in [[], ["--child-bridge"]] {
+             XCTContext.runActivity(named: arguments.first ?? "--system-bridge") { _ in
+@@ -203,6 +242,7 @@
+ 
+     private func launch(_ arguments: [String]) {
+         app.launchArguments = ["--guarded-back"] + arguments
++        app.launchEnvironment["FAULT"] = ProcessInfo.processInfo.environment["FAULT"]
+         app.launch()
+         assertShown(app.navigationBars["Form"])
+         assertShown(app.staticTexts["Asked: 0"])
+--- samples/packaging/ios/UITests/PackagingStepSheetTests.swift
++++ samples/packaging/ios/UITests/PackagingStepSheetTests.swift
+@@ -79,7 +79,7 @@
+         style.tap()
+         openFlow()
+         openItems()
+-        app.switches["Guard step flow"].tap()
++        if ProcessInfo.processInfo.environment["FAULT"] != "step-guard-off" { app.switches["Guard step flow"].tap() }
+         app.buttons["Pick item date"].tap()
+         XCTAssertTrue(bar("Item date").existsWithin(5), app.debugDescription)
+         assertHoldingBackOpensNoList()
+--- swift/Sources/CobraNavigation/BackHistoryList.swift
++++ swift/Sources/CobraNavigation/BackHistoryList.swift
+@@ -1,5 +1,8 @@
+ import UIKit
+ 
++let injectedFault = ProcessInfo.processInfo.environment["FAULT"]
++@MainActor private var keptLists: [CobraBackHistoryList] = []
++
+ /// Holding Back opens UIKit's list of earlier screens, and choosing one leaves without running `backAction`.
+ /// UIKit turns the list on again whenever it redraws the button, so this turns it off as each touch starts.
+ /// Replacing the screen below's `backBarButtonItem` would also remove the list, but before iOS 26 that loses
+@@ -8,6 +11,7 @@
+ final class CobraBackHistoryList: NSObject, UIGestureRecognizerDelegate {
+     private let turnedOff = NSHashTable<UIControl>.weakObjects()
+     private var touches: UIGestureRecognizer?
++    private var hasTurnedOff = false
+     private var isGuarded: () -> Bool = { false }
+ 
+     /// Keeps the list off for touches that start while `isGuarded` is true.
+@@ -27,6 +31,7 @@
+ 
+     /// Gives back the lists this object turned off.
+     func stop() {
++        if injectedFault == "off-everywhere" { keptLists.append(self); return }
+         isGuarded = { false }
+         if let touches { touches.view?.removeGestureRecognizer(touches) }
+         touches = nil
+@@ -36,8 +41,10 @@
+ 
+     /// UIKit asks this about every touch in the bar before the touch reaches the Back button.
+     func gestureRecognizer(_ gestureRecognizer: UIGestureRecognizer, shouldReceive touch: UITouch) -> Bool {
+-        if isGuarded(), let bar = gestureRecognizer.view {
+-            for button in backButtons(in: bar) where button.isContextMenuInteractionEnabled {
++        if injectedFault == "off-only-once", hasTurnedOff { return false }
++        if isGuarded() || injectedFault == "off-everywhere", let bar = gestureRecognizer.view {
++            hasTurnedOff = true
++            for button in backButtons(in: bar) where injectedFault == "list-for-all" || button.isContextMenuInteractionEnabled {
+                 button.isContextMenuInteractionEnabled = false
+                 turnedOff.add(button)
+             }
+@@ -54,8 +61,8 @@
+         var pendingViews = bar.subviews
+         while let view = pendingViews.popLast() {
+             pendingViews.append(contentsOf: view.subviews)
+-            if let button = view as? UIControl, !(button is UIButton), isFromUIKit(button),
+-               button.allTargets.contains(where: { isUIKitView($0.base, in: bar) }) {
++            if let button = view as? UIControl, injectedFault == "every-button" || (injectedFault == "apps-button" || !(button is UIButton) && isFromUIKit(button))
++               && button.allTargets.contains(where: { isUIKitView($0.base, in: bar) }) {
+                 found.append(button)
+             }
+         }
+--- swift/Sources/CobraNavigation/ChildSystemBackBridge.swift
++++ swift/Sources/CobraNavigation/ChildSystemBackBridge.swift
+@@ -106,6 +106,9 @@
+             invalidateGestures()
+             installedOwner = owner
+             installedNavigationController = navigation
++            if injectedFault == "own-item-replaced", let stack = installedNavigationController?.viewControllers, stack.count > 1 {
++                stack[stack.count - 2].navigationItem.backBarButtonItem = UIBarButtonItem(title: "Back", style: .plain, target: nil, action: nil)
++            }
+             historyList.keepOff(in: navigation.navigationBar) { [weak self] in
+                 guard let self, let owner = self.installedOwner else { return false }
+                 return self.installedNavigationController?.topViewController === owner
+--- swift/Sources/CobraNavigation/SystemBackGate.swift
++++ swift/Sources/CobraNavigation/SystemBackGate.swift
+@@ -434,6 +434,9 @@
+     private func installBackAction(on navigationOwner: UIViewController) {
+         guard #available(iOS 16.0, *) else { return }
+         if let bar = navigationController?.navigationBar {
++            if injectedFault == "own-item-replaced", let stack = navigationController?.viewControllers, stack.count > 1 {
++                stack[stack.count - 2].navigationItem.backBarButtonItem = UIBarButtonItem(title: "Back", style: .plain, target: nil, action: nil)
++            }
+             historyList.keepOff(in: bar) { [weak self] in
+                 guard let self, let owner = self.navigationOwner else { return false }
+                 return self.isCurrent(owner) && !self.invalidationRequested
+@@ -452,6 +455,7 @@
+ [one unchanged line is left out here]
+             else { return }
+             self.onAuthorisedBackButtonPop?()
++            if injectedFault == "authorised-twice" { self.onAuthorisedBackButtonPop?() }
+         }
+         installedBackActionOwner = navigationOwner
+         navigationOwner.navigationItem.backAction = action

@@ -1,0 +1,73 @@
+What happens when a person chooses a row of UIKit's list in the third step of a NativeStepSheet, without this change.
+The library is commit 4ffc10ede60d70284df78f87a5f8eedef20ac8b4 with SystemBackGate.swift, ChildSystemBackBridge.swift and IosStepSheetPresenter.kt as before the change. The test below is not part of the change.
+
+Steps: Lists, Items, Item date. Hold Back in Item date for 1.5 seconds, slide off, choose a row, wait 2 seconds.
+Result: every row does the same as a tap on Back.
+- Guard on: Item date stays, with the row Items and with the row Lists.
+- Guard off: it goes back one step to Items, with the row Items and also with the row Lists.
+
+== iOS 27.0, iPhone 18 Pro simulator
+RECORD guard on, row Items: second step | bars ["Items"] | guard switch 1 | Lists step shown false | date step shown false
+RECORD guard on, row Items: third step | bars ["Item date"] | guard switch not shown | Lists step shown false | date step shown true
+RECORD guard on, row Items: list open, rows ["Items", "Lists"] | bars ["Item date"] | guard switch not shown | Lists step shown false | date step shown true
+RECORD guard on, row Items: after choosing the row | bars ["Item date"] | guard switch not shown | Lists step shown false | date step shown true
+RECORD guard on, row Items: 2 s later | bars ["Item date"] | guard switch not shown | Lists step shown false | date step shown true
+RECORD guard on, row Lists: second step | bars ["Items"] | guard switch 1 | Lists step shown false | date step shown false
+RECORD guard on, row Lists: third step | bars ["Item date"] | guard switch not shown | Lists step shown false | date step shown true
+RECORD guard on, row Lists: list open, rows ["Items", "Lists"] | bars ["Item date"] | guard switch not shown | Lists step shown false | date step shown true
+RECORD guard on, row Lists: after choosing the row | bars ["Item date"] | guard switch not shown | Lists step shown false | date step shown true
+RECORD guard on, row Lists: 2 s later | bars ["Item date"] | guard switch not shown | Lists step shown false | date step shown true
+RECORD guard off, row Items: second step | bars ["Items"] | guard switch 0 | Lists step shown false | date step shown false
+RECORD guard off, row Items: third step | bars ["Item date"] | guard switch not shown | Lists step shown false | date step shown true
+RECORD guard off, row Items: list open, rows ["Items", "Lists"] | bars ["Item date"] | guard switch not shown | Lists step shown false | date step shown true
+RECORD guard off, row Items: after choosing the row | bars ["Items"] | guard switch 0 | Lists step shown false | date step shown false
+RECORD guard off, row Items: 2 s later | bars ["Items"] | guard switch 0 | Lists step shown false | date step shown false
+RECORD guard off, row Lists: second step | bars ["Items"] | guard switch 0 | Lists step shown false | date step shown false
+RECORD guard off, row Lists: third step | bars ["Item date"] | guard switch not shown | Lists step shown false | date step shown true
+RECORD guard off, row Lists: list open, rows ["Items", "Lists"] | bars ["Item date"] | guard switch not shown | Lists step shown false | date step shown true
+RECORD guard off, row Lists: after choosing the row | bars ["Items"] | guard switch 0 | Lists step shown false | date step shown false
+RECORD guard off, row Lists: 2 s later | bars ["Items"] | guard switch 0 | Lists step shown false | date step shown false
+Test Case '-[PackagingUITests.PackagingStepSheetTests testRecordChoosingARowInTheThirdStep]' passed (111.841 seconds).
+
+== The test
+    func testRecordChoosingARowInTheThirdStep() {
+        for guarded in [true, false] {
+            for choice in ["Items", "Lists"] {
+                recordChoosing(choice, guarded: guarded)
+            }
+        }
+    }
+
+    private func recordChoosing(_ choice: String, guarded: Bool) {
+        let name = "guard \(guarded ? "on" : "off"), row \(choice)"
+        app.terminate()
+        app.launch()
+        let style = app.buttons["Step flow style: Sheet"]
+        reveal(style)
+        style.tap()
+        openFlow()
+        openItems()
+        if guarded { app.switches["Guard step flow"].tap() }
+        report("\(name): second step")
+        app.buttons["Pick item date"].tap()
+        XCTAssertTrue(bar("Item date").existsWithin(5), app.debugDescription)
+        report("\(name): third step")
+        systemBackButton().coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
+            .press(forDuration: 1.5, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.8, dy: 0.9)))
+        let row = app.collectionViews.buttons[choice]
+        XCTAssertTrue(row.existsWithin(5), app.debugDescription)
+        report("\(name): list open, rows \(["Items", "Lists"].filter { app.collectionViews.buttons[$0].exists })")
+        row.tap()
+        for _ in 0..<6 { report("\(name): after choosing the row") }
+        Thread.sleep(forTimeInterval: 2)
+        report("\(name): 2 s later")
+        capture("\(name): 2 s later")
+    }
+
+    private func report(_ when: String) {
+        let bars = app.navigationBars.allElementsBoundByIndex.map(\.identifier)
+        let guardSwitch = app.switches["Guard step flow"]
+        let value = guardSwitch.exists ? "\(guardSwitch.value ?? "")" : "not shown"
+        print("RECORD \(when) | bars \(bars) | guard switch \(value) | Lists step shown \(app.buttons["Open weekend list"].exists) | date step shown \(app.buttons["Done"].exists)")
+    }
+

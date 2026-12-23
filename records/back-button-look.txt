@@ -1,0 +1,51 @@
+commit 39ade2653f7e5ee60ef099db08f58d60a372fc36
+git tree c0bd2e2fe54c6406b1d8c5c65e693fa9b89c234f
+The Back button area of the navigation bar, compared pixel by pixel. The number is the largest difference in any colour channel, out of 255. "Without" is the same tests and sample on the library files as before the change. Each bridge is compared with its own picture without the change.
+
+iOS 27.0, CobraSystemBackBridge, before Back is touched, without against with the change: 0
+iOS 27.0, CobraSystemBackBridge, with the change, before Back is held against after: 0
+iOS 27.0, CobraChildSystemBackBridge, before Back is touched, without against with the change: 0
+iOS 27.0, CobraChildSystemBackBridge, with the change, before Back is held against after: 0
+iOS 27.0, step sheet, guarded step after Back was held, without against with the change, whole width: 1
+iOS 27.0, control: the form against the same bar with an open list: 250
+iOS 26.5, CobraSystemBackBridge, before Back is touched, without against with the change: 0
+iOS 26.5, CobraSystemBackBridge, with the change, before Back is held against after: 0
+iOS 26.5, CobraChildSystemBackBridge, before Back is touched, without against with the change: 0
+iOS 26.5, CobraChildSystemBackBridge, with the change, before Back is held against after: 0
+iOS 26.5, step sheet, guarded step after Back was held, without against with the change, whole width: 0
+iOS 26.5, control: the form against the same bar with an open list: 245
+iOS 18.6, CobraSystemBackBridge, before Back is touched, without against with the change: 0
+iOS 18.6, CobraSystemBackBridge, with the change, before Back is held against after: 0
+iOS 18.6, CobraChildSystemBackBridge, before Back is touched, without against with the change: 0
+iOS 18.6, CobraChildSystemBackBridge, with the change, before Back is held against after: 0
+iOS 18.6, step sheet, guarded step after Back was held, without against with the change, whole width: 0
+iOS 18.6, control: the form against the same bar with an open list: 246
+
+== The script
+import json,subprocess,os,sys
+from PIL import Image,ImageChops,ImageDraw,ImageFont
+A='~/cobra-evidence/cobra-ui-59/audit3/'
+def att(run):
+    d=A+'att-'+run
+    if not os.path.exists(d): subprocess.run(['xcrun','xcresulttool','export','attachments','--path',A+run+'.xcresult','--output-path',d],check=True,capture_output=True)
+    return sorted([(a.get('timestamp') or 0,t['testIdentifier'],a['suggestedHumanReadableName'],d+'/'+a['exportedFileName']) for t in json.load(open(d+'/manifest.json')) for a in t['attachments']])
+def pick(run,test,name): return [p for _,t,n,p in att(run) if test in t and n.startswith(name)]
+def last(run,test):
+    m=pick(run,test,'Screen Recording')[0]; o=A+f'last-{run}-{test}.png'
+    if not os.path.exists(o): subprocess.run(['ffmpeg','-loglevel','error','-y','-sseof','-4','-i',m,'-update','1',o],check=True)
+    return o
+def bar(p,v,w=200):
+    im=Image.open(p).convert('RGB'); s=im.width/402; return im.crop((0,int(56*s),int(w*s),int((56+(46 if v=='18' else 56))*s)))
+def diff(x,y): return max(e[1] for e in ImageChops.difference(x,y).getextrema())
+if __name__=='__main__':
+    N={'27':'27.0','26':'26.5','18':'18.6'}; T='testHoldingBackAsksTheGuardOnce'; S='testHoldingBackDoesNotLeaveAGuardedStep'
+    for v in sys.argv[1:]:
+        M='testTheFormsOwnMenu'; r=pick('base-'+v,M,'form before'); q=pick('good-'+v,M,'form before'); a=pick('good-'+v,T,'form before'); b=pick('good-'+v,T,'form after')
+        assert len(r)==len(q)==len(a)==len(b)==2,(len(r),len(q),len(a),len(b))
+        for i,n in enumerate(('CobraSystemBackBridge','CobraChildSystemBackBridge')):
+            print(f'iOS {N[v]}, {n}, before Back is touched, without against with the change: {diff(bar(r[i],v),bar(q[i],v))}')
+            print(f'iOS {N[v]}, {n}, with the change, before Back is held against after: {diff(bar(a[i],v),bar(b[i],v))}')
+        x,y=pick('base-'+v,S,'Back held and released')[0],pick('good-'+v,S,'Back held and released')[0]
+        print(f'iOS {N[v]}, step sheet, guarded step after Back was held, without against with the change, whole width: {diff(bar(x,v,402),bar(y,v,402))}')
+        t=pick('good-'+v,'testHoldingBackOpensNoList','list on the screen')[0]
+        print(f'iOS {N[v]}, control: the form against the same bar with an open list: {diff(bar(a[0],v),bar(t,v))}')

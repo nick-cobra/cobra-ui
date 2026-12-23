@@ -1,0 +1,168 @@
+commit 9721ace4bf733e59672f6781eeeb88faebaf9aab
+git tree 9b3d4b05e20a1f78526b33589fbe886460b0f841
+BackHistoryTests of this commit, and TabHostTests, on the Swift package without the change: the difference is at the end. TabHostTests has one test that fails on iOS 26.5 and 18.6 also without the change.
+
+== iOS 27.0, iPhone 18 Pro simulator: 3 passed, 6 failed
+BackHistoryTests.swift:38: error: -[CobraNavigationTests.BackHistoryTests testAGateTurnsOnlyTheBackListOffAtEachTouchAndRetiringReturnsIt] : XCTAssertEqual failed: ("4") is not equal to ("3")
+BackHistoryTests.swift:43: error: -[CobraNavigationTests.BackHistoryTests testAGateTurnsOnlyTheBackListOffAtEachTouchAndRetiringReturnsIt] : XCTUnwrap failed: expected non-nil value of type "UIControl"
+Test Case '-[CobraNavigationTests.BackHistoryTests testAGateTurnsOnlyTheBackListOffAtEachTouchAndRetiringReturnsIt]' failed (0.536 seconds).
+BackHistoryTests.swift:127: error: -[CobraNavigationTests.BackHistoryTests testAnActionTheAppSetBeforeTheBridgeIsReplacedAndDoesNotComeBack] : XCTAssertNil failed: "<UIAction: 0x>"
+Test Case '-[CobraNavigationTests.BackHistoryTests testAnActionTheAppSetBeforeTheBridgeIsReplacedAndDoesNotComeBack]' failed (0.256 seconds).
+BackHistoryTests.swift:69: error: -[CobraNavigationTests.BackHistoryTests testAScreenAboveTheGuardedOneKeepsItsList] : XCTAssertEqual failed: ("1") is not equal to ("0")
+Test Case '-[CobraNavigationTests.BackHistoryTests testAScreenAboveTheGuardedOneKeepsItsList]' failed (0.123 seconds).
+BackHistoryTests.swift:111: error: -[CobraNavigationTests.BackHistoryTests testControlsInTheAppsOwnViewsOnTheBarKeepTheirMenus] : XCTAssertEqual failed: ("[<_TtC20CobraNavigationTestsP33_2538A3B6D249CD03267F9030002A47329OwnButton: 0x; baseClass = UIButton; frame = (0 0; 0 0); opaque = NO; gestureRecognizers = <NSArray: 0x>; layer = <CALayer: 0x>>, <UIButton: 0x; frame = (0 0; 0 0); opaque = NO; gestureRecognizers = <NSArray: 0x>; layer = <CALayer: 0x>>, <UIButton: 0x; frame = (0 0; 0 0); opaque = NO; gestureRecognizers = <NSArray: 0x>; layer = <CALayer: 0x>>, <_TtC20CobraNavigationTestsP33_2538A3B6D249CD03267F9030002A47329OwnButton: 0x; baseClass = UIButton; frame = (0 0; 0 0); opaque = NO; gestureRecognizers = <NSArray: 0x>; layer = <CALayer: 0x>>, <_UIButtonBarButton 0x; frame: {{0, 0}, {44, 44}}; barButtonItem: <UIBarButtonItem: 0x> menuOnTouchDown menu=0x title=''>]") is not equal to ("[<UIButton: 0x; frame = (0 0; 0 0); opaque = NO; gestureRecognizers = <NSArray: 0x>; layer = <CALayer: 0x>>, <_TtC20CobraNavigationTestsP33_2538A3B6D249CD03267F9030002A47329OwnButton: 0x; baseClass = UIButton; frame = (0 0; 0 0); opaque = NO; gestureRecognizers = <NSArray: 0x>; layer = <CALayer: 0x>>, <_TtC20CobraNavigationTestsP33_2538A3B6D249CD03267F9030002A47329OwnButton: 0x; baseClass = UIButton; frame = (0 0; 0 0); opaque = NO; gestureRecognizers = <NSArray: 0x>; layer = <CALayer: 0x>>, <UIButton: 0x; frame = (0 0; 0 0); opaque = NO; gestureRecognizers = <NSArray: 0x>; layer = <CALayer: 0x>>]")
+Test Case '-[CobraNavigationTests.BackHistoryTests testControlsInTheAppsOwnViewsOnTheBarKeepTheirMenus]' failed (0.116 seconds).
+Test Case '-[CobraNavigationTests.BackHistoryTests testOnlyAListThatWasOnIsGivenBack]' passed (0.015 seconds).
+BackHistoryTests.swift:57: error: -[CobraNavigationTests.BackHistoryTests testRemovingTheBridgeReturnsTheListAndUIKitsOwnBack] : XCTAssertEqual failed: ("1") is not equal to ("0")
+BackHistoryTests.swift:60: error: -[CobraNavigationTests.BackHistoryTests testRemovingTheBridgeReturnsTheListAndUIKitsOwnBack] : XCTAssertNil failed: "<UIAction: 0x>" - A removed bridge must not leave a Back button that does nothing
+Test Case '-[CobraNavigationTests.BackHistoryTests testRemovingTheBridgeReturnsTheListAndUIKitsOwnBack]' failed (0.121 seconds).
+BackHistoryTests.swift:150: error: -[CobraNavigationTests.BackHistoryTests testTheChildBridgeTurnsTheListOffAndReturnsItWhenDismantled] : XCTAssertEqual failed: ("1") is not equal to ("0")
+Test Case '-[CobraNavigationTests.BackHistoryTests testTheChildBridgeTurnsTheListOffAndReturnsItWhenDismantled]' failed (0.037 seconds).
+Executed 7 tests, with 8 failures (0 unexpected) in 1.204 (1.209) seconds
+Test Case '-[CobraNavigationTests.TabHostTests testLegacyAppearanceUsesCallerTintInEveryNativeLayout]' passed (0.004 seconds).
+Test Case '-[CobraNavigationTests.TabHostTests testSelectionDescriptorAndAppearanceUpdatesRetainControllersAndScrollUntilShellRemoval]' passed (0.291 seconds).
+Executed 2 tests, with 0 failures (0 unexpected) in 0.295 (0.296) seconds
+Executed 9 tests, with 8 failures (0 unexpected) in 1.499 (1.506) seconds
+
+== iOS 26.5, iPhone 17 Pro simulator: 2 passed, 7 failed
+BackHistoryTests.swift:38: error: -[CobraNavigationTests.BackHistoryTests testAGateTurnsOnlyTheBackListOffAtEachTouchAndRetiringReturnsIt] : XCTAssertEqual failed: ("4") is not equal to ("3")
+BackHistoryTests.swift:43: error: -[CobraNavigationTests.BackHistoryTests testAGateTurnsOnlyTheBackListOffAtEachTouchAndRetiringReturnsIt] : XCTUnwrap failed: expected non-nil value of type "UIControl"
+Test Case '-[CobraNavigationTests.BackHistoryTests testAGateTurnsOnlyTheBackListOffAtEachTouchAndRetiringReturnsIt]' failed (0.441 seconds).
+BackHistoryTests.swift:127: error: -[CobraNavigationTests.BackHistoryTests testAnActionTheAppSetBeforeTheBridgeIsReplacedAndDoesNotComeBack] : XCTAssertNil failed: "<UIAction: 0x>"
+Test Case '-[CobraNavigationTests.BackHistoryTests testAnActionTheAppSetBeforeTheBridgeIsReplacedAndDoesNotComeBack]' failed (0.268 seconds).
+BackHistoryTests.swift:69: error: -[CobraNavigationTests.BackHistoryTests testAScreenAboveTheGuardedOneKeepsItsList] : XCTAssertEqual failed: ("1") is not equal to ("0")
+Test Case '-[CobraNavigationTests.BackHistoryTests testAScreenAboveTheGuardedOneKeepsItsList]' failed (0.130 seconds).
+BackHistoryTests.swift:111: error: -[CobraNavigationTests.BackHistoryTests testControlsInTheAppsOwnViewsOnTheBarKeepTheirMenus] : XCTAssertEqual failed: ("[<_TtC20CobraNavigationTestsP33_2538A3B6D249CD03267F9030002A47329OwnButton: 0x; baseClass = UIButton; frame = (0 0; 0 0); opaque = NO; gestureRecognizers = <NSArray: 0x>; layer = <CALayer: 0x>>, <_UIButtonBarButton 0x; frame: {{0, 0}, {44, 44}}; barButtonItem: <UIBarButtonItem: 0x> menuOnTouchDown menu=0x title=''>, <_TtC20CobraNavigationTestsP33_2538A3B6D249CD03267F9030002A47329OwnButton: 0x; baseClass = UIButton; frame = (0 0; 0 0); opaque = NO; gestureRecognizers = <NSArray: 0x>; layer = <CALayer: 0x>>, <UIButton: 0x; frame = (0 0; 0 0); opaque = NO; gestureRecognizers = <NSArray: 0x>; layer = <CALayer: 0x>>, <UIButton: 0x; frame = (0 0; 0 0); opaque = NO; gestureRecognizers = <NSArray: 0x>; layer = <CALayer: 0x>>]") is not equal to ("[<UIButton: 0x; frame = (0 0; 0 0); opaque = NO; gestureRecognizers = <NSArray: 0x>; layer = <CALayer: 0x>>, <_TtC20CobraNavigationTestsP33_2538A3B6D249CD03267F9030002A47329OwnButton: 0x; baseClass = UIButton; frame = (0 0; 0 0); opaque = NO; gestureRecognizers = <NSArray: 0x>; layer = <CALayer: 0x>>, <UIButton: 0x; frame = (0 0; 0 0); opaque = NO; gestureRecognizers = <NSArray: 0x>; layer = <CALayer: 0x>>, <_TtC20CobraNavigationTestsP33_2538A3B6D249CD03267F9030002A47329OwnButton: 0x; baseClass = UIButton; frame = (0 0; 0 0); opaque = NO; gestureRecognizers = <NSArray: 0x>; layer = <CALayer: 0x>>]")
+Test Case '-[CobraNavigationTests.BackHistoryTests testControlsInTheAppsOwnViewsOnTheBarKeepTheirMenus]' failed (0.118 seconds).
+Test Case '-[CobraNavigationTests.BackHistoryTests testOnlyAListThatWasOnIsGivenBack]' passed (0.014 seconds).
+BackHistoryTests.swift:57: error: -[CobraNavigationTests.BackHistoryTests testRemovingTheBridgeReturnsTheListAndUIKitsOwnBack] : XCTAssertEqual failed: ("1") is not equal to ("0")
+BackHistoryTests.swift:60: error: -[CobraNavigationTests.BackHistoryTests testRemovingTheBridgeReturnsTheListAndUIKitsOwnBack] : XCTAssertNil failed: "<UIAction: 0x>" - A removed bridge must not leave a Back button that does nothing
+Test Case '-[CobraNavigationTests.BackHistoryTests testRemovingTheBridgeReturnsTheListAndUIKitsOwnBack]' failed (0.126 seconds).
+BackHistoryTests.swift:150: error: -[CobraNavigationTests.BackHistoryTests testTheChildBridgeTurnsTheListOffAndReturnsItWhenDismantled] : XCTAssertEqual failed: ("1") is not equal to ("0")
+Test Case '-[CobraNavigationTests.BackHistoryTests testTheChildBridgeTurnsTheListOffAndReturnsItWhenDismantled]' failed (0.046 seconds).
+Executed 7 tests, with 8 failures (0 unexpected) in 1.143 (1.146) seconds
+Test Case '-[CobraNavigationTests.TabHostTests testLegacyAppearanceUsesCallerTintInEveryNativeLayout]' passed (0.001 seconds).
+TabHostTests.swift:78: error: -[CobraNavigationTests.TabHostTests testSelectionDescriptorAndAppearanceUpdatesRetainControllersAndScrollUntilShellRemoval] : failed - Timed out: second native tab is selected
+<unknown>:0: error: -[CobraNavigationTests.TabHostTests testSelectionDescriptorAndAppearanceUpdatesRetainControllersAndScrollUntilShellRemoval] : failed: caught error: "InvalidTransition {
+Test Case '-[CobraNavigationTests.TabHostTests testSelectionDescriptorAndAppearanceUpdatesRetainControllersAndScrollUntilShellRemoval]' failed (10.073 seconds).
+Executed 2 tests, with 2 failures (1 unexpected) in 10.074 (10.075) seconds
+Executed 9 tests, with 10 failures (1 unexpected) in 11.216 (11.221) seconds
+
+== iOS 18.6, iPhone 16 Pro simulator: 2 passed, 7 failed
+BackHistoryTests.swift:38: error: -[CobraNavigationTests.BackHistoryTests testAGateTurnsOnlyTheBackListOffAtEachTouchAndRetiringReturnsIt] : XCTAssertEqual failed: ("4") is not equal to ("3")
+BackHistoryTests.swift:43: error: -[CobraNavigationTests.BackHistoryTests testAGateTurnsOnlyTheBackListOffAtEachTouchAndRetiringReturnsIt] : XCTUnwrap failed: expected non-nil value of type "UIControl"
+Test Case '-[CobraNavigationTests.BackHistoryTests testAGateTurnsOnlyTheBackListOffAtEachTouchAndRetiringReturnsIt]' failed (0.194 seconds).
+BackHistoryTests.swift:127: error: -[CobraNavigationTests.BackHistoryTests testAnActionTheAppSetBeforeTheBridgeIsReplacedAndDoesNotComeBack] : XCTAssertNil failed: "<UIAction: 0x; title = >"
+Test Case '-[CobraNavigationTests.BackHistoryTests testAnActionTheAppSetBeforeTheBridgeIsReplacedAndDoesNotComeBack]' failed (0.274 seconds).
+BackHistoryTests.swift:69: error: -[CobraNavigationTests.BackHistoryTests testAScreenAboveTheGuardedOneKeepsItsList] : XCTAssertEqual failed: ("1") is not equal to ("0")
+Test Case '-[CobraNavigationTests.BackHistoryTests testAScreenAboveTheGuardedOneKeepsItsList]' failed (0.122 seconds).
+BackHistoryTests.swift:111: error: -[CobraNavigationTests.BackHistoryTests testControlsInTheAppsOwnViewsOnTheBarKeepTheirMenus] : XCTAssertEqual failed: ("[<UIButton: 0x; frame = (0 0; 0 0); opaque = NO; gestureRecognizers = <NSArray: 0x>; layer = <CALayer: 0x>>, <_TtC20CobraNavigationTestsP33_2538A3B6D249CD03267F9030002A47329OwnButton: 0x; baseClass = UIButton; frame = (0 0; 0 0); opaque = NO; gestureRecognizers = <NSArray: 0x>; layer = <CALayer: 0x>>, <_TtC20CobraNavigationTestsP33_2538A3B6D249CD03267F9030002A47329OwnButton: 0x; baseClass = UIButton; frame = (0 0; 0 0); opaque = NO; gestureRecognizers = <NSArray: 0x>; layer = <CALayer: 0x>>, <UIButton: 0x; frame = (0 0; 0 0); opaque = NO; gestureRecognizers = <NSArray: 0x>; layer = <CALayer: 0x>>, <_UIButtonBarButton: 0x; frame = (0 0; 68 44); tintColor = <UIDynamicCatalogSystemColor: 0x; name = systemBlueColor>; gestureRecognizers = <NSArray: 0x>; layer = <CALayer: 0x>>]") is not equal to ("[<UIButton: 0x; frame = (0 0; 0 0); opaque = NO; gestureRecognizers = <NSArray: 0x>; layer = <CALayer: 0x>>, <_TtC20CobraNavigationTestsP33_2538A3B6D249CD03267F9030002A47329OwnButton: 0x; baseClass = UIButton; frame = (0 0; 0 0); opaque = NO; gestureRecognizers = <NSArray: 0x>; layer = <CALayer: 0x>>, <UIButton: 0x; frame = (0 0; 0 0); opaque = NO; gestureRecognizers = <NSArray: 0x>; layer = <CALayer: 0x>>, <_TtC20CobraNavigationTestsP33_2538A3B6D249CD03267F9030002A47329OwnButton: 0x; baseClass = UIButton; frame = (0 0; 0 0); opaque = NO; gestureRecognizers = <NSArray: 0x>; layer = <CALayer: 0x>>]")
+Test Case '-[CobraNavigationTests.BackHistoryTests testControlsInTheAppsOwnViewsOnTheBarKeepTheirMenus]' failed (0.128 seconds).
+Test Case '-[CobraNavigationTests.BackHistoryTests testOnlyAListThatWasOnIsGivenBack]' passed (0.043 seconds).
+BackHistoryTests.swift:57: error: -[CobraNavigationTests.BackHistoryTests testRemovingTheBridgeReturnsTheListAndUIKitsOwnBack] : XCTAssertEqual failed: ("1") is not equal to ("0")
+BackHistoryTests.swift:60: error: -[CobraNavigationTests.BackHistoryTests testRemovingTheBridgeReturnsTheListAndUIKitsOwnBack] : XCTAssertNil failed: "<UIAction: 0x; title = >" - A removed bridge must not leave a Back button that does nothing
+Test Case '-[CobraNavigationTests.BackHistoryTests testRemovingTheBridgeReturnsTheListAndUIKitsOwnBack]' failed (0.123 seconds).
+BackHistoryTests.swift:150: error: -[CobraNavigationTests.BackHistoryTests testTheChildBridgeTurnsTheListOffAndReturnsItWhenDismantled] : XCTAssertEqual failed: ("1") is not equal to ("0")
+Test Case '-[CobraNavigationTests.BackHistoryTests testTheChildBridgeTurnsTheListOffAndReturnsItWhenDismantled]' failed (0.065 seconds).
+Executed 7 tests, with 8 failures (0 unexpected) in 0.949 (0.952) seconds
+Test Case '-[CobraNavigationTests.TabHostTests testLegacyAppearanceUsesCallerTintInEveryNativeLayout]' passed (0.001 seconds).
+TabHostTests.swift:78: error: -[CobraNavigationTests.TabHostTests testSelectionDescriptorAndAppearanceUpdatesRetainControllersAndScrollUntilShellRemoval] : failed - Timed out: second native tab is selected
+<unknown>:0: error: -[CobraNavigationTests.TabHostTests testSelectionDescriptorAndAppearanceUpdatesRetainControllersAndScrollUntilShellRemoval] : failed: caught error: "Error Domain=CobraTabHostTests Code=1 "(null)""
+Test Case '-[CobraNavigationTests.TabHostTests testSelectionDescriptorAndAppearanceUpdatesRetainControllersAndScrollUntilShellRemoval]' failed (10.108 seconds).
+Executed 2 tests, with 2 failures (1 unexpected) in 10.109 (10.110) seconds
+Executed 9 tests, with 10 failures (1 unexpected) in 11.059 (11.063) seconds
+
+== The difference
+--- Sources/CobraNavigation/ChildSystemBackBridge.swift
++++ Sources/CobraNavigation/ChildSystemBackBridge.swift
+@@ -41,7 +41,6 @@
+     private weak var installedNavigationController: UINavigationController?
+     private weak var installedOwner: UIViewController?
+     private var installedBackAction: UIAction?
+-    private let historyList = CobraBackHistoryList()
+     private var discoveredRevision: Int?
+     private var edgeGate: UIScreenEdgePanGestureRecognizer?
+     private var contentGate: CobraChildContentPopGate?
+@@ -106,10 +105,6 @@
+             invalidateGestures()
+             installedOwner = owner
+             installedNavigationController = navigation
+-            historyList.keepOff(in: navigation.navigationBar) { [weak self] in
+-                guard let self, let owner = self.installedOwner else { return false }
+-                return self.installedNavigationController?.topViewController === owner
+-            }
+             let edge = UIScreenEdgePanGestureRecognizer(target: self, action: #selector(vetoGesture(_:)))
+             edge.edges = .left
+             edge.delegate = self
+@@ -216,7 +211,6 @@
+         retired = true
+         configurationRevision &+= 1
+         invalidateGestures()
+-        historyList.stop()
+         if #available(iOS 16.0, *), let owner = installedOwner,
+            let action = installedBackAction, owner.navigationItem.backAction === action {
+             owner.navigationItem.backAction = nil
+--- Sources/CobraNavigation/SystemBackGate.swift
++++ Sources/CobraNavigation/SystemBackGate.swift
+@@ -171,7 +171,6 @@
+     private var onAuthorisedBackButtonPop: (() -> Void)?
+     private weak var installedBackActionOwner: UIViewController?
+     private var installedBackAction: UIAction?
+-    private let historyList = CobraBackHistoryList()
+     private var leadingEdgeGate: UIScreenEdgePanGestureRecognizer?
+     private var contentGate: CobraSystemContentPopGate?
+     private weak var edgeSystemPopGesture: UIGestureRecognizer?
+@@ -255,7 +254,13 @@
+         activeSystemPopGestureID = nil
+         invalidationRequested = false
+         invalidationBridgeLifetime = nil
+-        removeBackAction()
++        if let owner = installedBackActionOwner,
++           let action = installedBackAction,
++           owner.navigationItem.backAction === action {
++            owner.navigationItem.backAction = nil
++        }
++        installedBackActionOwner = nil
++        installedBackAction = nil
+         for recogniser in uniqueGestures([edgeSystemPopGesture, contentSystemPopGesture]) {
+             recogniser.removeTarget(self, action: #selector(systemPopGestureDidChange(_:)))
+         }
+@@ -433,12 +438,6 @@
+ 
+     private func installBackAction(on navigationOwner: UIViewController) {
+         guard #available(iOS 16.0, *) else { return }
+-        if let bar = navigationController?.navigationBar {
+-            historyList.keepOff(in: bar) { [weak self] in
+-                guard let self, let owner = self.navigationOwner else { return false }
+-                return self.isCurrent(owner) && !self.invalidationRequested
+-            }
+-        }
+         if installedBackActionOwner === navigationOwner,
+            let installedBackAction,
+            navigationOwner.navigationItem.backAction === installedBackAction {
+@@ -459,17 +458,6 @@
+         installedBackAction = navigationOwner.navigationItem.backAction
+     }
+ 
+-    private func removeBackAction() {
+-        historyList.stop()
+-        if let owner = installedBackActionOwner,
+-           let action = installedBackAction,
+-           owner.navigationItem.backAction === action {
+-            owner.navigationItem.backAction = nil
+-        }
+-        installedBackActionOwner = nil
+-        installedBackAction = nil
+-    }
+-
+     public func gestureRecognizerShouldBegin(_ gestureRecognizer: UIGestureRecognizer) -> Bool {
+         if gestureRecognizer === contentGate { return true }
+         guard gestureRecognizer === leadingEdgeGate else {
+@@ -652,7 +640,6 @@
+         if let route {
+             systemPopPermit?.clearVeto(for: route)
+         }
+-        removeBackAction()
+         route = nil
+         bridgeLifetime = nil
+         navigationOwner = nil
