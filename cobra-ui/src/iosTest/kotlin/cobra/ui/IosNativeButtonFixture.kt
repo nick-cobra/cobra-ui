@@ -1,6 +1,7 @@
 package cobra.ui
 
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.window.ComposeUIViewController
 import kotlinx.cinterop.ExperimentalForeignApi
 import kotlinx.cinterop.useContents
@@ -19,6 +20,7 @@ import platform.UIKit.UIContentSizeCategoryAccessibilityExtraExtraExtraLarge
 import platform.UIKit.UIContentSizeCategoryLarge
 import platform.UIKit.UIControlEventPrimaryActionTriggered
 import platform.UIKit.UIControlEventTouchUpInside
+import platform.UIKit.UIUserInterfaceStyle
 import platform.UIKit.UIView
 import platform.UIKit.UIViewTintAdjustmentMode
 import platform.UIKit.UIWindow
@@ -35,6 +37,9 @@ internal enum class TestTextSize(val category: String) {
 @OptIn(ExperimentalForeignApi::class)
 internal class ButtonWindow(private val window: UIWindow, private val root: UIView) {
     val buttons: List<UIButton> get() = root.uiButtons()
+
+    /** The page's own tint as it is now, so grey while the page is dimmed. */
+    val tint: Color get() = root.tintColor.toComposeColor(root.traitCollection)
 
     fun button(label: String): UIButton = buttons.single { it.configuration?.title == label }
 
@@ -53,6 +58,12 @@ internal class ButtonWindow(private val window: UIWindow, private val root: UIVi
 
     fun setTint(color: UIColor) {
         window.tintColor = color
+        settle()
+    }
+
+    /** Changes the page's traits, as the system does when it goes dark. */
+    fun setStyle(style: UIUserInterfaceStyle) {
+        window.overrideUserInterfaceStyle = style
         settle()
     }
 

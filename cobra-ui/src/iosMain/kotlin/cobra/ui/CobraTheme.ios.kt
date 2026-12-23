@@ -6,6 +6,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.graphics.Color
@@ -58,6 +59,7 @@ import platform.UIKit.tertiarySystemGroupedBackgroundColor
 @OptIn(ExperimentalForeignApi::class)
 private class CobraTraitObserverView(
     private var onChange: (() -> Unit)?,
+    private var onTint: ((UIColor?) -> Unit)?,
 ) : UIView(frame = CGRectZero.readValue()) {
     init {
         hidden = true
@@ -67,11 +69,20 @@ private class CobraTraitObserverView(
 
     override fun traitCollectionDidChange(previousTraitCollection: UITraitCollection?) {
         super.traitCollectionDidChange(previousTraitCollection)
+        // The grey of a dimmed page differs between light and dark, and UIKit reports no new tint for that.
+        onTint?.invoke(tintColor)
         onChange?.invoke()
+    }
+
+    /** For a new tint, and when UIKit starts or stops dimming the page behind an alert or a sheet. */
+    override fun tintColorDidChange() {
+        super.tintColorDidChange()
+        onTint?.invoke(tintColor)
     }
 
     fun detach() {
         onChange = null
+        onTint = null
         removeFromSuperview()
     }
 }
@@ -88,10 +99,13 @@ internal actual fun rememberPlatformCobraThemeState(
     val fontScale = LocalDensity.current.fontScale
     val fonts = LocalIosFontSource.current
     var revision by remember { mutableIntStateOf(0) }
+    var tint by remember(controller) { mutableStateOf(controller.viewIfLoaded?.tintColor) }
 
     DisposableEffect(controller) {
-        val observerView = CobraTraitObserverView { revision++ }
-        controller.viewIfLoaded?.addSubview(observerView)
+        val observerView = CobraTraitObserverView(onChange = { revision++ }, onTint = { tint = it })
+        // Loads the view if it is not loaded yet, because UIKit does not report when that happens later.
+        controller.view.addSubview(observerView)
+        tint = observerView.tintColor
         val center = NSNotificationCenter.defaultCenter
         val names = listOf(
             UIAccessibilityDarkerSystemColorsStatusDidChangeNotification,
@@ -112,7 +126,7 @@ internal actual fun rememberPlatformCobraThemeState(
         }
     }
 
-    return remember(controller, darkTheme, accent, systemDark, fontScale, fonts, revision) {
+    return remember(controller, darkTheme, accent, systemDark, fontScale, fonts, revision, tint) {
         val baseTraits = controller.traitCollection
         val effectiveTraits = when (darkTheme) {
             null -> baseTraits
@@ -133,11 +147,10 @@ internal actual fun rememberPlatformCobraThemeState(
                 ),
             )
         }
-        val tintFallback = controller.viewIfLoaded?.tintColor
         resolveIosCobraThemeState(
             traits = effectiveTraits,
             accentOverride = accent,
-            tintColor = tintFallback,
+            tintColor = tint,
             darkerSystemColorsEnabled = UIAccessibilityDarkerSystemColorsEnabled(),
             reduceTransparencyEnabled = UIAccessibilityIsReduceTransparencyEnabled(),
             fontScale = fontScale,

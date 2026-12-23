@@ -57,6 +57,8 @@ On iOS, dynamic `UIColor` values resolve against the hosting `UIViewController`'
 
 Pass an `accent` to use your app's own colour. `onAccent` is then black or white, whichever has more contrast with it. The platform's own accent keeps the platform's look, so text on the iOS system blue stays white.
 
+Without an `accent`, the accent on iOS is the page's tint colour. It follows the tint when your app changes it. Behind an alert or a sheet it turns grey, together with the native buttons, and gets its colour back when that closes. An `accent` that you pass does neither.
+
 ### Use your app's own Material theme
 
 By default, `CobraTheme.colors` on Android comes from the wallpaper or the standard Material schemes, even inside your own `MaterialTheme`. Pass your scheme as `androidColorScheme` to take the colours from it instead. Put both themes in one function, and give that same function to every presentation environment:
