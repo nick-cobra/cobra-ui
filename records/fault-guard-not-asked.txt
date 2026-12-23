@@ -1,5 +1,5 @@
 A fault added on purpose: confirmValueChange no longer asks a guard, so the sheet does not refuse a dismissal.
-Android host tests with Robolectric, SDK 36, on commit 346a6472f14261ec8ca9494389990c4b1449131e, tree da245bf3c1dab0e8c7e709f0b85249051d67be41, with the fault.
+Android host tests with Robolectric, SDK 36, on commit 7033481b96204976aff388af69bec7813bc46b91, tree 0e0ace1383c8879dd85bfc0100740444bfbf59ab, with the fault.
 
 ok cobra.ui.NativeSheetBackGestureTest aGuardedExpandedMediumSheetCollapsesAtFullWidthAndThenStays 
 FAIL cobra.ui.NativeSheetBackGestureTest dismissGuardedRaisedDuringTheGestureRefusesBackButCanLeaveTheStepSheetSmaller java.lang.AssertionError: Assert failed: The component with TestTag = 'sheet-body' is not displayed!
@@ -11,21 +11,28 @@ ok cobra.ui.NativeSheetBackGestureTest anExpandedMediumStepSheetWithDismissGuard
 ok cobra.ui.NativeSheetBackGestureTest aStepSheetFollowsTheGestureAgainAfterDismissGuardIsReleased 
 FAIL cobra.ui.NativeSheetBackGestureTest aSheetLeftSmallerHasItsFullSizeWhenItOpensAgain java.lang.AssertionError: Assert failed: The component with TestTag = 'sheet-body' is not displayed!
 ok cobra.ui.NativeSheetBackGestureTest aGuardedLargeSheetKeepsItsWidth 
+ok cobra.ui.NativeSheetBackGestureTest anotherBackChangesNothingAboutAnAllowedBack 
 ok cobra.ui.NativeSheetBackGestureTest backIsRefusedWhileAPlainDismissGuardIsTrue 
 FAIL cobra.ui.NativeSheetBackGestureTest dismissGuardRaisedDuringTheGestureRefusesBackButCanLeaveTheStepSheetSmaller java.lang.AssertionError: Assert failed: The component with TestTag = 'sheet-body' is not displayed!
 ok cobra.ui.NativeSheetBackGestureTest aSheetFollowsTheGestureAgainAfterItsGuardIsReleased 
 FAIL cobra.ui.NativeSheetBackGestureTest aPlainDismissGuardThatBecomesTrueUnseenRefusesBackButCanLeaveTheSheetSmaller java.lang.AssertionError: Assert failed: The component with TestTag = 'sheet-body' is not displayed!
+ok cobra.ui.NativeSheetBackGestureTest earlyBackDismissesByTheOnlyAnswerOfAPlainDismissGuard 
 ok cobra.ui.NativeSheetBackGestureTest aStepsOwnBackHandlerComesBeforeTheGuard 
 ok cobra.ui.NativeSheetBackGestureTest earlyBackIsRefusedWhileAPlainDismissGuardIsTrue 
 ok cobra.ui.NativeSheetBackGestureTest anUnguardedStepSheetFollowsTheGestureAndIsDismissedOnce 
+ok cobra.ui.NativeSheetBackGestureTest earlyBackIsRefusedByTheOnlyAnswerOfAPlainDismissGuard 
+ok cobra.ui.NativeSheetBackGestureTest theCallersDismissalDuringAnAllowedBackIsReportedOnce 
 ok cobra.ui.NativeSheetBackGestureTest aHeldSheetKeepsItsWidthWithoutAGuard 
 ok cobra.ui.NativeSheetBackGestureTest earlyBackDismissesOnceAPlainDismissGuardIsReleased 
 ok cobra.ui.NativeSheetBackGestureTest backAsksAPlainDismissGuardAgain 
+ok cobra.ui.NativeSheetBackGestureTest aSwipeThatTakesOverTheSheetDoesNotStopAnAllowedBack 
 ok cobra.ui.NativeSheetBackGestureTest anExpandedMediumStepSheetWithDismissGuardCollapsesAndThenStays 
 ok cobra.ui.NativeSheetBackGestureTest anUnguardedSheetFollowsTheGestureAndIsDismissedOnce 
+ok cobra.ui.NativeSheetBackGestureTest aTapOutsideChangesNothingAboutAnAllowedBack 
 ok cobra.ui.NativeSheetBackGestureTest earlyBackIsRefusedWhileOnlyDismissGuardedIsLeft 
 ok cobra.ui.NativeSheetBackGestureTest aStepSheetFollowsTheGestureAgainAfterDismissGuardedIsReleased 
-24 run 5 failed
+ok cobra.ui.NativeSheetBackGestureTest oneAnswerDecidesABackUntilTheSheetIsGone 
+31 run 5 failed
 
 The fault:
 diff --git a/cobra-ui/src/androidMain/kotlin/cobra/ui/NativeSheet.android.kt b/cobra-ui/src/androidMain/kotlin/cobra/ui/NativeSheet.android.kt
@@ -43,12 +50,12 @@ diff --git a/cobra-ui/src/androidMain/kotlin/cobra/ui/NativeSheet.android.kt b/c
 diff --git a/cobra-ui/src/androidMain/kotlin/cobra/ui/NativeStepSheet.android.kt b/cobra-ui/src/androidMain/kotlin/cobra/ui/NativeStepSheet.android.kt
 --- a/cobra-ui/src/androidMain/kotlin/cobra/ui/NativeStepSheet.android.kt
 +++ b/cobra-ui/src/androidMain/kotlin/cobra/ui/NativeStepSheet.android.kt
-@@ -100,7 +100,7 @@ public actual fun <S : Any> NativeStepSheet(
-                 NativeStepPresentation.FullScreen -> true
+@@ -111,7 +111,7 @@ public actual fun <S : Any> NativeStepSheet(
              },
              confirmValueChange = { target ->
--                target != SheetValue.Hidden || surface.hiding || (!guarded && !liveDismissGuard())
-+                true
+                 target != SheetValue.Hidden || surface.hiding || surface.backAllowed ||
+-                    (!guarded && !liveDismissGuard())
++                    true
              },
          )
          surface.state = sheetState

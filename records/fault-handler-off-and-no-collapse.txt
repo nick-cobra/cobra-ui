@@ -1,5 +1,5 @@
 Two faults added on purpose, in one run: the step sheet's own Back handler is off, and NativeSheet turns Material's handler off even when Back would only collapse the sheet.
-Android host tests with Robolectric, SDK 36, on commit 346a6472f14261ec8ca9494389990c4b1449131e, tree da245bf3c1dab0e8c7e709f0b85249051d67be41, with the fault.
+Android host tests with Robolectric, SDK 36, on commit 7033481b96204976aff388af69bec7813bc46b91, tree 0e0ace1383c8879dd85bfc0100740444bfbf59ab, with the fault.
 
 FAIL cobra.ui.NativeSheetBackGestureTest aGuardedExpandedMediumSheetCollapsesAtFullWidthAndThenStays java.lang.AssertionError: Back collapses the sheet, so Material's gesture still runs
 ok cobra.ui.NativeSheetBackGestureTest dismissGuardedRaisedDuringTheGestureRefusesBackButCanLeaveTheStepSheetSmaller 
@@ -11,20 +11,27 @@ ok cobra.ui.NativeSheetBackGestureTest anExpandedMediumStepSheetWithDismissGuard
 ok cobra.ui.NativeSheetBackGestureTest aStepSheetFollowsTheGestureAgainAfterDismissGuardIsReleased 
 ok cobra.ui.NativeSheetBackGestureTest aSheetLeftSmallerHasItsFullSizeWhenItOpensAgain 
 ok cobra.ui.NativeSheetBackGestureTest aGuardedLargeSheetKeepsItsWidth 
+FAIL cobra.ui.NativeSheetBackGestureTest anotherBackChangesNothingAboutAnAllowedBack java.lang.AssertionError: expected:<[request, dismissed]> but was:<[]>
 ok cobra.ui.NativeSheetBackGestureTest backIsRefusedWhileAPlainDismissGuardIsTrue 
 ok cobra.ui.NativeSheetBackGestureTest dismissGuardRaisedDuringTheGestureRefusesBackButCanLeaveTheStepSheetSmaller 
 ok cobra.ui.NativeSheetBackGestureTest aSheetFollowsTheGestureAgainAfterItsGuardIsReleased 
 ok cobra.ui.NativeSheetBackGestureTest aPlainDismissGuardThatBecomesTrueUnseenRefusesBackButCanLeaveTheSheetSmaller 
+FAIL cobra.ui.NativeSheetBackGestureTest earlyBackDismissesByTheOnlyAnswerOfAPlainDismissGuard java.lang.AssertionError: expected:<[request, dismissed]> but was:<[]>
 ok cobra.ui.NativeSheetBackGestureTest aStepsOwnBackHandlerComesBeforeTheGuard 
 ok cobra.ui.NativeSheetBackGestureTest earlyBackIsRefusedWhileAPlainDismissGuardIsTrue 
 ok cobra.ui.NativeSheetBackGestureTest anUnguardedStepSheetFollowsTheGestureAndIsDismissedOnce 
+FAIL cobra.ui.NativeSheetBackGestureTest earlyBackIsRefusedByTheOnlyAnswerOfAPlainDismissGuard java.lang.AssertionError: questions for one Back expected:<1> but was:<0>
+ok cobra.ui.NativeSheetBackGestureTest theCallersDismissalDuringAnAllowedBackIsReportedOnce 
 ok cobra.ui.NativeSheetBackGestureTest aHeldSheetKeepsItsWidthWithoutAGuard 
 FAIL cobra.ui.NativeSheetBackGestureTest earlyBackDismissesOnceAPlainDismissGuardIsReleased java.lang.AssertionError: expected:<[request, dismissed]> but was:<[]>
 FAIL cobra.ui.NativeSheetBackGestureTest backAsksAPlainDismissGuardAgain java.lang.AssertionError: expected:<[request, dismissed]> but was:<[]>
+FAIL cobra.ui.NativeSheetBackGestureTest aSwipeThatTakesOverTheSheetDoesNotStopAnAllowedBack java.lang.AssertionError: expected:<[request, dismissed]> but was:<[]>
 ok cobra.ui.NativeSheetBackGestureTest anExpandedMediumStepSheetWithDismissGuardCollapsesAndThenStays 
 ok cobra.ui.NativeSheetBackGestureTest anUnguardedSheetFollowsTheGestureAndIsDismissedOnce 
+FAIL cobra.ui.NativeSheetBackGestureTest aTapOutsideChangesNothingAboutAnAllowedBack java.lang.AssertionError: expected:<[request, dismissed]> but was:<[]>
 ok cobra.ui.NativeSheetBackGestureTest earlyBackIsRefusedWhileOnlyDismissGuardedIsLeft 
 ok cobra.ui.NativeSheetBackGestureTest aStepSheetFollowsTheGestureAgainAfterDismissGuardedIsReleased 
+FAIL cobra.ui.NativeSheetBackGestureTest oneAnswerDecidesABackUntilTheSheetIsGone java.lang.AssertionError: expected:<[request, dismissed]> but was:<[]>
 ok cobra.ui.NativeSheetTest aCallbackFiredInsideTheSheetReachesTheHost 
 ok cobra.ui.NativeSheetTest aGuardedSheetRefusesAScrimTapAsWellAsASwipe 
 ok cobra.ui.NativeSheetTest aGuardedSheetDoesNotReportASwipeAsADismissal 
@@ -40,7 +47,7 @@ ok cobra.ui.NativeSheetTest heldSheetCanOpenAndReopenAtPartialHeight
 ok cobra.ui.NativeSheetTest sheetPresentsItsContent 
 ok cobra.ui.NativeSheetTest aGuardRaisedWhileTheSheetIsOpenIsStillHonoured 
 ok cobra.ui.NativeSheetTest anUnguardedSheetReportsASwipeDismissal 
-39 run 4 failed
+46 run 10 failed
 
 The fault:
 diff --git a/cobra-ui/src/androidMain/kotlin/cobra/ui/NativeSheet.android.kt b/cobra-ui/src/androidMain/kotlin/cobra/ui/NativeSheet.android.kt
@@ -58,12 +65,12 @@ diff --git a/cobra-ui/src/androidMain/kotlin/cobra/ui/NativeSheet.android.kt b/c
 diff --git a/cobra-ui/src/androidMain/kotlin/cobra/ui/NativeStepSheet.android.kt b/cobra-ui/src/androidMain/kotlin/cobra/ui/NativeStepSheet.android.kt
 --- a/cobra-ui/src/androidMain/kotlin/cobra/ui/NativeStepSheet.android.kt
 +++ b/cobra-ui/src/androidMain/kotlin/cobra/ui/NativeStepSheet.android.kt
-@@ -124,7 +124,7 @@ public actual fun <S : Any> NativeStepSheet(
+@@ -135,7 +135,7 @@ public actual fun <S : Any> NativeStepSheet(
                  modifier = modifier,
              ) {
                  // The live guard can be released without a recomposition, so ask it again. A step's handler comes first.
 -                BackHandler(enabled = refusesBack && refusedByLiveGuard) {
 +                BackHandler(enabled = false) {
                      scope.launch {
-                         // A refused hide() looks like a finished one while the sheet is still opening.
-                         if (guarded || liveDismissGuard()) return@launch
+                         // One answer decides. Material asks when hide() starts and again while it runs, and while the
+                         // sheet is still opening, a refused hide() looks like a finished one.

@@ -1,5 +1,5 @@
 The new tests on the code before the change.
-Android host tests with Robolectric, SDK 36, on commit 346a6472f14261ec8ca9494389990c4b1449131e, tree da245bf3c1dab0e8c7e709f0b85249051d67be41, with cobra-ui/src/androidMain put back to its parent commit. The difference is at the end.
+Android host tests with Robolectric, SDK 36, on commit 7033481b96204976aff388af69bec7813bc46b91, tree 0e0ace1383c8879dd85bfc0100740444bfbf59ab, with cobra-ui/src/androidMain put back to its parent commit. The difference is at the end.
 
 ok cobra.ui.NativeAlertMessageScrollTest threeStackedActionsInAVeryLowWindowCanLeaveLessThanOneLine 
 FAIL cobra.ui.NativeAlertMessageScrollTest aLongMessageWithThreeStackedActionsScrollsToItsEnd java.lang.AssertionError: a message of 1520.0 in 326.0 has no scroll action
@@ -17,21 +17,28 @@ FAIL cobra.ui.NativeSheetBackGestureTest anExpandedMediumStepSheetWithDismissGua
 FAIL cobra.ui.NativeSheetBackGestureTest aStepSheetFollowsTheGestureAgainAfterDismissGuardIsReleased java.lang.AssertionError: width before, during and after expected:<[320.0, 320.0, 320.0]> but was:<[320.0, 272.0, 272.0]>
 ok cobra.ui.NativeSheetBackGestureTest aSheetLeftSmallerHasItsFullSizeWhenItOpensAgain 
 FAIL cobra.ui.NativeSheetBackGestureTest aGuardedLargeSheetKeepsItsWidth java.lang.AssertionError: width before, during and after expected:<[320.0, 320.0, 320.0]> but was:<[320.0, 272.0, 272.0]>
+FAIL cobra.ui.NativeSheetBackGestureTest anotherBackChangesNothingAboutAnAllowedBack java.lang.AssertionError: the answer is already there expected:<3> but was:<4>
 ok cobra.ui.NativeSheetBackGestureTest backIsRefusedWhileAPlainDismissGuardIsTrue 
 FAIL cobra.ui.NativeSheetBackGestureTest dismissGuardRaisedDuringTheGestureRefusesBackButCanLeaveTheStepSheetSmaller java.lang.AssertionError: a cancelled gesture changes nothing while the guard is on expected:<Rect.fromLTRB(24.0, 131.5, 296.0, 436.7)> but was:<Rect.fromLTRB(0.0, 111.0, 320.0, 470.0)>
 FAIL cobra.ui.NativeSheetBackGestureTest aSheetFollowsTheGestureAgainAfterItsGuardIsReleased java.lang.AssertionError: width before, during and after expected:<[320.0, 320.0, 320.0]> but was:<[320.0, 272.0, 272.0]>
 ok cobra.ui.NativeSheetBackGestureTest aPlainDismissGuardThatBecomesTrueUnseenRefusesBackButCanLeaveTheSheetSmaller 
+FAIL cobra.ui.NativeSheetBackGestureTest earlyBackDismissesByTheOnlyAnswerOfAPlainDismissGuard java.lang.AssertionError: expected:<[request, dismissed]> but was:<[]>
 ok cobra.ui.NativeSheetBackGestureTest aStepsOwnBackHandlerComesBeforeTheGuard 
 ok cobra.ui.NativeSheetBackGestureTest earlyBackIsRefusedWhileAPlainDismissGuardIsTrue 
 ok cobra.ui.NativeSheetBackGestureTest anUnguardedStepSheetFollowsTheGestureAndIsDismissedOnce 
+FAIL cobra.ui.NativeSheetBackGestureTest earlyBackIsRefusedByTheOnlyAnswerOfAPlainDismissGuard java.lang.AssertionError: questions for one Back expected:<1> but was:<0>
+ok cobra.ui.NativeSheetBackGestureTest theCallersDismissalDuringAnAllowedBackIsReportedOnce 
 ok cobra.ui.NativeSheetBackGestureTest aHeldSheetKeepsItsWidthWithoutAGuard 
 FAIL cobra.ui.NativeSheetBackGestureTest earlyBackDismissesOnceAPlainDismissGuardIsReleased java.lang.AssertionError: expected:<[request, dismissed]> but was:<[]>
 ok cobra.ui.NativeSheetBackGestureTest backAsksAPlainDismissGuardAgain 
+FAIL cobra.ui.NativeSheetBackGestureTest aSwipeThatTakesOverTheSheetDoesNotStopAnAllowedBack java.lang.AssertionError: expected:<[request, dismissed]> but was:<[]>
 FAIL cobra.ui.NativeSheetBackGestureTest anExpandedMediumStepSheetWithDismissGuardCollapsesAndThenStays java.lang.AssertionError: width before, during and after expected:<[320.0, 320.0, 320.0]> but was:<[320.0, 272.0, 272.0]>
 ok cobra.ui.NativeSheetBackGestureTest anUnguardedSheetFollowsTheGestureAndIsDismissedOnce 
+FAIL cobra.ui.NativeSheetBackGestureTest aTapOutsideChangesNothingAboutAnAllowedBack java.lang.AssertionError: expected:<[request, dismissed]> but was:<[]>
 ok cobra.ui.NativeSheetBackGestureTest earlyBackIsRefusedWhileOnlyDismissGuardedIsLeft 
 FAIL cobra.ui.NativeSheetBackGestureTest aStepSheetFollowsTheGestureAgainAfterDismissGuardedIsReleased java.lang.AssertionError: width before, during and after expected:<[320.0, 320.0, 320.0]> but was:<[320.0, 272.0, 272.0]>
-30 run 17 failed
+FAIL cobra.ui.NativeSheetBackGestureTest oneAnswerDecidesABackUntilTheSheetIsGone java.lang.AssertionError: expected:<[request, dismissed]> but was:<[]>
+37 run 23 failed
 
 aMessageThatFitsLooksAsBefore holds the bounds that an earlier run of the same test printed on the code before the change. That run's line:
 FAIL cobra.ui.NativeAlertMessageScrollTest aMessageThatFitsLooksAsBefore java.lang.AssertionError: expected:<{}> but was:<{Delete list?=Rect.fromLTRB(24.0, 24.0, 142.0, 56.0), This cannot be undone.=Rect.fromLTRB(24.0, 72.0, 175.0, 92.0), Cancel=Rect.fromLTRB(110.0, 120.0, 180.0, 160.0), Delete=Rect.fromLTRB(188.0, 120.0, 256.0, 160.0)}>
@@ -119,7 +126,49 @@ diff --git a/cobra-ui/src/androidMain/kotlin/cobra/ui/NativeStepSheet.android.kt
  
  public actual val nativeStepSheetHostsSteps: Boolean = false
  
-@@ -104,34 +100,19 @@ public actual fun <S : Any> NativeStepSheet(
+@@ -36,21 +32,6 @@ private class StepSheetSurface {
+ 
+     /** The caller asked for this dismissal, so it neither meets the guard nor counts as the user's. */
+     var hiding = false
+-
+-    /**
+-     * The guard has allowed a Back. That is final, like a dismissal by the caller: nothing asks the guard again, and
+-     * no later touch or Back can stop it, so this is never reset.
+-     */
+-    var backAllowed = false
+-
+-    suspend fun hide() {
+-        try {
+-            state?.hide()
+-        } catch (_: CancellationException) {
+-            // A touch can take over the animation; only the caller ending stops the removal.
+-            coroutineContext.ensureActive()
+-        }
+-    }
+ }
+ 
+ @OptIn(ExperimentalMaterial3Api::class)
+@@ -95,7 +76,12 @@ public actual fun <S : Any> NativeStepSheet(
+             } else if (!want && shown) {
+                 val leaving = currentSurface
+                 leaving.hiding = true
+-                leaving.hide()
++                try {
++                    leaving.state?.hide()
++                } catch (_: CancellationException) {
++                    // A touch can take over the animation; only this effect ending stops the removal.
++                    coroutineContext.ensureActive()
++                }
+                 shown = false
+                 currentOnDismissed()
+             }
+@@ -110,41 +96,23 @@ public actual fun <S : Any> NativeStepSheet(
+                 NativeStepPresentation.FullScreen -> true
+             },
+             confirmValueChange = { target ->
+-                target != SheetValue.Hidden || surface.hiding || surface.backAllowed ||
+-                    (!guarded && !liveDismissGuard())
++                target != SheetValue.Hidden || surface.hiding || (!guarded && !liveDismissGuard())
              },
          )
          surface.state = sheetState
@@ -153,10 +202,12 @@ diff --git a/cobra-ui/src/androidMain/kotlin/cobra/ui/NativeStepSheet.android.kt
 -                // The live guard can be released without a recomposition, so ask it again. A step's handler comes first.
 -                BackHandler(enabled = refusesBack && refusedByLiveGuard) {
 -                    scope.launch {
--                        // A refused hide() looks like a finished one while the sheet is still opening.
--                        if (guarded || liveDismissGuard()) return@launch
--                        sheetState.hide()
--                        if (!sheetState.isVisible) userDismissed()
+-                        // One answer decides. Material asks when hide() starts and again while it runs, and while the
+-                        // sheet is still opening, a refused hide() looks like a finished one.
+-                        if (surface.backAllowed || guarded || liveDismissGuard()) return@launch
+-                        surface.backAllowed = true
+-                        surface.hide()
+-                        userDismissed()
 -                    }
 -                }
                  CompositionLocalProvider(

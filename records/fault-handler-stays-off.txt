@@ -1,5 +1,5 @@
 A fault added on purpose: Material's Back handler stays off once a guard has turned it off.
-Android host tests with Robolectric, SDK 36, on commit 346a6472f14261ec8ca9494389990c4b1449131e, tree da245bf3c1dab0e8c7e709f0b85249051d67be41, with the fault.
+Android host tests with Robolectric, SDK 36, on commit 7033481b96204976aff388af69bec7813bc46b91, tree 0e0ace1383c8879dd85bfc0100740444bfbf59ab, with the fault.
 
 ok cobra.ui.NativeSheetBackGestureTest aGuardedExpandedMediumSheetCollapsesAtFullWidthAndThenStays 
 FAIL cobra.ui.NativeSheetBackGestureTest dismissGuardedRaisedDuringTheGestureRefusesBackButCanLeaveTheStepSheetSmaller java.lang.AssertionError: a cancelled gesture restores the size once the guard is released expected:<Rect.fromLTRB(0.0, 111.0, 320.0, 470.0)> but was:<Rect.fromLTRB(24.0, 131.5, 296.0, 436.7)>
@@ -11,21 +11,28 @@ ok cobra.ui.NativeSheetBackGestureTest anExpandedMediumStepSheetWithDismissGuard
 FAIL cobra.ui.NativeSheetBackGestureTest aStepSheetFollowsTheGestureAgainAfterDismissGuardIsReleased java.lang.AssertionError: 320.0 is not smaller than 320.0
 ok cobra.ui.NativeSheetBackGestureTest aSheetLeftSmallerHasItsFullSizeWhenItOpensAgain 
 ok cobra.ui.NativeSheetBackGestureTest aGuardedLargeSheetKeepsItsWidth 
+ok cobra.ui.NativeSheetBackGestureTest anotherBackChangesNothingAboutAnAllowedBack 
 ok cobra.ui.NativeSheetBackGestureTest backIsRefusedWhileAPlainDismissGuardIsTrue 
 FAIL cobra.ui.NativeSheetBackGestureTest dismissGuardRaisedDuringTheGestureRefusesBackButCanLeaveTheStepSheetSmaller java.lang.AssertionError: a cancelled gesture restores the size once the guard is released expected:<Rect.fromLTRB(0.0, 111.0, 320.0, 470.0)> but was:<Rect.fromLTRB(24.0, 131.5, 296.0, 436.7)>
 FAIL cobra.ui.NativeSheetBackGestureTest aSheetFollowsTheGestureAgainAfterItsGuardIsReleased java.lang.AssertionError: 320.0 is not smaller than 320.0
 ok cobra.ui.NativeSheetBackGestureTest aPlainDismissGuardThatBecomesTrueUnseenRefusesBackButCanLeaveTheSheetSmaller 
+ok cobra.ui.NativeSheetBackGestureTest earlyBackDismissesByTheOnlyAnswerOfAPlainDismissGuard 
 ok cobra.ui.NativeSheetBackGestureTest aStepsOwnBackHandlerComesBeforeTheGuard 
 ok cobra.ui.NativeSheetBackGestureTest earlyBackIsRefusedWhileAPlainDismissGuardIsTrue 
 ok cobra.ui.NativeSheetBackGestureTest anUnguardedStepSheetFollowsTheGestureAndIsDismissedOnce 
+ok cobra.ui.NativeSheetBackGestureTest earlyBackIsRefusedByTheOnlyAnswerOfAPlainDismissGuard 
+ok cobra.ui.NativeSheetBackGestureTest theCallersDismissalDuringAnAllowedBackIsReportedOnce 
 ok cobra.ui.NativeSheetBackGestureTest aHeldSheetKeepsItsWidthWithoutAGuard 
 ok cobra.ui.NativeSheetBackGestureTest earlyBackDismissesOnceAPlainDismissGuardIsReleased 
 ok cobra.ui.NativeSheetBackGestureTest backAsksAPlainDismissGuardAgain 
+ok cobra.ui.NativeSheetBackGestureTest aSwipeThatTakesOverTheSheetDoesNotStopAnAllowedBack 
 ok cobra.ui.NativeSheetBackGestureTest anExpandedMediumStepSheetWithDismissGuardCollapsesAndThenStays 
 ok cobra.ui.NativeSheetBackGestureTest anUnguardedSheetFollowsTheGestureAndIsDismissedOnce 
+ok cobra.ui.NativeSheetBackGestureTest aTapOutsideChangesNothingAboutAnAllowedBack 
 ok cobra.ui.NativeSheetBackGestureTest earlyBackIsRefusedWhileOnlyDismissGuardedIsLeft 
 FAIL cobra.ui.NativeSheetBackGestureTest aStepSheetFollowsTheGestureAgainAfterDismissGuardedIsReleased java.lang.AssertionError: 320.0 is not smaller than 320.0
-24 run 6 failed
+ok cobra.ui.NativeSheetBackGestureTest oneAnswerDecidesABackUntilTheSheetIsGone 
+31 run 6 failed
 
 The fault:
 diff --git a/cobra-ui/src/androidMain/kotlin/cobra/ui/NativeSheet.android.kt b/cobra-ui/src/androidMain/kotlin/cobra/ui/NativeSheet.android.kt
@@ -52,7 +59,7 @@ diff --git a/cobra-ui/src/androidMain/kotlin/cobra/ui/NativeSheet.android.kt b/c
 diff --git a/cobra-ui/src/androidMain/kotlin/cobra/ui/NativeStepSheet.android.kt b/cobra-ui/src/androidMain/kotlin/cobra/ui/NativeStepSheet.android.kt
 --- a/cobra-ui/src/androidMain/kotlin/cobra/ui/NativeStepSheet.android.kt
 +++ b/cobra-ui/src/androidMain/kotlin/cobra/ui/NativeStepSheet.android.kt
-@@ -115,12 +115,14 @@ public actual fun <S : Any> NativeStepSheet(
+@@ -126,12 +126,14 @@ public actual fun <S : Any> NativeStepSheet(
          }
          val refusedByLiveGuard = dismissGuard()
          val refusesBack = (dismissGuarded || refusedByLiveGuard) && sheetState.backWouldDismiss

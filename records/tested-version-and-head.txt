@@ -1,0 +1,257 @@
+The tested commit 346a6472f14261ec8ca9494389990c4b1449131e and the head differ in 2 files:
+- cobra-ui/src/androidHostTest/kotlin/cobra/ui/NativeSheetBackGestureTest.kt
+- cobra-ui/src/androidMain/kotlin/cobra/ui/NativeStepSheet.android.kt
+
+How to check it without a repository. A git tree object lists each entry of a folder with the hash of its content, so equal hashes mean equal content of everything below. The files tested-tree-N.raw and head-tree-N.raw are the raw tree objects of the folders on the way to those files. The SHA-1 of the bytes 'tree <size in bytes>', a zero byte and the file is the id of the tree. The first tree is the one that tested-commit.raw or head-commit.raw names, and each other tree is named in the one of its parent folder.
+
+== 1. root folder
+tested da245bf3c1dab0e8c7e709f0b85249051d67be41
+head   0e0ace1383c8879dd85bfc0100740444bfbf59ab
+22 entries in both, 21 with the same hash. Different: cobra-ui, tested 02da90dc77e492c80f80f38097d24c55959fdd8f, head 64baaafc80fb2157b26faa5a7399d4cbb34a5a9f
+
+== 2. cobra-ui
+tested 02da90dc77e492c80f80f38097d24c55959fdd8f
+head   64baaafc80fb2157b26faa5a7399d4cbb34a5a9f
+3 entries in both, 2 with the same hash. Different: src, tested 138dd0fcb5dc12d31da3b8ef1de3210d63793857, head d200ca058069f08b00a76bc0d3cd348675f2ee72
+
+== 3. cobra-ui/src
+tested 138dd0fcb5dc12d31da3b8ef1de3210d63793857
+head   d200ca058069f08b00a76bc0d3cd348675f2ee72
+6 entries in both, 4 with the same hash. Different: androidHostTest, tested 42cb7e4a13af888eaa9693e055060f8ed7a0eb89, head cd509f7861879b8e6648ee845b3e16d59cac6064; androidMain, tested 9dee24fb36d7cd9cf8d2a2d61b56e867f7cd8464, head a0a9507662b43e2e1fefd5d1d74d830f7820cca5
+
+== 4. cobra-ui/src/androidHostTest
+tested 42cb7e4a13af888eaa9693e055060f8ed7a0eb89
+head   cd509f7861879b8e6648ee845b3e16d59cac6064
+2 entries in both, 1 with the same hash. Different: kotlin, tested 25fc3e2cbf90e54dbd5f7c8f924088ff22364bbe, head b50255729a99478acd6bfd9b27a961020cb6f4fb
+
+== 5. cobra-ui/src/androidHostTest/kotlin
+tested 25fc3e2cbf90e54dbd5f7c8f924088ff22364bbe
+head   b50255729a99478acd6bfd9b27a961020cb6f4fb
+1 entries in both, 0 with the same hash. Different: cobra, tested 16a3a3b10301def30fbe2105600c5189d60dab95, head f8c81d14e9e2632a462b8b05189d3bc084894d3b
+
+== 6. cobra-ui/src/androidHostTest/kotlin/cobra
+tested 16a3a3b10301def30fbe2105600c5189d60dab95
+head   f8c81d14e9e2632a462b8b05189d3bc084894d3b
+1 entries in both, 0 with the same hash. Different: ui, tested fdcd95ece7ecd5ae829404ead237350d780bb9c5, head f97847c7a7bb62a24d3fb8e3e21425765e8066a9
+
+== 7. cobra-ui/src/androidHostTest/kotlin/cobra/ui
+tested fdcd95ece7ecd5ae829404ead237350d780bb9c5
+head   f97847c7a7bb62a24d3fb8e3e21425765e8066a9
+20 entries in both, 19 with the same hash. Different: NativeSheetBackGestureTest.kt, tested 9552f5a488178b4cfb0d7bd9fda31ba9932cd698, head f767b32787be3c46e54771c93eedfc32d928d7df
+
+== 8. cobra-ui/src/androidMain
+tested 9dee24fb36d7cd9cf8d2a2d61b56e867f7cd8464
+head   a0a9507662b43e2e1fefd5d1d74d830f7820cca5
+1 entries in both, 0 with the same hash. Different: kotlin, tested d36d26938b0ec7b31b85ee37e2a3ef2ca4f8423c, head c90b81121b8a48c65beebfc024e392205408a171
+
+== 9. cobra-ui/src/androidMain/kotlin
+tested d36d26938b0ec7b31b85ee37e2a3ef2ca4f8423c
+head   c90b81121b8a48c65beebfc024e392205408a171
+1 entries in both, 0 with the same hash. Different: cobra, tested 9136b990c172e08b5367283346e2baec72bea140, head 5994270595651d6dcbce7384de54a458bef54ac8
+
+== 10. cobra-ui/src/androidMain/kotlin/cobra
+tested 9136b990c172e08b5367283346e2baec72bea140
+head   5994270595651d6dcbce7384de54a458bef54ac8
+1 entries in both, 0 with the same hash. Different: ui, tested 15ab3a29ff95238b8deb04e587d5c0e7608875a2, head de6dfaf085c51003e1d0ff3bca05a820511ec105
+
+== 11. cobra-ui/src/androidMain/kotlin/cobra/ui
+tested 15ab3a29ff95238b8deb04e587d5c0e7608875a2
+head   de6dfaf085c51003e1d0ff3bca05a820511ec105
+9 entries in both, 8 with the same hash. Different: NativeStepSheet.android.kt, tested 4dbfd2c8e7218d51cc7c754b5c618ad6818c8a61, head 65471a5ce42a750181be8d986a6200bf55d6defa
+
+== The difference
+diff --git a/cobra-ui/src/androidHostTest/kotlin/cobra/ui/NativeSheetBackGestureTest.kt b/cobra-ui/src/androidHostTest/kotlin/cobra/ui/NativeSheetBackGestureTest.kt
+index 9552f5a..f767b32 100644
+--- a/cobra-ui/src/androidHostTest/kotlin/cobra/ui/NativeSheetBackGestureTest.kt
++++ b/cobra-ui/src/androidHostTest/kotlin/cobra/ui/NativeSheetBackGestureTest.kt
+@@ -16,12 +16,15 @@ import androidx.compose.ui.Alignment
+ import androidx.compose.ui.Modifier
+ import androidx.compose.ui.geometry.Rect
+ import androidx.compose.ui.platform.testTag
++import androidx.compose.ui.semantics.SemanticsActions
+ import androidx.compose.ui.test.ComposeUiTest
+ import androidx.compose.ui.test.ExperimentalTestApi
+ import androidx.compose.ui.test.assertIsDisplayed
+ import androidx.compose.ui.test.assertIsNotDisplayed
++import androidx.compose.ui.test.onNodeWithContentDescription
+ import androidx.compose.ui.test.onNodeWithTag
+ import androidx.compose.ui.test.onNodeWithText
++import androidx.compose.ui.test.performSemanticsAction
+ import androidx.compose.ui.test.performTouchInput
+ import androidx.compose.ui.test.runComposeUiTest
+ import androidx.compose.ui.test.swipeUp
+@@ -46,6 +49,10 @@ class NativeSheetBackGestureTest {
+     private var open by mutableStateOf(true)
+     private val events = mutableListOf<String>()
+ 
++    /** A guard whose answer Compose cannot observe. */
++    private var refuse = true
++    private var asked = 0
++
+     @Test
+     fun aGuardedLargeSheetKeepsItsWidth() = runComposeUiTest {
+         guarded = true
+@@ -168,6 +175,88 @@ class NativeSheetBackGestureTest {
+         assertEquals(listOf("request", "dismissed"), events)
+     }
+ 
++    @Test
++    fun earlyBackIsRefusedByTheOnlyAnswerOfAPlainDismissGuard() = earlyBackFollowsTheOnlyAnswer(refuses = true)
++
++    @Test
++    fun earlyBackDismissesByTheOnlyAnswerOfAPlainDismissGuard() = earlyBackFollowsTheOnlyAnswer(refuses = false)
++
++    /** With two questions the guard could change in between, and a refused hide() looks like a finished one here. */
++    private fun earlyBackFollowsTheOnlyAnswer(refuses: Boolean) = runComposeUiTest {
++        var asked = 0
++        var answer = { true }
++        mainClock.autoAdvance = false
++        showSteps(dismissGuard = { answer() })
++        // Any later question would get the opposite answer.
++        answer = { (asked++ == 0) == refuses }
++        repeat(3) { mainClock.advanceTimeByFrame() }
++        runOnUiThread { back.onBackPressed() }
++        val questions = runOnUiThread { asked }
++        mainClock.autoAdvance = true
++        waitForIdle()
++        assertEquals(if (refuses) emptyList() else listOf("request", "dismissed"), events)
++        assertEquals(1, questions, "questions for one Back")
++    }
++
++    @Test
++    fun oneAnswerDecidesABackUntilTheSheetIsGone() = runComposeUiTest {
++        hideWithAGuardThatIsBackOn()
++        finishHiding()
++        assertEquals(listOf("request", "dismissed"), events)
++    }
++
++    @Test
++    fun anotherBackChangesNothingAboutAnAllowedBack() = runComposeUiTest {
++        hideWithAGuardThatIsBackOn()
++        val before = asked
++        runOnUiThread { back.onBackPressed() }
++        assertEquals(before, asked, "the answer is already there")
++        finishHiding()
++        assertEquals(listOf("request", "dismissed"), events)
++    }
++
++    @Test
++    fun aTapOutsideChangesNothingAboutAnAllowedBack() = runComposeUiTest {
++        hideWithAGuardThatIsBackOn()
++        onNodeWithContentDescription("Close sheet").performSemanticsAction(SemanticsActions.OnClick)
++        finishHiding()
++        assertEquals(listOf("request", "dismissed"), events)
++    }
++
++    @Test
++    fun aSwipeThatTakesOverTheSheetDoesNotStopAnAllowedBack() = runComposeUiTest {
++        hideWithAGuardThatIsBackOn()
++        onNodeWithTag(BODY).performTouchInput { swipeUp() }
++        finishHiding()
++        assertEquals(listOf("request", "dismissed"), events)
++    }
++
++    @Test
++    fun theCallersDismissalDuringAnAllowedBackIsReportedOnce() = runComposeUiTest {
++        hideWithAGuardThatIsBackOn()
++        open = false
++        finishHiding()
++        assertEquals(1, events.count { it == "dismissed" })
++        onNodeWithTag(BODY).assertDoesNotExist()
++    }
++
++    /** Back is allowed and the sheet is on its way out, but the guard would refuse every later question. */
++    private fun ComposeUiTest.hideWithAGuardThatIsBackOn() {
++        showSteps(dismissGuard = { asked++; refuse })
++        mainClock.autoAdvance = false
++        refuse = false
++        runOnUiThread { back.onBackPressed() }
++        refuse = true
++        repeat(4) { mainClock.advanceTimeByFrame() }
++        onNodeWithTag(BODY).assertIsDisplayed()
++        assertEquals(emptyList(), events)
++    }
++
++    private fun ComposeUiTest.finishHiding() {
++        mainClock.autoAdvance = true
++        waitForIdle()
++    }
++
+     @Test
+     fun earlyBackIsRefusedWhileOnlyDismissGuardedIsLeft() = runComposeUiTest {
+         var plain = true
+@@ -325,6 +414,7 @@ class NativeSheetBackGestureTest {
+                     presentation = NativeStepPresentation.Sheet(detent),
+                     dismissGuarded = dismissGuarded(),
+                     dismissGuard = dismissGuard,
++                    presented = open,
+                     onDismissAttempt = { events += "attempt" },
+                     onDismissed = { events += "dismissed" },
+                 ) {
+diff --git a/cobra-ui/src/androidMain/kotlin/cobra/ui/NativeStepSheet.android.kt b/cobra-ui/src/androidMain/kotlin/cobra/ui/NativeStepSheet.android.kt
+index 4dbfd2c..65471a5 100644
+--- a/cobra-ui/src/androidMain/kotlin/cobra/ui/NativeStepSheet.android.kt
++++ b/cobra-ui/src/androidMain/kotlin/cobra/ui/NativeStepSheet.android.kt
+@@ -36,6 +36,21 @@ private class StepSheetSurface {
+ 
+     /** The caller asked for this dismissal, so it neither meets the guard nor counts as the user's. */
+     var hiding = false
++
++    /**
++     * The guard has allowed a Back. That is final, like a dismissal by the caller: nothing asks the guard again, and
++     * no later touch or Back can stop it, so this is never reset.
++     */
++    var backAllowed = false
++
++    suspend fun hide() {
++        try {
++            state?.hide()
++        } catch (_: CancellationException) {
++            // A touch can take over the animation; only the caller ending stops the removal.
++            coroutineContext.ensureActive()
++        }
++    }
+ }
+ 
+ @OptIn(ExperimentalMaterial3Api::class)
+@@ -80,12 +95,7 @@ public actual fun <S : Any> NativeStepSheet(
+             } else if (!want && shown) {
+                 val leaving = currentSurface
+                 leaving.hiding = true
+-                try {
+-                    leaving.state?.hide()
+-                } catch (_: CancellationException) {
+-                    // A touch can take over the animation; only this effect ending stops the removal.
+-                    coroutineContext.ensureActive()
+-                }
++                leaving.hide()
+                 shown = false
+                 currentOnDismissed()
+             }
+@@ -100,7 +110,8 @@ public actual fun <S : Any> NativeStepSheet(
+                 NativeStepPresentation.FullScreen -> true
+             },
+             confirmValueChange = { target ->
+-                target != SheetValue.Hidden || surface.hiding || (!guarded && !liveDismissGuard())
++                target != SheetValue.Hidden || surface.hiding || surface.backAllowed ||
++                    (!guarded && !liveDismissGuard())
+             },
+         )
+         surface.state = sheetState
+@@ -126,10 +137,12 @@ public actual fun <S : Any> NativeStepSheet(
+                 // The live guard can be released without a recomposition, so ask it again. A step's handler comes first.
+                 BackHandler(enabled = refusesBack && refusedByLiveGuard) {
+                     scope.launch {
+-                        // A refused hide() looks like a finished one while the sheet is still opening.
+-                        if (guarded || liveDismissGuard()) return@launch
+-                        sheetState.hide()
+-                        if (!sheetState.isVisible) userDismissed()
++                        // One answer decides. Material asks when hide() starts and again while it runs, and while the
++                        // sheet is still opening, a refused hide() looks like a finished one.
++                        if (surface.backAllowed || guarded || liveDismissGuard()) return@launch
++                        surface.backAllowed = true
++                        surface.hide()
++                        userDismissed()
+                     }
+                 }
+                 CompositionLocalProvider(

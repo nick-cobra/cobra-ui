@@ -1,4 +1,4 @@
-"After the change" is commit 346a6472f14261ec8ca9494389990c4b1449131e, tree da245bf3c1dab0e8c7e709f0b85249051d67be41. "Before the change" is its parent, commit 9721ace4bf733e59672f6781eeeb88faebaf9aab, tree 9b3d4b05e20a1f78526b33589fbe886460b0f841. Android 16 emulator.
+"After the change" is commit 346a6472f14261ec8ca9494389990c4b1449131e, tree da245bf3c1dab0e8c7e709f0b85249051d67be41: this change before its last correction, which touches only the Back handler of the step sheet for a guard that Compose cannot observe (tested-version-and-head.txt). No screen here shows a step sheet. "Before the change" is its parent, commit 9721ace4bf733e59672f6781eeeb88faebaf9aab, tree 9b3d4b05e20a1f78526b33589fbe886460b0f841. Android 16 emulator.
 Both are the sample app, built from the commit. The only addition is a long alert message at font scale 2.
 The sheet is the NativeSheet of the sample ("Sheet form"), and its guard is the switch "Prevent dismissal".
 
