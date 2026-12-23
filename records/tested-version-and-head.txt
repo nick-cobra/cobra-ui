@@ -1,13 +1,14 @@
-The tested commit b744314d43820e187fc13440ced762f50d2c859e and the head differ in 2 files:
+The tested commit b744314d43820e187fc13440ced762f50d2c859e and the head differ in 3 files:
 - cobra-navigation/src/androidHostTest/kotlin/cobra/navigation/AndroidNav3NavigationHostJourneyTest.kt
+- cobra-ui/src/commonMain/kotlin/cobra/ui/NativeMenuItem.kt
 - docs/components-and-navigation.md
 
 How to check it without a repository. A git tree object lists each entry of a folder with the hash of its content, so equal hashes mean equal content of everything below. The files tested-tree-N.raw and head-tree-N.raw are the raw tree objects of the folders on the way to those files. The SHA-1 of the bytes 'tree <size in bytes>', a zero byte and the file is the id of the tree. The first tree is the one that tested-commit.raw or head-commit.raw names, and each other tree is named in the one of its parent folder.
 
 == 1. root folder
 tested ff6edbc6c44ff014e869415e3ca74451a16dcfb6
-head   6759088bcf314c30ff59f0cd52855b97c3e4866f
-22 entries in both, 20 with the same hash. Different: cobra-navigation, tested 254e3a50700415c51b556e6edc0d3ed9f8e34064, head 372b84f3c5298050728935913cc11c579e4c2907; docs, tested cbe92be8c96b8c8dcbe0f1dc6f7e5aa7c4cd55d1, head 71aa1569a4ff5c4266f96651d357580814ab8b35
+head   9ed475f279d37a546ab3f81cc96a7a40b6002daa
+22 entries in both, 19 with the same hash. Different: cobra-navigation, tested 254e3a50700415c51b556e6edc0d3ed9f8e34064, head 372b84f3c5298050728935913cc11c579e4c2907; cobra-ui, tested b6fdcf614cac4019965aa7380ab5641da5a72427, head 4c66d38bc6baa0beb715908e2b00da0b7bfc2c69; docs, tested cbe92be8c96b8c8dcbe0f1dc6f7e5aa7c4cd55d1, head 71aa1569a4ff5c4266f96651d357580814ab8b35
 
 == 2. cobra-navigation
 tested 254e3a50700415c51b556e6edc0d3ed9f8e34064
@@ -39,7 +40,37 @@ tested 50845fbddb694035edac1c8ad0dba20ca8a245e6
 head   949167233171eb11f2b7f15233615f0729ab08fc
 4 entries in both, 3 with the same hash. Different: AndroidNav3NavigationHostJourneyTest.kt, tested ce6719a45efbdb1c7c0f2a57ab926e4d609ac747, head 55317bf252948d9b2e7c0b99c66d487d8adbea40
 
-== 8. docs
+== 8. cobra-ui
+tested b6fdcf614cac4019965aa7380ab5641da5a72427
+head   4c66d38bc6baa0beb715908e2b00da0b7bfc2c69
+3 entries in both, 2 with the same hash. Different: src, tested 67c24446b32a1bef67ff4e3cf7f6d821660dd288, head 48638b49867a103ec9c9d5922ca3ec58b1a745bb
+
+== 9. cobra-ui/src
+tested 67c24446b32a1bef67ff4e3cf7f6d821660dd288
+head   48638b49867a103ec9c9d5922ca3ec58b1a745bb
+6 entries in both, 5 with the same hash. Different: commonMain, tested a698497cba1fa6f4725f693d695d1a7de3faf9bc, head 460be5b27d20916a41b5f417ac87e4b66b48d158
+
+== 10. cobra-ui/src/commonMain
+tested a698497cba1fa6f4725f693d695d1a7de3faf9bc
+head   460be5b27d20916a41b5f417ac87e4b66b48d158
+1 entries in both, 0 with the same hash. Different: kotlin, tested 98214a84db195e74bc2d27418f104cf4ad957b98, head 0c8e4a02029fd91e4adc4cb1194ffa1dad0e9386
+
+== 11. cobra-ui/src/commonMain/kotlin
+tested 98214a84db195e74bc2d27418f104cf4ad957b98
+head   0c8e4a02029fd91e4adc4cb1194ffa1dad0e9386
+1 entries in both, 0 with the same hash. Different: cobra, tested bc62e2eb37dde2ae2b8b7eeecdc86d28d5a086e4, head 053158938f49d629c5474c8e11dd8f43c5eba567
+
+== 12. cobra-ui/src/commonMain/kotlin/cobra
+tested bc62e2eb37dde2ae2b8b7eeecdc86d28d5a086e4
+head   053158938f49d629c5474c8e11dd8f43c5eba567
+1 entries in both, 0 with the same hash. Different: ui, tested 355bcfee5945f1f177db0f814415a5b175a5eaa5, head e66d2d880a21e43d144be79702cd06a691442f90
+
+== 13. cobra-ui/src/commonMain/kotlin/cobra/ui
+tested 355bcfee5945f1f177db0f814415a5b175a5eaa5
+head   e66d2d880a21e43d144be79702cd06a691442f90
+12 entries in both, 11 with the same hash. Different: NativeMenuItem.kt, tested f25ebc3722db0afa9aa8d0eaa18819213161d954, head e959698ed860e1c32ea8b303fe674ede2c841820
+
+== 14. docs
 tested cbe92be8c96b8c8dcbe0f1dc6f7e5aa7c4cd55d1
 head   71aa1569a4ff5c4266f96651d357580814ab8b35
 4 entries in both, 3 with the same hash. Different: components-and-navigation.md, tested 14ba134ecbc8368d71dcb9d7379302d91f31edde, head cffbe7e08adc84ff0852251679775159430b4d5a
@@ -69,6 +100,25 @@ index ce6719a..55317bf 100644
                  assertEquals(listOf(null, null, null, NavigationEntryAddress(identity, root.id)), visibleAtEachOutcome)
              }
              compose.onNodeWithText("Retained Tasks").assertIsDisplayed()
+diff --git a/cobra-ui/src/commonMain/kotlin/cobra/ui/NativeMenuItem.kt b/cobra-ui/src/commonMain/kotlin/cobra/ui/NativeMenuItem.kt
+index f25ebc3..e959698 100644
+--- a/cobra-ui/src/commonMain/kotlin/cobra/ui/NativeMenuItem.kt
++++ b/cobra-ui/src/commonMain/kotlin/cobra/ui/NativeMenuItem.kt
+@@ -26,10 +26,10 @@ data class NativeMenuItem(
+ /**
+  * Resolves an action against the menu state that is current when UIKit invokes it.
+  *
+- * UIKit can retain an old [NativeMenuItem] action while Compose has already rebuilt the owner
+- * surface. The generation check rejects that stale action, and the ID lookup avoids dispatching by
+- * the old list position after rows have been inserted or removed. [precedingEqualIds] is the number of
+- * earlier items with the same ID, disabled ones included.
++ * UIKit can retain an action of an old menu. The generation check rejects it only once the host has rebuilt
++ * or removed that menu. Until then the host must first compare the menu's current items and key itself. The
++ * ID lookup avoids dispatching by the old list position after rows have been inserted or removed.
++ * [precedingEqualIds] is the number of earlier items with the same ID, disabled ones included.
+  */
+ internal fun resolveNativeMenuItem(
+     currentItems: List<NativeMenuItem>,
 diff --git a/docs/components-and-navigation.md b/docs/components-and-navigation.md
 index 14ba134..cffbe7e 100644
 --- a/docs/components-and-navigation.md
