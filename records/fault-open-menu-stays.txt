@@ -1,0 +1,24 @@
+The change with a NativeMenuAnchor that keeps the last items when the list becomes empty, hosted tests in the sample app, iOS 27.0.
+Run on tree 739c35446d7e with the difference shown at the end.
+
+Simulator: iOS 27.0, cobra-ui-suite 70g 27 (<device>) (Booted)
+Test Case '-[PackagingConsumerTests.PackagingJourneyTests testActualSampleHasExactlyOneNativeAccessibleMenuTrigger]' passed (0.058 seconds).
+PackagingJourneyTests.swift:677: error: -[PackagingConsumerTests.PackagingJourneyTests testAnOpenMenuGoesAwayWhenItsListBecomesEmpty] : XCTAssertTrue failed - The real presented composition did not publish the expected state
+PackagingJourneyTests.swift:678: error: -[PackagingConsumerTests.PackagingJourneyTests testAnOpenMenuGoesAwayWhenItsListBecomesEmpty] : XCTAssertEqual failed: ("["opened"]") is not equal to ("["opened", "closed"]")
+Test Case '-[PackagingConsumerTests.PackagingJourneyTests testAnOpenMenuGoesAwayWhenItsListBecomesEmpty]' failed (9.459 seconds).
+Test Case '-[PackagingConsumerTests.PackagingJourneyTests testNativeMenuOverlayKeepsItsBoxAndWeightedSiblingAndOwnsOneAccessibleButton]' passed (0.064 seconds).
+Executed 3 tests, with 2 failures
+
+The difference, in NativeOverflowMenu.ios.kt:
+@@ -85,3 +85,5 @@
+     val currentContentDescription = rememberUpdatedState(contentDescription)
+-    val currentItems = rememberUpdatedState(items)
++    val last = remember { arrayOf(items) }
++    if (items.isNotEmpty()) last[0] = items
++    val currentItems = rememberUpdatedState(last[0])
+     val currentMenuKey = rememberUpdatedState(menuKey)
+@@ -95,3 +97,3 @@
+         content()
+-        if (items.isNotEmpty()) {
++        if (last[0].isNotEmpty()) {
+             val host = remember(nativeAccessibilityEnabled) {

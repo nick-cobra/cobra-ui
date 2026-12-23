@@ -1,0 +1,25 @@
+The change with a NativeMenuAnchor that drops the modifier when the list is empty, Android host tests.
+Run on tree 739c35446d7e with the one difference shown at the end.
+
+ok cobra.ui.NativeMenuAndroidTest emptyOverflowDoesNotExposeATrigger
+FAIL cobra.ui.NativeMenuAndroidTest anEmptyListShowsTheContentWithoutAMenu java.lang.AssertionError: Assert failed: The component with TestTag = 'anchor' is not displayed!
+ok cobra.ui.NativeMenuAndroidTest theContentKeepsItsStateWhileTheListIsEmpty
+ok cobra.ui.NativeMenuAndroidTest overflowUsesCallerSlotsCurrentCallbacksAndMaterialItemRoles
+ok cobra.ui.NativeMenuAndroidTest anchorDropdownOpensBelowTheTriggerBounds
+ok cobra.ui.NativeMenuAndroidTest onlyEnabledItemsReplaceMaterialsTextColour
+ok cobra.ui.NativeMenuArchitectureTest iosAnchorPresentsItsMenuFromASingleTapOnOneOverlay
+ok cobra.ui.NativeMenuArchitectureTest androidAnchorStaysPassiveSoTheContentKeepsTheOnlyTap
+ok cobra.ui.NativeMenuArchitectureTest everySharedItemReachesTheUiMenuWithItsOwnState
+ok cobra.ui.NativeMenuArchitectureTest iosOverlayIsAMenuPresentingButtonAndNothingElse
+ok cobra.ui.NativeMenuItemTest disabledCurrentActionCannotDispatch
+ok cobra.ui.NativeMenuItemTest staleGenerationCannotDispatchAnOldAction
+ok cobra.ui.NativeMenuItemTest currentActionResolvesByStableIdAfterRowsMove
+ok cobra.ui.NativeMenuItemTest anActionWhoseItemIsNoLongerInTheMenuCannotDispatch
+14 run 1 failed 0 skipped
+
+The difference, in NativeOverflowMenu.android.kt:
+@@ -72,3 +72,3 @@
+ 
+-    Box(modifier = modifier) {
++    Box(modifier = if (items.isEmpty()) Modifier else modifier) {
+         content()

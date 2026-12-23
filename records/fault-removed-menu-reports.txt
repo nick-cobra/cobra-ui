@@ -1,0 +1,33 @@
+The change with a host that keeps its touch-cancel action after disposal, iOS 27.0.
+Run on tree 739c35446d7e with the one difference shown at the end.
+
+Simulator: iOS 27.0, cobra-ui-suite 70g 27 (<device>) (Booted)
+ok iosSimulatorArm64Test.cobra.ui.IosNativeMenuHostTest retainedUIKitActionInvokesCurrentCallbackWithoutRebuildingTheMenu[iosSimulatorArm64]
+ok iosSimulatorArm64Test.cobra.ui.IosNativeMenuHostTest nativeRolesSectionsAndSubtitleUseTheCurrentItemMetadata[iosSimulatorArm64]
+ok iosSimulatorArm64Test.cobra.ui.IosNativeMenuHostTest oldUIKitActionsCannotDispatchAfterReorderRemovalOrRoleChange[iosSimulatorArm64]
+ok iosSimulatorArm64Test.cobra.ui.IosNativeMenuHostTest changedMenuKeyRetiresActionsButExternalExpansionDoesNotPresent[iosSimulatorArm64]
+ok iosSimulatorArm64Test.cobra.ui.IosNativeMenuHostTest nativeAccessibilityIsOptInAndLabelsTheSinglePrimaryMenuButton[iosSimulatorArm64]
+ok iosSimulatorArm64Test.cobra.ui.IosNativeMenuHostTest retainedActionCannotDispatchAfterItsCompositionHostIsDisposed[iosSimulatorArm64]
+FAIL iosSimulatorArm64Test.cobra.ui.IosNativeMenuHostTest disposeRemovesBothTouchActionsToBreakTheRetainCycle[iosSimulatorArm64] kotlin.AssertionError: kotlin.AssertionError: disposed button must no longer retain or invoke host touch actions
+ok iosSimulatorArm64Test.cobra.ui.IosNativeMenuHostTest itemsWithTheSameLabelRunTheirOwnCallbacks[iosSimulatorArm64]
+ok iosSimulatorArm64Test.cobra.ui.IosNativeMenuHostTest aDisabledItemDoesNotGiveItsActionToTheNextItemWithTheSameLabel[iosSimulatorArm64]
+ok iosSimulatorArm64Test.cobra.ui.IosNativeMenuHostTest aChangedMenuKeyRejectsTheOldActionBeforeTheUpdate[iosSimulatorArm64]
+ok iosSimulatorArm64Test.cobra.ui.IosNativeMenuHostTest aChangedLabelRejectsTheOldActionBeforeTheUpdate[iosSimulatorArm64]
+ok iosSimulatorArm64Test.cobra.ui.IosNativeMenuHostTest anyOtherVisibleChangeRejectsTheOldActionBeforeTheUpdate[iosSimulatorArm64]
+ok iosSimulatorArm64Test.cobra.ui.IosNativeMenuHostTest aChangedCallbackAloneRunsBeforeTheUpdate[iosSimulatorArm64]
+ok iosSimulatorArm64Test.cobra.ui.NativeMenuAnchorIosTest anEmptyListShowsTheContentWithoutAMenu[iosSimulatorArm64]
+ok iosSimulatorArm64Test.cobra.ui.NativeMenuAnchorIosTest theContentKeepsItsStateWhileTheListIsEmpty[iosSimulatorArm64]
+FAIL iosSimulatorArm64Test.cobra.ui.NativeMenuAnchorIosTest aListThatBecomesEmptyUnderAnOpenMenuReportsOneDismissal[iosSimulatorArm64] kotlin.AssertionError: kotlin.AssertionError: after the items are back and the old button reports again. Expected <[true, false]>, actual <[true, false, false]>.
+ok iosSimulatorArm64Test.cobra.ui.NativeMenuAnchorIosTest anEmptyOverflowMenuShowsNothing[iosSimulatorArm64]
+ok iosSimulatorArm64Test.cobra.ui.NativeMenuAnchorIosTest anActionOfTheOldMenuRunsNothingOnceTheCompositionShowsAnotherRow[iosSimulatorArm64]
+ok iosSimulatorArm64Test.cobra.ui.NativeMenuItemTest staleGenerationCannotDispatchAnOldAction[iosSimulatorArm64]
+ok iosSimulatorArm64Test.cobra.ui.NativeMenuItemTest currentActionResolvesByStableIdAfterRowsMove[iosSimulatorArm64]
+ok iosSimulatorArm64Test.cobra.ui.NativeMenuItemTest anActionWhoseItemIsNoLongerInTheMenuCannotDispatch[iosSimulatorArm64]
+ok iosSimulatorArm64Test.cobra.ui.NativeMenuItemTest disabledCurrentActionCannotDispatch[iosSimulatorArm64]
+22 run 2 failed 0 skipped
+
+The difference, in NativeOverflowMenu.ios.kt:
+@@ -199,3 +199,2 @@
+         button.removeAction(touchDownAction, forControlEvents = UIControlEventTouchDown)
+-        button.removeAction(touchCancelAction, forControlEvents = UIControlEventTouchCancel)
+         button.menu = null

@@ -1,0 +1,14 @@
+Hosted tests of the menu in the sample app, with the libraries from this change.
+Run on tree 739c35446d7e: commit 2cf73c299076 (the parent of this change; tree 7b49cc2bd6d8) with the change of this pull request.
+
+Simulator: iOS 27.0, cobra-ui-suite 70g 27 (<device>) (Booted)
+Test Case '-[PackagingConsumerTests.PackagingJourneyTests testActualSampleHasExactlyOneNativeAccessibleMenuTrigger]' passed (0.052 seconds).
+Test Case '-[PackagingConsumerTests.PackagingJourneyTests testAnOpenMenuGoesAwayWhenItsListBecomesEmpty]' passed (2.329 seconds).
+Test Case '-[PackagingConsumerTests.PackagingJourneyTests testNativeMenuOverlayKeepsItsBoxAndWeightedSiblingAndOwnsOneAccessibleButton]' passed (0.047 seconds).
+Executed 3 tests, with 0 failures
+
+Simulator: iOS 26.5, cobra-ui-suite 70g 26 (<device>) (Booted)
+Test Case '-[PackagingConsumerTests.PackagingJourneyTests testActualSampleHasExactlyOneNativeAccessibleMenuTrigger]' passed (0.047 seconds).
+Test Case '-[PackagingConsumerTests.PackagingJourneyTests testAnOpenMenuGoesAwayWhenItsListBecomesEmpty]' passed (2.722 seconds).
+Test Case '-[PackagingConsumerTests.PackagingJourneyTests testNativeMenuOverlayKeepsItsBoxAndWeightedSiblingAndOwnsOneAccessibleButton]' passed (0.040 seconds).
+Executed 3 tests, with 0 failures

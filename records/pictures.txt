@@ -1,0 +1,37 @@
+Which code the pictures show. This text was written after the pictures were made, from the scripts, the logs and the file times.
+
+Before: the sample app of commit 47e8b75 (tree 032cb5aae43e).
+After: the same commit with the library code of this change, as it was in the working copy on 23 December 2026 at 11:12 (iOS) and 11:28 (Android).
+Commit 47e8b75 is local and not on GitHub. It is an older base with #42, #43, #45, #52 and #59 in it.
+
+Compared with tree 739c35446d7e:
+- NativeOverflowMenu.ios.kt and NativeOverflowMenu.android.kt, saved from that working copy at 10:40, are identical.
+- NativeMenuItem.kt differs only in two paragraphs of the KDoc of NativeMenuAnchor.
+- At 47e8b75 all three files were the same as at commit 2cf73c299076, the parent of this change.
+
+no-action-ios.png: an own iPhone 18 Pro simulator with iOS 27.0, 11:17 and 11:18. The simulator was deleted afterwards.
+no-action-android.png and menu-android.png: an emulator with Android 16 (API 36, which the script checks), 14:17 and 14:18.
+Each picture has the app before the change on the left and with the change on the right.
+
+The temporary change to the sample, made by this script on GalleryContent.kt in both apps:
+import sys
+p=sys.argv[1]; s=open(p).read(); a='            Text("Component gallery", style = MaterialTheme.typography.headlineSmall)\n'
+assert s.count(a)==1
+s=s.replace(a,a+'''            PictureRow("With actions", listOf(
+                cobra.ui.NativeMenuItem("Close order", {}, id = "close", destructive = true),
+                cobra.ui.NativeMenuItem("Delete order", {}, id = "delete", destructive = true, enabled = false),
+                cobra.ui.NativeMenuItem("Assign order", {}, id = "assign", enabled = false, secondaryLabel = "No free person today"),
+            ))
+            PictureRow("No permitted action", emptyList())
+''')
+s+='''
+@Composable
+private fun PictureRow(caption: String, items: List<cobra.ui.NativeMenuItem>) {
+    var open by androidx.compose.runtime.remember { mutableStateOf(false) }
+    Text(caption, style = MaterialTheme.typography.labelMedium)
+    cobra.ui.NativeMenuAnchor("Status", items, { Text("✓") }, expanded = open, onExpandedChange = { open = it }) {
+        Button(onClick = { open = true }) { Text("Status: Open") }
+    }
+}
+'''
+open(p,'w').write(s)

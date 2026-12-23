@@ -1,0 +1,104 @@
+The tested commit b744314d43820e187fc13440ced762f50d2c859e and the head differ in 2 files:
+- cobra-navigation/src/androidHostTest/kotlin/cobra/navigation/AndroidNav3NavigationHostJourneyTest.kt
+- docs/components-and-navigation.md
+
+How to check it without a repository. A git tree object lists each entry of a folder with the hash of its content, so equal hashes mean equal content of everything below. The files tested-tree-N.raw and head-tree-N.raw are the raw tree objects of the folders on the way to those files. The SHA-1 of the bytes 'tree <size in bytes>', a zero byte and the file is the id of the tree. The first tree is the one that tested-commit.raw or head-commit.raw names, and each other tree is named in the one of its parent folder.
+
+== 1. root folder
+tested ff6edbc6c44ff014e869415e3ca74451a16dcfb6
+head   6759088bcf314c30ff59f0cd52855b97c3e4866f
+22 entries in both, 20 with the same hash. Different: cobra-navigation, tested 254e3a50700415c51b556e6edc0d3ed9f8e34064, head 372b84f3c5298050728935913cc11c579e4c2907; docs, tested cbe92be8c96b8c8dcbe0f1dc6f7e5aa7c4cd55d1, head 71aa1569a4ff5c4266f96651d357580814ab8b35
+
+== 2. cobra-navigation
+tested 254e3a50700415c51b556e6edc0d3ed9f8e34064
+head   372b84f3c5298050728935913cc11c579e4c2907
+3 entries in both, 2 with the same hash. Different: src, tested 20ea2f50ba728b992fda291d8fca9f97a8372122, head 3f76a597981d826e59b02361de11304ce6a8f643
+
+== 3. cobra-navigation/src
+tested 20ea2f50ba728b992fda291d8fca9f97a8372122
+head   3f76a597981d826e59b02361de11304ce6a8f643
+5 entries in both, 4 with the same hash. Different: androidHostTest, tested fbf29635e31caff0c6aff40200460397fe53a7e3, head af18da9daf827e9346b21558706b31b614cb07f2
+
+== 4. cobra-navigation/src/androidHostTest
+tested fbf29635e31caff0c6aff40200460397fe53a7e3
+head   af18da9daf827e9346b21558706b31b614cb07f2
+2 entries in both, 1 with the same hash. Different: kotlin, tested bcc28ee3319bb03d0187c6e8278e5e9445ae2d40, head d14cd12fd3e50256d47e0a51bdd757f970540abd
+
+== 5. cobra-navigation/src/androidHostTest/kotlin
+tested bcc28ee3319bb03d0187c6e8278e5e9445ae2d40
+head   d14cd12fd3e50256d47e0a51bdd757f970540abd
+1 entries in both, 0 with the same hash. Different: cobra, tested 64bf9bd43befcbd25ee7a9f2c3e0191771466e5c, head 27e19406b7155cd8f127be93cd99efe60dbcbd22
+
+== 6. cobra-navigation/src/androidHostTest/kotlin/cobra
+tested 64bf9bd43befcbd25ee7a9f2c3e0191771466e5c
+head   27e19406b7155cd8f127be93cd99efe60dbcbd22
+1 entries in both, 0 with the same hash. Different: navigation, tested 50845fbddb694035edac1c8ad0dba20ca8a245e6, head 949167233171eb11f2b7f15233615f0729ab08fc
+
+== 7. cobra-navigation/src/androidHostTest/kotlin/cobra/navigation
+tested 50845fbddb694035edac1c8ad0dba20ca8a245e6
+head   949167233171eb11f2b7f15233615f0729ab08fc
+4 entries in both, 3 with the same hash. Different: AndroidNav3NavigationHostJourneyTest.kt, tested ce6719a45efbdb1c7c0f2a57ab926e4d609ac747, head 55317bf252948d9b2e7c0b99c66d487d8adbea40
+
+== 8. docs
+tested cbe92be8c96b8c8dcbe0f1dc6f7e5aa7c4cd55d1
+head   71aa1569a4ff5c4266f96651d357580814ab8b35
+4 entries in both, 3 with the same hash. Different: components-and-navigation.md, tested 14ba134ecbc8368d71dcb9d7379302d91f31edde, head cffbe7e08adc84ff0852251679775159430b4d5a
+
+== The difference
+diff --git a/cobra-navigation/src/androidHostTest/kotlin/cobra/navigation/AndroidNav3NavigationHostJourneyTest.kt b/cobra-navigation/src/androidHostTest/kotlin/cobra/navigation/AndroidNav3NavigationHostJourneyTest.kt
+index ce6719a..55317bf 100644
+--- a/cobra-navigation/src/androidHostTest/kotlin/cobra/navigation/AndroidNav3NavigationHostJourneyTest.kt
++++ b/cobra-navigation/src/androidHostTest/kotlin/cobra/navigation/AndroidNav3NavigationHostJourneyTest.kt
+@@ -795,8 +795,8 @@ class AndroidNav3NavigationHostJourneyTest {
+         try {
+             compose.mainClock.autoAdvance = false
+             compose.runOnIdle {
+-                host.execute(push)
+                 observing.launch(start = CoroutineStart.UNDISPATCHED) { host.visibleEntries.collect(visible::add) }
++                host.execute(push)
+             }
+             advanceToMidTransition(push.identity)
+             compose.runOnUiThread {
+@@ -812,7 +812,8 @@ class AndroidNav3NavigationHostJourneyTest {
+                     outcomes.take(2)
+                 )
+                 assertCommittedPop(outcomes.drop(2), detail, root)
+-                assertEquals(listOf(null, NavigationEntryAddress(identity, root.id)), visible)
++                val settledRoot = NavigationEntryAddress(identity, root.id)
++                assertEquals(listOf(settledRoot, null, settledRoot), visible)
+                 assertEquals(listOf(null, null, null, NavigationEntryAddress(identity, root.id)), visibleAtEachOutcome)
+             }
+             compose.onNodeWithText("Retained Tasks").assertIsDisplayed()
+diff --git a/docs/components-and-navigation.md b/docs/components-and-navigation.md
+index 14ba134..cffbe7e 100644
+--- a/docs/components-and-navigation.md
++++ b/docs/components-and-navigation.md
+@@ -571,9 +571,11 @@ The entry of a push that ends in this way counts as used. The stack change of a
+ replacement that ends in this way stays: the page that it removed does not come back.
+ Read the stack, or wait for the next `Committed`, to know which page is open.
+ 
+-If your outcome callback changes the stack, retires the host or calls `host.onBack()`
+-again when it receives this `Cancelled`, the first Back stops there. `execute()` is still
+-`Rejected` inside this callback, because no page has settled, and the Back goes on.
++If your outcome callback changes the stack or retires the host when it receives this
++`Cancelled`, the Back stops there. It also stops when the callback calls `host.onBack()`
++and that call starts a pop of its own. For a page that has not been drawn yet, that call is
++`Rejected` and the first Back goes on. `execute()` is always `Rejected` inside this
++callback, because no page has settled, and the Back goes on.
+ 
+ If another page can open above a guarded page, run the exit policy of the guarded page in
+ the `onBack` that you give to `NavDisplay`, before you call `host.onBack()`. Use the last
+@@ -583,8 +585,11 @@ case. While the other page covers it, the guarded page is not composed and has n
+ If two Backs arrive before Compose draws again, the second one removes the guarded page
+ before its handler can ask.
+ 
+-For a page that is always on top, a Back handler inside the page is enough. The task
+-editor of the sample does this, because no page opens above it.
++For a page that is always on top, a Back handler inside the page is enough from the moment
++that the page is composed. The task editor of the sample does this, because no page opens
++above it. A Back that arrives earlier removes the page before its handler exists. The user
++has not seen the page then and cannot have changed anything in it. If that Back must be
++refused too, run the exit policy in `onBack`, as above.
+ 
+ A Back does nothing when no parent is left, such as during a pop to the root. The
+ pending operation then continues. During a transition, a Back also does nothing when the

@@ -1,0 +1,34 @@
+The change with a menu button also for an empty list, iOS 27.0.
+Run on tree 739c35446d7e with the one difference shown at the end.
+
+Simulator: iOS 27.0, cobra-ui-suite 70g 27 (<device>) (Booted)
+ok iosSimulatorArm64Test.cobra.ui.IosNativeMenuHostTest retainedUIKitActionInvokesCurrentCallbackWithoutRebuildingTheMenu[iosSimulatorArm64]
+ok iosSimulatorArm64Test.cobra.ui.IosNativeMenuHostTest nativeRolesSectionsAndSubtitleUseTheCurrentItemMetadata[iosSimulatorArm64]
+ok iosSimulatorArm64Test.cobra.ui.IosNativeMenuHostTest oldUIKitActionsCannotDispatchAfterReorderRemovalOrRoleChange[iosSimulatorArm64]
+ok iosSimulatorArm64Test.cobra.ui.IosNativeMenuHostTest changedMenuKeyRetiresActionsButExternalExpansionDoesNotPresent[iosSimulatorArm64]
+ok iosSimulatorArm64Test.cobra.ui.IosNativeMenuHostTest nativeAccessibilityIsOptInAndLabelsTheSinglePrimaryMenuButton[iosSimulatorArm64]
+ok iosSimulatorArm64Test.cobra.ui.IosNativeMenuHostTest retainedActionCannotDispatchAfterItsCompositionHostIsDisposed[iosSimulatorArm64]
+ok iosSimulatorArm64Test.cobra.ui.IosNativeMenuHostTest disposeRemovesBothTouchActionsToBreakTheRetainCycle[iosSimulatorArm64]
+ok iosSimulatorArm64Test.cobra.ui.IosNativeMenuHostTest itemsWithTheSameLabelRunTheirOwnCallbacks[iosSimulatorArm64]
+ok iosSimulatorArm64Test.cobra.ui.IosNativeMenuHostTest aDisabledItemDoesNotGiveItsActionToTheNextItemWithTheSameLabel[iosSimulatorArm64]
+ok iosSimulatorArm64Test.cobra.ui.IosNativeMenuHostTest aChangedMenuKeyRejectsTheOldActionBeforeTheUpdate[iosSimulatorArm64]
+ok iosSimulatorArm64Test.cobra.ui.IosNativeMenuHostTest aChangedLabelRejectsTheOldActionBeforeTheUpdate[iosSimulatorArm64]
+ok iosSimulatorArm64Test.cobra.ui.IosNativeMenuHostTest anyOtherVisibleChangeRejectsTheOldActionBeforeTheUpdate[iosSimulatorArm64]
+ok iosSimulatorArm64Test.cobra.ui.IosNativeMenuHostTest aChangedCallbackAloneRunsBeforeTheUpdate[iosSimulatorArm64]
+FAIL iosSimulatorArm64Test.cobra.ui.NativeMenuAnchorIosTest anEmptyListShowsTheContentWithoutAMenu[iosSimulatorArm64] kotlin.AssertionError: kotlin.AssertionError: Expected <[]>, actual <[<UIButton: 0x1072c7000; frame = (0 0; 120 48); opaque = NO; gestureRecognizers = <NSArray: 0x10c020f40>; backgroundColor = UIExtendedGrayColorSpace 0 0; layer = <CALayer: 0x1073c14d0>>]>.
+FAIL iosSimulatorArm64Test.cobra.ui.NativeMenuAnchorIosTest theContentKeepsItsStateWhileTheListIsEmpty[iosSimulatorArm64] kotlin.AssertionError: kotlin.AssertionError: Expected <[]>, actual <[<UIButton: 0x1072c7c00; frame = (0 0; 120 48); opaque = NO; gestureRecognizers = <NSArray: 0x10c161b40>; backgroundColor = UIExtendedGrayColorSpace 0 0; layer = <CALayer: 0x118fa0cf0>> configuration=<UIButtonConfiguration: 0x118fd43c0> baseStyle=plain macStyle=automatic buttonSize=medium cornerStyle=dynamic baseForegroundColor=U
+FAIL iosSimulatorArm64Test.cobra.ui.NativeMenuAnchorIosTest aListThatBecomesEmptyUnderAnOpenMenuReportsOneDismissal[iosSimulatorArm64] kotlin.AssertionError: kotlin.AssertionError: Expected <[]>, actual <[<UIButton: 0x118fd0c00; frame = (0 0; 120 48); opaque = NO; gestureRecognizers = <NSArray: 0x111022b80>; backgroundColor = UIExtendedGrayColorSpace 0 0; layer = <CALayer: 0x118fa3930>> configuration=<UIButtonConfiguration: 0x111041400> baseStyle=plain macStyle=automatic buttonSize=medium cornerStyle=dynamic baseForegroundColor=U
+ok iosSimulatorArm64Test.cobra.ui.NativeMenuAnchorIosTest anEmptyOverflowMenuShowsNothing[iosSimulatorArm64]
+ok iosSimulatorArm64Test.cobra.ui.NativeMenuAnchorIosTest anActionOfTheOldMenuRunsNothingOnceTheCompositionShowsAnotherRow[iosSimulatorArm64]
+ok iosSimulatorArm64Test.cobra.ui.NativeMenuItemTest staleGenerationCannotDispatchAnOldAction[iosSimulatorArm64]
+ok iosSimulatorArm64Test.cobra.ui.NativeMenuItemTest currentActionResolvesByStableIdAfterRowsMove[iosSimulatorArm64]
+ok iosSimulatorArm64Test.cobra.ui.NativeMenuItemTest anActionWhoseItemIsNoLongerInTheMenuCannotDispatch[iosSimulatorArm64]
+ok iosSimulatorArm64Test.cobra.ui.NativeMenuItemTest disabledCurrentActionCannotDispatch[iosSimulatorArm64]
+22 run 3 failed 0 skipped
+
+The difference, in NativeOverflowMenu.ios.kt:
+@@ -95,3 +95,3 @@
+         content()
+-        if (items.isNotEmpty()) {
++        run {
+             val host = remember(nativeAccessibilityEnabled) {

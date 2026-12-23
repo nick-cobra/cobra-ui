@@ -1,0 +1,48 @@
+The menu tests of the library, old and new, on the code before the change.
+Library code of commit 2cf73c299076 (the parent of this change; tree 7b49cc2bd6d8), with the test files of tree 739c35446d7e.
+
+Android host tests:
+ok cobra.ui.NativeMenuAndroidTest emptyOverflowDoesNotExposeATrigger
+FAIL cobra.ui.NativeMenuAndroidTest anEmptyListShowsTheContentWithoutAMenu java.lang.AssertionError: Assert failed: The component with Text + InputText + EditableText contains 'Status: Open' (ignoreCase: false) is not displayed!
+FAIL cobra.ui.NativeMenuAndroidTest theContentKeepsItsStateWhileTheListIsEmpty java.lang.AssertionError: times the content's state was created expected:<1> but was:<2>
+ok cobra.ui.NativeMenuAndroidTest overflowUsesCallerSlotsCurrentCallbacksAndMaterialItemRoles
+ok cobra.ui.NativeMenuAndroidTest anchorDropdownOpensBelowTheTriggerBounds
+FAIL cobra.ui.NativeMenuAndroidTest onlyEnabledItemsReplaceMaterialsTextColour java.lang.AssertionError: disabled expected:<{Rename=Color(0.11372549, 0.105882354, 0.1254902, 0.38039216, sRGB IEC61966-2.1), Second line of Rename=Color(0.11372549, 0.105882354, 0.1254902, 0.38039216, sRGB IEC61966-2.1), Remove=Color(0.11372549, 0.105882354, 0.1254902, 0.38039216, sRGB IEC61966-2.1), Second line of Remove=Color(0.11372549, 0.105882354, 0.1254902, 0.38039216, sRGB IEC61966-2.1)}>
+ok cobra.ui.NativeMenuArchitectureTest iosAnchorPresentsItsMenuFromASingleTapOnOneOverlay
+ok cobra.ui.NativeMenuArchitectureTest androidAnchorStaysPassiveSoTheContentKeepsTheOnlyTap
+ok cobra.ui.NativeMenuArchitectureTest everySharedItemReachesTheUiMenuWithItsOwnState
+ok cobra.ui.NativeMenuArchitectureTest iosOverlayIsAMenuPresentingButtonAndNothingElse
+ok cobra.ui.NativeMenuItemTest disabledCurrentActionCannotDispatch
+ok cobra.ui.NativeMenuItemTest staleGenerationCannotDispatchAnOldAction
+ok cobra.ui.NativeMenuItemTest currentActionResolvesByStableIdAfterRowsMove
+ok cobra.ui.NativeMenuItemTest anActionWhoseItemIsNoLongerInTheMenuCannotDispatch
+14 run 3 failed 0 skipped
+
+The whole message of onlyEnabledItemsReplaceMaterialsTextColour. The enabled colours are asserted before it, and passed:
+java.lang.AssertionError: disabled expected:<{Rename=Color(0.11372549, 0.105882354, 0.1254902, 0.38039216, sRGB IEC61966-2.1), Second line of Rename=Color(0.11372549, 0.105882354, 0.1254902, 0.38039216, sRGB IEC61966-2.1), Remove=Color(0.11372549, 0.105882354, 0.1254902, 0.38039216, sRGB IEC61966-2.1), Second line of Remove=Color(0.11372549, 0.105882354, 0.1254902, 0.38039216, sRGB IEC61966-2.1)}> but was:<{Rename=Color(0.11372549, 0.105882354, 0.1254902, 0.38039216, sRGB IEC61966-2.1), Second line of Rename=Color(0.28627452, 0.27058825, 0.30980393, 1.0, sRGB IEC61966-2.1), Remove=Color(0.7019608, 0.14901961, 0.11764706, 1.0, sRGB IEC61966-2.1), Second line of Remove=Color(0.28627452, 0.27058825, 0.30980393, 1.0, sRGB IEC61966-2.1)}>
+
+iOS 27.0:
+Simulator: iOS 27.0, cobra-ui-suite 70g 27 (<device>) (Booted)
+ok iosSimulatorArm64Test.cobra.ui.IosNativeMenuHostTest retainedUIKitActionInvokesCurrentCallbackWithoutRebuildingTheMenu[iosSimulatorArm64]
+ok iosSimulatorArm64Test.cobra.ui.IosNativeMenuHostTest nativeRolesSectionsAndSubtitleUseTheCurrentItemMetadata[iosSimulatorArm64]
+ok iosSimulatorArm64Test.cobra.ui.IosNativeMenuHostTest oldUIKitActionsCannotDispatchAfterReorderRemovalOrRoleChange[iosSimulatorArm64]
+ok iosSimulatorArm64Test.cobra.ui.IosNativeMenuHostTest changedMenuKeyRetiresActionsButExternalExpansionDoesNotPresent[iosSimulatorArm64]
+ok iosSimulatorArm64Test.cobra.ui.IosNativeMenuHostTest nativeAccessibilityIsOptInAndLabelsTheSinglePrimaryMenuButton[iosSimulatorArm64]
+ok iosSimulatorArm64Test.cobra.ui.IosNativeMenuHostTest retainedActionCannotDispatchAfterItsCompositionHostIsDisposed[iosSimulatorArm64]
+ok iosSimulatorArm64Test.cobra.ui.IosNativeMenuHostTest disposeRemovesBothTouchActionsToBreakTheRetainCycle[iosSimulatorArm64]
+FAIL iosSimulatorArm64Test.cobra.ui.IosNativeMenuHostTest itemsWithTheSameLabelRunTheirOwnCallbacks[iosSimulatorArm64] kotlin.AssertionError: kotlin.AssertionError: Expected <[first, second]>, actual <[first, first]>.
+FAIL iosSimulatorArm64Test.cobra.ui.IosNativeMenuHostTest aDisabledItemDoesNotGiveItsActionToTheNextItemWithTheSameLabel[iosSimulatorArm64] kotlin.AssertionError: kotlin.AssertionError: Expected <[second]>, actual <[second, second]>.
+FAIL iosSimulatorArm64Test.cobra.ui.IosNativeMenuHostTest aChangedMenuKeyRejectsTheOldActionBeforeTheUpdate[iosSimulatorArm64] kotlin.AssertionError: kotlin.AssertionError: Expected <0>, actual <1>.
+FAIL iosSimulatorArm64Test.cobra.ui.IosNativeMenuHostTest aChangedLabelRejectsTheOldActionBeforeTheUpdate[iosSimulatorArm64] kotlin.AssertionError: kotlin.AssertionError: Expected <0>, actual <1>.
+FAIL iosSimulatorArm64Test.cobra.ui.IosNativeMenuHostTest anyOtherVisibleChangeRejectsTheOldActionBeforeTheUpdate[iosSimulatorArm64] kotlin.AssertionError: kotlin.AssertionError: changes after which the old Delete still ran. Expected <[]>, actual <[order, added item, removed item, second line, selected, destructive, divider, ID]>.
+ok iosSimulatorArm64Test.cobra.ui.IosNativeMenuHostTest aChangedCallbackAloneRunsBeforeTheUpdate[iosSimulatorArm64]
+FAIL iosSimulatorArm64Test.cobra.ui.NativeMenuAnchorIosTest anEmptyListShowsTheContentWithoutAMenu[iosSimulatorArm64] kotlin.AssertionError: kotlin.AssertionError: the content has the size 0 x 0
+FAIL iosSimulatorArm64Test.cobra.ui.NativeMenuAnchorIosTest theContentKeepsItsStateWhileTheListIsEmpty[iosSimulatorArm64] kotlin.AssertionError: kotlin.AssertionError: times the content's state was created. Expected <1>, actual <2>.
+ok iosSimulatorArm64Test.cobra.ui.NativeMenuAnchorIosTest aListThatBecomesEmptyUnderAnOpenMenuReportsOneDismissal[iosSimulatorArm64]
+ok iosSimulatorArm64Test.cobra.ui.NativeMenuAnchorIosTest anEmptyOverflowMenuShowsNothing[iosSimulatorArm64]
+FAIL iosSimulatorArm64Test.cobra.ui.NativeMenuAnchorIosTest anActionOfTheOldMenuRunsNothingOnceTheCompositionShowsAnotherRow[iosSimulatorArm64] kotlin.AssertionError: kotlin.AssertionError: deleted by the old menu. Expected <[]>, actual <[B]>.
+ok iosSimulatorArm64Test.cobra.ui.NativeMenuItemTest staleGenerationCannotDispatchAnOldAction[iosSimulatorArm64]
+ok iosSimulatorArm64Test.cobra.ui.NativeMenuItemTest currentActionResolvesByStableIdAfterRowsMove[iosSimulatorArm64]
+ok iosSimulatorArm64Test.cobra.ui.NativeMenuItemTest anActionWhoseItemIsNoLongerInTheMenuCannotDispatch[iosSimulatorArm64]
+ok iosSimulatorArm64Test.cobra.ui.NativeMenuItemTest disabledCurrentActionCannotDispatch[iosSimulatorArm64]
+22 run 8 failed 0 skipped

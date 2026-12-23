@@ -1,0 +1,35 @@
+The change with an action that compares only the menuKey, the IDs and the labels, iOS 27.0.
+Run on tree 739c35446d7e with the one difference shown at the end.
+
+Simulator: iOS 27.0, cobra-ui-suite 70g 27 (<device>) (Booted)
+ok iosSimulatorArm64Test.cobra.ui.IosNativeMenuHostTest retainedUIKitActionInvokesCurrentCallbackWithoutRebuildingTheMenu[iosSimulatorArm64]
+ok iosSimulatorArm64Test.cobra.ui.IosNativeMenuHostTest nativeRolesSectionsAndSubtitleUseTheCurrentItemMetadata[iosSimulatorArm64]
+ok iosSimulatorArm64Test.cobra.ui.IosNativeMenuHostTest oldUIKitActionsCannotDispatchAfterReorderRemovalOrRoleChange[iosSimulatorArm64]
+ok iosSimulatorArm64Test.cobra.ui.IosNativeMenuHostTest changedMenuKeyRetiresActionsButExternalExpansionDoesNotPresent[iosSimulatorArm64]
+ok iosSimulatorArm64Test.cobra.ui.IosNativeMenuHostTest nativeAccessibilityIsOptInAndLabelsTheSinglePrimaryMenuButton[iosSimulatorArm64]
+ok iosSimulatorArm64Test.cobra.ui.IosNativeMenuHostTest retainedActionCannotDispatchAfterItsCompositionHostIsDisposed[iosSimulatorArm64]
+ok iosSimulatorArm64Test.cobra.ui.IosNativeMenuHostTest disposeRemovesBothTouchActionsToBreakTheRetainCycle[iosSimulatorArm64]
+ok iosSimulatorArm64Test.cobra.ui.IosNativeMenuHostTest itemsWithTheSameLabelRunTheirOwnCallbacks[iosSimulatorArm64]
+ok iosSimulatorArm64Test.cobra.ui.IosNativeMenuHostTest aDisabledItemDoesNotGiveItsActionToTheNextItemWithTheSameLabel[iosSimulatorArm64]
+ok iosSimulatorArm64Test.cobra.ui.IosNativeMenuHostTest aChangedMenuKeyRejectsTheOldActionBeforeTheUpdate[iosSimulatorArm64]
+ok iosSimulatorArm64Test.cobra.ui.IosNativeMenuHostTest aChangedLabelRejectsTheOldActionBeforeTheUpdate[iosSimulatorArm64]
+FAIL iosSimulatorArm64Test.cobra.ui.IosNativeMenuHostTest anyOtherVisibleChangeRejectsTheOldActionBeforeTheUpdate[iosSimulatorArm64] kotlin.AssertionError: kotlin.AssertionError: changes after which the old Delete still ran. Expected <[]>, actual <[order, second line, selected, destructive, divider]>.
+ok iosSimulatorArm64Test.cobra.ui.IosNativeMenuHostTest aChangedCallbackAloneRunsBeforeTheUpdate[iosSimulatorArm64]
+ok iosSimulatorArm64Test.cobra.ui.NativeMenuAnchorIosTest anEmptyListShowsTheContentWithoutAMenu[iosSimulatorArm64]
+ok iosSimulatorArm64Test.cobra.ui.NativeMenuAnchorIosTest theContentKeepsItsStateWhileTheListIsEmpty[iosSimulatorArm64]
+ok iosSimulatorArm64Test.cobra.ui.NativeMenuAnchorIosTest aListThatBecomesEmptyUnderAnOpenMenuReportsOneDismissal[iosSimulatorArm64]
+ok iosSimulatorArm64Test.cobra.ui.NativeMenuAnchorIosTest anEmptyOverflowMenuShowsNothing[iosSimulatorArm64]
+ok iosSimulatorArm64Test.cobra.ui.NativeMenuAnchorIosTest anActionOfTheOldMenuRunsNothingOnceTheCompositionShowsAnotherRow[iosSimulatorArm64]
+ok iosSimulatorArm64Test.cobra.ui.NativeMenuItemTest staleGenerationCannotDispatchAnOldAction[iosSimulatorArm64]
+ok iosSimulatorArm64Test.cobra.ui.NativeMenuItemTest currentActionResolvesByStableIdAfterRowsMove[iosSimulatorArm64]
+ok iosSimulatorArm64Test.cobra.ui.NativeMenuItemTest anActionWhoseItemIsNoLongerInTheMenuCannotDispatch[iosSimulatorArm64]
+ok iosSimulatorArm64Test.cobra.ui.NativeMenuItemTest disabledCurrentActionCannotDispatch[iosSimulatorArm64]
+22 run 1 failed 0 skipped
+
+The difference, in NativeOverflowMenu.ios.kt:
+@@ -242,3 +242,4 @@
+                     // The composition can already have other items before update() builds their menu.
+-                    if (signatureOf(currentItems) != lastSignature) return@actionWithTitle
++                    fun List<MenuItemSignature>.short() = map { Triple(it.menuKey, it.id, it.label) }.toSet()
++                    if (signatureOf(currentItems).short() != lastSignature.short()) return@actionWithTitle
+                     val currentItem = resolveNativeMenuItem(
