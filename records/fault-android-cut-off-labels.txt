@@ -1,0 +1,22 @@
+Android host tests of the action group on commit 48f717f3fb57811bd8c913e8d1d9352a9b9330c5, with button labels that cannot wrap, so that they are cut off at the side.
+
+
+diff --git a/cobra-ui/src/androidMain/kotlin/cobra/ui/NativeButton.android.kt b/cobra-ui/src/androidMain/kotlin/cobra/ui/NativeButton.android.kt
+index 0a90918..841ffd0 100644
+--- a/cobra-ui/src/androidMain/kotlin/cobra/ui/NativeButton.android.kt
++++ b/cobra-ui/src/androidMain/kotlin/cobra/ui/NativeButton.android.kt
+@@ -105,7 +105,7 @@ private fun nativeButtonColors(style: NativeButtonStyle, role: NativeButtonRole)
+ private fun NativeButtonContent(label: String, busy: Boolean) {
+     Box(contentAlignment = Alignment.Center) {
+         // An undrawn label keeps the button's size and is still read out. A transparent one would not be.
+-        Text(label, if (busy) Modifier.drawWithContent {} else Modifier, textAlign = TextAlign.Center)
++        Text(label, if (busy) Modifier.drawWithContent {} else Modifier, textAlign = TextAlign.Center, softWrap = false)
+         if (busy) {
+             Box(Modifier.matchParentSize().clearAndSetSemantics {}, contentAlignment = Alignment.Center) {
+                 CircularProgressIndicator(Modifier.requiredSize(20.dp), LocalContentColor.current, strokeWidth = 2.dp)
+
+NativeActionGroupAndroidTest > aParentThatAsksGetsTheSizeTheGroupThenHas FAILED
+    java.lang.AssertionError: stacked at 2.0: Complete this job today
+19 tests completed, 1 failed
+> Task :cobra-ui:testAndroidHostTest FAILED
+BUILD FAILED in 2m 52s

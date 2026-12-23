@@ -1,0 +1,138 @@
+diff --git a/cobra-ui/src/androidHostTest/kotlin/cobra/ui/NativeActionGroupAndroidTest.kt b/cobra-ui/src/androidHostTest/kotlin/cobra/ui/NativeActionGroupAndroidTest.kt
+index 264aa37..c04a77a 100644
+--- a/cobra-ui/src/androidHostTest/kotlin/cobra/ui/NativeActionGroupAndroidTest.kt
++++ b/cobra-ui/src/androidHostTest/kotlin/cobra/ui/NativeActionGroupAndroidTest.kt
+@@ -156,32 +156,32 @@ class NativeActionGroupAndroidTest {
+     }
+ 
+     @Test
+-    fun talkBackReadsAnActionOfSeveralPartsAsAWhole() {
++    fun talkBackReadsContainersInTheDeclaredOrder() {
+         val manager = RuntimeEnvironment.getApplication().getSystemService(AccessibilityManager::class.java)
+         shadowOf(manager).setEnabled(true)
+         shadowOf(manager).setEnabledAccessibilityServiceList(listOf(AccessibilityServiceInfo()))
+-        for (direction in LayoutDirection.entries) for ((width, stacked) in listOf(600 to false, 150 to true)) runComposeUiTest {
++        for (direction in LayoutDirection.entries) for ((width, stacked) in listOf(600 to false, 150 to true)) for (parts in 1..2) runComposeUiTest {
+             var view: View? = null
+             setContent {
+                 view = LocalView.current
+                 CompositionLocalProvider(LocalLayoutDirection provides direction) {
+                     Themed(1f) {
+                         NativeActionGroup(Modifier.width(width.dp)) {
+-                            // Side by side, the only part of the first action is below both parts of the second.
++                            // Side by side, the button of the first action is below everything in the second.
+                             Box(Modifier.semantics { isTraversalGroup = true }.testTag("first").height(200.dp)) {
+                                 NativeButton("Report", {}, Modifier.align(Alignment.BottomStart).testTag("one"))
+                             }
+                             Column(Modifier.semantics { isTraversalGroup = true }.testTag("second")) {
+-                                Text("Not finished", Modifier.testTag("two"))
+-                                NativeButton("Complete job", {}, Modifier.testTag("three"))
++                                if (parts == 2) Text("Not finished", Modifier.testTag("two"))
++                                NativeButton("Complete job", {}, Modifier.testTag(if (parts == 2) "three" else "two"))
+                             }
+                         }
+                     }
+                 }
+             }
+-            val case = "$direction, $width wide"
++            val case = "$direction, $width wide, $parts in the second"
+             assertEquals(stacked, isStacked(), case)
+-            assertReadInOrder(view!!, case)
++            assertReadInOrder(view!!, case, listOf("one", "two", "three").take(1 + parts))
+         }
+     }
+ 
+@@ -224,9 +224,9 @@ class NativeActionGroupAndroidTest {
+         NativeButton("Complete job", {}, Modifier.testTag("three"))
+     }
+ 
+-    /** TalkBack goes from "one" to "two" and then to "three". */
+-    private fun ComposeUiTest.assertReadInOrder(view: View, case: String) {
+-        val ids = listOf("one", "two", "three").map { onNodeWithTag(it).fetchSemanticsNode().id }
++    /** TalkBack goes through the elements with these [tags] in this order. */
++    private fun ComposeUiTest.assertReadInOrder(view: View, case: String, tags: List<String> = listOf("one", "two", "three")) {
++        val ids = tags.map { onNodeWithTag(it).fetchSemanticsNode().id }
+         // Each element names the one that is read after it.
+         val next = runOnIdle {
+             val provider = view.accessibilityNodeProvider
+diff --git a/cobra-ui/src/commonMain/kotlin/cobra/ui/NativeActionGroup.kt b/cobra-ui/src/commonMain/kotlin/cobra/ui/NativeActionGroup.kt
+index c4da7b7..ac331ff 100644
+--- a/cobra-ui/src/commonMain/kotlin/cobra/ui/NativeActionGroup.kt
++++ b/cobra-ui/src/commonMain/kotlin/cobra/ui/NativeActionGroup.kt
+@@ -34,9 +34,9 @@ import androidx.compose.ui.unit.dp
+  * buttons and text these are their usual heights. An action that takes less than it asks for leaves the rest
+  * free at the end of the group.
+  *
+- * Screen readers read the actions in the declared order. An action with more than one readable part, such as a
+- * `Column` with a text and a button, has to keep its parts together with
+- * `Modifier.semantics { isTraversalGroup = true }`. Without it, they are read by their place on the screen.
++ * Screen readers read the actions in the declared order. An action that is not itself the button or the text,
++ * but a container around it such as `Box`, `Row` or `Column`, needs `Modifier.semantics { isTraversalGroup = true }`
++ * for that. Without it, what is inside is read by its place on the screen.
+  *
+  * A height that the caller sets applies to side by side actions and to a single action. Stacked actions keep
+  * their own heights, so they can end before the group does or go past it.
+@@ -63,8 +63,8 @@ private data class ActionGroupMeasurePolicy(private val spacing: Dp) : MeasurePo
+         val width = if (constraints.hasBoundedWidth) constraints.maxWidth else constraints.constrainWidth(oneRow)
+         if (measurables.size > 1 && width < oneRow) {
+             // Each keeps its own height, up to the largest that it asks for. That limit gives a `Column` with a weight
+-            // something to share. All are asked before the first is measured: a query after that would not make the
+-            // group decide again when a label changes.
++            // something to share. An action is asked before it is measured: when it was asked again afterwards, the group
++            // did not decide again after a label changed.
+             val limits = measurables.map { it.maxIntrinsicHeight(width) }
+             val height = constraints.constrainHeight(limits.sum() + gaps(measurables))
+             val actions = measurables.mapIndexed { index, action -> action.measure(Constraints(width, width, maxHeight = limits[index])) }
+diff --git a/cobra-ui/src/iosTest/kotlin/cobra/ui/NativeActionGroupIosTest.kt b/cobra-ui/src/iosTest/kotlin/cobra/ui/NativeActionGroupIosTest.kt
+index 4d6908e..5f84316 100644
+--- a/cobra-ui/src/iosTest/kotlin/cobra/ui/NativeActionGroupIosTest.kt
++++ b/cobra-ui/src/iosTest/kotlin/cobra/ui/NativeActionGroupIosTest.kt
+@@ -137,26 +137,26 @@ class NativeActionGroupHostTest {
+     }
+ 
+     @Test
+-    fun voiceOverReadsAnActionOfSeveralPartsAsAWhole() {
+-        for (direction in LayoutDirection.entries) for ((width, stacked) in listOf(390 to false, 150 to true)) {
++    fun voiceOverReadsContainersInTheDeclaredOrder() {
++        for (direction in LayoutDirection.entries) for ((width, stacked) in listOf(390 to false, 150 to true)) for (parts in 1..2) {
+             buttonWindow({
+                 CompositionLocalProvider(LocalLayoutDirection provides direction) {
+                     NativeActionGroup(Modifier.width(width.dp)) {
+-                        // Side by side, the only part of the first action is below both parts of the second.
++                        // Side by side, the button of the first action is below everything in the second.
+                         Column(Modifier.semantics { isTraversalGroup = true }) {
+                             Spacer(Modifier.height(140.dp))
+                             NativeButton("Report", {})
+                         }
+                         Column(Modifier.semantics { isTraversalGroup = true }) {
+-                            BasicText("Not finished")
++                            if (parts == 2) BasicText("Not finished")
+                             NativeButton("Complete", {})
+                         }
+                     }
+                 }
+             }) {
+-                val case = "$direction, $width wide"
++                val case = "$direction, $width wide, $parts in the second"
+                 assertEquals(stacked, button("Complete").box.top > button("Report").box.bottom, case)
+-                assertEquals(listOf<String?>("Report", "Not finished", "Complete"), button("Report").window!!.accessibleLabels(), case)
++                assertEquals(listOfNotNull("Report", "Not finished".takeIf { parts == 2 }, "Complete"), button("Report").window!!.accessibleLabels(), case)
+             }
+         }
+     }
+diff --git a/docs/components-and-navigation.md b/docs/components-and-navigation.md
+index 688af8f..baff1c5 100644
+--- a/docs/components-and-navigation.md
++++ b/docs/components-and-navigation.md
+@@ -435,9 +435,9 @@ Buttons, text, `Row`, `Column` and `Box` meet both, unless a modifier such as `r
+ - **Stacked:** each action is as wide as the group and has its own height, in the declared order. An action that takes less than the largest height it asks for leaves the rest free at the end of the group. Buttons and text do not.
+ - **The decision:** the actions are side by side when an equal share of the width is enough for the widest of them. For a button, that is its label on one line. The group decides again when its width, a label or the text size changes. It never compares a font scale.
+ - **State:** both arrangements keep the same actions, so nothing they remember is lost. On iOS the `UIButton`s stay the same objects.
+-- **Order:** in a right-to-left layout, side by side actions run from right to left. Screen readers follow the declared order in both arrangements, if each action is one readable element or keeps its parts together, as shown below. On Android, the Tab key follows the declared order too. On iOS, the group adds nothing of its own to keyboard focus, and promises nothing about it.
++- **Order:** in a right-to-left layout, side by side actions run from right to left. Screen readers follow the declared order in both arrangements, if each action is itself the button or the text, or is a container that is set up as shown below. On Android, the Tab key follows the declared order too. On iOS, the group adds nothing of its own to keyboard focus, and promises nothing about it.
+ 
+-An action with more than one readable part, such as a text and a button, has to keep them together. Without this, screen readers read the parts of all actions by their place on the screen:
++An action that is a container, such as `Box`, `Row` or `Column`, needs `isTraversalGroup`, even with one button inside. Without it, screen readers read what is inside by its place on the screen, not in the order of the actions:
+ 
+ ```kotlin
+ Column(Modifier.semantics { isTraversalGroup = true }) {

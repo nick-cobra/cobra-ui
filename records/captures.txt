@@ -1,0 +1,26 @@
+Final pictures of the action group (issue #43, AC6)
+
+Commit: 48f717f3fb57811bd8c913e8d1d9352a9b9330c5 (tag n-43)
+Tree:   0c8bc2f11d7518330ed983fe8ffb7836da630cb3
+Made on 23 December 2026. The pictures are whole screens, only made smaller for the sheets.
+
+final-ios.png
+  iOS 27.0 (24A434), light, a new iPhone 18 Pro simulator.
+  The screenshots that the four tests of PackagingActionGroupTests keep, exported from the
+  whole run of the sample suite on this commit. The four tests passed.
+
+final-ios-dark-and-26.png
+  The same app build, copied, and only PackagingActionGroupTests, on two more new simulators:
+  iOS 27.0 (24A434), dark, iPhone 18 Pro: 4 passed, 0 failed.
+  iOS 26.5 (23F77), light, iPhone 17 Pro: 4 passed, 0 failed.
+
+  Full width is 402 points. The 320-point window is the sample's own --narrow-window option.
+  Default text size: UICTContentSizeCategoryL. Largest: UICTContentSizeCategoryAccessibilityXXXL.
+
+final-android.png
+  Android host tests (Robolectric, SDK 36, native graphics), not a device or an emulator.
+  A temporary test file in a separate worktree of this commit drew the pictures. The library came
+  from the packages that the sample suite published from this commit.
+  4 picture tests and the 4 tests of ActionGroupDemonstrationTest passed, 0 failed.
+  Windows of 411 dp and 320 dp, font scale 1.0 and 2.0. The gallery's own appearance button sets
+  light and dark. The bar at the top is the test activity's name.

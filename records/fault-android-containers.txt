@@ -1,0 +1,26 @@
+Android host tests of the action group on commit 69cbbb706d84686126c6a74d3f68e0ce3e467b7d, with containers that have no isTraversalGroup.
+
+
+diff --git a/cobra-ui/src/androidHostTest/kotlin/cobra/ui/NativeActionGroupAndroidTest.kt b/cobra-ui/src/androidHostTest/kotlin/cobra/ui/NativeActionGroupAndroidTest.kt
+index c04a77a..6c045b8 100644
+--- a/cobra-ui/src/androidHostTest/kotlin/cobra/ui/NativeActionGroupAndroidTest.kt
++++ b/cobra-ui/src/androidHostTest/kotlin/cobra/ui/NativeActionGroupAndroidTest.kt
+@@ -168,10 +168,10 @@ class NativeActionGroupAndroidTest {
+                     Themed(1f) {
+                         NativeActionGroup(Modifier.width(width.dp)) {
+                             // Side by side, the button of the first action is below everything in the second.
+-                            Box(Modifier.semantics { isTraversalGroup = true }.testTag("first").height(200.dp)) {
++                            Box(Modifier.testTag("first").height(200.dp)) {
+                                 NativeButton("Report", {}, Modifier.align(Alignment.BottomStart).testTag("one"))
+                             }
+-                            Column(Modifier.semantics { isTraversalGroup = true }.testTag("second")) {
++                            Column(Modifier.testTag("second")) {
+                                 if (parts == 2) Text("Not finished", Modifier.testTag("two"))
+                                 NativeButton("Complete job", {}, Modifier.testTag(if (parts == 2) "three" else "two"))
+                             }
+
+NativeActionGroupAndroidTest > talkBackReadsContainersInTheDeclaredOrder FAILED
+    java.lang.AssertionError: Ltr, 600 wide, 1 in the second expected:<[9]> but was:<[-1]>
+19 tests completed, 1 failed
+> Task :cobra-ui:testAndroidHostTest FAILED
+BUILD FAILED in 1m 38s

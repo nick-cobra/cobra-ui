@@ -1,0 +1,81 @@
+Android host tests of the action group on commit 48f717f3fb57811bd8c913e8d1d9352a9b9330c5, with three other versions of the height.
+
+1. The first version: the smallest height is asked for, and stacked actions have no limit.
+diff --git a/cobra-ui/src/commonMain/kotlin/cobra/ui/NativeActionGroup.kt b/cobra-ui/src/commonMain/kotlin/cobra/ui/NativeActionGroup.kt
+index c4da7b7..c4cbc71 100644
+--- a/cobra-ui/src/commonMain/kotlin/cobra/ui/NativeActionGroup.kt
++++ b/cobra-ui/src/commonMain/kotlin/cobra/ui/NativeActionGroup.kt
+@@ -65,9 +65,9 @@ private data class ActionGroupMeasurePolicy(private val spacing: Dp) : MeasurePo
+             // Each keeps its own height, up to the largest that it asks for. That limit gives a `Column` with a weight
+             // something to share. All are asked before the first is measured: a query after that would not make the
+             // group decide again when a label changes.
+-            val limits = measurables.map { it.maxIntrinsicHeight(width) }
++            val limits = measurables.map { it.minIntrinsicHeight(width) }
+             val height = constraints.constrainHeight(limits.sum() + gaps(measurables))
+-            val actions = measurables.mapIndexed { index, action -> action.measure(Constraints(width, width, maxHeight = limits[index])) }
++            val actions = measurables.mapIndexed { index, action -> action.measure(Constraints.fixedWidth(width)) }
+             return layout(width, height) {
+                 actions.fold(0) { y, action ->
+                     action.placeRelative(0, y)
+@@ -103,9 +103,9 @@ private data class ActionGroupMeasurePolicy(private val spacing: Dp) : MeasurePo
+     /** The height that the group has at this width, and tells a parent that asks: from the largest that each action asks for. */
+     private fun Density.heightAt(actions: List<IntrinsicMeasurable>, width: Int): Int {
+         if (actions.isEmpty()) return 0
+-        if (width < widthSideBySide(actions)) return actions.sumOf { it.maxIntrinsicHeight(width) } + gaps(actions)
++        if (width < widthSideBySide(actions)) return actions.sumOf { it.minIntrinsicHeight(width) } + gaps(actions)
+         val share = share(actions, if (width == Constraints.Infinity) widthSideBySide(actions) else width)
+-        return actions.maxOf { it.maxIntrinsicHeight(share) }
++        return actions.maxOf { it.minIntrinsicHeight(share) }
+     }
+ 
+     private fun Density.share(actions: List<*>, width: Int): Int = (width - gaps(actions)) / actions.size
+
+NativeActionGroupAndroidLayoutTest > anActionOfAColumnKeepsAPartWithAWeight FAILED
+    java.lang.AssertionError: 211 wide, Modifier expected:<[20, 20]> but was:<[0, 0]>
+NativeActionGroupAndroidLayoutTest > actionsThatAskForARangeOfHeightsAreNotCutOffAndKeepTheirOwnHeightWhenStacked FAILED
+    java.lang.AssertionError: 60 high, 212 wide, Modifier expected:<Group(size=212 x 60, actions=[IntRect.fromLTRB(0, 0, 100, 60), IntRect.fromLTRB(112, 0, 212, 60)])> but was:<Group(size=212 x 20, actions=[IntRect.fromLTRB(0, 0, 100, 20), IntRect.fromLTRB(112, 0, 212, 20)])>
+19 tests completed, 2 failed
+> Task :cobra-ui:testAndroidHostTest FAILED
+BUILD FAILED in 54s
+
+2. The second version: stacked actions are made as high as they ask for.
+diff --git a/cobra-ui/src/commonMain/kotlin/cobra/ui/NativeActionGroup.kt b/cobra-ui/src/commonMain/kotlin/cobra/ui/NativeActionGroup.kt
+index c4da7b7..47ac733 100644
+--- a/cobra-ui/src/commonMain/kotlin/cobra/ui/NativeActionGroup.kt
++++ b/cobra-ui/src/commonMain/kotlin/cobra/ui/NativeActionGroup.kt
+@@ -67,7 +67,7 @@ private data class ActionGroupMeasurePolicy(private val spacing: Dp) : MeasurePo
+             // group decide again when a label changes.
+             val limits = measurables.map { it.maxIntrinsicHeight(width) }
+             val height = constraints.constrainHeight(limits.sum() + gaps(measurables))
+-            val actions = measurables.mapIndexed { index, action -> action.measure(Constraints(width, width, maxHeight = limits[index])) }
++            val actions = measurables.mapIndexed { index, action -> action.measure(Constraints.fixed(width, limits[index])) }
+             return layout(width, height) {
+                 actions.fold(0) { y, action ->
+                     action.placeRelative(0, y)
+
+NativeActionGroupAndroidLayoutTest > actionsThatAskForARangeOfHeightsAreNotCutOffAndKeepTheirOwnHeightWhenStacked FAILED
+    java.lang.AssertionError: 40 high, 211 wide, Modifier expected:<Group(size=211 x 132, actions=[IntRect.fromLTRB(0, 0, 211, 40), IntRect.fromLTRB(0, 52, 211, 92)])> but was:<Group(size=211 x 132, actions=[IntRect.fromLTRB(0, 0, 211, 60), IntRect.fromLTRB(0, 72, 211, 132)])>
+19 tests completed, 1 failed
+> Task :cobra-ui:testAndroidHostTest FAILED
+BUILD FAILED in 39s
+
+3. Stacked actions without a limit.
+diff --git a/cobra-ui/src/commonMain/kotlin/cobra/ui/NativeActionGroup.kt b/cobra-ui/src/commonMain/kotlin/cobra/ui/NativeActionGroup.kt
+index c4da7b7..0391e2f 100644
+--- a/cobra-ui/src/commonMain/kotlin/cobra/ui/NativeActionGroup.kt
++++ b/cobra-ui/src/commonMain/kotlin/cobra/ui/NativeActionGroup.kt
+@@ -67,7 +67,7 @@ private data class ActionGroupMeasurePolicy(private val spacing: Dp) : MeasurePo
+             // group decide again when a label changes.
+             val limits = measurables.map { it.maxIntrinsicHeight(width) }
+             val height = constraints.constrainHeight(limits.sum() + gaps(measurables))
+-            val actions = measurables.mapIndexed { index, action -> action.measure(Constraints(width, width, maxHeight = limits[index])) }
++            val actions = measurables.mapIndexed { index, action -> action.measure(Constraints.fixedWidth(width)) }
+             return layout(width, height) {
+                 actions.fold(0) { y, action ->
+                     action.placeRelative(0, y)
+
+NativeActionGroupAndroidLayoutTest > anActionOfAColumnKeepsAPartWithAWeight FAILED
+    java.lang.AssertionError: 211 wide, Modifier expected:<[20, 20]> but was:<[0, 0]>
+19 tests completed, 1 failed
+> Task :cobra-ui:testAndroidHostTest FAILED
+BUILD FAILED in 1m
