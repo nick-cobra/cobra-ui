@@ -2,7 +2,7 @@
 
 This sample uses the two Cobra UI Maven packages and the `CobraNavigation` Swift package. Its Tasks and Gallery data are in memory, and the sample works without a backend.
 
-Gallery demonstrates a confirmation, shared-content sheet, date, time, menu, native buttons and text styles.
+Gallery demonstrates a confirmation, shared-content sheet, date, time, menu, native buttons, text styles and action groups.
 On iOS 26 or later it also opens the [native glass button trial](../../docs/trials/ios-glass-button.md).
 Tasks has two independent synthetic records. Open a task, edit its title, Save,
 and return through its exact detail to the originating Tasks list. Changing tabs
@@ -56,6 +56,12 @@ The standalone build pins Kotlin 2.4.20, Compose 1.13.0, Material 3
 Android API 26 and iOS 16. The Android build uses compile SDK 37.1. Native verification
 records the actual device, OS, Xcode/Swift toolchain, source digests and results.
 These build minima do not substitute for that runtime evidence.
+
+## Narrow window
+
+Launch the iOS sample with `--narrow-window` to show it in a window that is 320
+points wide. The window keeps the size that it has at launch. `PackagingActionGroupTests` uses it to check that the actions of the
+Gallery's action group are stacked there.
 
 ## Kotlin shell trial
 

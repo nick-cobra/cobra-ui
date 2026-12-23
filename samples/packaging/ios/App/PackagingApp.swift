@@ -12,6 +12,10 @@ final class PackagingWindowScene: UIResponder, UIWindowSceneDelegate {
     func scene(_ scene: UIScene, willConnectTo session: UISceneSession, options: UIScene.ConnectionOptions) {
         guard let windowScene = scene as? UIWindowScene else { return }
         let window = UIWindow(windowScene: windowScene)
+        if ProcessInfo.processInfo.arguments.contains("--narrow-window") {
+            let scene = windowScene.coordinateSpace.bounds
+            window.frame = CGRect(x: scene.midX - 160, y: scene.minY, width: 320, height: scene.height)
+        }
         window.rootViewController = makeRootController()
         window.makeKeyAndVisible()
         self.window = window
