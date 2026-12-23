@@ -1,0 +1,58 @@
+KeyboardFormUITests with the repair.
+Source: commit e8a486abfa77e1df93b7b5330d1fb81a40b649c9, tree fa5b3939183f8b287ff6c4bf1cc577b80d15a3f3.
+iPhone 17 Pro with iOS 26.5 and iPhone 18 Pro with iOS 27.0, simulators.
+Frames are (x, y, width, height) in points. "content at" is the distance from the grabber to the first line of the form, in heights of the grabber. In a full-screen flow and on a page, it is the distance from the top of the screen in points. Once that line has left its place, its reported place is not always where it was drawn, but it still differs from the place before.
+
+iOS 26.5
+KEYBOARD FORM sheet: Field 11 (0.0, 759.33, 402.0, 65.33) -> (0.0, 449.66, 402.0, 65.33), keyboard (0.0, 539.0, 402.0, 335.0)
+Test Case '-[PackagingUITests.KeyboardFormUITests testALowFieldInASheetIsAboveTheKeyboard]' passed (15.80 seconds).
+KEYBOARD FORM steps: Field 10 (0.0, 744.0, 402.0, 65.33) -> (0.0, 449.66, 402.0, 65.33), keyboard (0.0, 539.0, 402.0, 335.0)
+Test Case '-[PackagingUITests.KeyboardFormUITests testALowFieldInAStepSheetIsAboveTheKeyboard]' passed (15.78 seconds).
+KEYBOARD FORM page: field (0.0, 774.66, 402.0, 65.33) -> (0.0, 473.66, 402.0, 65.33), keyboard (0.0, 539.0, 402.0, 335.0)
+Test Case '-[PackagingUITests.KeyboardFormUITests testAPageThatIgnoresTheKeyboardStillShowsItsLowField]' passed (15.18 seconds).
+KEYBOARD FORM padded-page [] before: content at 62.0
+KEYBOARD FORM padded-page [] after: content at 62.0, end (0.0, 515.0, 124.66, 24.0), keyboard (0.0, 539.0, 402.0, 335.0)
+Test Case '-[PackagingUITests.KeyboardFormUITests testATallFieldDoesNotMoveAPageThatEndsAtTheKeyboard]' passed (18.24 seconds).
+KEYBOARD FORM sheet ["--medium"] before: content at 0.99
+KEYBOARD FORM sheet ["--medium"] after: content at 1.0, end (0.0, 509.33, 124.66, 23.99), keyboard (0.0, 539.0, 402.0, 335.0)
+Test Case '-[PackagingUITests.KeyboardFormUITests testATallFieldDoesNotMoveTheContentOfAMediumSheet]' passed (24.61 seconds).
+KEYBOARD FORM sheet [] before: content at 1.0
+KEYBOARD FORM sheet [] after: content at 1.0, end (0.0, 515.0, 124.66, 24.0), keyboard (0.0, 539.0, 402.0, 335.0)
+Test Case '-[PackagingUITests.KeyboardFormUITests testATallFieldDoesNotMoveTheContentOfASheet]' passed (24.52 seconds).
+KEYBOARD FORM full-screen [] before: content at 116.0
+KEYBOARD FORM full-screen [] after: content at 116.0, end (0.0, 515.0, 124.66, 24.0), keyboard (0.0, 539.0, 402.0, 335.0)
+Test Case '-[PackagingUITests.KeyboardFormUITests testATallFieldLeavesTheBarOfAFullScreenStepFlowInUse]' passed (20.71 seconds).
+KEYBOARD FORM steps ["--medium"] before: content at 3.00
+KEYBOARD FORM steps ["--medium"] after: content at 3.0, end (0.0, 509.33, 124.66, 23.99), keyboard (0.0, 539.0, 402.0, 335.0)
+Test Case '-[PackagingUITests.KeyboardFormUITests testATallFieldLeavesTheBarOfAMediumStepSheetInUse]' passed (27.09 seconds).
+KEYBOARD FORM steps [] before: content at 3.0
+KEYBOARD FORM steps [] after: content at 3.0, end (0.0, 515.0, 124.66, 24.0), keyboard (0.0, 539.0, 402.0, 335.0)
+Test Case '-[PackagingUITests.KeyboardFormUITests testATallFieldLeavesTheBarOfAStepSheetInUse]' passed (26.78 seconds).
+Executed 9 tests, with 0 failures (0 unexpected) in 188.75 (188.75) seconds
+
+iOS 27.0
+KEYBOARD FORM sheet: Field 11 (0.0, 759.33, 402.0, 65.33) -> (0.0, 456.66, 402.0, 65.33), keyboard (0.0, 546.0, 402.0, 328.0)
+Test Case '-[PackagingUITests.KeyboardFormUITests testALowFieldInASheetIsAboveTheKeyboard]' passed (21.41 seconds).
+KEYBOARD FORM steps: Field 10 (0.0, 744.0, 402.0, 65.33) -> (0.0, 456.66, 402.0, 65.33), keyboard (0.0, 546.0, 402.0, 328.0)
+Test Case '-[PackagingUITests.KeyboardFormUITests testALowFieldInAStepSheetIsAboveTheKeyboard]' passed (21.15 seconds).
+KEYBOARD FORM page: field (0.0, 774.66, 402.0, 65.33) -> (0.0, 480.66, 402.0, 65.33), keyboard (0.0, 546.0, 402.0, 328.0)
+Test Case '-[PackagingUITests.KeyboardFormUITests testAPageThatIgnoresTheKeyboardStillShowsItsLowField]' passed (18.36 seconds).
+KEYBOARD FORM padded-page [] before: content at 62.0
+KEYBOARD FORM padded-page [] after: content at 62.0, end (0.0, 522.0, 124.66, 24.0), keyboard (0.0, 546.0, 402.0, 328.0)
+Test Case '-[PackagingUITests.KeyboardFormUITests testATallFieldDoesNotMoveAPageThatEndsAtTheKeyboard]' passed (22.96 seconds).
+KEYBOARD FORM sheet ["--medium"] before: content at 1.0
+KEYBOARD FORM sheet ["--medium"] after: content at 1.0, end (8.0, 522.88, 119.70, 23.04), keyboard (0.0, 546.0, 402.0, 328.0)
+Test Case '-[PackagingUITests.KeyboardFormUITests testATallFieldDoesNotMoveTheContentOfAMediumSheet]' passed (32.60 seconds).
+KEYBOARD FORM sheet [] before: content at 1.0
+KEYBOARD FORM sheet [] after: content at 1.0, end (0.0, 522.0, 124.66, 24.0), keyboard (0.0, 546.0, 402.0, 328.0)
+Test Case '-[PackagingUITests.KeyboardFormUITests testATallFieldDoesNotMoveTheContentOfASheet]' passed (30.14 seconds).
+KEYBOARD FORM full-screen [] before: content at 116.0
+KEYBOARD FORM full-screen [] after: content at 116.0, end (0.0, 522.0, 124.66, 24.0), keyboard (0.0, 546.0, 402.0, 328.0)
+Test Case '-[PackagingUITests.KeyboardFormUITests testATallFieldLeavesTheBarOfAFullScreenStepFlowInUse]' passed (23.54 seconds).
+KEYBOARD FORM steps ["--medium"] before: content at 3.08
+KEYBOARD FORM steps ["--medium"] after: content at 3.08, end (8.0, 522.88, 119.70, 23.04), keyboard (0.0, 546.0, 402.0, 328.0)
+Test Case '-[PackagingUITests.KeyboardFormUITests testATallFieldLeavesTheBarOfAMediumStepSheetInUse]' passed (33.04 seconds).
+KEYBOARD FORM steps [] before: content at 3.08
+KEYBOARD FORM steps [] after: content at 3.08, end (0.0, 522.0, 124.66, 24.0), keyboard (0.0, 546.0, 402.0, 328.0)
+Test Case '-[PackagingUITests.KeyboardFormUITests testATallFieldLeavesTheBarOfAStepSheetInUse]' passed (30.35 seconds).
+Executed 9 tests, with 0 failures (0 unexpected) in 233.58 (233.62) seconds

@@ -1,0 +1,148 @@
+commit e8a486abfa77e1df93b7b5330d1fb81a40b649c9
+iPhone 18 Pro simulator, iOS 27.0: 121 passed, 0 failed, 1 skipped
+== PackagingConsumerTests, exit 0
+Test Case '-[PackagingConsumerTests.AccentTests testAnAppsOwnAccentStaysBehindAnAlertAndASheet]' passed (5.477 seconds).
+Test Case '-[PackagingConsumerTests.AccentTests testTheAccentIsGreyBehindAnAlertAndHasItsColourAfterwards]' passed (2.080 seconds).
+Test Case '-[PackagingConsumerTests.AccentTests testTheAccentIsGreyBehindASheetAndHasItsColourAfterwards]' passed (2.284 seconds).
+	 Executed 3 tests, with 0 failures (0 unexpected) in 9.840 (9.846) seconds
+Test Case '-[PackagingConsumerTests.InteractivePopJourneyTests testCancelledAndCompletedNativeInteractivePopsObserveTheirActualReceivingOwner]' passed (0.453 seconds).
+Test Case '-[PackagingConsumerTests.InteractivePopJourneyTests testForegroundSceneSetupAcceptsImmediateAndDelayedReadiness]' passed (0.025 seconds).
+Test Case '-[PackagingConsumerTests.InteractivePopJourneyTests testForegroundSceneSetupPropagatesCancellation]' passed (0.002 seconds).
+Test Case '-[PackagingConsumerTests.InteractivePopJourneyTests testForegroundSceneSetupReportsAbsence]' passed (0.028 seconds).
+	 Executed 4 tests, with 0 failures (0 unexpected) in 0.508 (0.510) seconds
+Test Case '-[PackagingConsumerTests.PackagingJourneyTests testActualSampleHasExactlyOneNativeAccessibleMenuTrigger]' passed (0.099 seconds).
+Test Case '-[PackagingConsumerTests.PackagingJourneyTests testAnObsoleteSheetDelegateCannotDismissItsReplacementComposition]' passed (2.014 seconds).
+Test Case '-[PackagingConsumerTests.PackagingJourneyTests testAnOpenMenuGoesAwayWhenItsListBecomesEmpty]' passed (2.313 seconds).
+Test Case '-[PackagingConsumerTests.PackagingJourneyTests testExportedIdentityAndComposeFactoryUseOneNativeStack]' passed (0.236 seconds).
+Test Case '-[PackagingConsumerTests.PackagingJourneyTests testExportedNavigationContractRequiresTheExactCommittedParent]' passed (0.002 seconds).
+Test Case '-[PackagingConsumerTests.PackagingJourneyTests testGalleryConfirmationIsPresentedOnceByTheGalleryAfterBothTabsHaveOpened]' passed (2.878 seconds).
+Test Case '-[PackagingConsumerTests.PackagingJourneyTests testLargeSheetUsesLocalHorizontalClearance]' passed (1.139 seconds).
+Test Case '-[PackagingConsumerTests.PackagingJourneyTests testLiveSystemTextSizeReflowsTheRetainedGalleryAndPresentedSheet]' passed (0.732 seconds).
+Test Case '-[PackagingConsumerTests.PackagingJourneyTests testNativeMenuOverlayKeepsItsBoxAndWeightedSiblingAndOwnsOneAccessibleButton]' passed (0.054 seconds).
+Test Case '-[PackagingConsumerTests.PackagingJourneyTests testNativePresentationKeepsTheOriginatingRoot]' passed (0.576 seconds).
+Test Case '-[PackagingConsumerTests.PackagingJourneyTests testPresentedSheetUsesLiveCallerEnvironmentAndItsOwnRoot]' passed (0.226 seconds).
+Test Case '-[PackagingConsumerTests.PackagingJourneyTests testPushedItemsUsesLocalHorizontalClearance]' passed (1.661 seconds).
+Test Case '-[PackagingConsumerTests.PackagingJourneyTests testRepeatedNativeRoundTripsReleaseDestinationsAndRecordBoundedTimings]' passed (1.735 seconds).
+Test Case '-[PackagingConsumerTests.PackagingJourneyTests testRepeatedNativeSheetsDoNotAccumulateRetiredControllersAndRecordBoundedTimings]' passed (11.737 seconds).
+Test Case '-[PackagingConsumerTests.PackagingJourneyTests testSheetContentAvoidsThePresentedWindowsKeyboard]' passed (0.132 seconds).
+Test Case '-[PackagingConsumerTests.PackagingJourneyTests testSheetContentUsesItsPresentedControllersSafeArea]' passed (0.124 seconds).
+Test Case '-[PackagingConsumerTests.PackagingJourneyTests testShellRemountRetainsItsNativeSelectionDetailAndOrigin]' passed (0.305 seconds).
+Test Case '-[PackagingConsumerTests.PackagingJourneyTests testSwiftUITabShellWindowReplacementControl]' passed (0.186 seconds).
+Test Case '-[PackagingConsumerTests.PackagingJourneyTests testSystemMaterialStepSheetUsesClearBackingAndAdaptsAppearance]' passed (0.625 seconds).
+Test Case '-[PackagingConsumerTests.PackagingJourneyTests testTasksConfirmationIsPresentedOnceByTheTasksListAfterBothTabsHaveOpened]' passed (2.413 seconds).
+	 Executed 20 tests, with 0 failures (0 unexpected) in 29.187 (29.195) seconds
+Test Case '-[PackagingConsumerTests.ShellTrialTests testAClosedConnectionCallsAndReceivesNothing]' passed (0.293 seconds).
+Test Case '-[PackagingConsumerTests.ShellTrialTests testAReplacedActionGetsItsOwnButton]' passed (0.312 seconds).
+Test Case '-[PackagingConsumerTests.ShellTrialTests testARetiredShellReleasesItsNativePages]' passed (0.720 seconds).
+Test Case '-[PackagingConsumerTests.ShellTrialTests testBadgeChangeKeepsThePage]' passed (1.546 seconds).
+Test Case '-[PackagingConsumerTests.ShellTrialTests testBusyActionCallsNothing]' passed (0.959 seconds).
+Test Case '-[PackagingConsumerTests.ShellTrialTests testBusyActionReturnsToItsButton]' passed (0.438 seconds).
+Test Case '-[PackagingConsumerTests.ShellTrialTests testBusyChangeKeepsThePage]' passed (1.004 seconds).
+Test Case '-[PackagingConsumerTests.ShellTrialTests testDisabledActionCallsNothing]' passed (0.235 seconds).
+Test Case '-[PackagingConsumerTests.ShellTrialTests testEnabledActionCallsTheCurrentCallbackOnce]' passed (0.391 seconds).
+Test Case '-[PackagingConsumerTests.ShellTrialTests testEnabledChangeKeepsThePage]' passed (1.329 seconds).
+Test Case '-[PackagingConsumerTests.ShellTrialTests testKeptActionCallsNothingAfterTheShellIsRemoved]' passed (0.234 seconds).
+Test Case '-[PackagingConsumerTests.ShellTrialTests testTheNativeScrollPositionFollowsThePageWithoutMovingIt]' passed (0.642 seconds).
+Test Case '-[PackagingConsumerTests.ShellTrialTests testThePageStaysBehindBothBarsWhileTyping]' passed (0.728 seconds).
+Test Case '-[PackagingConsumerTests.ShellTrialTests testTitleChangeKeepsThePage]' passed (1.254 seconds).
+	 Executed 14 tests, with 0 failures (0 unexpected) in 10.086 (10.093) seconds
+Test Case '-[PackagingConsumerTests.StackedDismissalTests testChangingTheLowerAlertKeepsBoth]' passed (3.976 seconds).
+Test Case '-[PackagingConsumerTests.StackedDismissalTests testClosingBothAlertsLeavesNone]' passed (13.700 seconds).
+Test Case '-[PackagingConsumerTests.StackedDismissalTests testClosingTheLowerAlertOfAnotherScreenPresentsTheUpperOneAgainOnce]' passed (3.883 seconds).
+Test Case '-[PackagingConsumerTests.StackedDismissalTests testClosingTheLowerAlertPresentsTheUpperOneAgainOnce]' passed (4.847 seconds).
+Test Case '-[PackagingConsumerTests.StackedDismissalTests testClosingTheLowerAlertWhileTheUpperOneIsAppearingKeepsTheUpperOne]' passed (3.350 seconds).
+Test Case '-[PackagingConsumerTests.StackedDismissalTests testClosingTheLowerAlertWhileTheUpperOneIsLeavingLeavesNone]' passed (3.779 seconds).
+Test Case '-[PackagingConsumerTests.StackedDismissalTests testClosingTheUpperAlertLeavesTheLowerOneWhereItIs]' passed (3.473 seconds).
+Test Case '-[PackagingConsumerTests.StackedDismissalTests testDismissingAStepSheetPresentsAnAlertOfTheScreenBelowAgainOnce]' passed (4.036 seconds).
+Test Case '-[PackagingConsumerTests.StackedDismissalTests testDismissingAStepSheetWithItsAlertLeavesNeither]' passed (3.514 seconds).
+Test Case '-[PackagingConsumerTests.StackedDismissalTests testRemovingASheetDoesNotPresentAnAlertInsideItAgain]' passed (3.467 seconds).
+Test Case '-[PackagingConsumerTests.StackedDismissalTests testRemovingASheetPresentsAnAlertOfTheScreenBelowAgainOnce]' passed (3.930 seconds).
+Test Case '-[PackagingConsumerTests.StackedDismissalTests testRemovingASheetWhileItsAlertIsAppearingLeavesNeither]' passed (3.490 seconds).
+Test Case '-[PackagingConsumerTests.StackedDismissalTests testRemovingASheetWhileItsAlertIsLeavingLeavesNeither]' passed (7.587 seconds).
+Test Case '-[PackagingConsumerTests.StackedDismissalTests testRemovingASheetWithItsAlertLeavesNeither]' passed (3.527 seconds).
+Test Case '-[PackagingConsumerTests.StackedDismissalTests testRemovingOnlyTheAlertLeavesItsSheet]' passed (3.470 seconds).
+	 Executed 15 tests, with 0 failures (0 unexpected) in 70.028 (70.035) seconds
+	 Executed 56 tests, with 0 failures (0 unexpected) in 119.648 (119.680) seconds
+	 Executed 56 tests, with 0 failures (0 unexpected) in 119.648 (119.682) seconds
+== SomeUI, exit 0
+Test Case '-[PackagingUITests.PackagingInteractionTests testCancelledDirtyNativeEditorSwipeKeepsItsExactTypedDraft]' passed (56.286 seconds).
+Test Case '-[PackagingUITests.PackagingInteractionTests testCancelledNativeEditorSwipeRetainsItsExactEntryAndHasNoCompletionAlert]' passed (23.085 seconds).
+Test Case '-[PackagingUITests.PackagingInteractionTests testChangedDateRangeKeepsTheCommittedValueUntilDone]' passed (16.806 seconds).
+Test Case '-[PackagingUITests.PackagingInteractionTests testCompletedDirtyNativeSwipeReleasesItsExactDeferredConfirmation]' passed (26.512 seconds).
+Test Case '-[PackagingUITests.PackagingInteractionTests testComposeCallbacksReachNativeStackAndPresentation]' passed (17.926 seconds).
+Test Case '-[PackagingUITests.PackagingInteractionTests testDateConfirmationUpdatesTheRetainedTaskAndSwipeCancels]' passed (23.895 seconds).
+Test Case '-[PackagingUITests.PackagingInteractionTests testDirtyCancelKeepsTheDraftUntilTheNativeConfirmationExplicitlyDiscardsIt]' passed (23.808 seconds).
+Test Case '-[PackagingUITests.PackagingInteractionTests testEditorKeyboardKeepsTheFieldReadableAndGuardReachable]' passed (12.971 seconds).
+Test Case '-[PackagingUITests.PackagingInteractionTests testEditorSaveUpdatesOnlyItsTaskAndReturnsToTheRetainedList]' passed (15.346 seconds).
+Test Case '-[PackagingUITests.PackagingInteractionTests testElementExistenceChecksImmediatelyAndRetainsItsBoundedWait]' passed (0.034 seconds).
+Test Case '-[PackagingUITests.PackagingInteractionTests testGalleryTasksSaveReturnsToTheExactTaskAndRetainedTab]' passed (20.818 seconds).
+Test Case '-[PackagingUITests.PackagingInteractionTests testKeyboardReplacementPreservesEntireTitleFromExistingAndEmptyValues]' passed (24.065 seconds).
+Test Case '-[PackagingUITests.PackagingInteractionTests testNativeMenuCommitsSortAndConfirmsOnlyTheSecondTaskAcrossBack]' passed (39.085 seconds).
+Test Case '-[PackagingUITests.PackagingInteractionTests testSheetHoldsItsSingleDetentUntilRelease]' passed (12.920 seconds).
+Test Case '-[PackagingUITests.PackagingInteractionTests testSheetTypingLiveThemeGuardAndDismissal]' passed (15.757 seconds).
+Test Case '-[PackagingUITests.PackagingInteractionTests testTimeConfirmationUpdatesTheRetainedTaskAndSwipeCancels]' passed (16.056 seconds).
+Test Case '-[PackagingUITests.PackagingInteractionTests testTitleInputDeletionPolicy]' passed (0.054 seconds).
+Test Case '-[PackagingUITests.PackagingInteractionTests testTitleInputImmediateAndDelayedSettlement]' passed (0.031 seconds).
+Test Case '-[PackagingUITests.PackagingInteractionTests testTitleInputTimeoutStopsFurtherTyping]' passed (0.031 seconds).
+	 Executed 19 tests, with 0 failures (0 unexpected) in 345.486 (345.780) seconds
+Test Case '-[PackagingUITests.PackagingTypographyTests testEveryStyleShowsAtTheDefaultTextSize]' passed (80.566 seconds).
+Test Case '-[PackagingUITests.PackagingTypographyTests testEveryStyleWrapsAtTheLargestTextSize]' passed (122.894 seconds).
+	 Executed 2 tests, with 0 failures (0 unexpected) in 203.460 (203.462) seconds
+	 Executed 21 tests, with 0 failures (0 unexpected) in 548.946 (549.243) seconds
+	 Executed 21 tests, with 0 failures (0 unexpected) in 548.946 (549.244) seconds
+== OtherUI, exit 0
+Test Case '-[PackagingUITests.GuardedBackUITests testAScreenAboveTheGuardedOneKeepsUIKitsList]' passed (86.610 seconds).
+Test Case '-[PackagingUITests.GuardedBackUITests testATapGoesBackOnceTheBridgeIsRemoved]' passed (27.141 seconds).
+Test Case '-[PackagingUITests.GuardedBackUITests testHoldingBackAsksTheGuardOnceAndKeepsARefusedForm]' passed (43.656 seconds).
+Test Case '-[PackagingUITests.GuardedBackUITests testHoldingBackDuringASaveKeepsTheFormWithoutAQuestion]' passed (31.923 seconds).
+Test Case '-[PackagingUITests.GuardedBackUITests testHoldingBackGoesBackOneScreenWhenLeavingIsAllowed]' passed (27.532 seconds).
+Test Case '-[PackagingUITests.GuardedBackUITests testHoldingBackOpensNoListOnAGuardedScreenAndUIKitsListBelowIt]' passed (53.619 seconds).
+Test Case '-[PackagingUITests.GuardedBackUITests testRemovingTheBridgeGivesHoldingBackItsListAgain]' passed (37.485 seconds).
+Test Case '-[PackagingUITests.GuardedBackUITests testRetiringTheBridgeGivesHoldingBackItsListAgain]' passed (18.884 seconds).
+Test Case '-[PackagingUITests.GuardedBackUITests testTheFormsOwnMenuOpensAfterBackWasTouched]' passed (30.267 seconds).
+	 Executed 9 tests, with 0 failures (0 unexpected) in 357.117 (357.500) seconds
+Test Case '-[PackagingUITests.KeyboardFormUITests testALowFieldInASheetIsAboveTheKeyboard]' passed (17.478 seconds).
+Test Case '-[PackagingUITests.KeyboardFormUITests testALowFieldInAStepSheetIsAboveTheKeyboard]' passed (17.236 seconds).
+Test Case '-[PackagingUITests.KeyboardFormUITests testAPageThatIgnoresTheKeyboardStillShowsItsLowField]' passed (16.400 seconds).
+Test Case '-[PackagingUITests.KeyboardFormUITests testATallFieldDoesNotMoveAPageThatEndsAtTheKeyboard]' passed (20.213 seconds).
+Test Case '-[PackagingUITests.KeyboardFormUITests testATallFieldDoesNotMoveTheContentOfAMediumSheet]' passed (26.251 seconds).
+Test Case '-[PackagingUITests.KeyboardFormUITests testATallFieldDoesNotMoveTheContentOfASheet]' passed (25.995 seconds).
+Test Case '-[PackagingUITests.KeyboardFormUITests testATallFieldLeavesTheBarOfAFullScreenStepFlowInUse]' passed (21.575 seconds).
+Test Case '-[PackagingUITests.KeyboardFormUITests testATallFieldLeavesTheBarOfAMediumStepSheetInUse]' passed (28.394 seconds).
+Test Case '-[PackagingUITests.KeyboardFormUITests testATallFieldLeavesTheBarOfAStepSheetInUse]' passed (27.925 seconds).
+	 Executed 9 tests, with 0 failures (0 unexpected) in 201.466 (201.470) seconds
+Test Case '-[PackagingUITests.PackagingActionGroupTests testTheActionsAreSideBySideAtTheDefaultTextSize]' passed (23.056 seconds).
+Test Case '-[PackagingUITests.PackagingActionGroupTests testTheActionsAreStackedAndReadableAtTheLargestTextSize]' passed (34.487 seconds).
+Test Case '-[PackagingUITests.PackagingActionGroupTests testTheActionsAreStackedAndReadableAtTheLargestTextSizeInANarrowWindow]' passed (36.074 seconds).
+Test Case '-[PackagingUITests.PackagingActionGroupTests testTheActionsAreStackedInANarrowWindow]' passed (19.056 seconds).
+	 Executed 4 tests, with 0 failures (0 unexpected) in 112.674 (112.676) seconds
+Test Case '-[PackagingUITests.PackagingGlassTrialTests testADragFromTheButtonInTheRowScrollsWithoutATap]' passed (16.999 seconds).
+Test Case '-[PackagingUITests.PackagingGlassTrialTests testEachControlIsOneButtonWithItsLabel]' passed (11.413 seconds).
+Test Case '-[PackagingUITests.PackagingGlassTrialTests testEarlierVersionsHaveNoEntry]' skipped (4.537 seconds).
+Test Case '-[PackagingUITests.PackagingGlassTrialTests testOneTapAddsOneOnEachButton]' passed (29.909 seconds).
+Test Case '-[PackagingUITests.PackagingGlassTrialTests testTheButtonInTheRowPassesTheOtherControlsWithoutCoveringThem]' passed (29.855 seconds).
+Test Case '-[PackagingUITests.PackagingGlassTrialTests testThePageOpensFromGalleryAndClosesBackToIt]' passed (16.584 seconds).
+	 Executed 6 tests, with 1 test skipped and 0 failures (0 unexpected) in 109.297 (109.300) seconds
+Test Case '-[PackagingUITests.PackagingNativeButtonTests testADragFromTheButtonScrollsWithoutATap]' passed (26.764 seconds).
+Test Case '-[PackagingUITests.PackagingNativeButtonTests testDisabledAndBusyButtonsCallNothing]' passed (22.365 seconds).
+Test Case '-[PackagingUITests.PackagingNativeButtonTests testEachButtonIsOneElementWithItsState]' passed (16.717 seconds).
+Test Case '-[PackagingUITests.PackagingNativeButtonTests testLongLabelsWrapInsideTheirWidthsAtTheLargestTextSize]' passed (31.250 seconds).
+Test Case '-[PackagingUITests.PackagingNativeButtonTests testOneTapCallsTheCallbackOnce]' passed (22.700 seconds).
+Test Case '-[PackagingUITests.PackagingNativeButtonTests testProminentTitlesAreDrawnInTheColourTheyAskFor]' passed (26.295 seconds).
+	 Executed 6 tests, with 0 failures (0 unexpected) in 146.092 (146.095) seconds
+Test Case '-[PackagingUITests.PackagingStepSheetTests testADirtyDraftSurvivesEveryDeclinedExitAndCompletesOnceOnDiscard]' passed (31.794 seconds).
+Test Case '-[PackagingUITests.PackagingStepSheetTests testAGuardRefusesBackEdgeSwipeAndSwipeDown]' passed (15.533 seconds).
+Test Case '-[PackagingUITests.PackagingStepSheetTests testFullScreenHasTheSameStackAndNoInteractiveDismissal]' passed (17.756 seconds).
+Test Case '-[PackagingUITests.PackagingStepSheetTests testHoldingBackCannotSkipAStep]' passed (31.601 seconds).
+Test Case '-[PackagingUITests.PackagingStepSheetTests testHoldingBackDoesNotLeaveAGuardedStep]' passed (22.893 seconds).
+Test Case '-[PackagingUITests.PackagingStepSheetTests testPickerStepsKeepTheOldValueOnBackAndCommitOnDone]' passed (15.822 seconds).
+Test Case '-[PackagingUITests.PackagingStepSheetTests testPushSystemBackEdgeSwipeAndRootClose]' passed (18.026 seconds).
+	 Executed 7 tests, with 0 failures (0 unexpected) in 153.424 (153.428) seconds
+Test Case '-[PackagingUITests.ShellTrialUITests testCaptureThePageAtTheTopAndScrolled]' passed (23.999 seconds).
+Test Case '-[PackagingUITests.ShellTrialUITests testShellShowsWhatKotlinDescribesAndFollowsThePageButtons]' passed (19.803 seconds).
+	 Executed 2 tests, with 0 failures (0 unexpected) in 43.802 (43.803) seconds
+Test Case '-[PackagingUITests.StackedAlertsUITests testTheLowerAlertWorksAfterTheUpperOneHasClosed]' passed (34.419 seconds).
+Test Case '-[PackagingUITests.StackedAlertsUITests testTheUpperAlertWorksAfterTheLowerOneHasClosed]' passed (33.905 seconds).
+	 Executed 2 tests, with 0 failures (0 unexpected) in 68.324 (68.325) seconds
+	 Executed 45 tests, with 1 test skipped and 0 failures (0 unexpected) in 1192.196 (1192.602) seconds
+	 Executed 45 tests, with 1 test skipped and 0 failures (0 unexpected) in 1192.196 (1192.604) seconds

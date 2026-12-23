@@ -1,0 +1,111 @@
+KeyboardFormUITests with the repair taken out. The page that ends at the keyboard itself uses createCobraUIContentController, so it has Compose's default too.
+Source: commit e8a486abfa77e1df93b7b5330d1fb81a40b649c9, tree fa5b3939183f8b287ff6c4bf1cc577b80d15a3f3.
+The fault was made in a copy of the source.
+iPhone 17 Pro with iOS 26.5 and iPhone 18 Pro with iOS 27.0, simulators.
+Frames are (x, y, width, height) in points. "content at" is the distance from the grabber to the first line of the form, in heights of the grabber. In a full-screen flow and on a page, it is the distance from the top of the screen in points. Once that line has left its place, its reported place is not always where it was drawn, but it still differs from the place before.
+A failed check does not stop the tests of a tall field, so one test can print more than one failure.
+
+--- cobra-ui/src/iosMain/kotlin/cobra/ui/NativeSheet.ios.kt
++++ cobra-ui/src/iosMain/kotlin/cobra/ui/NativeSheet.ios.kt
+@@ -135,7 +135,6 @@
+ @OptIn(ExperimentalComposeUiApi::class)
+ internal fun ComposeUIViewControllerConfiguration.showSheetContent(transparent: Boolean) {
+     opaque = !transparent
+-    onFocusBehavior = OnFocusBehavior.DoNothing
+ }
+ 
+ @OptIn(ExperimentalForeignApi::class, ExperimentalComposeUiApi::class)
+--- samples/packaging/shared/src/iosMain/kotlin/cobra/sample/KeyboardForms.kt
++++ samples/packaging/shared/src/iosMain/kotlin/cobra/sample/KeyboardForms.kt
+@@ -72,7 +72,7 @@
+ /** A page that ends at the keyboard itself, made as the documentation of [createCobraUIContentController] says. */
+ @OptIn(ExperimentalComposeUiApi::class)
+ private fun createPaddedPage(tall: Boolean): UIViewController =
+-    ComposeUIViewController(configure = { onFocusBehavior = OnFocusBehavior.DoNothing }) {
++    createCobraUIContentController {
+         MaterialTheme { Box(Modifier.safeDrawingPadding()) { SheetForm(tall) } }
+     }
+ 
+
+iOS 26.5
+KEYBOARD FORM sheet: Field 11 (0.0, 759.33, 402.0, 65.33) -> (0.0, 449.66, 402.0, 65.33), keyboard (0.0, 539.0, 402.0, 335.0)
+Test Case '-[PackagingUITests.KeyboardFormUITests testALowFieldInASheetIsAboveTheKeyboard]' passed (16.07 seconds).
+KEYBOARD FORM steps: Field 10 (0.0, 744.0, 402.0, 65.33) -> (0.0, 449.66, 402.0, 65.33), keyboard (0.0, 539.0, 402.0, 335.0)
+Test Case '-[PackagingUITests.KeyboardFormUITests testALowFieldInAStepSheetIsAboveTheKeyboard]' passed (16.45 seconds).
+KEYBOARD FORM page: field (0.0, 774.66, 402.0, 65.33) -> (0.0, 473.66, 402.0, 65.33), keyboard (0.0, 539.0, 402.0, 335.0)
+Test Case '-[PackagingUITests.KeyboardFormUITests testAPageThatIgnoresTheKeyboardStillShowsItsLowField]' passed (15.38 seconds).
+KEYBOARD FORM padded-page [] before: content at 62.0
+KEYBOARD FORM padded-page [] after: content at -24.0, end (0.0, 429.0, 124.66, 24.0), keyboard (0.0, 539.0, 402.0, 335.0)
+KeyboardFormUITests.swift:82: testATallFieldDoesNotMoveAPageThatEndsAtTheKeyboard: XCTAssertEqualWithAccuracy failed: ("-24.0") is not equal to ("62.0") +/- ("0.05") - the content moved
+KeyboardFormUITests.swift:84: testATallFieldDoesNotMoveAPageThatEndsAtTheKeyboard: XCTAssertLessThan failed: ("86.0") is not less than ("24.0") - there is an empty strip above the keyboard
+Test Case '-[PackagingUITests.KeyboardFormUITests testATallFieldDoesNotMoveAPageThatEndsAtTheKeyboard]' failed (18.84 seconds).
+KEYBOARD FORM sheet ["--medium"] before: content at 0.99
+KEYBOARD FORM sheet ["--medium"] after: content at 2.01, end (0.0, 465.33, 124.66, 24.0), keyboard (0.0, 539.0, 402.0, 335.0)
+KeyboardFormUITests.swift:82: testATallFieldDoesNotMoveTheContentOfAMediumSheet: XCTAssertEqualWithAccuracy failed: ("2.01") is not equal to ("0.99") +/- ("0.05") - the content moved
+KeyboardFormUITests.swift:84: testATallFieldDoesNotMoveTheContentOfAMediumSheet: XCTAssertLessThan failed: ("49.66") is not less than ("24.0") - there is an empty strip above the keyboard
+Test Case '-[PackagingUITests.KeyboardFormUITests testATallFieldDoesNotMoveTheContentOfAMediumSheet]' failed (24.79 seconds).
+KEYBOARD FORM sheet [] before: content at 1.0
+KEYBOARD FORM sheet [] after: content at 1.72, end (0.0, 471.0, 124.66, 24.0), keyboard (0.0, 539.0, 402.0, 335.0)
+KeyboardFormUITests.swift:82: testATallFieldDoesNotMoveTheContentOfASheet: XCTAssertEqualWithAccuracy failed: ("1.72") is not equal to ("1.0") +/- ("0.05") - the content moved
+KeyboardFormUITests.swift:84: testATallFieldDoesNotMoveTheContentOfASheet: XCTAssertLessThan failed: ("44.0") is not less than ("24.0") - there is an empty strip above the keyboard
+Test Case '-[PackagingUITests.KeyboardFormUITests testATallFieldDoesNotMoveTheContentOfASheet]' failed (24.30 seconds).
+KEYBOARD FORM full-screen [] before: content at 116.0
+KEYBOARD FORM full-screen [] after: content at -24.0, end (0.0, 375.0, 124.66, 24.0), keyboard (0.0, 539.0, 402.0, 335.0)
+KeyboardFormUITests.swift:82: testATallFieldLeavesTheBarOfAFullScreenStepFlowInUse: XCTAssertEqualWithAccuracy failed: ("-24.0") is not equal to ("116.0") +/- ("0.05") - the content moved
+KeyboardFormUITests.swift:84: testATallFieldLeavesTheBarOfAFullScreenStepFlowInUse: XCTAssertLessThan failed: ("140.0") is not less than ("24.0") - there is an empty strip above the keyboard
+KeyboardFormUITests.swift:109: testATallFieldLeavesTheBarOfAFullScreenStepFlowInUse: XCTAssertGreaterThanOrEqual failed: ("-24.0") is less than ("116.0") - the content is under the bar
+Test Case '-[PackagingUITests.KeyboardFormUITests testATallFieldLeavesTheBarOfAFullScreenStepFlowInUse]' failed (20.86 seconds).
+KEYBOARD FORM steps ["--medium"] before: content at 3.00
+KEYBOARD FORM steps ["--medium"] after: content at 2.01, end (0.0, 415.33, 124.66, 24.0), keyboard (0.0, 539.0, 402.0, 335.0)
+KeyboardFormUITests.swift:82: testATallFieldLeavesTheBarOfAMediumStepSheetInUse: XCTAssertEqualWithAccuracy failed: ("2.01") is not equal to ("3.00") +/- ("0.05") - the content moved
+KeyboardFormUITests.swift:84: testATallFieldLeavesTheBarOfAMediumStepSheetInUse: XCTAssertLessThan failed: ("99.66") is not less than ("24.0") - there is an empty strip above the keyboard
+KeyboardFormUITests.swift:109: testATallFieldLeavesTheBarOfAMediumStepSheetInUse: XCTAssertGreaterThanOrEqual failed: ("114.66") is less than ("139.33") - the content is under the bar
+Test Case '-[PackagingUITests.KeyboardFormUITests testATallFieldLeavesTheBarOfAMediumStepSheetInUse]' failed (27.36 seconds).
+KEYBOARD FORM steps [] before: content at 3.0
+KEYBOARD FORM steps [] after: content at 1.72, end (0.0, 421.0, 124.66, 24.0), keyboard (0.0, 539.0, 402.0, 335.0)
+KeyboardFormUITests.swift:82: testATallFieldLeavesTheBarOfAStepSheetInUse: XCTAssertEqualWithAccuracy failed: ("1.72") is not equal to ("3.0") +/- ("0.05") - the content moved
+KeyboardFormUITests.swift:84: testATallFieldLeavesTheBarOfAStepSheetInUse: XCTAssertLessThan failed: ("94.0") is not less than ("24.0") - there is an empty strip above the keyboard
+KeyboardFormUITests.swift:109: testATallFieldLeavesTheBarOfAStepSheetInUse: XCTAssertGreaterThanOrEqual failed: ("100.0") is less than ("132.0") - the content is under the bar
+Test Case '-[PackagingUITests.KeyboardFormUITests testATallFieldLeavesTheBarOfAStepSheetInUse]' failed (27.66 seconds).
+Executed 9 tests, with 15 failures (0 unexpected) in 191.75 (191.76) seconds
+
+iOS 27.0
+KEYBOARD FORM sheet: Field 11 (0.0, 759.33, 402.0, 65.33) -> (0.0, 456.66, 402.0, 65.33), keyboard (0.0, 546.0, 402.0, 328.0)
+Test Case '-[PackagingUITests.KeyboardFormUITests testALowFieldInASheetIsAboveTheKeyboard]' passed (20.70 seconds).
+KEYBOARD FORM steps: Field 10 (0.0, 744.0, 402.0, 65.33) -> (0.0, 456.66, 402.0, 65.33), keyboard (0.0, 546.0, 402.0, 328.0)
+Test Case '-[PackagingUITests.KeyboardFormUITests testALowFieldInAStepSheetIsAboveTheKeyboard]' passed (18.66 seconds).
+KEYBOARD FORM page: field (0.0, 774.66, 402.0, 65.33) -> (0.0, 480.66, 402.0, 65.33), keyboard (0.0, 546.0, 402.0, 328.0)
+Test Case '-[PackagingUITests.KeyboardFormUITests testAPageThatIgnoresTheKeyboardStillShowsItsLowField]' passed (16.36 seconds).
+KEYBOARD FORM padded-page [] before: content at 62.0
+KEYBOARD FORM padded-page [] after: content at -24.0, end (0.0, 436.0, 124.66, 24.0), keyboard (0.0, 546.0, 402.0, 328.0)
+KeyboardFormUITests.swift:82: testATallFieldDoesNotMoveAPageThatEndsAtTheKeyboard: XCTAssertEqualWithAccuracy failed: ("-24.0") is not equal to ("62.0") +/- ("0.05") - the content moved
+KeyboardFormUITests.swift:84: testATallFieldDoesNotMoveAPageThatEndsAtTheKeyboard: XCTAssertLessThan failed: ("86.0") is not less than ("24.0") - there is an empty strip above the keyboard
+Test Case '-[PackagingUITests.KeyboardFormUITests testATallFieldDoesNotMoveAPageThatEndsAtTheKeyboard]' failed (20.92 seconds).
+KEYBOARD FORM sheet ["--medium"] before: content at 1.0
+KEYBOARD FORM sheet ["--medium"] after: content at 3.37, end (8.0, 480.64, 119.70, 23.04), keyboard (0.0, 546.0, 402.0, 328.0)
+KeyboardFormUITests.swift:82: testATallFieldDoesNotMoveTheContentOfAMediumSheet: XCTAssertEqualWithAccuracy failed: ("3.37") is not equal to ("1.0") +/- ("0.05") - the content moved
+KeyboardFormUITests.swift:84: testATallFieldDoesNotMoveTheContentOfAMediumSheet: XCTAssertLessThan failed: ("42.31") is not less than ("23.04") - there is an empty strip above the keyboard
+Test Case '-[PackagingUITests.KeyboardFormUITests testATallFieldDoesNotMoveTheContentOfAMediumSheet]' failed (27.05 seconds).
+KEYBOARD FORM sheet [] before: content at 1.0
+KEYBOARD FORM sheet [] after: content at 1.75, end (0.0, 478.0, 124.66, 24.0), keyboard (0.0, 546.0, 402.0, 328.0)
+KeyboardFormUITests.swift:82: testATallFieldDoesNotMoveTheContentOfASheet: XCTAssertEqualWithAccuracy failed: ("1.75") is not equal to ("1.0") +/- ("0.05") - the content moved
+KeyboardFormUITests.swift:84: testATallFieldDoesNotMoveTheContentOfASheet: XCTAssertLessThan failed: ("44.0") is not less than ("24.0") - there is an empty strip above the keyboard
+Test Case '-[PackagingUITests.KeyboardFormUITests testATallFieldDoesNotMoveTheContentOfASheet]' failed (26.19 seconds).
+KEYBOARD FORM full-screen [] before: content at 116.0
+KEYBOARD FORM full-screen [] after: content at -24.0, end (0.0, 382.0, 124.66, 24.0), keyboard (0.0, 546.0, 402.0, 328.0)
+KeyboardFormUITests.swift:82: testATallFieldLeavesTheBarOfAFullScreenStepFlowInUse: XCTAssertEqualWithAccuracy failed: ("-24.0") is not equal to ("116.0") +/- ("0.05") - the content moved
+KeyboardFormUITests.swift:84: testATallFieldLeavesTheBarOfAFullScreenStepFlowInUse: XCTAssertLessThan failed: ("140.0") is not less than ("24.0") - there is an empty strip above the keyboard
+KeyboardFormUITests.swift:109: testATallFieldLeavesTheBarOfAFullScreenStepFlowInUse: XCTAssertGreaterThanOrEqual failed: ("-24.0") is less than ("116.0") - the content is under the bar
+Test Case '-[PackagingUITests.KeyboardFormUITests testATallFieldLeavesTheBarOfAFullScreenStepFlowInUse]' failed (23.04 seconds).
+KEYBOARD FORM steps ["--medium"] before: content at 3.08
+KEYBOARD FORM steps ["--medium"] after: content at 3.37, end (8.0, 432.63, 119.70, 23.04), keyboard (0.0, 546.0, 402.0, 328.0)
+KeyboardFormUITests.swift:82: testATallFieldLeavesTheBarOfAMediumStepSheetInUse: XCTAssertEqualWithAccuracy failed: ("3.37") is not equal to ("3.08") +/- ("0.05") - the content moved
+KeyboardFormUITests.swift:84: testATallFieldLeavesTheBarOfAMediumStepSheetInUse: XCTAssertLessThan failed: ("90.32") is not less than ("23.04") - there is an empty strip above the keyboard
+Test Case '-[PackagingUITests.KeyboardFormUITests testATallFieldLeavesTheBarOfAMediumStepSheetInUse]' failed (28.40 seconds).
+KEYBOARD FORM steps [] before: content at 3.08
+KEYBOARD FORM steps [] after: content at 1.75, end (0.0, 428.0, 124.66, 24.0), keyboard (0.0, 546.0, 402.0, 328.0)
+KeyboardFormUITests.swift:82: testATallFieldLeavesTheBarOfAStepSheetInUse: XCTAssertEqualWithAccuracy failed: ("1.75") is not equal to ("3.08") +/- ("0.05") - the content moved
+KeyboardFormUITests.swift:84: testATallFieldLeavesTheBarOfAStepSheetInUse: XCTAssertLessThan failed: ("94.0") is not less than ("24.0") - there is an empty strip above the keyboard
+KeyboardFormUITests.swift:109: testATallFieldLeavesTheBarOfAStepSheetInUse: XCTAssertGreaterThanOrEqual failed: ("100.0") is less than ("132.0") - the content is under the bar
+Test Case '-[PackagingUITests.KeyboardFormUITests testATallFieldLeavesTheBarOfAStepSheetInUse]' failed (27.97 seconds).
+Executed 9 tests, with 14 failures (0 unexpected) in 209.32 (209.34) seconds

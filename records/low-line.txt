@@ -1,0 +1,38 @@
+From an older local base, commit ddf71b2. The code of this change in the library is the same there.
+A tap on line 29 of the 80 lines, 40 points above the end of the field, where the keyboard then appears. After that, a tap on the key x. This was a check by hand with a UI test that is not in the pull request. low-line.png shows what was on screen.
+iPhone 17 Pro with iOS 26.5 and iPhone 18 Pro with iOS 27.0, simulators.
+Frames are (x, y, width, height) in points. "content at" is the distance from the grabber to the first line of the form, in heights of the grabber. In a full-screen flow, it is the distance from the top of the screen in points. Once that line has left its place, its reported place is not where it was drawn, but it still differs from the place before.
+
+With the repair taken out. The check of the content stops the test before the key x.
+
+--- cobra-ui/src/iosMain/kotlin/cobra/ui/NativeSheet.ios.kt
++++ cobra-ui/src/iosMain/kotlin/cobra/ui/NativeSheet.ios.kt
+@@ showSheetContent @@
+     opaque = !transparent
+-    onFocusBehavior = OnFocusBehavior.DoNothing
+
+iOS 26.5
+KEYBOARD FORM sheet [] before: content at 1.0
+KEYBOARD FORM sheet [] after: content at 1.72, end (0.0, 471.0, 124.66, 24.0), keyboard (0.0, 539.0, 402.0, 335.0)
+KeyboardFormUITests.swift:81: testALowLineOfATallFieldInASheet: XCTAssertEqualWithAccuracy failed: ("1.72") is not equal to ("1.0") +/- ("0.05") - the content moved in its sheet
+Test Case '-[PackagingUITests.KeyboardFormUITests testALowLineOfATallFieldInASheet]' failed (26.77 seconds).
+
+iOS 27.0
+KEYBOARD FORM sheet [] before: content at 1.0
+KEYBOARD FORM sheet [] after: content at 1.75, end (0.0, 478.0, 124.66, 24.0), keyboard (0.0, 546.0, 402.0, 328.0)
+KeyboardFormUITests.swift:81: testALowLineOfATallFieldInASheet: XCTAssertEqualWithAccuracy failed: ("1.75") is not equal to ("1.0") +/- ("0.05") - the content moved in its sheet
+Test Case '-[PackagingUITests.KeyboardFormUITests testALowLineOfATallFieldInASheet]' failed (37.42 seconds).
+
+With the repair. The test ends in a failure after the key x: it looks for the field by its label, and the label has scrolled out of view. The last picture is the end of the screen recording.
+
+iOS 26.5
+KEYBOARD FORM sheet [] before: content at 1.0
+KEYBOARD FORM sheet [] after: content at 1.0, end (0.0, 515.0, 124.66, 24.0), keyboard (0.0, 539.0, 402.0, 335.0)
+KeyboardFormUITests.swift:43: testALowLineOfATallFieldInASheet: Failed to get matching snapshot: No matches found for first query match sequence: `Descendants matching type TextView` -> `Elements matching predicate 'label == "Notes"'`, given input App element pid: 1581
+Test Case '-[PackagingUITests.KeyboardFormUITests testALowLineOfATallFieldInASheet]' failed (42.21 seconds).
+
+iOS 27.0
+KEYBOARD FORM sheet [] before: content at 1.0
+KEYBOARD FORM sheet [] after: content at 1.0, end (0.0, 522.0, 124.66, 24.0), keyboard (0.0, 546.0, 402.0, 328.0)
+KeyboardFormUITests.swift:43: testALowLineOfATallFieldInASheet: Failed to get matching snapshot: No matches found for first query match sequence: `Descendants matching type TextView` -> `Elements matching predicate 'label == "Notes"'`, given input App element pid: 88879
+Test Case '-[PackagingUITests.KeyboardFormUITests testALowLineOfATallFieldInASheet]' failed (45.01 seconds).

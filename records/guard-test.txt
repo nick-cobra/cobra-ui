@@ -1,0 +1,121 @@
+NativeSheetArchitectureTest, an Android host test that reads the source of the two sheets and of createCobraUIContentController.
+Source: commit e8a486abfa77e1df93b7b5330d1fb81a40b649c9, tree fa5b3939183f8b287ff6c4bf1cc577b80d15a3f3.
+The faults were made in a copy of the source, one at a time.
+
+Fault 1: the shared setting does not contain DoNothing.
+--- cobra-ui/src/iosMain/kotlin/cobra/ui/NativeSheet.ios.kt
++++ cobra-ui/src/iosMain/kotlin/cobra/ui/NativeSheet.ios.kt
+@@ -135,7 +135,6 @@
+ @OptIn(ExperimentalComposeUiApi::class)
+ internal fun ComposeUIViewControllerConfiguration.showSheetContent(transparent: Boolean) {
+     opaque = !transparent
+-    onFocusBehavior = OnFocusBehavior.DoNothing
+ }
+ 
+ @OptIn(ExperimentalForeignApi::class, ExperimentalComposeUiApi::class)
+
+pass allProductionSourcesStayIndependentOfCobra
+pass thePresentedRootReceivesOnlyExplicitThemeAndFeatureOwners
+pass theSheetUsesItsOwnSceneAndReplacesBothEffectsWithThePresenter
+pass thePublicControllerKeepsComposesFocusBehaviourAndNamesBothChoices
+FAIL bothSheetsLeaveTheKeyboardToTheirHost java.lang.AssertionError: Expected value to be true. NativeSheetArchitectureTest.kt:41
+
+Fault 2: NativeSheet does not use the shared setting.
+--- cobra-ui/src/iosMain/kotlin/cobra/ui/NativeSheet.ios.kt
++++ cobra-ui/src/iosMain/kotlin/cobra/ui/NativeSheet.ios.kt
+@@ -145,7 +145,7 @@
+     hasDismissButton: Boolean = false,
+     transparent: Boolean = false,
+ ): UIViewController = ComposeUIViewController(
+-    configure = { showSheetContent(transparent) },
++    configure = { opaque = !transparent },
+ ) {
+     CompositionLocalProvider(LocalNativeSheetDismissButton provides hasDismissButton) {
+         SheetHost(environment, transparent = transparent) { content.value() }
+
+pass allProductionSourcesStayIndependentOfCobra
+pass thePresentedRootReceivesOnlyExplicitThemeAndFeatureOwners
+pass theSheetUsesItsOwnSceneAndReplacesBothEffectsWithThePresenter
+pass thePublicControllerKeepsComposesFocusBehaviourAndNamesBothChoices
+FAIL bothSheetsLeaveTheKeyboardToTheirHost java.lang.AssertionError: Expected value to be true. NativeSheetArchitectureTest.kt:42
+
+Fault 3: NativeStepSheet does not use the shared setting.
+--- cobra-ui/src/iosMain/kotlin/cobra/ui/NativeStepSheet.ios.kt
++++ cobra-ui/src/iosMain/kotlin/cobra/ui/NativeStepSheet.ios.kt
+@@ -173,7 +173,7 @@
+     step: Any,
+     transparent: Boolean,
+ ): UIViewController = ComposeUIViewController(
+-    configure = { showSheetContent(transparent) },
++    configure = { opaque = !transparent },
+ ) {
+     CompositionLocalProvider(LocalNativeStepSheetChrome provides true) {
+         SheetHost(
+
+pass allProductionSourcesStayIndependentOfCobra
+pass thePresentedRootReceivesOnlyExplicitThemeAndFeatureOwners
+pass theSheetUsesItsOwnSceneAndReplacesBothEffectsWithThePresenter
+pass thePublicControllerKeepsComposesFocusBehaviourAndNamesBothChoices
+FAIL bothSheetsLeaveTheKeyboardToTheirHost java.lang.AssertionError: Expected value to be true. NativeSheetArchitectureTest.kt:43
+
+Fault 4: createCobraUIContentController uses DoNothing.
+--- cobra-ui/src/iosMain/kotlin/cobra/ui/CobraUIContentController.kt
++++ cobra-ui/src/iosMain/kotlin/cobra/ui/CobraUIContentController.kt
+@@ -16,4 +16,5 @@
+  * experimental in Compose.
+  */
+ fun createCobraUIContentController(content: @Composable () -> Unit): UIViewController =
+-    ComposeUIViewController(content = content)
++    @OptIn(androidx.compose.ui.ExperimentalComposeUiApi::class)
++    ComposeUIViewController(configure = { onFocusBehavior = androidx.compose.ui.uikit.OnFocusBehavior.DoNothing }, content = content)
+
+pass allProductionSourcesStayIndependentOfCobra
+pass thePresentedRootReceivesOnlyExplicitThemeAndFeatureOwners
+pass theSheetUsesItsOwnSceneAndReplacesBothEffectsWithThePresenter
+FAIL thePublicControllerKeepsComposesFocusBehaviourAndNamesBothChoices java.lang.AssertionError: Expected value to be true. NativeSheetArchitectureTest.kt:53
+pass bothSheetsLeaveTheKeyboardToTheirHost
+
+Fault 5: the documentation of createCobraUIContentController does not name the default.
+--- cobra-ui/src/iosMain/kotlin/cobra/ui/CobraUIContentController.kt
++++ cobra-ui/src/iosMain/kotlin/cobra/ui/CobraUIContentController.kt
+@@ -7,7 +7,7 @@
+ /**
+  * Export a concrete caller-owned factory from the consumer's single umbrella framework.
+  *
+- * The page keeps Compose's default, `OnFocusBehavior.FocusableAboveKeyboard`: when the keyboard covers part of the
++ * The page keeps Compose's default, this: when the keyboard covers part of the
+  * focused field, the whole page moves up. A page that does nothing about the keyboard needs this.
+  *
+  * A page that ends at the keyboard itself, for example with `safeDrawingPadding()`, does not. There, a field taller than
+
+pass allProductionSourcesStayIndependentOfCobra
+pass thePresentedRootReceivesOnlyExplicitThemeAndFeatureOwners
+pass theSheetUsesItsOwnSceneAndReplacesBothEffectsWithThePresenter
+FAIL thePublicControllerKeepsComposesFocusBehaviourAndNamesBothChoices java.lang.AssertionError: Expected value to be true. NativeSheetArchitectureTest.kt:51
+pass bothSheetsLeaveTheKeyboardToTheirHost
+
+Fault 6: the documentation of createCobraUIContentController does not name the other choice.
+--- cobra-ui/src/iosMain/kotlin/cobra/ui/CobraUIContentController.kt
++++ cobra-ui/src/iosMain/kotlin/cobra/ui/CobraUIContentController.kt
+@@ -12,7 +12,7 @@
+  *
+  * A page that ends at the keyboard itself, for example with `safeDrawingPadding()`, does not. There, a field taller than
+  * the space above the keyboard moves the page behind the status bar and leaves a gap. Create the controller of such a
+- * page with `ComposeUIViewController(configure = { onFocusBehavior = OnFocusBehavior.DoNothing })` instead. The setting is
++ * page with `ComposeUIViewController` instead. The setting is
+  * experimental in Compose.
+  */
+ fun createCobraUIContentController(content: @Composable () -> Unit): UIViewController =
+
+pass allProductionSourcesStayIndependentOfCobra
+pass thePresentedRootReceivesOnlyExplicitThemeAndFeatureOwners
+pass theSheetUsesItsOwnSceneAndReplacesBothEffectsWithThePresenter
+FAIL thePublicControllerKeepsComposesFocusBehaviourAndNamesBothChoices java.lang.AssertionError: Expected value to be true. NativeSheetArchitectureTest.kt:52
+pass bothSheetsLeaveTheKeyboardToTheirHost
+
+Without a fault.
+pass allProductionSourcesStayIndependentOfCobra
+pass thePresentedRootReceivesOnlyExplicitThemeAndFeatureOwners
+pass theSheetUsesItsOwnSceneAndReplacesBothEffectsWithThePresenter
+pass thePublicControllerKeepsComposesFocusBehaviourAndNamesBothChoices
+pass bothSheetsLeaveTheKeyboardToTheirHost

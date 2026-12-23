@@ -1,0 +1,34 @@
+SheetKeyboardTest in the iOS library tests.
+Source: commit e8a486abfa77e1df93b7b5330d1fb81a40b649c9, tree fa5b3939183f8b287ff6c4bf1cc577b80d15a3f3.
+iPhone 17 Pro with iOS 26.5 and iPhone 18 Pro with iOS 27.0, simulators.
+
+Before: the repair is taken out, in a copy of the source.
+
+--- cobra-ui/src/iosMain/kotlin/cobra/ui/NativeSheet.ios.kt
++++ cobra-ui/src/iosMain/kotlin/cobra/ui/NativeSheet.ios.kt
+@@ -135,7 +135,6 @@
+ @OptIn(ExperimentalComposeUiApi::class)
+ internal fun ComposeUIViewControllerConfiguration.showSheetContent(transparent: Boolean) {
+     opaque = !transparent
+-    onFocusBehavior = OnFocusBehavior.DoNothing
+ }
+ 
+ @OptIn(ExperimentalForeignApi::class, ExperimentalComposeUiApi::class)
+
+iOS 26.5
+FAIL SheetKeyboardTest aFieldTallerThanTheSheetDoesNotMoveTheSheetsContentAwayFromTheKeyboard kotlin.AssertionError: the sheet's content moved. Expected <20.0>, actual <0.0>.
+1 run 1 failed
+
+iOS 27.0
+FAIL SheetKeyboardTest aFieldTallerThanTheSheetDoesNotMoveTheSheetsContentAwayFromTheKeyboard kotlin.AssertionError: the sheet's content moved. Expected <20.0>, actual <0.0>.
+1 run 1 failed
+
+After: with the repair.
+
+iOS 26.5
+pass SheetKeyboardTest aFieldTallerThanTheSheetDoesNotMoveTheSheetsContentAwayFromTheKeyboard 
+1 run 0 failed
+
+iOS 27.0
+pass SheetKeyboardTest aFieldTallerThanTheSheetDoesNotMoveTheSheetsContentAwayFromTheKeyboard 
+1 run 0 failed

@@ -1,0 +1,60 @@
+The tested commit e8a486abfa77e1df93b7b5330d1fb81a40b649c9 and the head differ in 1 files:
+- cobra-ui/src/commonMain/kotlin/cobra/ui/NativeMenuItem.kt
+
+How to check it without a repository. A git tree object lists each entry of a folder with the hash of its content, so equal hashes mean equal content of everything below. The files tested-tree-N.raw and head-tree-N.raw are the raw tree objects of the folders on the way to those files. The SHA-1 of the bytes 'tree <size in bytes>', a zero byte and the file is the id of the tree. The first tree is the one that tested-commit.raw or head-commit.raw names, and each other tree is named in the one of its parent folder.
+
+== 1. root folder
+tested fa5b3939183f8b287ff6c4bf1cc577b80d15a3f3
+head   d90192813a59c842a0c034082a7e010113fd9a16
+22 entries in both, 21 with the same hash. Different: cobra-ui, tested ed0f9174c9465a29673544352085b15848d8ab25, head 635495c3e4c962c8683705ce7440c699e2df4942
+
+== 2. cobra-ui
+tested ed0f9174c9465a29673544352085b15848d8ab25
+head   635495c3e4c962c8683705ce7440c699e2df4942
+3 entries in both, 2 with the same hash. Different: src, tested 889a5e4fd2dc78e0d2104a3a6bf36be687e453d0, head 6c94e4332c546fa44556bbc5ce8197606bd0f56d
+
+== 3. cobra-ui/src
+tested 889a5e4fd2dc78e0d2104a3a6bf36be687e453d0
+head   6c94e4332c546fa44556bbc5ce8197606bd0f56d
+6 entries in both, 5 with the same hash. Different: commonMain, tested a698497cba1fa6f4725f693d695d1a7de3faf9bc, head 460be5b27d20916a41b5f417ac87e4b66b48d158
+
+== 4. cobra-ui/src/commonMain
+tested a698497cba1fa6f4725f693d695d1a7de3faf9bc
+head   460be5b27d20916a41b5f417ac87e4b66b48d158
+1 entries in both, 0 with the same hash. Different: kotlin, tested 98214a84db195e74bc2d27418f104cf4ad957b98, head 0c8e4a02029fd91e4adc4cb1194ffa1dad0e9386
+
+== 5. cobra-ui/src/commonMain/kotlin
+tested 98214a84db195e74bc2d27418f104cf4ad957b98
+head   0c8e4a02029fd91e4adc4cb1194ffa1dad0e9386
+1 entries in both, 0 with the same hash. Different: cobra, tested bc62e2eb37dde2ae2b8b7eeecdc86d28d5a086e4, head 053158938f49d629c5474c8e11dd8f43c5eba567
+
+== 6. cobra-ui/src/commonMain/kotlin/cobra
+tested bc62e2eb37dde2ae2b8b7eeecdc86d28d5a086e4
+head   053158938f49d629c5474c8e11dd8f43c5eba567
+1 entries in both, 0 with the same hash. Different: ui, tested 355bcfee5945f1f177db0f814415a5b175a5eaa5, head e66d2d880a21e43d144be79702cd06a691442f90
+
+== 7. cobra-ui/src/commonMain/kotlin/cobra/ui
+tested 355bcfee5945f1f177db0f814415a5b175a5eaa5
+head   e66d2d880a21e43d144be79702cd06a691442f90
+12 entries in both, 11 with the same hash. Different: NativeMenuItem.kt, tested f25ebc3722db0afa9aa8d0eaa18819213161d954, head e959698ed860e1c32ea8b303fe674ede2c841820
+
+== The difference
+diff --git a/cobra-ui/src/commonMain/kotlin/cobra/ui/NativeMenuItem.kt b/cobra-ui/src/commonMain/kotlin/cobra/ui/NativeMenuItem.kt
+index f25ebc3..e959698 100644
+--- a/cobra-ui/src/commonMain/kotlin/cobra/ui/NativeMenuItem.kt
++++ b/cobra-ui/src/commonMain/kotlin/cobra/ui/NativeMenuItem.kt
+@@ -26,10 +26,10 @@ data class NativeMenuItem(
+ /**
+  * Resolves an action against the menu state that is current when UIKit invokes it.
+  *
+- * UIKit can retain an old [NativeMenuItem] action while Compose has already rebuilt the owner
+- * surface. The generation check rejects that stale action, and the ID lookup avoids dispatching by
+- * the old list position after rows have been inserted or removed. [precedingEqualIds] is the number of
+- * earlier items with the same ID, disabled ones included.
++ * UIKit can retain an action of an old menu. The generation check rejects it only once the host has rebuilt
++ * or removed that menu. Until then the host must first compare the menu's current items and key itself. The
++ * ID lookup avoids dispatching by the old list position after rows have been inserted or removed.
++ * [precedingEqualIds] is the number of earlier items with the same ID, disabled ones included.
+  */
+ internal fun resolveNativeMenuItem(
+     currentItems: List<NativeMenuItem>,
