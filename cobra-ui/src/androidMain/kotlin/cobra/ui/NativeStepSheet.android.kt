@@ -36,6 +36,21 @@ private class StepSheetSurface {
 
     /** The caller asked for this dismissal, so it neither meets the guard nor counts as the user's. */
     var hiding = false
+
+    /**
+     * The guard has allowed a Back. That is final, like a dismissal by the caller: nothing asks the guard again, and
+     * no later touch or Back can stop it, so this is never reset.
+     */
+    var backAllowed = false
+
+    suspend fun hide() {
+        try {
+            state?.hide()
+        } catch (_: CancellationException) {
+            // A touch can take over the animation; only the caller ending stops the removal.
+            coroutineContext.ensureActive()
+        }
+    }
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -80,12 +95,7 @@ public actual fun <S : Any> NativeStepSheet(
             } else if (!want && shown) {
                 val leaving = currentSurface
                 leaving.hiding = true
-                try {
-                    leaving.state?.hide()
-                } catch (_: CancellationException) {
-                    // A touch can take over the animation; only this effect ending stops the removal.
-                    coroutineContext.ensureActive()
-                }
+                leaving.hide()
                 shown = false
                 currentOnDismissed()
             }
@@ -100,7 +110,8 @@ public actual fun <S : Any> NativeStepSheet(
                 NativeStepPresentation.FullScreen -> true
             },
             confirmValueChange = { target ->
-                target != SheetValue.Hidden || surface.hiding || (!guarded && !liveDismissGuard())
+                target != SheetValue.Hidden || surface.hiding || surface.backAllowed ||
+                    (!guarded && !liveDismissGuard())
             },
         )
         surface.state = sheetState
@@ -126,10 +137,12 @@ public actual fun <S : Any> NativeStepSheet(
                 // The live guard can be released without a recomposition, so ask it again. A step's handler comes first.
                 BackHandler(enabled = refusesBack && refusedByLiveGuard) {
                     scope.launch {
-                        // A refused hide() looks like a finished one while the sheet is still opening.
-                        if (guarded || liveDismissGuard()) return@launch
-                        sheetState.hide()
-                        if (!sheetState.isVisible) userDismissed()
+                        // One answer decides. Material asks when hide() starts and again while it runs, and while the
+                        // sheet is still opening, a refused hide() looks like a finished one.
+                        if (surface.backAllowed || guarded || liveDismissGuard()) return@launch
+                        surface.backAllowed = true
+                        surface.hide()
+                        userDismissed()
                     }
                 }
                 CompositionLocalProvider(

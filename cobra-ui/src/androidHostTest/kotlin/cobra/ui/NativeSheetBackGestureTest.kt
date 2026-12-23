@@ -16,12 +16,15 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotDisplayed
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.runComposeUiTest
 import androidx.compose.ui.test.swipeUp
@@ -45,6 +48,10 @@ class NativeSheetBackGestureTest {
     private var guarded by mutableStateOf(false)
     private var open by mutableStateOf(true)
     private val events = mutableListOf<String>()
+
+    /** A guard whose answer Compose cannot observe. */
+    private var refuse = true
+    private var asked = 0
 
     @Test
     fun aGuardedLargeSheetKeepsItsWidth() = runComposeUiTest {
@@ -166,6 +173,88 @@ class NativeSheetBackGestureTest {
         plain = false
         pressBackWhileTheSheetOpens()
         assertEquals(listOf("request", "dismissed"), events)
+    }
+
+    @Test
+    fun earlyBackIsRefusedByTheOnlyAnswerOfAPlainDismissGuard() = earlyBackFollowsTheOnlyAnswer(refuses = true)
+
+    @Test
+    fun earlyBackDismissesByTheOnlyAnswerOfAPlainDismissGuard() = earlyBackFollowsTheOnlyAnswer(refuses = false)
+
+    /** With two questions the guard could change in between, and a refused hide() looks like a finished one here. */
+    private fun earlyBackFollowsTheOnlyAnswer(refuses: Boolean) = runComposeUiTest {
+        var asked = 0
+        var answer = { true }
+        mainClock.autoAdvance = false
+        showSteps(dismissGuard = { answer() })
+        // Any later question would get the opposite answer.
+        answer = { (asked++ == 0) == refuses }
+        repeat(3) { mainClock.advanceTimeByFrame() }
+        runOnUiThread { back.onBackPressed() }
+        val questions = runOnUiThread { asked }
+        mainClock.autoAdvance = true
+        waitForIdle()
+        assertEquals(if (refuses) emptyList() else listOf("request", "dismissed"), events)
+        assertEquals(1, questions, "questions for one Back")
+    }
+
+    @Test
+    fun oneAnswerDecidesABackUntilTheSheetIsGone() = runComposeUiTest {
+        hideWithAGuardThatIsBackOn()
+        finishHiding()
+        assertEquals(listOf("request", "dismissed"), events)
+    }
+
+    @Test
+    fun anotherBackChangesNothingAboutAnAllowedBack() = runComposeUiTest {
+        hideWithAGuardThatIsBackOn()
+        val before = asked
+        runOnUiThread { back.onBackPressed() }
+        assertEquals(before, asked, "the answer is already there")
+        finishHiding()
+        assertEquals(listOf("request", "dismissed"), events)
+    }
+
+    @Test
+    fun aTapOutsideChangesNothingAboutAnAllowedBack() = runComposeUiTest {
+        hideWithAGuardThatIsBackOn()
+        onNodeWithContentDescription("Close sheet").performSemanticsAction(SemanticsActions.OnClick)
+        finishHiding()
+        assertEquals(listOf("request", "dismissed"), events)
+    }
+
+    @Test
+    fun aSwipeThatTakesOverTheSheetDoesNotStopAnAllowedBack() = runComposeUiTest {
+        hideWithAGuardThatIsBackOn()
+        onNodeWithTag(BODY).performTouchInput { swipeUp() }
+        finishHiding()
+        assertEquals(listOf("request", "dismissed"), events)
+    }
+
+    @Test
+    fun theCallersDismissalDuringAnAllowedBackIsReportedOnce() = runComposeUiTest {
+        hideWithAGuardThatIsBackOn()
+        open = false
+        finishHiding()
+        assertEquals(1, events.count { it == "dismissed" })
+        onNodeWithTag(BODY).assertDoesNotExist()
+    }
+
+    /** Back is allowed and the sheet is on its way out, but the guard would refuse every later question. */
+    private fun ComposeUiTest.hideWithAGuardThatIsBackOn() {
+        showSteps(dismissGuard = { asked++; refuse })
+        mainClock.autoAdvance = false
+        refuse = false
+        runOnUiThread { back.onBackPressed() }
+        refuse = true
+        repeat(4) { mainClock.advanceTimeByFrame() }
+        onNodeWithTag(BODY).assertIsDisplayed()
+        assertEquals(emptyList(), events)
+    }
+
+    private fun ComposeUiTest.finishHiding() {
+        mainClock.autoAdvance = true
+        waitForIdle()
     }
 
     @Test
@@ -325,6 +414,7 @@ class NativeSheetBackGestureTest {
                     presentation = NativeStepPresentation.Sheet(detent),
                     dismissGuarded = dismissGuarded(),
                     dismissGuard = dismissGuard,
+                    presented = open,
                     onDismissAttempt = { events += "attempt" },
                     onDismissed = { events += "dismissed" },
                 ) {
