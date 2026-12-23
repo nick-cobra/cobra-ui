@@ -3,6 +3,9 @@
 ## Unreleased
 
 - Choose black or white text for an accent that the app passes to `CobraTheme`, whichever has more contrast. Accents of medium brightness, such as orange `#FF9500`, change from white to black text. The platform's own colours do not change (#52).
+- Keep the content of `NativeMenuAnchor` on screen when its list of items is empty. The content disappeared together with the menu. An app that relied on this must now hide the content itself (#70).
+- Run the right action on iOS when menu items have equal labels, and none from an old menu once the items or the `menuKey` have changed. A disabled item no longer runs the action of a later item with the same label (#70).
+- Draw disabled menu items on Android in Material's disabled colour, also a destructive label and the second line (#70).
 - Follow the page's tint colour in a `CobraTheme` without an `accent` on iOS. A new window tint had no effect until the theme, the text size or the contrast changed; now it shows at once. The accent is grey, together with the native buttons, exactly while the page is dimmed, as it is behind an alert or a sheet. An `accent` that the app passes does not change (#69).
 - Ask the guard when Back is held on an iOS screen with `CobraSystemBackBridge` or `CobraChildSystemBackBridge`, as a tap does. UIKit's list of earlier screens no longer opens there, because choosing a screen left without asking. It no longer opens on a pushed step of `NativeStepSheet` either, where every row went back one step at most. Screens without a bridge keep the list, so a screen that opens above unsaved work needs its own bridge (#59).
 - Take the Back action away when `CobraSystemBackBridge` is removed. Back did nothing afterwards (#59).

@@ -70,58 +70,62 @@ actual fun NativeMenuAnchor(
 ) {
     var internalExpanded by remember { mutableStateOf(false) }
 
-    if (items.isEmpty()) return
-
     Box(modifier = modifier) {
         content()
-        DropdownMenu(
-            expanded = expanded ?: internalExpanded,
-            onDismissRequest = {
-                internalExpanded = false
-                onExpandedChange?.invoke(false)
-            },
-        ) {
-            items.forEachIndexed { index, item ->
-                if (item.dividerBefore && index > 0) {
-                    HorizontalDivider()
-                }
-                DropdownMenuItem(
-                    text = {
-                        Column {
-                            Text(
-                                text = item.label,
-                                color = if (item.destructive) {
-                                    MaterialTheme.colorScheme.error
-                                } else {
-                                    LocalContentColor.current
-                                },
-                            )
-                            item.secondaryLabel?.let { secondaryLabel ->
+        if (items.isNotEmpty()) {
+            DropdownMenu(
+                expanded = expanded ?: internalExpanded,
+                onDismissRequest = {
+                    internalExpanded = false
+                    onExpandedChange?.invoke(false)
+                },
+            ) {
+                items.forEachIndexed { index, item ->
+                    if (item.dividerBefore && index > 0) {
+                        HorizontalDivider()
+                    }
+                    DropdownMenuItem(
+                        text = {
+                            Column {
                                 Text(
-                                    text = secondaryLabel,
-                                    style = MaterialTheme.typography.labelSmall,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    text = item.label,
+                                    color = if (item.destructive && item.enabled) {
+                                        MaterialTheme.colorScheme.error
+                                    } else {
+                                        LocalContentColor.current
+                                    },
                                 )
+                                item.secondaryLabel?.let { secondaryLabel ->
+                                    Text(
+                                        text = secondaryLabel,
+                                        style = MaterialTheme.typography.labelSmall,
+                                        color = if (item.enabled) {
+                                            MaterialTheme.colorScheme.onSurfaceVariant
+                                        } else {
+                                            LocalContentColor.current
+                                        },
+                                    )
+                                }
                             }
-                        }
-                    },
-                    enabled = item.enabled,
-                    onClick = {
-                        internalExpanded = false
-                        onExpandedChange?.invoke(false)
-                        item.onClick()
-                    },
-                    modifier = item.testTag?.let { tag -> Modifier.testTag(tag) } ?: Modifier,
-                    trailingIcon = if (item.selected) {
-                        {
-                            Box(item.testTag?.let { Modifier.testTag("$it-check") } ?: Modifier) {
-                                selectedIndicator()
+                        },
+                        enabled = item.enabled,
+                        onClick = {
+                            internalExpanded = false
+                            onExpandedChange?.invoke(false)
+                            item.onClick()
+                        },
+                        modifier = item.testTag?.let { tag -> Modifier.testTag(tag) } ?: Modifier,
+                        trailingIcon = if (item.selected) {
+                            {
+                                Box(item.testTag?.let { Modifier.testTag("$it-check") } ?: Modifier) {
+                                    selectedIndicator()
+                                }
                             }
-                        }
-                    } else {
-                        null
-                    },
-                )
+                        } else {
+                            null
+                        },
+                    )
+                }
             }
         }
     }

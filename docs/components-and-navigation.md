@@ -356,7 +356,8 @@ input instead of dismissing it.
 ## Anchored and overflow menus
 
 `NativeMenuItem` carries caller-supplied labels, stable unique IDs, current callbacks,
-selected/disabled/destructive roles, optional subtitles and section dividers.
+selected/disabled/destructive roles, optional subtitles and section dividers. An ID
+defaults to the label, so items with equal labels need their own IDs if their order can change.
 Permission filtering and localised copy stay with the consumer. `NativeMenuAnchor`
 accepts a caller-provided trigger; `NativeOverflowMenu` supplies the platform's
 button container and accepts an icon slot. Both require a caller-supplied
@@ -373,13 +374,23 @@ and wants the labelled UIKit button to own it.
 The Tasks sample opts into that native owner and clears its Compose button's
 semantics only on iOS. Android keeps the Compose button's clickable semantics.
 
+`NativeMenuAnchor` with an empty list shows its content without a menu, for example a
+status row for a person with no permitted action. `NativeOverflowMenu` shows nothing.
+An app that uses `nativeAccessibilityEnabled` and clears its content's semantics must
+clear them only while the menu has items; otherwise a screen reader finds nothing there.
+On Android a tap still reaches the content with no items. Do not set `expanded` to true
+then, and set it to false when the list becomes empty; otherwise the menu opens by itself
+when items arrive.
+
 The iOS menu opens when the user taps its native anchor. Setting `expanded=false` can dismiss it. UIKit chooses its display direction and preserves the supplied item and section order.
 
-The UIKit host resolves an action against the current enabled item ID and its
-menu generation at dispatch time. Callback-only replacement retains the menu
-and invokes the latest callback. Changed visual metadata, item order or `menuKey`
-rebuilds its generation; old/removed/disabled actions are rejected, and disposing
-the host retires its actions. Menu callbacks report a choice; application command,
+The UIKit host resolves an action against the current enabled item ID, its place among
+equal IDs and its menu generation at dispatch time. Callback-only replacement retains the
+menu and invokes the latest callback. Changed visual metadata, item order or `menuKey`
+rejects old actions at once and rebuilds the generation; removed/disabled actions are
+rejected too, and disposing the host retires its actions. If one anchor can show different
+rows with the same items, give each row its own `menuKey`; otherwise an action of the old
+row's menu runs the new row's callback. Menu callbacks report a choice; application command,
 permission, retry and durable-state ownership stay with the caller.
 
 ## Buttons
