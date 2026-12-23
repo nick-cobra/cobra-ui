@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.requiredWidth
 import androidx.compose.foundation.layout.width
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
@@ -19,9 +20,12 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.input.InputMode
 import androidx.compose.ui.input.InputModeManager
 import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.layout.boundsInRoot
+import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalInputModeManager
 import androidx.compose.ui.platform.LocalLayoutDirection
@@ -43,6 +47,7 @@ import androidx.compose.ui.test.requestFocus
 import androidx.compose.ui.test.runComposeUiTest
 import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import org.junit.runner.RunWith
@@ -129,6 +134,7 @@ class NativeActionGroupAndroidTest {
             }
             for (parent in listOf("widest", "narrow")) assertEquals(size(parent), size("in $parent"), "$parent at $fontScale")
             assertEquals(size("one").height, size("in widest").height, "side by side at $fontScale")
+            assertEquals(size("one"), size("two"), "side by side at $fontScale")
             assertEquals(size("one"), size("three"), "side by side at $fontScale")
             assertTrue(isStacked())
             assertEquals(size("first").height + size("second").height + 24, size("narrow").height, "stacked at $fontScale")
@@ -137,21 +143,53 @@ class NativeActionGroupAndroidTest {
     }
 
     @Test
+    fun buttonsAreSideBySideWhenTheWidestHasItsLabelOnOneLineAndStackedOnePixelBelow() {
+        for (fontScale in listOf(1f, 2f)) runComposeUiTest {
+            // In pixels. Without it, each button is alone.
+            var width by mutableStateOf<Int?>(null)
+            setContent {
+                Themed(fontScale) {
+                    when (val set = width) {
+                        null -> Column { for (name in threeButtons) Action(name) }
+                        else -> Buttons(Modifier.requiredWidth(with(LocalDensity.current) { set.toDp() }))
+                    }
+                }
+            }
+            fun lines() = listOf("Report", "Assign", "Complete job").map { textLayout(it).lineCount }
+            fun sizes() = threeButtons.map { size(it) }
+            val alone = sizes()
+            assertEquals(listOf(1, 1, 1), lines(), "alone at $fontScale")
+            val widest = alone.maxOf { it.width }
+            val fits = 3 * widest + 2 * 24
+
+            width = fits
+            waitForIdle()
+            assertEquals(List(3) { IntSize(widest, alone.maxOf { it.height }) }, sizes(), "side by side at $fontScale")
+            assertEquals(listOf(1, 1, 1), lines(), "side by side at $fontScale")
+            width = fits - 1
+            waitForIdle()
+            assertEquals(alone.map { IntSize(fits - 1, it.height) }, sizes(), "stacked at $fontScale")
+        }
+    }
+
+    @Test
     fun talkBackReadsTheActionsInTheDeclaredOrder() {
         val manager = RuntimeEnvironment.getApplication().getSystemService(AccessibilityManager::class.java)
         shadowOf(manager).setEnabled(true)
         shadowOf(manager).setEnabledAccessibilityServiceList(listOf(AccessibilityServiceInfo()))
-        for (direction in LayoutDirection.entries) for ((width, stacked) in listOf(600 to false, 200 to true)) runComposeUiTest {
+        val groups = listOf(threeButtons, listOf("one", "three"), listOf("one", "text", "three"))
+        for (names in groups) for (direction in LayoutDirection.entries) for ((width, stacked) in listOf(600 to false, 200 to true)) runComposeUiTest {
             var view: View? = null
             setContent {
                 view = LocalView.current
                 CompositionLocalProvider(LocalLayoutDirection provides direction) {
-                    Themed(1f) { Buttons(Modifier.width(width.dp)) }
+                    Themed(1f) { Buttons(Modifier.width(width.dp), names) }
                 }
             }
-            val case = "$direction, $width wide"
-            assertEquals(stacked, size("one").width == width * 2, case)
-            assertReadInOrder(view!!, case)
+            val case = "$names, $direction, $width wide"
+            waitForIdle()
+            assertPlaces(names, stacked, width * 2, direction, case)
+            assertReadInOrder(view!!, case, names)
         }
     }
 
@@ -166,16 +204,7 @@ class NativeActionGroupAndroidTest {
                 view = LocalView.current
                 CompositionLocalProvider(LocalLayoutDirection provides direction) {
                     Themed(1f) {
-                        NativeActionGroup(Modifier.width(width.dp)) {
-                            // Side by side, the button of the first action is below everything in the second.
-                            Box(Modifier.semantics { isTraversalGroup = true }.testTag("first").height(200.dp)) {
-                                NativeButton("Report", {}, Modifier.align(Alignment.BottomStart).testTag("one"))
-                            }
-                            Column(Modifier.semantics { isTraversalGroup = true }.testTag("second")) {
-                                if (parts == 2) Text("Not finished", Modifier.testTag("two"))
-                                NativeButton("Complete job", {}, Modifier.testTag(if (parts == 2) "three" else "two"))
-                            }
-                        }
+                        Containers(Modifier.width(width.dp), parts)
                     }
                 }
             }
@@ -187,7 +216,22 @@ class NativeActionGroupAndroidTest {
 
     @Test
     fun tabMovesTheKeyboardFocusInTheDeclaredOrder() {
-        for (direction in LayoutDirection.entries) for ((width, stacked) in listOf(600 to false, 200 to true)) runComposeUiTest {
+        assertTabOrder(threeButtons, listOf(600 to false, 200 to true)) { Buttons(it) }
+    }
+
+    @Test
+    fun tabMovesTheKeyboardFocusThroughContainersInTheDeclaredOrder() {
+        assertTabOrder(listOf("one", "two"), listOf(600 to false, 150 to true), first = "first") { Containers(it, partsInTheSecond = 1) }
+    }
+
+    /** Each width says if the group is stacked there. The [first] action then has the full width. */
+    private fun assertTabOrder(
+        names: List<String>,
+        widths: List<Pair<Int, Boolean>>,
+        first: String = names.first(),
+        group: @Composable (Modifier) -> Unit,
+    ) {
+        for (direction in LayoutDirection.entries) for ((width, stacked) in widths) runComposeUiTest {
             var inputMode: InputModeManager? = null
             setContent {
                 inputMode = LocalInputModeManager.current
@@ -195,37 +239,77 @@ class NativeActionGroupAndroidTest {
                     Themed(1f) {
                         Column {
                             NativeButton("Before", {}, Modifier.testTag("before"))
-                            Buttons(Modifier.width(width.dp))
+                            group(Modifier.width(width.dp))
                             NativeButton("After", {}, Modifier.testTag("after"))
                         }
                     }
                 }
             }
             val case = "$direction, $width wide"
-            assertEquals(stacked, size("one").width == width * 2, case)
+            assertEquals(stacked, size(first).width == width * 2, case)
             // A button takes no focus while the screen is being touched.
             assertTrue(runOnIdle { inputMode!!.requestInputMode(InputMode.Keyboard) }, case)
             assertEquals(InputMode.Keyboard, inputMode!!.inputMode, case)
             onNodeWithTag("before").requestFocus()
             fun focused() = onNode(isFocused()).fetchSemanticsNode().config[SemanticsProperties.TestTag]
             assertEquals("before", focused(), case)
-            for (name in listOf("one", "two", "three", "after")) {
+            for (name in names + "after") {
                 onNode(isFocused()).performKeyInput { pressKey(Key.Tab) }
                 assertEquals(name, focused(), case)
             }
         }
     }
 
-    /** The second is an app's own Android button. */
+    private val threeButtons = listOf("one", "two", "three")
+
+    /** The place that each action was given. Material can draw a button smaller than that, and semantics has only what it draws. */
+    private val places = mutableMapOf<String, Rect>()
+
+    /** The second button is an app's own Android button. */
     @Composable
-    private fun Buttons(modifier: Modifier) = NativeActionGroup(modifier) {
-        NativeButton("Report", {}, Modifier.testTag("one"))
-        OutlinedButton({}, Modifier.testTag("two")) { Text("Assign") }
-        NativeButton("Complete job", {}, Modifier.testTag("three"))
+    private fun Action(name: String) {
+        val modifier = Modifier.testTag(name).onGloballyPositioned { places[name] = it.boundsInRoot() }
+        when (name) {
+            "one" -> NativeButton("Report", {}, modifier)
+            "two" -> OutlinedButton({}, modifier) { Text("Assign") }
+            "text" -> Text("Assign", modifier)
+            else -> NativeButton("Complete job", {}, modifier)
+        }
+    }
+
+    @Composable
+    private fun Buttons(modifier: Modifier, names: List<String> = threeButtons) =
+        NativeActionGroup(modifier) { for (name in names) Action(name) }
+
+    /** Side by side, the button of the first action is below everything in the second. */
+    @Composable
+    private fun Containers(modifier: Modifier, partsInTheSecond: Int) = NativeActionGroup(modifier) {
+        Box(Modifier.semantics { isTraversalGroup = true }.testTag("first").height(200.dp)) {
+            NativeButton("Report", {}, Modifier.align(Alignment.BottomStart).testTag("one"))
+        }
+        Column(Modifier.semantics { isTraversalGroup = true }.testTag("second")) {
+            if (partsInTheSecond == 2) Text("Not finished", Modifier.testTag("two"))
+            NativeButton("Complete job", {}, Modifier.testTag(if (partsInTheSecond == 2) "three" else "two"))
+        }
+    }
+
+    /** Where the actions of a group are that starts at the corner of the screen and is [width] pixels wide. */
+    private fun assertPlaces(names: List<String>, stacked: Boolean, width: Int, direction: LayoutDirection, case: String) {
+        val boxes = names.map { places.getValue(it) }
+        assertEquals(0f, boxes.first().top, case)
+        if (stacked) {
+            for (box in boxes) assertEquals(0f to width.toFloat(), box.left to box.right, case)
+            for ((upper, lower) in boxes.zipWithNext()) assertEquals(upper.bottom + 24, lower.top, case)
+        } else {
+            assertEquals(1, boxes.distinctBy { it.size to it.top }.size, "$case: $boxes")
+            val fromTheLeft = if (direction == LayoutDirection.Ltr) boxes else boxes.reversed()
+            assertEquals(0f to width.toFloat(), fromTheLeft.first().left to fromTheLeft.last().right, case)
+            for ((left, right) in fromTheLeft.zipWithNext()) assertTrue(right.left - left.right in 24f..25f, "$case: $boxes")
+        }
     }
 
     /** TalkBack goes through the elements with these [tags] in this order. */
-    private fun ComposeUiTest.assertReadInOrder(view: View, case: String, tags: List<String> = listOf("one", "two", "three")) {
+    private fun ComposeUiTest.assertReadInOrder(view: View, case: String, tags: List<String>) {
         val ids = tags.map { onNodeWithTag(it).fetchSemanticsNode().id }
         // Each element names the one that is read after it.
         val next = runOnIdle {

@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.requiredWidth
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.wrapContentWidth
+import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -39,6 +40,7 @@ import androidx.compose.ui.unit.constrainHeight
 import androidx.compose.ui.unit.constrainWidth
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.roundToIntRect
+import kotlin.math.ceil
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
@@ -49,6 +51,9 @@ import kotlin.test.assertTrue
 @OptIn(ExperimentalTestApi::class)
 abstract class NativeActionGroupLayoutTest {
     private val directions = LayoutDirection.entries
+
+    /** One that takes the group as it is, and two that ask for its height first. */
+    private val parents = listOf(Modifier, Modifier.height(IntrinsicSize.Min), Modifier.height(IntrinsicSize.Max))
 
     @Test
     fun theGroupIsSideBySideAtExactlyTheWidthThatFitsAndStackedOnePixelBelow() {
@@ -133,37 +138,39 @@ abstract class NativeActionGroupLayoutTest {
 
     @Test
     fun actionsThatAskForARangeOfHeightsAreNotCutOffAndKeepTheirOwnHeightWhenStacked() {
-        for (own in listOf(60, 40, 20)) {
-            fun check(width: Int, parent: Modifier, expected: Group) {
-                var asked = IntSize.Zero
-                val group = layOut(count = 2, width, parent = { group -> Column(parent.onSizeChanged { asked = it }) { group() } }) { _, modifier ->
-                    Layout(modifier = modifier, measurePolicy = Flexible(own))
-                }
-                assertEquals(expected, group, "$own high, $width wide, $parent")
-                assertEquals(group.size, asked, "$own high, $width wide, $parent")
+        val equal = listOf(60, 40, 20).map { own -> List(3) { own } }
+        for (heights in equal + listOf(listOf(60, 40, 20), listOf(20, 40, 60))) for (count in 2..3) for (direction in directions) for (parent in parents) {
+            val own = heights.take(count)
+            val case = "$own high, $direction, $parent"
+            fun layOut(width: Int) = layOutIn(parent, count, width, direction) { index, modifier ->
+                Layout(modifier = modifier, measurePolicy = Flexible(own[index]))
             }
-            val stacked = listOf(IntRect(0, 0, 211, own), IntRect(0, own + 12, 211, own + 12 + own))
-            for (parent in listOf(Modifier, Modifier.height(IntrinsicSize.Min), Modifier.height(IntrinsicSize.Max))) {
-                check(212, parent, Group(IntSize(212, 60), listOf(IntRect(0, 0, 100, 60), IntRect(112, 0, 212, 60))))
-                check(211, parent, Group(IntSize(211, 60 + 12 + 60), stacked))
-            }
+            val fits = 100 * count + 12 * (count - 1)
+            assertEquals(sideBySide(count, 100, 60, direction), layOut(fits), case)
+
+            val group = layOut(fits - 1)
+            assertEquals(stacked(fits - 1, own).actions, group.actions, case)
+            assertEquals(IntSize(fits - 1, 60 * count + 12 * (count - 1)), group.size, case)
+            assertEquals(60 * count - own.sum(), group.size.height - group.actions.last().bottom, "$case: the rest is after the last action")
         }
     }
 
     @Test
     fun anActionOfAColumnKeepsAPartWithAWeight() {
-        for (width in listOf(212, 211)) for (parent in listOf(Modifier, Modifier.height(IntrinsicSize.Min), Modifier.height(IntrinsicSize.Max))) {
+        // Each can grow, and only up to what it asks for itself.
+        for (asks in listOf(listOf(20, 20), listOf(20, 50), listOf(50, 20))) for (direction in directions) for (parent in parents) {
             val parts = IntArray(2)
-            var asked = IntSize.Zero
-            val group = layOut(count = 2, width, parent = { group -> Column(parent.onSizeChanged { asked = it }) { group() } }) { index, modifier ->
+            fun layOut(width: Int) = layOutIn(parent, count = 2, width, direction) { index, modifier ->
                 Column(modifier) {
                     Box(Modifier.size(100.dp, 20.dp))
-                    Box(Modifier.weight(1f).onSizeChanged { parts[index] = it.height }) { Box(Modifier.size(100.dp, 20.dp)) }
+                    Box(Modifier.weight(1f).onSizeChanged { parts[index] = it.height }) { Box(Modifier.size(100.dp, asks[index].dp)) }
                 }
             }
-            assertEquals(listOf(20, 20), parts.toList(), "$width wide, $parent")
-            assertEquals(IntSize(width, if (width == 212) 40 else 40 + 12 + 40), group.size, "$width wide, $parent")
-            assertEquals(group.size, asked, "$width wide, $parent")
+            val case = "$asks, $direction, $parent"
+            assertEquals(sideBySide(2, 100, 20 + asks.max(), direction), layOut(212), case)
+            assertEquals(List(2) { asks.max() }, parts.toList(), "$case, side by side")
+            assertEquals(stacked(211, asks.map { 20 + it }), layOut(211), case)
+            assertEquals(asks, parts.toList(), "$case, stacked")
         }
     }
 
@@ -205,6 +212,45 @@ abstract class NativeActionGroupLayoutTest {
     }
 
     @Test
+    fun aTextIsAnActionItself() {
+        val labels = listOf("Report", "Complete\nthis job today")
+        val texts = arrayOfNulls<TextLayoutResult>(labels.size)
+        for (direction in directions) for (parent in parents) {
+            fun layOut(width: Int?) = layOutIn(parent, labels.size, width, direction) { index, modifier ->
+                BasicText(labels[index], modifier, onTextLayout = { texts[index] = it })
+            }
+            // The height of the lines, whatever height the group gives the text.
+            fun heights() = texts.map { ceil(it!!.multiParagraph.height).toInt() }
+            val case = "$direction, $parent"
+            val widest = layOut(width = null).actions.first().width
+            assertEquals(texts.maxOf { ceil(it!!.multiParagraph.maxIntrinsicWidth).toInt() }, widest, case)
+            val fits = 2 * widest + 12
+
+            val group = layOut(fits)
+            assertEquals(listOf(1, 2), texts.map { it!!.lineCount }, case)
+            assertEquals(sideBySide(2, widest, heights().max(), direction), group, case)
+
+            // The second label needs one more line in the smaller width.
+            for ((width, lines) in listOf(fits - 1 to 2, widest - 1 to 3)) {
+                val stacked = layOut(width)
+                assertEquals(listOf(1, lines), texts.map { it!!.lineCount }, "$case, $width wide")
+                assertEquals(stacked(width, heights()), stacked, "$case, $width wide")
+            }
+        }
+    }
+
+    @Test
+    fun aBoxIsAnActionItself() {
+        for (direction in directions) for (parent in parents) {
+            fun layOut(width: Int) = layOutIn(parent, count = 2, width, direction) { index, modifier ->
+                Box(modifier) { Box(Modifier.size(100.dp, listOf(20, 50)[index].dp)) }
+            }
+            assertEquals(sideBySide(2, 100, 50, direction), layOut(212), "$direction, $parent")
+            assertEquals(stacked(211, listOf(20, 50)), layOut(211), "$direction, $parent")
+        }
+    }
+
+    @Test
     fun anActionOfARowAndTextWorksInBothArrangements() {
         val labels = listOf("Report", "Complete job")
         val texts = arrayOfNulls<TextLayoutResult>(labels.size)
@@ -224,35 +270,62 @@ abstract class NativeActionGroupLayoutTest {
             val fits = 2 * widest + 12
 
             val sideBySide = layOut(fits)
-            val height = sideBySide.size.height
-            val fromTheLeft = listOf(IntRect(0, 0, widest, height), IntRect(widest + 12, 0, fits, height))
-            assertEquals(if (direction == LayoutDirection.Ltr) fromTheLeft else fromTheLeft.reversed(), sideBySide.actions)
+            val tallest = texts.maxOf { maxOf(16, it!!.size.height) }
+            assertEquals(sideBySide(2, widest, tallest, direction), sideBySide, "$direction")
             check("$direction, side by side", lines = listOf(1, 1))
 
             // The second label needs two lines in the smaller width.
             for ((width, lines) in listOf(fits - 1 to 1, widest - 1 to 2)) {
                 val case = "$direction, stacked, $width wide"
                 val group = layOut(width)
-                val (first, second) = texts.map { maxOf(16, it!!.size.height) }
-                assertEquals(listOf(IntRect(0, 0, width, first), IntRect(0, first + 12, width, first + 12 + second)), group.actions, case)
-                assertEquals(IntSize(width, first + 12 + second), group.size, case)
+                assertEquals(stacked(width, texts.map { maxOf(16, it!!.size.height) }), group, case)
                 check(case, listOf(1, lines))
             }
         }
     }
 
     @Test
-    fun anActionOfBoxWithConstraintsFailsWithComposesErrorAboutIntrinsicMeasurements() {
-        for (width in listOf(400, 100)) {
-            val error = assertFailsWith<IllegalStateException>("$width wide") {
-                layOut(count = 2, width) { _, modifier -> BoxWithConstraints(modifier) { Box(Modifier.size(60.dp, 20.dp)) } }
+    fun anActionOfBoxWithConstraintsOrALazyListFailsWithComposesErrorAboutIntrinsicMeasurements() {
+        val actions = mapOf<String, @Composable (Modifier) -> Unit>(
+            "BoxWithConstraints" to { BoxWithConstraints(it) { Box(Modifier.size(60.dp, 20.dp)) } },
+            "LazyColumn" to { LazyColumn(it) { item { Box(Modifier.size(60.dp, 20.dp)) } } },
+        )
+        for ((name, action) in actions) for (width in listOf(400, 100)) {
+            val error = assertFailsWith<IllegalStateException>("$name, $width wide") {
+                layOut(count = 2, width) { _, modifier -> action(modifier) }
             }
             val message = error.message.orEmpty()
-            assertTrue(message.startsWith("Asking for intrinsic measurements of SubcomposeLayout layouts is not supported"), message)
+            assertTrue(message.startsWith("Asking for intrinsic measurements of SubcomposeLayout layouts is not supported"), "$name: $message")
         }
     }
 
     private data class Group(val size: IntSize, val actions: List<IntRect>)
+
+    /** What is expected of [count] actions with the usual space between them. */
+    private fun sideBySide(count: Int, share: Int, height: Int, direction: LayoutDirection): Group {
+        val fromTheLeft = List(count) { IntRect(it * (share + 12), 0, it * (share + 12) + share, height) }
+        return Group(IntSize(fromTheLeft.last().right, height), if (direction == LayoutDirection.Ltr) fromTheLeft else fromTheLeft.reversed())
+    }
+
+    /** What is expected of actions with these [heights], the usual space between them and nothing after the last. */
+    private fun stacked(width: Int, heights: List<Int>): Group {
+        val actions = heights.mapIndexed { index, height -> (heights.take(index).sum() + 12 * index).let { IntRect(0, it, width, it + height) } }
+        return Group(IntSize(width, actions.last().bottom), actions)
+    }
+
+    /** The group in a [parent], which must get the size that the group has. */
+    private fun layOutIn(
+        parent: Modifier,
+        count: Int,
+        width: Int?,
+        direction: LayoutDirection,
+        action: @Composable (index: Int, modifier: Modifier) -> Unit,
+    ): Group {
+        var asked = IntSize.Zero
+        val group = layOut(count, width, direction, parent = { group -> Column(parent.onSizeChanged { asked = it }) { group() } }, action = action)
+        assertEquals(group.size, asked, "$width wide, $direction, $parent")
+        return group
+    }
 
     private fun layOut(
         labels: List<Label>,

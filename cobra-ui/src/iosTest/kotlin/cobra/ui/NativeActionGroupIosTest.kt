@@ -4,6 +4,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.requiredWidth
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
@@ -14,6 +15,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.semantics.isTraversalGroup
 import androidx.compose.ui.semantics.semantics
@@ -121,16 +123,66 @@ class NativeActionGroupHostTest {
     }
 
     @Test
-    fun voiceOverReadsTheButtonsInTheDeclaredOrder() {
-        val labels = listOf("Report", "Assign", "Complete")
-        for (direction in LayoutDirection.entries) for ((width, stacked) in listOf(390 to false, 200 to true)) {
+    fun buttonsAreSideBySideWhenTheWidestHasItsLabelOnOneLineAndStackedOnePixelBelow() {
+        val labels = listOf("Report", "OK")
+        for (textSize in TestTextSize.entries) {
+            // In pixels. Without it, each button is alone.
+            var width by mutableStateOf<Int?>(null)
+            val sizes = mutableMapOf<String, IntSize>()
+            var space = 0
+
+            @Composable
+            fun Actions() {
+                for (label in labels) NativeButton(label, {}, Modifier.onSizeChanged { sizes[label] = it })
+            }
+            buttonWindow({
+                space = with(LocalDensity.current) { 12.dp.roundToPx() }
+                when (val set = width) {
+                    null -> Column { Actions() }
+                    else -> NativeActionGroup(Modifier.requiredWidth(with(LocalDensity.current) { set.toDp() })) { Actions() }
+                }
+            }, textSize) {
+                fun checkLabels(case: String) = buttons.forEach {
+                    it.assertLabelFits("$case at $textSize")
+                    val label = it.titleLabel!!
+                    assertTrue(label.heightInPoints < 1.5 * label.font.lineHeight, "$case at $textSize: more than one line")
+                }
+                fun check(case: String, expected: List<IntSize>) {
+                    settle()
+                    assertEquals(expected, labels.map { sizes[it] }, "$case at $textSize")
+                    checkLabels(case)
+                }
+                checkLabels("alone")
+                val (report, ok) = labels.map { sizes.getValue(it) }
+                val widest = maxOf(report.width, ok.width)
+                val shared = IntSize(widest, maxOf(report.height, ok.height))
+                val fits = 2 * widest + space
+                width = fits
+                check("side by side", listOf(shared, shared))
+                assertEquals(button("Report").box.top, button("OK").box.top, 0.01, "side by side at $textSize")
+                width = fits - 1
+                check("stacked", listOf(report, ok).map { IntSize(fits - 1, it.height) })
+                assertEquals(button("Report").box.bottom + 12, button("OK").box.top, 0.5, "stacked at $textSize")
+            }
+        }
+    }
+
+    @Test
+    fun voiceOverReadsTheActionsInTheDeclaredOrder() {
+        val three = listOf("Report", "Assign", "Complete")
+        // The second of each pair is the action that is a text.
+        val groups = listOf(three to null, listOf("Report", "Complete") to null, three to "Assign")
+        for ((labels, text) in groups) for (direction in LayoutDirection.entries) for ((width, stacked) in listOf(390 to false, 200 to true)) {
             buttonWindow({
                 CompositionLocalProvider(LocalLayoutDirection provides direction) {
-                    NativeActionGroup(Modifier.width(width.dp)) { for (label in labels) NativeButton(label, {}) }
+                    NativeActionGroup(Modifier.width(width.dp)) {
+                        for (label in labels) if (label == text) BasicText(label) else NativeButton(label, {})
+                    }
                 }
             }) {
-                val case = "$direction, $width wide"
+                val case = "$labels, text $text, $direction, $width wide"
                 assertEquals(stacked, button("Report").box.width > 199, case)
+                if (text == null) assertPlaces(labels.map { button(it).box }, stacked, width.toDouble(), direction, case)
                 assertEquals(labels, button("Report").window!!.accessibleLabels(), case)
             }
         }
@@ -159,6 +211,22 @@ class NativeActionGroupHostTest {
                 assertEquals(listOfNotNull("Report", "Not finished".takeIf { parts == 2 }, "Complete"), button("Report").window!!.accessibleLabels(), case)
             }
         }
+    }
+}
+
+/** Where the buttons of a group are that is [width] points wide. */
+private fun assertPlaces(boxes: List<Box>, stacked: Boolean, width: Double, direction: LayoutDirection, case: String) {
+    if (stacked) {
+        for (box in boxes) assertEquals(width, box.width, 0.5, case)
+        for ((upper, lower) in boxes.zipWithNext()) assertEquals(upper.bottom + 12, lower.top, 0.5, case)
+    } else {
+        for (box in boxes) {
+            assertEquals(boxes.first().width, box.width, 0.5, case)
+            assertEquals(boxes.first().top to boxes.first().bottom, box.top to box.bottom, case)
+        }
+        val fromTheLeft = if (direction == LayoutDirection.Ltr) boxes else boxes.reversed()
+        assertEquals(width, fromTheLeft.last().right - fromTheLeft.first().left, 0.5, case)
+        for ((left, right) in fromTheLeft.zipWithNext()) assertEquals(left.right + 12, right.left, 0.5, case)
     }
 }
 
