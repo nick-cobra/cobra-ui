@@ -51,7 +51,7 @@ replay, navigation policy or process-death guarantee is introduced.
 
 ## Platform-adaptive theming
 
-`CobraTheme` resolves platform semantic colors (`CobraTheme.colors`: `background`, `secondaryBackground`, `tertiaryBackground`, grouped background variants, `label`, `secondaryLabel`, `tertiaryLabel`, `placeholderLabel`, `separator`, `opaqueSeparator`, system fills, `accent`/`onAccent`, and `destructive`/`onDestructive`) and live traits (`CobraTheme.appearance`: `isDark`, `isHighContrast`, `reduceTransparency`, `isElevated`, and `fontScale`).
+`CobraTheme` resolves platform semantic colors (`CobraTheme.colors`: `background`, `secondaryBackground`, `tertiaryBackground`, grouped background variants, `label`, `secondaryLabel`, `tertiaryLabel`, `placeholderLabel`, `separator`, `opaqueSeparator`, system fills, `accent`/`onAccent`, and `destructive`/`onDestructive`), [text styles](#typography) (`CobraTheme.typography`) and live traits (`CobraTheme.appearance`: `isDark`, `isHighContrast`, `reduceTransparency`, `isElevated`, and `fontScale`).
 
 On iOS, dynamic `UIColor` values resolve against the hosting `UIViewController`'s live `traitCollection` (including `overrideUserInterfaceStyle`, modal elevation, and high contrast) and recompose automatically when traits or accessibility notifications change. On Android, colors map from Material 3 dynamic colors (API 31+), standard Material 3 light/dark schemes or the scheme the app supplies, with API 34+ contrast detection. Pass `applyMaterialTheme = false` to coexist with an existing custom `MaterialTheme`.
 
@@ -145,6 +145,34 @@ Android components take their colours, typography and shapes from a `MaterialThe
 | `NativeButton` | The theme in place around the call. |
 
 An alert, picker, menu or button called inside a sheet's content uses the sheet's theme. Call the others inside `AppTheme`. If `themedRoot` applies no theme, an Android sheet keeps the one around its call, but an iOS sheet has its own Compose root and gets none, so always apply your theme there.
+
+### Typography
+
+`CobraTheme.typography` has six text styles for shared screens:
+
+```kotlin
+CobraTheme {
+    Text("Your tasks", style = CobraTheme.typography.largeTitle, color = CobraTheme.colors.label)
+    Text("Due on Friday", style = CobraTheme.typography.secondary, color = CobraTheme.colors.secondaryLabel)
+}
+```
+
+| Style | iOS text style | Android Material style |
+| --- | --- | --- |
+| `largeTitle` | Large Title | `headlineLarge` |
+| `title` | Title 2 | `titleLarge` |
+| `headline` | Headline | `titleMedium` |
+| `body` | Body | `bodyLarge` |
+| `secondary` | Subheadline | `bodyMedium` |
+| `caption` | Footnote | `bodySmall` |
+
+- **iOS:** each style has the size, line height and weight that UIKit gives its text style, in the system font. They change while the app is open when the person changes the text size or turns Bold Text on.
+- **Android:** the styles are those of the `MaterialTheme` around the `CobraTheme` call, unchanged. To keep your app's own fonts, set them in your `MaterialTheme` and call `CobraTheme` inside it, as `AppTheme` does above. This works for both values of `applyMaterialTheme`.
+- **Do not add a font scale of your own.** The styles already follow the system text size on both platforms. If you multiply their sizes by `CobraTheme.appearance.fontScale`, or by a scale you read from the system, the text grows twice.
+- **Colour:** the iOS styles set none, so pass one from `CobraTheme.colors`, or put the text in a `Surface` that sets it. On Android, a colour in your own style is kept unless you pass another.
+- **Material components:** they keep the typography of the `MaterialTheme` around them. `CobraTheme` does not change it, on either platform.
+
+Outside a `CobraTheme`, the styles have the iOS sizes at the default text size.
 
 ## Step sheets
 

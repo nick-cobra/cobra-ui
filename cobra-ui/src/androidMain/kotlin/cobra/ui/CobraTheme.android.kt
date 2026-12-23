@@ -5,6 +5,7 @@ import android.content.Context
 import android.os.Build
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.material3.ColorScheme
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.dynamicDarkColorScheme
 import androidx.compose.material3.dynamicLightColorScheme
@@ -24,8 +25,9 @@ internal actual fun rememberPlatformCobraThemeState(
     val context = LocalContext.current
     val isDark = darkTheme ?: isSystemInDarkTheme()
     val fontScale = LocalDensity.current.fontScale
+    val material = MaterialTheme.typography
 
-    return remember(context, androidColorScheme, isDark, accent, fontScale) {
+    return remember(context, androidColorScheme, isDark, accent, fontScale, material) {
         val scheme = androidColorScheme ?: if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
             if (isDark) dynamicDarkColorScheme(context) else dynamicLightColorScheme(context)
         } else {
@@ -58,6 +60,14 @@ internal actual fun rememberPlatformCobraThemeState(
             destructive = scheme.error,
             onDestructive = scheme.onError,
         )
+        val typography = CobraTypography(
+            largeTitle = material.headlineLarge,
+            title = material.titleLarge,
+            headline = material.titleMedium,
+            body = material.bodyLarge,
+            secondary = material.bodyMedium,
+            caption = material.bodySmall,
+        )
         val highContrast = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
             runCatching {
                 val manager = context.getSystemService(Context.UI_MODE_SERVICE) as? UiModeManager
@@ -73,6 +83,6 @@ internal actual fun rememberPlatformCobraThemeState(
             isElevated = false,
             fontScale = fontScale,
         )
-        CobraThemeState(colors = colors, appearance = appearance)
+        CobraThemeState(colors = colors, typography = typography, appearance = appearance)
     }
 }

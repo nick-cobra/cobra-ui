@@ -22,6 +22,7 @@ import platform.CoreGraphics.CGRectZero
 import platform.Foundation.NSNotification
 import platform.Foundation.NSNotificationCenter
 import platform.Foundation.NSOperationQueue
+import platform.UIKit.UIAccessibilityBoldTextStatusDidChangeNotification
 import platform.UIKit.UIAccessibilityContrastHigh
 import platform.UIKit.UIAccessibilityDarkerSystemColorsEnabled
 import platform.UIKit.UIAccessibilityDarkerSystemColorsStatusDidChangeNotification
@@ -85,6 +86,7 @@ internal actual fun rememberPlatformCobraThemeState(
     val controller = LocalUIViewController.current
     val systemDark = isSystemInDarkTheme()
     val fontScale = LocalDensity.current.fontScale
+    val fonts = LocalIosFontSource.current
     var revision by remember { mutableIntStateOf(0) }
 
     DisposableEffect(controller) {
@@ -95,6 +97,7 @@ internal actual fun rememberPlatformCobraThemeState(
             UIAccessibilityDarkerSystemColorsStatusDidChangeNotification,
             UIAccessibilityReduceTransparencyStatusDidChangeNotification,
             UIContentSizeCategoryDidChangeNotification,
+            UIAccessibilityBoldTextStatusDidChangeNotification,
         )
         val tokens = names.map { name ->
             center.addObserverForName(
@@ -109,7 +112,7 @@ internal actual fun rememberPlatformCobraThemeState(
         }
     }
 
-    return remember(controller, darkTheme, accent, systemDark, fontScale, revision) {
+    return remember(controller, darkTheme, accent, systemDark, fontScale, fonts, revision) {
         val baseTraits = controller.traitCollection
         val effectiveTraits = when (darkTheme) {
             null -> baseTraits
@@ -138,6 +141,7 @@ internal actual fun rememberPlatformCobraThemeState(
             darkerSystemColorsEnabled = UIAccessibilityDarkerSystemColorsEnabled(),
             reduceTransparencyEnabled = UIAccessibilityIsReduceTransparencyEnabled(),
             fontScale = fontScale,
+            fonts = fonts,
         )
     }
 }
@@ -150,6 +154,7 @@ internal fun resolveIosCobraThemeState(
     darkerSystemColorsEnabled: Boolean = false,
     reduceTransparencyEnabled: Boolean = false,
     fontScale: Float = 1f,
+    fonts: IosFontSource = UIKitFontSource,
 ): CobraThemeState {
     fun UIColor.resolve(): Color = toComposeColor(traits)
 
@@ -189,7 +194,11 @@ internal fun resolveIosCobraThemeState(
         isElevated = traits.userInterfaceLevel == UIUserInterfaceLevelElevated,
         fontScale = fontScale,
     )
-    return CobraThemeState(colors = colors, appearance = appearance)
+    return CobraThemeState(
+        colors = colors,
+        typography = resolveIosTypography(traits, fontScale, fonts),
+        appearance = appearance,
+    )
 }
 
 @OptIn(ExperimentalForeignApi::class)
