@@ -53,7 +53,7 @@ private data class ActionGroupMeasurePolicy(private val spacing: Dp) : MeasurePo
         val oneRow = widthSideBySide(measurables)
         val width = if (constraints.hasBoundedWidth) constraints.maxWidth else constraints.constrainWidth(oneRow)
         if (measurables.size > 1 && width < oneRow) {
-            val actions = measurables.map { it.measure(Constraints.fixedWidth(width)) }
+            val actions = measurables.map { it.measure(Constraints.fixed(width, it.maxIntrinsicHeight(width))) }
             val height = constraints.constrainHeight(actions.sumOf { it.height } + gaps(actions))
             return layout(width, height) {
                 actions.fold(0) { y, action ->
@@ -87,11 +87,12 @@ private data class ActionGroupMeasurePolicy(private val spacing: Dp) : MeasurePo
     private fun Density.widthSideBySide(actions: List<IntrinsicMeasurable>): Int =
         actions.size * (actions.maxOfOrNull { it.maxIntrinsicWidth(Constraints.Infinity) } ?: 0) + gaps(actions)
 
+    /** The height that the group is then measured with: from the largest height that each action asks for. */
     private fun Density.heightAt(actions: List<IntrinsicMeasurable>, width: Int): Int {
         if (actions.isEmpty()) return 0
-        if (width < widthSideBySide(actions)) return actions.sumOf { it.minIntrinsicHeight(width) } + gaps(actions)
+        if (width < widthSideBySide(actions)) return actions.sumOf { it.maxIntrinsicHeight(width) } + gaps(actions)
         val share = share(actions, if (width == Constraints.Infinity) widthSideBySide(actions) else width)
-        return actions.maxOf { it.minIntrinsicHeight(share) }
+        return actions.maxOf { it.maxIntrinsicHeight(share) }
     }
 
     private fun Density.share(actions: List<*>, width: Int): Int = (width - gaps(actions)) / actions.size

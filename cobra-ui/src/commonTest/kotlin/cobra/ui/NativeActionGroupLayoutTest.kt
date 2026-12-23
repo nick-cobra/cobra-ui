@@ -130,6 +130,35 @@ abstract class NativeActionGroupLayoutTest {
     }
 
     @Test
+    fun everyActionGetsTheLargestHeightThatItAsksFor() {
+        fun check(width: Int, expected: Group) {
+            assertEquals(expected, layOut(count = 2, width) { _, modifier -> Layout(modifier = modifier, measurePolicy = Flexible) }, "$width")
+            for (size in IntrinsicSize.entries) {
+                val parent: @Composable (@Composable () -> Unit) -> Unit = { group -> Column(Modifier.height(size)) { group() } }
+                val asked = layOut(count = 2, width, parent = parent) { _, modifier -> Layout(modifier = modifier, measurePolicy = Flexible) }
+                assertEquals(expected, asked, "$width, a parent asks for the $size height")
+            }
+        }
+        check(212, Group(IntSize(212, 60), listOf(IntRect(0, 0, 100, 60), IntRect(112, 0, 212, 60))))
+        check(211, Group(IntSize(211, 132), listOf(IntRect(0, 0, 211, 60), IntRect(0, 72, 211, 132))))
+    }
+
+    @Test
+    fun anActionOfAColumnKeepsAPartWithAWeight() {
+        for (width in listOf(212, 211)) for (parent in listOf(Modifier, Modifier.height(IntrinsicSize.Min), Modifier.height(IntrinsicSize.Max))) {
+            val parts = IntArray(2)
+            val group = layOut(count = 2, width, parent = { group -> Column(parent) { group() } }) { index, modifier ->
+                Column(modifier) {
+                    Box(Modifier.size(100.dp, 20.dp))
+                    Box(Modifier.weight(1f).onSizeChanged { parts[index] = it.height }) { Box(Modifier.size(100.dp, 20.dp)) }
+                }
+            }
+            assertEquals(listOf(20, 20), parts.toList(), "$width wide, $parent")
+            assertEquals(IntSize(width, if (width == 212) 40 else 40 + 12 + 40), group.size, "$width wide, $parent")
+        }
+    }
+
+    @Test
     fun noActionTakesNoSpace() {
         for (width in listOf(200, null)) assertEquals(IntSize.Zero, layOut(emptyList(), width).size)
         for (size in IntrinsicSize.entries) {
@@ -276,6 +305,17 @@ private fun TestGroup(
             }
         }
     }
+}
+
+/** Says that it could be 20 to 60 high, and is 40 high without a limit. */
+private data object Flexible : MeasurePolicy {
+    override fun MeasureScope.measure(measurables: List<Measurable>, constraints: Constraints) =
+        layout(constraints.constrainWidth(100), constraints.constrainHeight(40)) {}
+
+    override fun IntrinsicMeasureScope.minIntrinsicWidth(measurables: List<IntrinsicMeasurable>, height: Int) = 100
+    override fun IntrinsicMeasureScope.maxIntrinsicWidth(measurables: List<IntrinsicMeasurable>, height: Int) = 100
+    override fun IntrinsicMeasureScope.minIntrinsicHeight(measurables: List<IntrinsicMeasurable>, width: Int) = 20
+    override fun IntrinsicMeasureScope.maxIntrinsicHeight(measurables: List<IntrinsicMeasurable>, width: Int) = 60
 }
 
 /** Like text: [length] pixels on one line, and more lines in less width. Its longest word is half of it. */
