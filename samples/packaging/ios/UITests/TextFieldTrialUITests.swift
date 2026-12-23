@@ -263,7 +263,10 @@ final class TextFieldTrialUITests: XCTestCase {
             let brightness = keepScreen("\(form) \(name)")
             // The page's own background fills most of the screen.
             if appearance == .dark {
-                XCTAssertLessThan(brightness, 0.35, "\(form): the dark capture is not dark")
+                XCTAssertLessThan(brightness, 0.35, """
+                \(form): the dark capture is not dark. A new simulator can stay light until it restarts: run \
+                `xcrun simctl ui <UDID> appearance dark` once, restart it, and test again.
+                """)
             } else {
                 XCTAssertGreaterThan(brightness, 0.65, "\(form): the light capture is not light")
             }
@@ -462,7 +465,8 @@ extension TextFieldTrialUITests {
                 XCTAssertTrue(touched.contains(key), "\(label): \(touched)")
                 app.keyboards.keys[character].doubleTap()
                 let typed = speech(from: voiceOver, for: 3)
-                // Neither form says a character typed into the password. Only the touched key is spoken.
+                // For the password this looks only for the single letter. In the recorded runs only the touched key
+                // was spoken there, but longer speech, or a letter that this did not hear, would also pass.
                 XCTAssertEqual(typed.contains(character), label == "Name", "\(label): \(typed)")
             }
             XCTAssertTrue(waitUntil { self.value(of: label) == value }, self.value(of: label))
@@ -494,7 +498,8 @@ extension TextFieldTrialUITests {
     }
 
     /// The keyboard covers the notes. VoiceOver reaches them only in form B, and only when it comes from a field
-    /// above the password, because the form then scrolls at the password. Otherwise it goes on to a later row.
+    /// above the password, because the form then scrolls at the password. Otherwise it goes on to a later row. From
+    /// the password itself it sometimes goes into the keyboard instead, to its "Passwords" button or its first key.
     private func checkVoiceOverBehindTheKeyboard(_ form: Form) throws {
         guard #available(iOS 27.0, *) else { throw XCTSkip("Controlling VoiceOver needs iOS 27") }
         for (label, expected) in [("Name", ["Email", "Password"]), ("Password", [])] {
@@ -504,6 +509,8 @@ extension TextFieldTrialUITests {
             XCTAssertTrue(app.keyboards.firstMatch.existsWithin(10), app.debugDescription)
             settle()
             settle()
+            let isEditing = { (try? voiceOver.currentSpeech().utterance)?.contains("Is editing") == true }
+            XCTAssertTrue(waitUntil(isEditing), "VoiceOver is not on the \(label) field")
             XCTAssertGreaterThan(field("Notes").frame.maxY, keyboardTop, "the keyboard does not cover the notes")
             for next in expected { XCTAssertEqual(fieldName(in: try moveForward(voiceOver)), next) }
             let spoken = try moveForward(voiceOver)
@@ -512,6 +519,10 @@ extension TextFieldTrialUITests {
             if form == .b, label == "Name" {
                 XCTAssertEqual(fieldName(in: spoken), "Notes", spoken)
                 XCTAssertLessThanOrEqual(field("Notes").frame.maxY, keyboardTop + 1)
+            } else if label == "Password", let key = ["Passwords Button": "q ", "q Qwuh-bec": "w "][spoken] {
+                // In the keyboard. The next move must go to the next key, not to the notes.
+                let next = try moveForward(voiceOver)
+                XCTAssertTrue(next.hasPrefix(key), "after \(spoken): \(next)")
             } else {
                 XCTAssertTrue(spoken.hasPrefix("Example row"), "\(label): \(spoken)")
             }
