@@ -17,6 +17,11 @@ import androidx.compose.ui.Modifier
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.viewmodel.compose.LocalViewModelStoreOwner
 
+/** Material's own rule: Back first collapses an expanded sheet that has a partial height. */
+@OptIn(ExperimentalMaterial3Api::class)
+internal val SheetState.backWouldDismiss: Boolean
+    get() = !(currentValue == SheetValue.Expanded && hasPartiallyExpandedState)
+
 @Composable
 public actual fun NativeSheet(
     onDismissRequest: () -> Unit,
@@ -72,7 +77,8 @@ public actual fun NativeSheet(
             sheetState = sheetState,
             sheetGesturesEnabled = !holdDetent,
             properties = ModalBottomSheetProperties(
-                shouldDismissOnBackPress = !holdDetent,
+                // Material shrinks the sheet with a Back gesture and does not undo that when the guard refuses.
+                shouldDismissOnBackPress = !holdDetent && !(dismissGuarded && sheetState.backWouldDismiss),
                 shouldDismissOnClickOutside = !holdDetent,
             ),
             modifier = modifier,

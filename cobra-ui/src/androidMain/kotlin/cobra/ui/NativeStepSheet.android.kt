@@ -1,7 +1,9 @@
 package cobra.ui
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.ModalBottomSheetProperties
 import androidx.compose.material3.SheetState
 import androidx.compose.material3.SheetValue
 import androidx.compose.material3.rememberModalBottomSheetState
@@ -13,6 +15,7 @@ import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
@@ -22,6 +25,7 @@ import androidx.lifecycle.viewmodel.compose.LocalViewModelStoreOwner
 import kotlin.coroutines.cancellation.CancellationException
 import kotlin.coroutines.coroutineContext
 import kotlinx.coroutines.ensureActive
+import kotlinx.coroutines.launch
 
 public actual val nativeStepSheetHostsSteps: Boolean = false
 
@@ -100,19 +104,34 @@ public actual fun <S : Any> NativeStepSheet(
             },
         )
         surface.state = sheetState
+        val scope = rememberCoroutineScope()
+        val userDismissed = {
+            if (shown && !surface.hiding) {
+                shown = false
+                // Material has already hidden the sheet, so the answer cannot change anything.
+                currentOnDismissRequest()
+                currentOnDismissed()
+            }
+        }
+        val refusedByLiveGuard = dismissGuard()
+        val refusesBack = (dismissGuarded || refusedByLiveGuard) && sheetState.backWouldDismiss
         environment.themedRoot {
             ModalBottomSheet(
-                onDismissRequest = {
-                    if (shown && !surface.hiding) {
-                        shown = false
-                        // Material has already hidden the sheet, so the answer cannot change anything.
-                        currentOnDismissRequest()
-                        currentOnDismissed()
-                    }
-                },
+                onDismissRequest = userDismissed,
                 sheetState = sheetState,
+                // Material shrinks the sheet with a Back gesture and does not undo that when a guard refuses.
+                properties = ModalBottomSheetProperties(shouldDismissOnBackPress = !refusesBack),
                 modifier = modifier,
             ) {
+                // The live guard can be released without a recomposition, so ask it again. A step's handler comes first.
+                BackHandler(enabled = refusesBack && refusedByLiveGuard) {
+                    scope.launch {
+                        // A refused hide() looks like a finished one while the sheet is still opening.
+                        if (guarded || liveDismissGuard()) return@launch
+                        sheetState.hide()
+                        if (!sheetState.isVisible) userDismissed()
+                    }
+                }
                 CompositionLocalProvider(
                     LocalViewModelStoreOwner provides environment.viewModelStoreOwner,
                     LocalLifecycleOwner provides environment.lifecycleOwner,

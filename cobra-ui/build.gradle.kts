@@ -46,11 +46,13 @@ kotlin {
             implementation("org.jetbrains.kotlinx:kotlinx-coroutines-test:1.11.0")
             implementation("org.jetbrains.compose.ui:ui-test:1.13.0")
         }
+        androidMain.dependencies {
+            implementation("androidx.activity:activity-compose:1.13.0")
+        }
         getByName("androidHostTest").dependencies {
             implementation(kotlin("test-junit"))
             implementation("org.jetbrains.compose.foundation:foundation:1.13.0")
             implementation("org.jetbrains.compose.ui:ui-test-junit4:1.13.0")
-            implementation("androidx.activity:activity-compose:1.13.0")
             implementation("androidx.test.ext:junit:1.3.0")
             implementation("org.robolectric:robolectric:4.16.1")
         }

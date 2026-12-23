@@ -20,6 +20,13 @@ Clearing the hold restores normal movement without remounting. If
 `dismissGuarded` remains true, movement is allowed but dismissal stays blocked.
 Callers still own their own buttons and whether the sheet stays composed.
 
+On Android, a Back gesture that a guard refuses does not move the sheet. Back
+still collapses an expanded Medium sheet to its partial height under a guard,
+and that gesture keeps Material's animation. **Known limit:** if the guard is
+raised after the finger has started the gesture, Back is refused but the sheet
+can stay slightly smaller while the guard is on, and after that until a later
+gesture is cancelled or the sheet opens again. Material offers no way to reset it.
+
 Supply `NativePresentationEnvironment` with the current feature
 `ViewModelStoreOwner`, `LifecycleOwner` and a composable themed-root function.
 `rememberNativePresentationEnvironment { body -> MyTheme { body() } }` reads the
@@ -196,7 +203,7 @@ it out. `NativePresentationEnvironment` works as for `NativeSheet`.
 | `onDismissRequest` | A user dismissal of the whole flow. Answer `Accepted` if you will end the presentation, or `Refused`. |
 | `confirmBeforeDismiss` | Unsaved changes: a swipe-down keeps the sheet and calls `onDismissAttempt` every time. |
 | `dismissGuarded` | A write in flight: every user exit is refused without a callback. It wins over `confirmBeforeDismiss`. |
-| `dismissGuard` | A live `() -> Boolean` check consulted at swipe, close, and Back admission so a guard raised after the last composed frame still vetoes dismissal (#12). |
+| `dismissGuard` | A live `() -> Boolean` check consulted at swipe, close, and Back admission so a guard raised after the last composed frame still vetoes dismissal (#12). Android also calls it during composition, so keep it fast and free of side effects. |
 | `presented` | Set false to dismiss with animation while the call stays composed. |
 | `onDismissed` | Runs once after a presentation has left the screen. |
 
@@ -233,11 +240,19 @@ a step whose platform draws the bar.
 Android renders only the top step in one Material `ModalBottomSheet` and draws no
 bar: the step content supplies Back and Close, and intercepts the system Back for
 pushed steps. State that must survive a push or pop belongs to the caller. While
-`dismissGuarded`, Back, scrim and swipe are refused before any animation.
-Otherwise they hide the sheet, then call `onDismissRequest` once and
-`onDismissed`; the answer cannot restore the sheet. A caller that keeps editing
-after such a hide sets `presented` to false and then true. `confirmBeforeDismiss`
-has no effect on Android, and `FullScreen` shows an expanded sheet.
+`dismissGuarded`, Back, scrim and swipe do not dismiss the sheet, and a Back gesture
+that is refused does not move it. As with `NativeSheet`, Back still collapses an
+expanded Medium sheet to its partial height, with Material's animation. The same
+holds while `dismissGuard` answers true, and Back asks it again when it arrives. Let
+`dismissGuard` read Compose state: the known limit of `NativeSheet` above also
+applies when its answer becomes true through a value that Compose cannot observe and
+nothing recomposes.
+
+Without a guard, Back, scrim and swipe hide the sheet, then call
+`onDismissRequest` once and `onDismissed`; the answer cannot restore the sheet. A
+caller that keeps editing after such a hide sets `presented` to false and then
+true. `confirmBeforeDismiss` has no effect on Android, and `FullScreen` shows an
+expanded sheet.
 
 ## Plain confirmation alerts
 
@@ -257,7 +272,11 @@ without a callback and does not return, so close the upper one first.
 Android retains Material 3's alert and action order/colour roles. The container
 and action modifiers apply only there; optional `android*Button` slots preserve
 caller-owned filled/outlined/custom actions verbatim. If a slot is supplied, that
-slot owns its callback and enabled state. iOS uses only the semantic metadata to
+slot owns its callback and enabled state. A message that does not fit scrolls on
+Android, while the title and the actions stay in place. A changed message starts at
+its top again. **Known limit:** a long
+title or three stacked actions, in a very low window at a large text size, can
+leave less than one line for the message. iOS uses only the semantic metadata to
 create a real `UIAlertController(.alert)` and at most three `UIAlertAction`s.
 Supply at most one Cancel role, as required by UIKit. A non-destructive confirm
 is preferred; destructive and cancel roles remain native. Outside taps do not
