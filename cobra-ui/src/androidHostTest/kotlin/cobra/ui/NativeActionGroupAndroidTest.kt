@@ -3,6 +3,7 @@ package cobra.ui
 import android.accessibilityservice.AccessibilityServiceInfo
 import android.view.View
 import android.view.accessibility.AccessibilityManager
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.height
@@ -16,6 +17,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.InputMode
 import androidx.compose.ui.input.InputModeManager
@@ -27,6 +29,8 @@ import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.semantics.isTraversalGroup
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.isFocused
@@ -147,19 +151,37 @@ class NativeActionGroupAndroidTest {
             }
             val case = "$direction, $width wide"
             assertEquals(stacked, size("one").width == width * 2, case)
-            val names = listOf("one", "two", "three")
-            val ids = names.map { onNodeWithTag(it).fetchSemanticsNode().id }
-            // TalkBack goes from each element to the one this names.
-            val next = runOnIdle {
-                val provider = view!!.accessibilityNodeProvider
-                ids.map { id ->
-                    val info = provider.createAccessibilityNodeInfo(id)!!
-                    provider.addExtraDataToAccessibilityNodeInfo(id, info, TRAVERSAL_BEFORE, null)
-                    info.extras.getInt(TRAVERSAL_BEFORE, -1)
+            assertReadInOrder(view!!, case)
+        }
+    }
+
+    @Test
+    fun talkBackReadsContainersInTheDeclaredOrder() {
+        val manager = RuntimeEnvironment.getApplication().getSystemService(AccessibilityManager::class.java)
+        shadowOf(manager).setEnabled(true)
+        shadowOf(manager).setEnabledAccessibilityServiceList(listOf(AccessibilityServiceInfo()))
+        for (direction in LayoutDirection.entries) for ((width, stacked) in listOf(600 to false, 150 to true)) for (parts in 1..2) runComposeUiTest {
+            var view: View? = null
+            setContent {
+                view = LocalView.current
+                CompositionLocalProvider(LocalLayoutDirection provides direction) {
+                    Themed(1f) {
+                        NativeActionGroup(Modifier.width(width.dp)) {
+                            // Side by side, the button of the first action is below everything in the second.
+                            Box(Modifier.semantics { isTraversalGroup = true }.testTag("first").height(200.dp)) {
+                                NativeButton("Report", {}, Modifier.align(Alignment.BottomStart).testTag("one"))
+                            }
+                            Column(Modifier.semantics { isTraversalGroup = true }.testTag("second")) {
+                                if (parts == 2) Text("Not finished", Modifier.testTag("two"))
+                                NativeButton("Complete job", {}, Modifier.testTag(if (parts == 2) "three" else "two"))
+                            }
+                        }
+                    }
                 }
             }
-            assertEquals(ids.drop(1), next.dropLast(1), case)
-            assertFalse(next.last() in ids, case)
+            val case = "$direction, $width wide, $parts in the second"
+            assertEquals(stacked, isStacked(), case)
+            assertReadInOrder(view!!, case, listOf("one", "two", "three").take(1 + parts))
         }
     }
 
@@ -170,7 +192,13 @@ class NativeActionGroupAndroidTest {
             setContent {
                 inputMode = LocalInputModeManager.current
                 CompositionLocalProvider(LocalLayoutDirection provides direction) {
-                    Themed(1f) { Buttons(Modifier.width(width.dp)) }
+                    Themed(1f) {
+                        Column {
+                            NativeButton("Before", {}, Modifier.testTag("before"))
+                            Buttons(Modifier.width(width.dp))
+                            NativeButton("After", {}, Modifier.testTag("after"))
+                        }
+                    }
                 }
             }
             val case = "$direction, $width wide"
@@ -178,10 +206,10 @@ class NativeActionGroupAndroidTest {
             // A button takes no focus while the screen is being touched.
             assertTrue(runOnIdle { inputMode!!.requestInputMode(InputMode.Keyboard) }, case)
             assertEquals(InputMode.Keyboard, inputMode!!.inputMode, case)
-            onNodeWithTag("one").requestFocus()
+            onNodeWithTag("before").requestFocus()
             fun focused() = onNode(isFocused()).fetchSemanticsNode().config[SemanticsProperties.TestTag]
-            assertEquals("one", focused(), case)
-            for (name in listOf("two", "three")) {
+            assertEquals("before", focused(), case)
+            for (name in listOf("one", "two", "three", "after")) {
                 onNode(isFocused()).performKeyInput { pressKey(Key.Tab) }
                 assertEquals(name, focused(), case)
             }
@@ -194,6 +222,22 @@ class NativeActionGroupAndroidTest {
         NativeButton("Report", {}, Modifier.testTag("one"))
         OutlinedButton({}, Modifier.testTag("two")) { Text("Assign") }
         NativeButton("Complete job", {}, Modifier.testTag("three"))
+    }
+
+    /** TalkBack goes through the elements with these [tags] in this order. */
+    private fun ComposeUiTest.assertReadInOrder(view: View, case: String, tags: List<String> = listOf("one", "two", "three")) {
+        val ids = tags.map { onNodeWithTag(it).fetchSemanticsNode().id }
+        // Each element names the one that is read after it.
+        val next = runOnIdle {
+            val provider = view.accessibilityNodeProvider
+            ids.map { id ->
+                val info = provider.createAccessibilityNodeInfo(id)!!
+                provider.addExtraDataToAccessibilityNodeInfo(id, info, TRAVERSAL_BEFORE, null)
+                info.extras.getInt(TRAVERSAL_BEFORE, -1)
+            }
+        }
+        assertEquals(ids.drop(1), next.dropLast(1), case)
+        assertFalse(next.last() in ids, case)
     }
 
     private fun ComposeUiTest.size(tag: String) = onNodeWithTag(tag).fetchSemanticsNode().size
@@ -212,6 +256,11 @@ class NativeActionGroupAndroidTest {
     private fun ComposeUiTest.assertLabelFits(label: String, case: String) {
         val layout = textLayout(label)
         assertFalse(layout.didOverflowHeight, "$case: $label")
+        val width = onNodeWithText(label, useUnmergedTree = true).fetchSemanticsNode().size.width
+        for (line in 0 until layout.lineCount) {
+            assertTrue(layout.getLineRight(line) - layout.getLineLeft(line) <= width + 1, "$case: line $line of $label is wider than $width")
+        }
+        assertFalse(layout.isLineEllipsized(layout.lineCount - 1), "$case: $label")
         assertEquals(label.length, layout.getLineEnd(layout.lineCount - 1), "$case: $label")
     }
 }

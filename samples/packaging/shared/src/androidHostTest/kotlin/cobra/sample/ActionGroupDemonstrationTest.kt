@@ -17,6 +17,7 @@ import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
+import kotlin.test.assertTrue
 
 private val Labels = listOf("Report", "Complete job")
 
@@ -47,8 +48,14 @@ class ActionGroupDemonstrationTest {
             compose.onNodeWithText("Last action: $label").assertExists()
             val layouts = mutableListOf<TextLayoutResult>()
             compose.onNodeWithText(label, useUnmergedTree = true).performSemanticsAction(SemanticsActions.GetTextLayoutResult) { it(layouts) }
-            assertFalse(layouts.single().didOverflowHeight, label)
-            assertEquals(label.length, layouts.single().getLineEnd(layouts.single().lineCount - 1), label)
+            val layout = layouts.single()
+            assertFalse(layout.didOverflowHeight, label)
+            val width = compose.onNodeWithText(label, useUnmergedTree = true).fetchSemanticsNode().size.width
+            for (line in 0 until layout.lineCount) {
+                assertTrue(layout.getLineRight(line) - layout.getLineLeft(line) <= width + 1, "$label, line $line")
+            }
+            assertFalse(layout.isLineEllipsized(layout.lineCount - 1), label)
+            assertEquals(label.length, layout.getLineEnd(layout.lineCount - 1), label)
         }
         val (report, complete) = Labels.map { compose.onNodeWithText(it).fetchSemanticsNode().boundsInRoot }
         assertEquals(stacked, complete.top >= report.bottom)

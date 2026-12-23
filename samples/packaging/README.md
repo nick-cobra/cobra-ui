@@ -57,6 +57,12 @@ Android API 26 and iOS 16. The Android build uses compile SDK 37.1. Native verif
 records the actual device, OS, Xcode/Swift toolchain, source digests and results.
 These build minima do not substitute for that runtime evidence.
 
+## Narrow window
+
+Launch the iOS sample with `--narrow-window` to show it in a window that is 320
+points wide. The window keeps the size that it has at launch. `PackagingActionGroupTests` uses it to check that the actions of the
+Gallery's action group are stacked there.
+
 ## Kotlin shell trial
 
 Launch the iOS sample with `--shell-trial` to open two tabs whose labels, badge,

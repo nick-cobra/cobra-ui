@@ -431,11 +431,20 @@ Each direct child is one action. Your app can use its own Android buttons and ot
 
 Buttons, text, `Row`, `Column` and `Box` meet both, unless a modifier such as `requiredWidth` sets another size. `BoxWithConstraints`, lazy lists and other content built on `SubcomposeLayout` do not answer the queries, and fail with Compose's own error.
 
-- **Side by side:** every action gets the same width and the height of the tallest. Together with the spaces between them, they fill the group.
-- **Stacked:** each action is as wide as the group and has its own height, in the declared order.
+- **Side by side:** every action gets the same width, and the largest height that one of them asks for. For buttons and text, that is the height of the tallest. Together with the spaces between them, they fill the group.
+- **Stacked:** each action is as wide as the group and has its own height, in the declared order. An action that takes less than the largest height it asks for leaves the rest free at the end of the group. Buttons and text do not.
 - **The decision:** the actions are side by side when an equal share of the width is enough for the widest of them. For a button, that is its label on one line. The group decides again when its width, a label or the text size changes. It never compares a font scale.
 - **State:** both arrangements keep the same actions, so nothing they remember is lost. On iOS the `UIButton`s stay the same objects.
-- **Order:** in a right-to-left layout, side by side actions run from right to left. Screen readers follow the declared order in both arrangements. On Android, so does the Tab key. On iOS, the group adds nothing of its own to keyboard focus, and promises nothing about it.
+- **Order:** in a right-to-left layout, side by side actions run from right to left. Screen readers follow the declared order in both arrangements, if each action is itself the button or the text, or is a container that is set up as shown below. On Android, the Tab key follows the declared order too. On iOS, the group adds nothing of its own to keyboard focus, and promises nothing about it.
+
+An action that is a container, such as `Box`, `Row` or `Column`, needs `isTraversalGroup`, even with one button inside. Without it, screen readers read what is inside by its place on the screen, not in the order of the actions:
+
+```kotlin
+Column(Modifier.semantics { isTraversalGroup = true }) {
+    Text("Not finished")
+    NativeButton("Complete job", onClick = { complete() })
+}
+```
 
 The group fills the width it is offered. With no limit on the width, as in a horizontal scroll area, the actions are side by side, each as wide as the widest. One action fills the group. No action takes no space. `spacing` sets the space between the actions in both arrangements, and is `12.dp` unless you change it.
 

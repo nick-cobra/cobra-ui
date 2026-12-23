@@ -130,17 +130,20 @@ abstract class NativeActionGroupLayoutTest {
     }
 
     @Test
-    fun everyActionGetsTheLargestHeightThatItAsksFor() {
-        fun check(width: Int, expected: Group) {
-            assertEquals(expected, layOut(count = 2, width) { _, modifier -> Layout(modifier = modifier, measurePolicy = Flexible) }, "$width")
-            for (size in IntrinsicSize.entries) {
-                val parent: @Composable (@Composable () -> Unit) -> Unit = { group -> Column(Modifier.height(size)) { group() } }
-                val asked = layOut(count = 2, width, parent = parent) { _, modifier -> Layout(modifier = modifier, measurePolicy = Flexible) }
-                assertEquals(expected, asked, "$width, a parent asks for the $size height")
+    fun actionsThatAskForARangeOfHeightsAreNotCutOffAndKeepTheirOwnHeightWhenStacked() {
+        for (own in listOf(60, 40, 20)) {
+            fun check(width: Int, parent: Modifier, expected: Group) {
+                val group = layOut(count = 2, width, parent = { group -> Column(parent) { group() } }) { _, modifier ->
+                    Layout(modifier = modifier, measurePolicy = Flexible(own))
+                }
+                assertEquals(expected, group, "$own high, $width wide, $parent")
+            }
+            val stacked = listOf(IntRect(0, 0, 211, own), IntRect(0, own + 12, 211, own + 12 + own))
+            for (parent in listOf(Modifier, Modifier.height(IntrinsicSize.Min), Modifier.height(IntrinsicSize.Max))) {
+                check(212, parent, Group(IntSize(212, 60), listOf(IntRect(0, 0, 100, 60), IntRect(112, 0, 212, 60))))
+                check(211, parent, Group(IntSize(211, 60 + 12 + 60), stacked))
             }
         }
-        check(212, Group(IntSize(212, 60), listOf(IntRect(0, 0, 100, 60), IntRect(112, 0, 212, 60))))
-        check(211, Group(IntSize(211, 132), listOf(IntRect(0, 0, 211, 60), IntRect(0, 72, 211, 132))))
     }
 
     @Test
@@ -307,10 +310,10 @@ private fun TestGroup(
     }
 }
 
-/** Says that it could be 20 to 60 high, and is 40 high without a limit. */
-private data object Flexible : MeasurePolicy {
+/** Says that it could be 20 to 60 high, and is [own] high when it can choose. */
+private data class Flexible(private val own: Int) : MeasurePolicy {
     override fun MeasureScope.measure(measurables: List<Measurable>, constraints: Constraints) =
-        layout(constraints.constrainWidth(100), constraints.constrainHeight(40)) {}
+        layout(constraints.constrainWidth(100), constraints.constrainHeight(own)) {}
 
     override fun IntrinsicMeasureScope.minIntrinsicWidth(measurables: List<IntrinsicMeasurable>, height: Int) = 100
     override fun IntrinsicMeasureScope.maxIntrinsicWidth(measurables: List<IntrinsicMeasurable>, height: Int) = 100

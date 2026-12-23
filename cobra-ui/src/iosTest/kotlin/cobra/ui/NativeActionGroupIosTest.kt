@@ -2,8 +2,10 @@ package cobra.ui
 
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.IntrinsicSize
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
@@ -13,6 +15,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.semantics.isTraversalGroup
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
@@ -128,6 +132,31 @@ class NativeActionGroupHostTest {
                 val case = "$direction, $width wide"
                 assertEquals(stacked, button("Report").box.width > 199, case)
                 assertEquals(labels, button("Report").window!!.accessibleLabels(), case)
+            }
+        }
+    }
+
+    @Test
+    fun voiceOverReadsContainersInTheDeclaredOrder() {
+        for (direction in LayoutDirection.entries) for ((width, stacked) in listOf(390 to false, 150 to true)) for (parts in 1..2) {
+            buttonWindow({
+                CompositionLocalProvider(LocalLayoutDirection provides direction) {
+                    NativeActionGroup(Modifier.width(width.dp)) {
+                        // Side by side, the button of the first action is below everything in the second.
+                        Column(Modifier.semantics { isTraversalGroup = true }) {
+                            Spacer(Modifier.height(140.dp))
+                            NativeButton("Report", {})
+                        }
+                        Column(Modifier.semantics { isTraversalGroup = true }) {
+                            if (parts == 2) BasicText("Not finished")
+                            NativeButton("Complete", {})
+                        }
+                    }
+                }
+            }) {
+                val case = "$direction, $width wide, $parts in the second"
+                assertEquals(stacked, button("Complete").box.top > button("Report").box.bottom, case)
+                assertEquals(listOfNotNull("Report", "Not finished".takeIf { parts == 2 }, "Complete"), button("Report").window!!.accessibleLabels(), case)
             }
         }
     }

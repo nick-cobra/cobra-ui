@@ -26,11 +26,28 @@ final class PackagingActionGroupTests: XCTestCase {
 
     func testTheActionsAreStackedAndReadableAtTheLargestTextSize() {
         launch(textSize: "UICTContentSizeCategoryAccessibilityXXXL")
+        checkStacked()
+        XCTAssertGreaterThan(complete.staticTexts["Complete job"].frame.height, 50, "the text size did not reach the button")
+        checkActions("stacked")
+    }
+
+    func testTheActionsAreStackedInANarrowWindow() {
+        launch(textSize: "UICTContentSizeCategoryL", narrow: true)
+        checkStacked()
+        checkActions("narrow, stacked")
+    }
+
+    func testTheActionsAreStackedAndReadableAtTheLargestTextSizeInANarrowWindow() {
+        launch(textSize: "UICTContentSizeCategoryAccessibilityXXXL", narrow: true)
+        checkStacked()
+        XCTAssertGreaterThan(complete.staticTexts["Complete job"].frame.height, 50, "the text size did not reach the button")
+        checkActions("narrow, stacked at the largest text size")
+    }
+
+    private func checkStacked() {
         XCTAssertEqual(complete.frame.minY - report.frame.maxY, 24, accuracy: 0.5)
         XCTAssertEqual(report.frame.minX, complete.frame.minX, accuracy: 0.5)
         XCTAssertEqual(report.frame.width, complete.frame.width, accuracy: 0.5)
-        XCTAssertGreaterThan(complete.staticTexts["Complete job"].frame.height, 50, "the text size did not reach the button")
-        checkActions("stacked")
     }
 
     /// Both labels are inside their buttons, the declared order is the accessibility order, and each tap reaches its action.
@@ -51,17 +68,18 @@ final class PackagingActionGroupTests: XCTestCase {
         }
     }
 
-    private func launch(textSize: String) {
-        app.launchArguments += ["-UIPreferredContentSizeCategoryName", textSize]
+    private func launch(textSize: String, narrow: Bool = false) {
+        app.launchArguments += ["-UIPreferredContentSizeCategoryName", textSize] + (narrow ? ["--narrow-window"] : [])
         app.launch()
         XCTAssertTrue(app.staticTexts["Component gallery"].waitForExistence(timeout: 10), app.debugDescription)
         // A swipe would run on past the actions at a large text size, so drag and stop.
         for _ in 0..<40 where !showsActions() {
-            let from = app.coordinate(withNormalizedOffset: CGVector(dx: 0.97, dy: 0.7))
+            let from = app.coordinate(withNormalizedOffset: CGVector(dx: narrow ? 0.86 : 0.97, dy: 0.7))
             from.press(forDuration: 0, thenDragTo: from.withOffset(CGVector(dx: 0, dy: -200)),
                        withVelocity: .fast, thenHoldForDuration: 0.2)
         }
         _ = XCTWaiter.wait(for: [XCTestExpectation(description: "settle")], timeout: 1)
+        if narrow { XCTAssertEqual(app.scrollViews.firstMatch.frame.width, 320, app.debugDescription) }
         XCTAssertTrue(showsActions(), app.debugDescription)
     }
 
