@@ -266,4 +266,34 @@ class PackagingNavigationJourneyTest {
         compose.onNodeWithText("Surviving task").assertIsDisplayed()
         compose.runOnIdle { assertEquals("Surviving task", tasks.title("task-a")) }
     }
+
+    @Test fun backWhileATaskIsStillOpeningReturnsToTheTaskList() {
+        val outcomes = mutableListOf<NavigationOutcome>()
+        compose.activityRule.scenario.onActivity { activity ->
+            activity.setContentView(createPackagingView(activity, onNavigationOutcome = outcomes::add))
+        }
+        compose.onNodeWithText("Tasks").performClick()
+        compose.waitForIdle()
+        compose.mainClock.autoAdvance = false
+        compose.onNodeWithText("Sketch onboarding").performClick()
+        // Compose hears of the stack change through the main looper, which the test clock does not run.
+        compose.waitForIdle()
+        compose.mainClock.advanceTimeBy(200)
+        compose.onNodeWithText("Your tasks").assertExists()
+        compose.onNodeWithText("Task detail").assertExists()
+        val push = compose.runOnIdle { assertIs<NavigationOutcome.Accepted>(outcomes.single()).request }
+        compose.runOnUiThread { compose.activity.onBackPressedDispatcher.onBackPressed() }
+        compose.mainClock.autoAdvance = true
+        compose.waitForIdle()
+        compose.runOnIdle {
+            assertEquals(NavigationOutcome.Cancelled(push), outcomes[1])
+            assertEquals(4, outcomes.size, "$outcomes")
+            val pop = assertIs<NavigationOutcome.Accepted>(outcomes[2]).request
+            assertTrue(pop.source.entryId.value.startsWith("detail-"))
+            assertEquals(NavigationOutcome.Committed(pop, push.source), outcomes[3])
+        }
+        compose.onNodeWithText("Your tasks").assertIsDisplayed()
+        compose.onNodeWithText("Review example screens").assertIsDisplayed()
+        compose.onNodeWithText("Task detail").assertDoesNotExist()
+    }
 }

@@ -492,6 +492,7 @@ pop names the exact returning parent. The caller supplies those entry IDs from
 the owning platform host. `Accepted` reports admission, while `Committed`
 reports the actual visible entry after completion. `Cancelled` and `Rejected`
 are terminal refusals for that request and report no successful transition.
+`Cancelled` does not say that the stack change of the request was undone.
 `committedEntry` returns a recipient only for an exact request identity and
 expected committed entry, including its host. This is correlation, not a live
 ownership check, event-ordering engine or deduplication mechanism. The actual
@@ -550,6 +551,44 @@ and lifecycle binding when a successor adopts a retained stack. Nav3's
 `backStack`/`entryProvider` overload caches the provider by keys and is unsuitable
 for that handover. `onBack` calls `host.onBack()` only after caller policy permits
 the completed exit; guarded/dirty/inner exits remain consumer responsibilities.
+
+A user can press Back while a page is still opening or closing, so `onBack` can be
+called at that time too. That Back replaces the pending operation and does not wait
+for its transition. The pending operation ends as `Cancelled`. In the same call, a pop
+with its own operation ID is `Accepted`. It is `Committed` when the parent has settled.
+The entry of a push that ends in this way counts as used. The stack change of a pop or
+replacement that ends in this way stays: the page that it removed does not come back.
+Read the stack, or wait for the next `Committed`, to know which page is open.
+
+If your outcome callback changes the stack or retires the host when it receives this
+`Cancelled`, the Back stops there. It also stops when the callback calls `host.onBack()`
+and that call starts a pop of its own. For a page that has not been drawn yet, that call is
+`Rejected` and the first Back goes on. `execute()` is always `Rejected` inside this
+callback, because no page has settled, and the Back goes on.
+
+If another page can open above a guarded page, run the exit policy of the guarded page in
+the `onBack` that you give to `NavDisplay`, before you call `host.onBack()`. Use the last
+key of the stack to find the page that the Back would remove, because `visibleEntry` is
+null during a transition. A Back handler inside the guarded page is not enough in this
+case. While the other page covers it, the guarded page is not composed and has no handler.
+If two Backs arrive before Compose draws again, the second one removes the guarded page
+before its handler can ask.
+
+For a page that is always on top, a Back handler inside the page is enough from the moment
+that the page is composed. The task editor of the sample does this, because no page opens
+above it. A Back that arrives earlier removes the page before its handler exists. The user
+has not seen the page then and cannot have changed anything in it. If that Back must be
+refused too, run the exit policy in `onBack`, as above.
+
+A Back does nothing when no parent is left, such as during a pop to the root. The
+pending operation then continues. During a transition, a Back also does nothing when the
+stack or its entries are not the ones that the host expects. If you change the stack
+yourself during a transition, do not wait for `Committed`: the host ends the pending
+operation as `Cancelled` when it sees the change, with or without a Back.
+
+Only `onBack` replaces a pending operation. `execute()` still answers `Rejected` until
+the pending operation has ended, also for a pop. A Back button that calls `execute()`
+therefore does nothing while a page is opening, and the app sees the outcome.
 
 `ComposeNav3NavigationHost` is shared by Android and iOS Compose fallback hosts.
 Its Compose source set pins `org.jetbrains.androidx.navigation3:navigation3-ui:1.2.0`;

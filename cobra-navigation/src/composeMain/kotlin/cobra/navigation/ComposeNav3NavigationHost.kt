@@ -87,19 +87,44 @@ class ComposeNav3NavigationHost<K : NavKey>(
 
     fun execute(request: NavigationRequest) = execute(request, allowTransitioningSource = false)
 
-    /** Supply to NavDisplay after the caller's exit policy permits its completed Back gesture. */
+    /**
+     * Supply to NavDisplay after the caller's exit policy permits its completed Back gesture. It can be
+     * called while a page is still opening or closing. That operation then ends as Cancelled, and the
+     * pop follows at once. Without a known parent to return to, the pending operation continues.
+     */
     fun onBack() {
-        if (!active() || applying || pending != null) return
+        if (!active() || applying) return
+        val replaced = pending
+        if (replaced != null) {
+            if (!canPop(replaced.expected, replaced)) return
+            finish(NavigationOutcome.Cancelled(replaced.request.identity))
+            // The outcome callback may have changed the stack or an entry, retired this host or called onBack().
+            if (!canPop(replaced.expected, null)) return
+        }
         val current = backStack.lastOrNull()?.let(resolve) ?: return
         val parent = backStack.getOrNull(backStack.lastIndex - 1)?.let(resolve) ?: return
         execute(NavigationRequest(
             NavigationRequestIdentity(NavigationEntryAddress(identity, current.id),
                 NavigationOperationId(Uuid.random().toString())),
             NavigationOperation.Pop(parent.id),
-        ), allowTransitioningSource = true)
+        ), allowTransitioningSource = true, allowUndrawnSource = replaced != null)
     }
 
-    private fun execute(request: NavigationRequest, allowTransitioningSource: Boolean) {
+    /** True when the stack is still [expected], [operation] is pending and the top entry names its known parent. */
+    private fun canPop(expected: List<K>, operation: Pending<K>?): Boolean {
+        fun unchanged() = active() && !applying && pending === operation && same(expected, backStack)
+        if (expected.size < 2 || !unchanged()) return false
+        val (parentKey, sourceKey) = expected.takeLast(2)
+        val parent = resolve(parentKey) ?: return false
+        val source = resolve(sourceKey) ?: return false
+        return unchanged() && bound[parentKey] == parent && bound[sourceKey] == source && source.parentId == parent.id
+    }
+
+    private fun execute(
+        request: NavigationRequest,
+        allowTransitioningSource: Boolean,
+        allowUndrawnSource: Boolean = false,
+    ) {
         if (!active() || applying || pending != null || request.identity in usedRequests) {
             onOutcome(NavigationOutcome.Rejected(request.identity))
             return
@@ -110,7 +135,7 @@ class ComposeNav3NavigationHost<K : NavKey>(
         if (!active() || pending != null || source == null || current == null ||
             request.identity in usedRequests || bound[source] != current ||
             request.identity.source != NavigationEntryAddress(identity, current.id) ||
-            (!resumed(source) && !(allowTransitioningSource && rendered.containsKey(source)))
+            (!resumed(source) && !allowUndrawnSource && !(allowTransitioningSource && rendered.containsKey(source)))
         ) {
             onOutcome(NavigationOutcome.Rejected(request.identity))
             return
