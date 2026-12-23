@@ -33,33 +33,7 @@ internal actual fun rememberPlatformCobraThemeState(
         } else {
             if (isDark) darkColorScheme() else lightColorScheme()
         }
-        val resolvedAccent = accent ?: scheme.primary
-        val colors = CobraColors(
-            background = scheme.background,
-            secondaryBackground = scheme.surfaceContainer,
-            tertiaryBackground = scheme.surfaceContainerHigh,
-            groupedBackground = scheme.surfaceContainerLow,
-            secondaryGroupedBackground = scheme.surface,
-            tertiaryGroupedBackground = scheme.surfaceContainerHighest,
-            label = scheme.onBackground,
-            secondaryLabel = scheme.onSurfaceVariant,
-            tertiaryLabel = scheme.onSurfaceVariant.copy(alpha = 0.65f),
-            placeholderLabel = scheme.onSurfaceVariant.copy(alpha = 0.55f),
-            separator = scheme.outlineVariant,
-            opaqueSeparator = scheme.outline,
-            fill = scheme.surfaceContainerHighest.copy(alpha = 0.72f),
-            secondaryFill = scheme.surfaceContainerHigh.copy(alpha = 0.64f),
-            tertiaryFill = scheme.surfaceContainer.copy(alpha = 0.56f),
-            quaternaryFill = scheme.surfaceContainerLow.copy(alpha = 0.48f),
-            accent = resolvedAccent,
-            onAccent = if (androidColorScheme != null && accent == null) {
-                scheme.onPrimary
-            } else {
-                contrastingForeground(resolvedAccent)
-            },
-            destructive = scheme.error,
-            onDestructive = scheme.onError,
-        )
+        val colors = androidCobraColors(scheme, accent, isAppScheme = androidColorScheme != null)
         val typography = CobraTypography(
             largeTitle = material.headlineLarge,
             title = material.titleLarge,
@@ -86,3 +60,32 @@ internal actual fun rememberPlatformCobraThemeState(
         CobraThemeState(colors = colors, typography = typography, appearance = appearance)
     }
 }
+
+/** The colours of [scheme], with [appAccent] in place of its primary colour when the app passes one. */
+internal fun androidCobraColors(scheme: ColorScheme, appAccent: Color?, isAppScheme: Boolean): CobraColors =
+    CobraColors(
+        background = scheme.background,
+        secondaryBackground = scheme.surfaceContainer,
+        tertiaryBackground = scheme.surfaceContainerHigh,
+        groupedBackground = scheme.surfaceContainerLow,
+        secondaryGroupedBackground = scheme.surface,
+        tertiaryGroupedBackground = scheme.surfaceContainerHighest,
+        label = scheme.onBackground,
+        secondaryLabel = scheme.onSurfaceVariant,
+        tertiaryLabel = scheme.onSurfaceVariant.copy(alpha = 0.65f),
+        placeholderLabel = scheme.onSurfaceVariant.copy(alpha = 0.55f),
+        separator = scheme.outlineVariant,
+        opaqueSeparator = scheme.outline,
+        fill = scheme.surfaceContainerHighest.copy(alpha = 0.72f),
+        secondaryFill = scheme.surfaceContainerHigh.copy(alpha = 0.64f),
+        tertiaryFill = scheme.surfaceContainer.copy(alpha = 0.56f),
+        quaternaryFill = scheme.surfaceContainerLow.copy(alpha = 0.48f),
+        accent = appAccent ?: scheme.primary,
+        onAccent = if (isAppScheme && appAccent == null) {
+            scheme.onPrimary
+        } else {
+            accentForeground(appAccent, scheme.primary)
+        },
+        destructive = scheme.error,
+        onDestructive = scheme.onError,
+    )

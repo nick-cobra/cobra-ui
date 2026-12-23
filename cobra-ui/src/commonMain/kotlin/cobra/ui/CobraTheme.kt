@@ -152,7 +152,8 @@ public object CobraTheme {
  * - [darkTheme]: `null` follows the hosting view controller / system appearance; `true`/`false`
  *   forces dark or light resolution at runtime.
  * - [accent]: overrides the platform accent tint while preserving native backgrounds, labels,
- *   separators, fills, dark mode, and contrast adaptations.
+ *   separators, fills, dark mode, and contrast adaptations. `onAccent` is then black or white,
+ *   whichever has more contrast with it.
  * - [applyMaterialTheme]: when `true` (default), bridges [CobraColors] into Material 3's
  *   [MaterialTheme]; set `false` to keep an existing custom [MaterialTheme] while still reading
  *   [CobraTheme.colors] and [CobraTheme.appearance]. Neither value changes the typography of
@@ -242,6 +243,17 @@ internal fun systemTextStyle(size: TextUnit, lineHeight: TextUnit, weight: FontW
     lineHeightStyle = LineHeightStyle(LineHeightStyle.Alignment.Proportional, LineHeightStyle.Trim.None),
 )
 
+/** Black and white are equally readable on a colour of this relative luminance. */
+private const val EQUAL_CONTRAST_LUMINANCE = 0.17912878f
+
+/** On an accent that the app chose: black or white, whichever is easier to read. The platform's accent keeps its look. */
+internal fun accentForeground(appAccent: Color?, platformAccent: Color): Color = when {
+    appAccent == null -> contrastingForeground(platformAccent)
+    appAccent.luminance() > EQUAL_CONTRAST_LUMINANCE -> Color.Black
+    else -> Color.White
+}
+
+/** For a colour that the platform supplies: white, as on Apple's own buttons, unless the colour is light. */
 internal fun contrastingForeground(color: Color): Color =
     if (color.luminance() > 0.5f) Color.Black else Color.White
 

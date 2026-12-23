@@ -10,11 +10,13 @@ import androidx.compose.ui.test.runComposeUiTest
 import androidx.compose.ui.uikit.LocalUIViewController
 import kotlinx.cinterop.ExperimentalForeignApi
 import platform.UIKit.UIAccessibilityContrastHigh
+import platform.UIKit.UIColor
 import platform.UIKit.UITraitCollection
 import platform.UIKit.UIUserInterfaceLevelBase
 import platform.UIKit.UIUserInterfaceLevelElevated
 import platform.UIKit.UIUserInterfaceStyle
 import platform.UIKit.UIViewController
+import platform.UIKit.systemBlueColor
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -67,6 +69,36 @@ class CobraThemeIosTest {
         assertTrue(highContrastState.appearance.isHighContrast)
         assertNotEquals(lightState.colors.background, darkBaseState.colors.background)
         assertNotEquals(darkBaseState.colors.background, darkElevatedState.colors.background)
+    }
+
+    @Test
+    fun anAppsAccentGetsTheMoreReadableForeground() {
+        val foregrounds = mapOf(
+            Color(0xFFFF9500) to Color.Black,
+            Color(0xFF34C759) to Color.Black,
+            Color(0xFF6CB2FF) to Color.Black,
+            Color(0xFFFFE066) to Color.Black,
+            Color(0xFF0052CC) to Color.White,
+        )
+
+        val seen = foregrounds.keys.associateWith {
+            resolveIosCobraThemeState(UITraitCollection(), accentOverride = it).colors.onAccent
+        }
+
+        assertEquals(foregrounds, seen)
+    }
+
+    @Test
+    fun theSystemBlueAndRedKeepTheirWhiteForeground() {
+        val styles = listOf(UIUserInterfaceStyle.UIUserInterfaceStyleLight, UIUserInterfaceStyle.UIUserInterfaceStyleDark)
+        for (style in styles) {
+            val traits = UITraitCollection.traitCollectionWithUserInterfaceStyle(style)
+            for (tint in listOf(null, UIColor.systemBlueColor)) {
+                val colors = resolveIosCobraThemeState(traits, tintColor = tint).colors
+                assertEquals(Color.White, colors.onAccent, "$style")
+                assertEquals(Color.White, colors.onDestructive, "$style")
+            }
+        }
     }
 
     @Test
