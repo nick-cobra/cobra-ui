@@ -1,0 +1,21 @@
+A copy of the change on an iOS 27.0 simulator, in which the picker takes the initial day again when the limits or the rule come to allow it.
+Commit c21e38ad0d1164e8f9525c45c8369cab3398f6ea, tree 25103defa6442c2868e73b5dd0d48ad466d36532.
+
+diff -ru cobra-ui/src/iosMain/kotlin/cobra/ui/NativePickerSheets.ios.kt cobra-ui/src/iosMain/kotlin/cobra/ui/NativePickerSheets.ios.kt
+--- cobra-ui/src/iosMain/kotlin/cobra/ui/NativePickerSheets.ios.kt
++++ cobra-ui/src/iosMain/kotlin/cobra/ui/NativePickerSheets.ios.kt
+@@ -125,8 +125,8 @@
+         )
+     }
+     var lastInitial by remember { mutableStateOf(initial) }
+-    LaunchedEffect(initial) {
+-        if (initial != lastInitial) {
++    LaunchedEffect(initialNativeDateSelection(initial, bounds, selectable)) {
++        run {
+             lastInitial = initial
+             val reconciled = initialNativeDateSelection(initial, bounds, selectable)
+             session.reseed(reconciled ?: initial ?: session.presentation.candidate, reconciled)
+
+FAIL cobra.ui.NativePickerContentTest anInitialDateRefusedAtOpeningIsNotChosenOnceTheLimitsAreBackInOrder kotlin.AssertionError: Expected value to be null, but was: <2026-09-18>.
+FAIL cobra.ui.NativePickerContentTest anInitialDateRefusedAtOpeningIsNotChosenOnceTheRuleAllowsIt kotlin.AssertionError: Expected value to be null, but was: <2026-09-18>.
+2 run 2 failed 0 skipped

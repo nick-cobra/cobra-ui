@@ -1,0 +1,18 @@
+A copy of the change in which the value to commit comes from selectable alone, on an iOS 27.0 simulator.
+Commit c21e38ad0d1164e8f9525c45c8369cab3398f6ea, tree 25103defa6442c2868e73b5dd0d48ad466d36532.
+
+diff -ru cobra-ui/src/iosMain/kotlin/cobra/ui/NativePickerSheets.ios.kt cobra-ui/src/iosMain/kotlin/cobra/ui/NativePickerSheets.ios.kt
+--- cobra-ui/src/iosMain/kotlin/cobra/ui/NativePickerSheets.ios.kt
++++ cobra-ui/src/iosMain/kotlin/cobra/ui/NativePickerSheets.ios.kt
+@@ -136,7 +136,7 @@
+     val nearest = session.presentation.selection?.let { clampNativeDateCandidate(it, bounds) }
+     // The effect applies the answer this composition read. If it asked again, an answer that changed and changed
+     // back before the next composition would leave the two disagreeing, with no key to run the effect again.
+-    val committable = nearest?.let { reconcileNativeDateSelection(it, bounds, selectable) }
++    val committable = nearest?.takeIf(selectable)
+     LaunchedEffect(bounds, selectable, nearest, committable, session.presentation.pending) {
+         val selection = session.presentation.selection?.let { clampNativeDateCandidate(it, bounds) }
+         if (nearest != null && nearest == selection) session.presentation.update(nearest, committable, nearest)
+
+FAIL cobra.ui.NativePickerContentTest limitsInTheWrongOrderLeaveNoPendingDay kotlin.AssertionError: Expected value to be null, but was: <2026-09-18>.
+1 run 1 failed 0 skipped

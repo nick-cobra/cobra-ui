@@ -1,0 +1,36 @@
+A copy of the change in the Android host tests, in which the picker takes the initial day again when the limits or the rule come to allow it.
+Commit c21e38ad0d1164e8f9525c45c8369cab3398f6ea, tree 25103defa6442c2868e73b5dd0d48ad466d36532.
+
+diff -ru cobra-ui/src/androidMain/kotlin/cobra/ui/NativePickerSheets.android.kt cobra-ui/src/androidMain/kotlin/cobra/ui/NativePickerSheets.android.kt
+--- cobra-ui/src/androidMain/kotlin/cobra/ui/NativePickerSheets.android.kt
++++ cobra-ui/src/androidMain/kotlin/cobra/ui/NativePickerSheets.android.kt
+@@ -110,22 +110,20 @@
+             .toLocalDateTime(TimeZone.currentSystemDefault())
+             .date
+     }
+-    val initialSelection = remember(initial) {
+-        Snapshot.withoutReadObservation { initialNativeDateSelection(initial, bounds, selectable) }
+-    }
++    val initialSelection = initialNativeDateSelection(initial, bounds, selectable)
+     val openingDisplayMillis = remember(openingCandidate) {
+         openingCandidate.toUtcMillis()
+     }
+     val initialDateMillis = remember(initialSelection) {
+         initialSelection?.toUtcMillis()
+     }
+-    var pendingDateMillis by rememberSaveable(initial, yearRange) {
++    var pendingDateMillis by rememberSaveable(initial, yearRange, initialSelection) {
+         mutableStateOf(initialDateMillis)
+     }
+     val rule = remember(bounds, selectable) { NativeDateRule(bounds, selectable) }
+     val selectableDates = remember { NativeSelectableDates(rule) }
+     selectableDates.rule = rule
+-    val state = key(initial, yearRange) {
++    val state = key(initial, yearRange, initialSelection) {
+         rememberDatePickerState(
+             initialSelectedDateMillis = pendingDateMillis,
+             initialDisplayedMonthMillis = initialDateMillis ?: openingDisplayMillis,
+
+FAIL cobra.ui.NativePickerContentAndroidTest anInitialDateRefusedAtOpeningIsNotChosenOnceTheLimitsAreBackInOrder java.lang.AssertionError: Failed to assert the following: (Selected = 'false') Semantics of the node: Node #121 at (l=290.0, t=320.0, r=338.0, b=368.0)px BackgroundColor = 'Color(0.40392157, 0.3137255, 0.6431373, 1.0, sRGB IEC61966-2.1)' Focused = 'false' Role = 'Button' Selected = 'true' Shape = 'RoundedCornerShape(topStart = CornerSize(size = 50.0%), topEnd = CornerSize(size = 50.0%), bottomEnd 
+FAIL cobra.ui.NativePickerContentAndroidTest anInitialDateRefusedAtOpeningIsNotChosenOnceTheRuleAllowsIt java.lang.AssertionError: Failed to assert the following: (Selected = 'false') Semantics of the node: Node #293 at (l=290.0, t=320.0, r=338.0, b=368.0)px BackgroundColor = 'Color(0.40392157, 0.3137255, 0.6431373, 1.0, sRGB IEC61966-2.1)' Focused = 'false' Role = 'Button' Selected = 'true' Shape = 'RoundedCornerShape(topStart = CornerSize(size = 50.0%), topEnd = CornerSize(size = 50.0%), bottomEnd 
+2 run 2 failed 0 skipped

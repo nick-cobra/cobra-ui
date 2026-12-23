@@ -1,0 +1,216 @@
+The picker tests of the change, on the code before the change: only the two product files are put back.
+Commit c21e38ad0d1164e8f9525c45c8369cab3398f6ea, tree 25103defa6442c2868e73b5dd0d48ad466d36532.
+
+
+Android host tests:
+ok cobra.ui.NativeDatePickerContentChangingLimitsAndroidTest aSelectedDayInAMonthThatHasLeftStillDecidesConfirm 
+ok cobra.ui.NativeDatePickerContentChangingLimitsAndroidTest aTypedDayThatWiderLimitsAllowIsReturned 
+ok cobra.ui.NativeDatePickerContentChangingLimitsAndroidTest limitsBackInOrderMoveTheSelectionToTheNearestOne 
+ok cobra.ui.NativeDatePickerContentChangingLimitsAndroidTest stateReadForAnInitialDayThatIsNotSelectedCausesNoRefresh 
+ok cobra.ui.NativeDatePickerContentChangingLimitsAndroidTest aDayANewRuleRefusesIsNeverReturned 
+ok cobra.ui.NativeDatePickerContentChangingLimitsAndroidTest stateReadForTheMonthJustLeftCausesNoRefresh 
+ok cobra.ui.NativeDatePickerContentChangingLimitsAndroidTest reopeningRestoresAChoiceThatIsStillAllowed 
+ok cobra.ui.NativeDatePickerContentChangingLimitsAndroidTest aDayRefusedWithoutNoticeIsNeverReturned 
+ok cobra.ui.NativeDatePickerContentChangingLimitsAndroidTest aDayThatWiderLimitsAllowCanBeChosen 
+ok cobra.ui.NativeDatePickerContentChangingLimitsAndroidTest stateThatOnlyAnEarlierRuleReadCausesNoRefresh 
+ok cobra.ui.NativeDatePickerContentChangingLimitsAndroidTest aDayStaysCurrentAfterEachWayOfReachingItsMonth 
+ok cobra.ui.NativeDatePickerContentChangingLimitsAndroidTest aChoiceTheNewLimitsStillAllowIsKept 
+ok cobra.ui.NativeDatePickerContentChangingLimitsAndroidTest aDayTheSameRuleNowRefusesCannotBeChosen 
+ok cobra.ui.NativeDatePickerContentChangingLimitsAndroidTest aTypedDayFollowsTheLatestRule 
+ok cobra.ui.NativeDatePickerContentChangingLimitsAndroidTest aLaterFirstDayMovesTheSelectionToIt 
+ok cobra.ui.NativeDatePickerContentChangingLimitsAndroidTest stateReadForTheDaysBesideAMonthWithNoDayToOfferCausesNoRefresh 
+ok cobra.ui.NativeDatePickerContentChangingLimitsAndroidTest aSelectionMovedToAnotherMonthIsShown 
+ok cobra.ui.NativeDatePickerContentChangingLimitsAndroidTest aDayTypedAndThenReplacedIsNotWatched 
+ok cobra.ui.NativeDatePickerContentChangingLimitsAndroidTest aMonthSeenInAnUnfinishedSwipeIsNotWatchedOnceItHasLeft 
+ok cobra.ui.NativeDatePickerContentChangingLimitsAndroidTest aDayTheSameRuleNowRefusesIsNeverReturned 
+ok cobra.ui.NativeDatePickerContentChangingLimitsAndroidTest stateReadForAMonthThatHasLeftCausesNoRefreshAndIsReadAgainOnReturn 
+ok cobra.ui.NativeDatePickerContentChangingLimitsAndroidTest aTypedDayThatNarrowerLimitsExcludeIsNeverReturned 
+ok cobra.ui.NativeDatePickerContentChangingLimitsAndroidTest aDayInANeighbouringMonthShowsItsNewAnswerWhenItArrives 
+ok cobra.ui.NativeDatePickerContentChangingLimitsAndroidTest aMonthThatHasLeftIsNoLongerWatched 
+ok cobra.ui.NativeDatePickerContentChangingLimitsAndroidTest aChoiceANewRuleStillAllowsIsKept 
+ok cobra.ui.NativeDatePickerContentChangingLimitsAndroidTest aClearActionThatArrivesAndLeavesKeepsTheChoice 
+ok cobra.ui.NativeDatePickerContentChangingLimitsAndroidTest aDayTheSameRuleStartsToAllowCanBeChosen 
+ok cobra.ui.NativeDatePickerContentChangingLimitsAndroidTest aSelectionThatIsAllowedAgainCanBeConfirmed 
+ok cobra.ui.NativeDatePickerContentChangingLimitsAndroidTest reopeningOnAnExpiredInitialDayMovesToTheNearestAllowedDay 
+ok cobra.ui.NativeDatePickerContentChangingLimitsAndroidTest stateReadForADayThatNewLimitsExcludeCausesNoRefresh 
+ok cobra.ui.NativeDatePickerContentChangingLimitsAndroidTest widerLimitsKeepTheSelectedDay 
+ok cobra.ui.NativeDatePickerContentChangingLimitsAndroidTest stateReadForADayNoLongerSelectedCausesNoRefresh 
+ok cobra.ui.NativeDatePickerContentChangingLimitsAndroidTest stateReadForANeighbouringMonthStillDrawnRefreshesIt 
+ok cobra.ui.NativeDatePickerContentChangingLimitsAndroidTest aMonthSeenInAnUnfinishedSwipeShowsItsNewAnswerWhenItArrives 
+ok cobra.ui.NativeDatePickerContentChangingLimitsAndroidTest severalChangesInARowEachApply 
+FAIL cobra.ui.NativeDatePickerContentChangingLimitsAndroidTest limitsInTheWrongOrderKeepTheSelectedDayWithoutConfirm java.lang.AssertionError: Failed to assert the following: (Selected = 'true') Semantics of the node: Node #19271 at (l=290.0, t=320.0, r=338.0, b=368.0)px BackgroundColor = 'Color(0.0, 0.0, 0.0, 0.0, sRGB IEC61966-2.1)' Role = 'Button' Selected = 'false' Shape = 'RoundedCornerShape(topStart = CornerSize(size = 50.0%), topEnd = CornerSize(size = 50.0%), bottomEnd = CornerSize(size = 50.0%), bottomS
+ok cobra.ui.NativeDatePickerContentChangingLimitsAndroidTest aDayOutsideTheNewLimitsCannotBeChosen 
+ok cobra.ui.NativeDatePickerContentChangingLimitsAndroidTest aSelectionMovesToALimitThatTheRuleRefuses 
+ok cobra.ui.NativeDatePickerContentChangingLimitsAndroidTest reopeningAfterTheChosenDayExpiredNeverReturnsIt 
+ok cobra.ui.NativeDatePickerContentChangingLimitsAndroidTest stateThatAnEarlierRuleReadForAMonthThatHasLeftCausesNoRefresh 
+ok cobra.ui.NativeDatePickerContentChangingLimitsAndroidTest anEarlierLastDayMovesTheSelectionToIt 
+ok cobra.ui.NativeDatePickerSelectionTest blankInitialValueHasNoCommittableSelection 
+ok cobra.ui.NativeDatePickerSelectionTest candidateIsClampedBeforeItsPredicateIsEvaluated 
+ok cobra.ui.NativeDatePickerSelectionTest oneSidedLimitsBecomeExplicitFinitePickerBounds 
+ok cobra.ui.NativeDatePickerSelectionTest noSelectableDateProducesNoCommittableCandidate 
+FAIL cobra.ui.NativeDatePickerSelectionTest limitsInTheWrongOrderAllowNoDay java.lang.IllegalArgumentException: Date picker bounds must not be inverted
+ok cobra.ui.NativeDatePickerSelectionTest rejectedCandidateIsUncommittableWithASinglePredicateEvaluation 
+ok cobra.ui.NativeDatePickerSelectionTest rejectedCandidateWithoutBoundsReturnsNullInsteadOfThrowing 
+ok cobra.ui.NativeDatePickerSelectionTest selectableCandidateIsPreservedInsideInclusiveBounds 
+ok cobra.ui.NativeDatePickerSelectionTest equalLimitsAllowThatOneDay 
+ok cobra.ui.NativeDatePickerSheetChangingLimitsAndroidTest aSelectedDayInAMonthThatHasLeftStillDecidesConfirm 
+ok cobra.ui.NativeDatePickerSheetChangingLimitsAndroidTest aTypedDayThatWiderLimitsAllowIsReturned 
+ok cobra.ui.NativeDatePickerSheetChangingLimitsAndroidTest limitsBackInOrderMoveTheSelectionToTheNearestOne 
+ok cobra.ui.NativeDatePickerSheetChangingLimitsAndroidTest stateReadForAnInitialDayThatIsNotSelectedCausesNoRefresh 
+ok cobra.ui.NativeDatePickerSheetChangingLimitsAndroidTest aDayANewRuleRefusesIsNeverReturned 
+ok cobra.ui.NativeDatePickerSheetChangingLimitsAndroidTest stateReadForTheMonthJustLeftCausesNoRefresh 
+ok cobra.ui.NativeDatePickerSheetChangingLimitsAndroidTest reopeningRestoresAChoiceThatIsStillAllowed 
+ok cobra.ui.NativeDatePickerSheetChangingLimitsAndroidTest aDayRefusedWithoutNoticeIsNeverReturned 
+ok cobra.ui.NativeDatePickerSheetChangingLimitsAndroidTest aDayThatWiderLimitsAllowCanBeChosen 
+ok cobra.ui.NativeDatePickerSheetChangingLimitsAndroidTest stateThatOnlyAnEarlierRuleReadCausesNoRefresh 
+ok cobra.ui.NativeDatePickerSheetChangingLimitsAndroidTest aDayStaysCurrentAfterEachWayOfReachingItsMonth 
+ok cobra.ui.NativeDatePickerSheetChangingLimitsAndroidTest aChoiceTheNewLimitsStillAllowIsKept 
+ok cobra.ui.NativeDatePickerSheetChangingLimitsAndroidTest aDayTheSameRuleNowRefusesCannotBeChosen 
+ok cobra.ui.NativeDatePickerSheetChangingLimitsAndroidTest aTypedDayFollowsTheLatestRule 
+ok cobra.ui.NativeDatePickerSheetChangingLimitsAndroidTest aLaterFirstDayMovesTheSelectionToIt 
+ok cobra.ui.NativeDatePickerSheetChangingLimitsAndroidTest stateReadForTheDaysBesideAMonthWithNoDayToOfferCausesNoRefresh 
+ok cobra.ui.NativeDatePickerSheetChangingLimitsAndroidTest aSelectionMovedToAnotherMonthIsShown 
+ok cobra.ui.NativeDatePickerSheetChangingLimitsAndroidTest aDayTypedAndThenReplacedIsNotWatched 
+ok cobra.ui.NativeDatePickerSheetChangingLimitsAndroidTest aMonthSeenInAnUnfinishedSwipeIsNotWatchedOnceItHasLeft 
+ok cobra.ui.NativeDatePickerSheetChangingLimitsAndroidTest aDayTheSameRuleNowRefusesIsNeverReturned 
+ok cobra.ui.NativeDatePickerSheetChangingLimitsAndroidTest stateReadForAMonthThatHasLeftCausesNoRefreshAndIsReadAgainOnReturn 
+ok cobra.ui.NativeDatePickerSheetChangingLimitsAndroidTest aTypedDayThatNarrowerLimitsExcludeIsNeverReturned 
+ok cobra.ui.NativeDatePickerSheetChangingLimitsAndroidTest aDayInANeighbouringMonthShowsItsNewAnswerWhenItArrives 
+ok cobra.ui.NativeDatePickerSheetChangingLimitsAndroidTest aMonthThatHasLeftIsNoLongerWatched 
+ok cobra.ui.NativeDatePickerSheetChangingLimitsAndroidTest aChoiceANewRuleStillAllowsIsKept 
+ok cobra.ui.NativeDatePickerSheetChangingLimitsAndroidTest aClearActionThatArrivesAndLeavesKeepsTheChoice 
+ok cobra.ui.NativeDatePickerSheetChangingLimitsAndroidTest aDayTheSameRuleStartsToAllowCanBeChosen 
+ok cobra.ui.NativeDatePickerSheetChangingLimitsAndroidTest aSelectionThatIsAllowedAgainCanBeConfirmed 
+ok cobra.ui.NativeDatePickerSheetChangingLimitsAndroidTest reopeningOnAnExpiredInitialDayMovesToTheNearestAllowedDay 
+ok cobra.ui.NativeDatePickerSheetChangingLimitsAndroidTest stateReadForADayThatNewLimitsExcludeCausesNoRefresh 
+ok cobra.ui.NativeDatePickerSheetChangingLimitsAndroidTest widerLimitsKeepTheSelectedDay 
+ok cobra.ui.NativeDatePickerSheetChangingLimitsAndroidTest stateReadForADayNoLongerSelectedCausesNoRefresh 
+ok cobra.ui.NativeDatePickerSheetChangingLimitsAndroidTest stateReadForANeighbouringMonthStillDrawnRefreshesIt 
+ok cobra.ui.NativeDatePickerSheetChangingLimitsAndroidTest aMonthSeenInAnUnfinishedSwipeShowsItsNewAnswerWhenItArrives 
+ok cobra.ui.NativeDatePickerSheetChangingLimitsAndroidTest severalChangesInARowEachApply 
+FAIL cobra.ui.NativeDatePickerSheetChangingLimitsAndroidTest limitsInTheWrongOrderKeepTheSelectedDayWithoutConfirm java.lang.AssertionError: Failed to assert the following: (Selected = 'true') Semantics of the node: Node #40999 at (l=277.0, t=318.0, r=325.0, b=366.0)px BackgroundColor = 'Color(0.0, 0.0, 0.0, 0.0, sRGB IEC61966-2.1)' Role = 'Button' Selected = 'false' Shape = 'RoundedCornerShape(topStart = CornerSize(size = 50.0%), topEnd = CornerSize(size = 50.0%), bottomEnd = CornerSize(size = 50.0%), bottomS
+ok cobra.ui.NativeDatePickerSheetChangingLimitsAndroidTest aDayOutsideTheNewLimitsCannotBeChosen 
+ok cobra.ui.NativeDatePickerSheetChangingLimitsAndroidTest aSelectionMovesToALimitThatTheRuleRefuses 
+ok cobra.ui.NativeDatePickerSheetChangingLimitsAndroidTest reopeningAfterTheChosenDayExpiredNeverReturnsIt 
+ok cobra.ui.NativeDatePickerSheetChangingLimitsAndroidTest stateThatAnEarlierRuleReadForAMonthThatHasLeftCausesNoRefresh 
+ok cobra.ui.NativeDatePickerSheetChangingLimitsAndroidTest anEarlierLastDayMovesTheSelectionToIt 
+ok cobra.ui.NativePickerArchitectureTest androidActualRetainsTheExistingMaterialContainersAndClockCycleRekey 
+ok cobra.ui.NativePickerArchitectureTest iosActualUsesRealUIKitPickersInsideTheMediumNativeSheet 
+ok cobra.ui.NativePickerContentAndroidTest theTimeContentReturnsWholeMinutes 
+ok cobra.ui.NativePickerContentAndroidTest theDateContentPresentsNothingAndConfirmsAValidValueOnce 
+FAIL cobra.ui.NativePickerContentAndroidTest anInitialDateRefusedAtOpeningIsNotChosenOnceTheLimitsAreBackInOrder java.lang.IllegalArgumentException: Date picker bounds must not be inverted
+ok cobra.ui.NativePickerContentAndroidTest theActionsStayReachableInAShortSurfaceAndInsideAScrollingHost 
+ok cobra.ui.NativePickerContentAndroidTest leavingCompositionReportsNothing 
+FAIL cobra.ui.NativePickerContentAndroidTest anInitialDateWithLimitsInTheWrongOrderOpensWithNoDayChosen java.lang.IllegalArgumentException: Date picker bounds must not be inverted
+ok cobra.ui.NativePickerContentAndroidTest aDisallowedInitialDateLeavesConfirmDisabledWithoutSnapping 
+ok cobra.ui.NativePickerContentAndroidTest aValueOutsideTheBoundsReconcilesToTheNearestBound 
+ok cobra.ui.NativePickerContentAndroidTest aBlankDateCannotBeConfirmedAndClearRunsOnce 
+ok cobra.ui.NativePickerContentAndroidTest anInitialDateRefusedAtOpeningIsNotChosenOnceTheRuleAllowsIt 
+ok cobra.ui.NativePickerContentAndroidTest theTimeContentPresentsNothingAndConfirmsOnce 
+ok cobra.ui.NativePickerSheetsAndroidTest dateWithNullInitialRequiresAnExplicitSelectionBeforeCommit 
+FAIL cobra.ui.NativePickerSheetsAndroidTest anInitialDateWithLimitsInTheWrongOrderOpensWithNoDayChosen java.lang.IllegalArgumentException: Date picker bounds must not be inverted
+ok cobra.ui.NativePickerSheetsAndroidTest dateCancelDismissesWithoutEmittingASelection 
+ok cobra.ui.NativePickerSheetsAndroidTest datePickerReseedsWhenTheOwnerChangesItsInitialValue 
+ok cobra.ui.NativePickerSheetsAndroidTest dateClearActionReplacesCancelWithoutEmittingASelection 
+ok cobra.ui.NativePickerSheetsAndroidTest extendingBoundsPreservesValidPendingDateSelection 
+ok cobra.ui.NativePickerSheetsAndroidTest dateConfirmDisablesAndRefusesPickWhenAvailabilityChangesWhileOpen 
+ok cobra.ui.NativePickerSheetsAndroidTest timeOkEmitsThePendingTimeOnceAndKeepsMaterialTitle 
+ok cobra.ui.NativePickerSheetsAndroidTest dateOkEmitsTheInitialSelectionOnceAndDisablesRepeatCommit 
+ok cobra.ui.NativePickerSheetsAndroidTest timeOkEmitsWholeMinutes 
+114 run 6 failed 0 skipped
+
+iOS 27.0 simulator:
+ok cobra.ui.NativeDatePickerSelectionTest blankInitialValueHasNoCommittableSelection 
+ok cobra.ui.NativeDatePickerSelectionTest oneSidedLimitsBecomeExplicitFinitePickerBounds 
+ok cobra.ui.NativeDatePickerSelectionTest selectableCandidateIsPreservedInsideInclusiveBounds 
+ok cobra.ui.NativeDatePickerSelectionTest candidateIsClampedBeforeItsPredicateIsEvaluated 
+ok cobra.ui.NativeDatePickerSelectionTest rejectedCandidateIsUncommittableWithASinglePredicateEvaluation 
+ok cobra.ui.NativeDatePickerSelectionTest rejectedCandidateWithoutBoundsReturnsNullInsteadOfThrowing 
+ok cobra.ui.NativeDatePickerSelectionTest noSelectableDateProducesNoCommittableCandidate 
+FAIL cobra.ui.NativeDatePickerSelectionTest limitsInTheWrongOrderAllowNoDay kotlin.IllegalArgumentException: Date picker bounds must not be inverted
+ok cobra.ui.NativeDatePickerSelectionTest equalLimitsAllowThatOneDay 
+ok cobra.ui.NativePickerContentTest theDateContentPresentsNothingAndConfirmsAValidValueOnce 
+ok cobra.ui.NativePickerContentTest aDisallowedInitialDateLeavesDoneDisabledWithoutSnapping 
+ok cobra.ui.NativePickerContentTest aValueOutsideTheBoundsReconcilesToTheNearestBound 
+FAIL cobra.ui.NativePickerContentTest anInitialDateWithLimitsInTheWrongOrderOpensWithNoDayChosen kotlin.IllegalArgumentException: Date picker bounds must not be inverted
+FAIL cobra.ui.NativePickerContentTest anInitialDateRefusedAtOpeningIsNotChosenOnceTheLimitsAreBackInOrder kotlin.IllegalArgumentException: Date picker bounds must not be inverted
+ok cobra.ui.NativePickerContentTest anInitialDateRefusedAtOpeningIsNotChosenOnceTheRuleAllowsIt 
+FAIL cobra.ui.NativePickerContentTest limitsInTheWrongOrderLeaveNoPendingDay kotlin.IllegalArgumentException: Date picker bounds must not be inverted
+ok cobra.ui.NativePickerContentTest aBlankDateCannotBeConfirmedAndClearRunsOnce 
+ok cobra.ui.NativePickerContentTest aConfirmedDateCannotAlsoBeCleared 
+ok cobra.ui.NativePickerContentTest theTimeContentPresentsNothingAndConfirmsOnce 
+FAIL cobra.ui.NativePickerContentTest theTimeContentReturnsWholeMinutes kotlin.AssertionError: Expected <[09:41]>, actual <[09:41:23.482]>.
+FAIL cobra.ui.NativePickerContentTest aChangedInitialTimeReturnsWholeMinutes kotlin.AssertionError: Expected <[18:05]>, actual <[18:05:59.900]>.
+ok cobra.ui.NativePickerContentTest theSheetPickerIsSeenByTheSamePresentationSpy 
+ok cobra.ui.NativePickerContentTest leavingCompositionReportsNothing 
+23 run 6 failed 0 skipped
+
+iOS 27.0 simulator, one hosted test alone, because it ends the test process:
+FAIL cobra.ui.NativeDatePickerChangingLimitsTest limitsInTheWrongOrderKeepTheSelectedDayWithoutConfirm Unknown
+1 run 1 failed 0 skipped
+Error was captured in composition.
+kotlin.IllegalArgumentException: Date picker bounds must not be inverted
+at 0   test.kexe                           kfun:kotlin.Throwable#<init>(kotlin.String?){} + 99
+at 1   test.kexe                           kfun:kotlin.Exception#<init>(kotlin.String?){} + 95
+at 2   test.kexe                           kfun:kotlin.RuntimeException#<init>(kotlin.String?){} + 95
+at 3   test.kexe                           kfun:kotlin.IllegalArgumentException#<init>(kotlin.String?){} + 95
+at 4   test.kexe                           kfun:cobra.ui#reconcileNativeDateSelection(kotlinx.datetime.LocalDate;kotlin.ranges.ClosedRange<kotlinx.datetime.LocalDate>?;ko
+
+iOS 27.0 simulator, one hosted test alone, because it ends the test process:
+FAIL cobra.ui.NativeDatePickerChangingLimitsTest limitsBackInOrderMoveTheSelectionToTheNearestOne Unknown
+1 run 1 failed 0 skipped
+Error was captured in composition.
+kotlin.IllegalArgumentException: Date picker bounds must not be inverted
+at 0   test.kexe                           kfun:kotlin.Throwable#<init>(kotlin.String?){} + 99
+at 1   test.kexe                           kfun:kotlin.Exception#<init>(kotlin.String?){} + 95
+at 2   test.kexe                           kfun:kotlin.RuntimeException#<init>(kotlin.String?){} + 95
+at 3   test.kexe                           kfun:kotlin.IllegalArgumentException#<init>(kotlin.String?){} + 95
+at 4   test.kexe                           kfun:cobra.ui#reconcileNativeDateSelection(kotlinx.datetime.LocalDate;kotlin.ranges.ClosedRange<kotlinx.datetime.LocalDate>?;ko
+
+iOS 27.0 simulator, one hosted test alone, because it ends the test process:
+FAIL cobra.ui.NativeDatePickerChangingLimitsTest aDayTappedWithLimitsInTheWrongOrderCannotBeConfirmed Unknown
+1 run 1 failed 0 skipped
+*** Terminating app due to uncaught exception 'NSGenericException', reason: 'Start date cannot be later in time than end date!'
+*** First throw call stack:
+(
+0   CoreFoundation                      __exceptionPreprocess + 172
+1   libobjc.A.dylib                     objc_exception_throw + 72
+2   Foundation                          -[_NSConcreteDateInterval initWithStartDate:endDate:] + 396
+3   UIKitCore                           -[_UIDatePickerCalendarView _reloadCalendarView] + 352
+4   UIKitCore                           -[_UIDatePickerCalendarView _reload] + 48
+5   UIKitCore                           -[UIDatePicker setMaximumDate:] + 204
+
+iOS 26.5 simulator, one hosted test alone, because it ends the test process:
+FAIL cobra.ui.NativeDatePickerChangingLimitsTest limitsInTheWrongOrderKeepTheSelectedDayWithoutConfirm Unknown
+1 run 1 failed 0 skipped
+Error was captured in composition.
+kotlin.IllegalArgumentException: Date picker bounds must not be inverted
+at 0   test.kexe                           kfun:kotlin.Throwable#<init>(kotlin.String?){} + 99
+at 1   test.kexe                           kfun:kotlin.Exception#<init>(kotlin.String?){} + 95
+at 2   test.kexe                           kfun:kotlin.RuntimeException#<init>(kotlin.String?){} + 95
+at 3   test.kexe                           kfun:kotlin.IllegalArgumentException#<init>(kotlin.String?){} + 95
+at 4   test.kexe                           kfun:cobra.ui#reconcileNativeDateSelection(kotlinx.datetime.LocalDate;kotlin.ranges.ClosedRange<kotlinx.datetime.LocalDate>?;ko
+
+iOS 26.5 simulator, one hosted test alone, because it ends the test process:
+FAIL cobra.ui.NativeDatePickerChangingLimitsTest limitsBackInOrderMoveTheSelectionToTheNearestOne Unknown
+1 run 1 failed 0 skipped
+Error was captured in composition.
+kotlin.IllegalArgumentException: Date picker bounds must not be inverted
+at 0   test.kexe                           kfun:kotlin.Throwable#<init>(kotlin.String?){} + 99
+at 1   test.kexe                           kfun:kotlin.Exception#<init>(kotlin.String?){} + 95
+at 2   test.kexe                           kfun:kotlin.RuntimeException#<init>(kotlin.String?){} + 95
+at 3   test.kexe                           kfun:kotlin.IllegalArgumentException#<init>(kotlin.String?){} + 95
+at 4   test.kexe                           kfun:cobra.ui#reconcileNativeDateSelection(kotlinx.datetime.LocalDate;kotlin.ranges.ClosedRange<kotlinx.datetime.LocalDate>?;ko
+
+iOS 26.5 simulator, one hosted test alone, because it ends the test process:
+FAIL cobra.ui.NativeDatePickerChangingLimitsTest aDayTappedWithLimitsInTheWrongOrderCannotBeConfirmed Unknown
+1 run 1 failed 0 skipped
+*** Terminating app due to uncaught exception 'NSGenericException', reason: 'Start date cannot be later in time than end date!'
+*** First throw call stack:
+(
+0   CoreFoundation                      __exceptionPreprocess + 172
+1   libobjc.A.dylib                     objc_exception_throw + 72
+2   Foundation                          -[_NSConcreteDateInterval initWithStartDate:endDate:] + 396
+3   UIKitCore                           -[_UIDatePickerCalendarView _reloadCalendarView] + 400
+4   UIKitCore                           -[_UIDatePickerCalendarView _reload] + 48
+5   UIKitCore                           -[UIDatePicker setMaximumDate:] + 216

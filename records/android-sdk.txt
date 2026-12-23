@@ -1,0 +1,20 @@
+Android SDK of the host tests, from the test files at commit c21e38ad0d1164e8f9525c45c8369cab3398f6ea, tree 25103defa6442c2868e73b5dd0d48ad466d36532.
+Robolectric runs a class on exactly the SDK that @Config names. It has no other setting for this in the repository: there is no robolectric.properties file.
+The library's own version of Robolectric is in cobra-ui/build.gradle.kts.
+
+cobra-ui/src/androidHostTest/kotlin/cobra/ui/NativeDatePickerChangingLimitsAndroidTest.kt:50:@RunWith(RobolectricTestRunner::class)
+cobra-ui/src/androidHostTest/kotlin/cobra/ui/NativeDatePickerChangingLimitsAndroidTest.kt:51:@Config(sdk = [36], qualifiers = "w411dp-h891dp")
+cobra-ui/src/androidHostTest/kotlin/cobra/ui/NativeDatePickerChangingLimitsAndroidTest.kt:52:abstract class NativeDatePickerChangingLimitsCases {
+cobra-ui/src/androidHostTest/kotlin/cobra/ui/NativeDatePickerChangingLimitsAndroidTest.kt:889:class NativeDatePickerContentChangingLimitsAndroidTest : NativeDatePickerChangingLimitsCases() {
+cobra-ui/src/androidHostTest/kotlin/cobra/ui/NativeDatePickerChangingLimitsAndroidTest.kt:898:class NativeDatePickerSheetChangingLimitsAndroidTest : NativeDatePickerChangingLimitsCases() {
+cobra-ui/src/androidHostTest/kotlin/cobra/ui/NativePickerContentAndroidTest.kt:35:@RunWith(RobolectricTestRunner::class)
+cobra-ui/src/androidHostTest/kotlin/cobra/ui/NativePickerContentAndroidTest.kt:36:@Config(sdk = [36], qualifiers = "w411dp-h891dp")
+cobra-ui/src/androidHostTest/kotlin/cobra/ui/NativePickerContentAndroidTest.kt:37:class NativePickerContentAndroidTest {
+cobra-ui/src/androidHostTest/kotlin/cobra/ui/NativePickerSheetsAndroidTest.kt:24:@RunWith(RobolectricTestRunner::class)
+cobra-ui/src/androidHostTest/kotlin/cobra/ui/NativePickerSheetsAndroidTest.kt:25:@Config(sdk = [36])
+cobra-ui/src/androidHostTest/kotlin/cobra/ui/NativePickerSheetsAndroidTest.kt:26:class NativePickerSheetsAndroidTest {
+
+One method has its own @Config. It sets only the screen size, and keeps the SDK of the class:
+cobra-ui/src/androidHostTest/kotlin/cobra/ui/NativePickerSheetsAndroidTest.kt:133:    @Config(qualifiers = "w411dp-h891dp")
+
+cobra-ui/build.gradle.kts:57:            implementation("org.robolectric:robolectric:4.16.1")

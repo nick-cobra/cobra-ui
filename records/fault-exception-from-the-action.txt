@@ -1,0 +1,22 @@
+A copy of the change in which reconcileNativeDateSelection throws again for limits in the wrong order, on an iOS 27.0 simulator. UIKit gets no limits, so the picker opens, and the exception comes from the action. The test calls the action from Kotlin, so the test catches the exception and the process does not end.
+Commit c21e38ad0d1164e8f9525c45c8369cab3398f6ea, tree 25103defa6442c2868e73b5dd0d48ad466d36532.
+
+diff -ru cobra-ui/src/commonMain/kotlin/cobra/ui/NativePickerSheets.kt cobra-ui/src/commonMain/kotlin/cobra/ui/NativePickerSheets.kt
+--- cobra-ui/src/commonMain/kotlin/cobra/ui/NativePickerSheets.kt
++++ cobra-ui/src/commonMain/kotlin/cobra/ui/NativePickerSheets.kt
+@@ -123,7 +123,9 @@
+     bounds: ClosedRange<LocalDate>?,
+     selectable: (LocalDate) -> Boolean,
+ ): LocalDate? {
+-    if (bounds?.isEmpty() == true) return null
++    if (bounds != null) {
++        require(bounds.start <= bounds.endInclusive) { "Date picker bounds must not be inverted" }
++    }
+ 
+     val clamped = clampNativeDateCandidate(candidate, bounds)
+     return clamped.takeIf(selectable)
+
+FAIL cobra.ui.NativeDatePickerChangingLimitsTest aDayTappedWithLimitsInTheWrongOrderCannotBeConfirmed kotlin.IllegalArgumentException: Date picker bounds must not be inverted
+1 run 1 failed 0 skipped
+The test log places it at NativeDatePickerChangingLimitsTest.kt:450, which is:
+(picker.allTargets.single() as PickerChangeTarget).pickerChanged(picker)

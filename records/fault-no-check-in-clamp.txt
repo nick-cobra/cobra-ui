@@ -1,0 +1,18 @@
+A copy of the change without the check for empty limits in clampNativeDateCandidate, on an iOS 27.0 simulator.
+Commit c21e38ad0d1164e8f9525c45c8369cab3398f6ea, tree 25103defa6442c2868e73b5dd0d48ad466d36532.
+
+diff -ru cobra-ui/src/commonMain/kotlin/cobra/ui/NativePickerSheets.kt cobra-ui/src/commonMain/kotlin/cobra/ui/NativePickerSheets.kt
+--- cobra-ui/src/commonMain/kotlin/cobra/ui/NativePickerSheets.kt
++++ cobra-ui/src/commonMain/kotlin/cobra/ui/NativePickerSheets.kt
+@@ -141,7 +141,7 @@
+     candidate: LocalDate,
+     bounds: ClosedRange<LocalDate>?,
+ ): LocalDate = when {
+-    bounds == null || bounds.isEmpty() -> candidate
++    bounds == null -> candidate
+     candidate < bounds.start -> bounds.start
+     candidate > bounds.endInclusive -> bounds.endInclusive
+     else -> candidate
+
+FAIL cobra.ui.NativeDatePickerChangingLimitsTest limitsInTheWrongOrderKeepTheSelectedDayWithoutConfirm kotlin.AssertionError: Expected <2026-09-18>, actual <2026-09-10>.
+1 run 1 failed 0 skipped

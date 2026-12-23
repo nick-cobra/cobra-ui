@@ -1,0 +1,19 @@
+The change on an iOS 27.0 simulator, with the test altered: the limits and the rule stay as they were at opening.
+Commit c21e38ad0d1164e8f9525c45c8369cab3398f6ea, tree 25103defa6442c2868e73b5dd0d48ad466d36532.
+
+diff -ru cobra-ui/src/iosTest/kotlin/cobra/ui/NativePickerContentTest.kt cobra-ui/src/iosTest/kotlin/cobra/ui/NativePickerContentTest.kt
+--- cobra-ui/src/iosTest/kotlin/cobra/ui/NativePickerContentTest.kt
++++ cobra-ui/src/iosTest/kotlin/cobra/ui/NativePickerContentTest.kt
+@@ -197,8 +197,6 @@
+         waitForIdle()
+         assertNull(presentation.selection)
+ 
+-        runOnIdle(allow)
+-        waitForIdle()
+         assertNull(presentation.selection)
+         assertNull(presentation.pending)
+         onNodeWithText("Done").assertIsNotEnabled().performClick()
+
+FAIL cobra.ui.NativePickerContentTest anInitialDateRefusedAtOpeningIsNotChosenOnceTheLimitsAreBackInOrder kotlin.AssertionError: Expected <[2026-09-18]>, actual <[]>.
+FAIL cobra.ui.NativePickerContentTest anInitialDateRefusedAtOpeningIsNotChosenOnceTheRuleAllowsIt kotlin.AssertionError: Expected <[2026-09-18]>, actual <[]>.
+2 run 2 failed 0 skipped
