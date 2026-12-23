@@ -1,0 +1,97 @@
+AndroidNav3NavigationHostJourneyTest, on the library without the change.
+Android host tests with Robolectric, SDK 36, no device or emulator. Run on commit eca0ee99434e09a210dcedc9d57c44d4100ee86e. The git tree of cobra-navigation in it is 372b84f3c5298050728935913cc11c579e4c2907. The host class ComposeNav3NavigationHost.kt is the one of the parent commit 7033481b96204976aff388af69bec7813bc46b91, which does not have the change.
+
+FAIL cobra.navigation.AndroidNav3NavigationHostJourneyTest aRequestInsideCancelledIsRejectedAndTheBackGoesOn
+ok cobra.navigation.AndroidNav3NavigationHostJourneyTest replaceRetainsTheExactParentAndRejectsTheReplacedSourceAndDuplicateOperation
+FAIL cobra.navigation.AndroidNav3NavigationHostJourneyTest anEntryThatChangesInsideCancelledStopsTheBackThatCausedIt
+ok cobra.navigation.AndroidNav3NavigationHostJourneyTest aBackThatCannotPopLeavesThePendingOperationAlone
+FAIL cobra.navigation.AndroidNav3NavigationHostJourneyTest retirementInsideCancelledStopsTheBackThatCausedIt
+FAIL cobra.navigation.AndroidNav3NavigationHostJourneyTest twoBacksInOneTurnRemoveACoveredPageBeforeTheHandlerInsideItCanAsk
+ok cobra.navigation.AndroidNav3NavigationHostJourneyTest retirementDuringAcceptanceCancelsBeforeAnyCallbackCanNavigateAgain
+ok cobra.navigation.AndroidNav3NavigationHostJourneyTest aStackThatTheAppChangedEndsThePendingOperationWithABack
+FAIL cobra.navigation.AndroidNav3NavigationHostJourneyTest backDuringAReplacementReturnsToTheParent
+ok cobra.navigation.AndroidNav3NavigationHostJourneyTest anExitPolicyInOnBackKeepsACoveredPageAfterTwoBacksInOneTurn
+ok cobra.navigation.AndroidNav3NavigationHostJourneyTest retirementFromPendingVisibilityCannotPublishALateAcceptance
+FAIL cobra.navigation.AndroidNav3NavigationHostJourneyTest aCompletedBackGestureDuringAPushReturnsToTheRoot
+FAIL cobra.navigation.AndroidNav3NavigationHostJourneyTest aStackChangeInsideCancelledStopsTheBackThatCausedIt
+ok cobra.navigation.AndroidNav3NavigationHostJourneyTest pushAndPopReachTheExactRenderedReceivingEntry
+ok cobra.navigation.AndroidNav3NavigationHostJourneyTest aBackWhileTheAppIsPausedLeavesThePendingOperationAlone
+ok cobra.navigation.AndroidNav3NavigationHostJourneyTest cancelledPredictiveBackRetainsItsExactSourceAndCompletionCommitsOnlyTheParent
+ok cobra.navigation.AndroidNav3NavigationHostJourneyTest backgroundingTheActivityKeepsTheExactEntryWithoutPublishingAnOutcome
+ok cobra.navigation.AndroidNav3NavigationHostJourneyTest replaceAcceptedRedirectCancelsWithoutOverwritingTheCallersActualStack
+ok cobra.navigation.AndroidNav3NavigationHostJourneyTest callbacksObservePendingAndCommittedVisibilityInTheSameExecution
+ok cobra.navigation.AndroidNav3NavigationHostJourneyTest aDestroyedContainingOwnerCannotAcquireTheStackOrReadCallerRouteState
+ok cobra.navigation.AndroidNav3NavigationHostJourneyTest aHandlerInsideThePageOnTopIsAskedWhileThatPageIsStillOpening
+ok cobra.navigation.AndroidNav3NavigationHostJourneyTest successorAdoptsTheActualStackAndTheRetiredHostCannotActOnIt
+FAIL cobra.navigation.AndroidNav3NavigationHostJourneyTest backBeforeTheNewPageIsDrawnReturnsToItsParent
+ok cobra.navigation.AndroidNav3NavigationHostJourneyTest aBackInsideTheHostsOwnStackChangeLeavesThePendingOperationAlone
+ok cobra.navigation.AndroidNav3NavigationHostJourneyTest replaceKeyFactoryRedirectIsRejectedBeforeAdmission
+ok cobra.navigation.AndroidNav3NavigationHostJourneyTest aBackFromAnEntryThatDoesNotNameTheEntryBelowLeavesItsReplacementAlone
+ok cobra.navigation.AndroidNav3NavigationHostJourneyTest acceptedCallbackRedirectCancelsWithoutOverwritingTheCallersActualStack
+ok cobra.navigation.AndroidNav3NavigationHostJourneyTest aCancelledBackGestureDuringAPushKeepsTheNewPage
+ok cobra.navigation.AndroidNav3NavigationHostJourneyTest foreignSourceWrongParentDuplicateEntryAndRootReplacementCannotChangeTheDisplay
+ok cobra.navigation.AndroidNav3NavigationHostJourneyTest anActiveSuccessorCannotReuseItsPredecessorsMountOrAdmitItsOldAddress
+FAIL cobra.navigation.AndroidNav3NavigationHostJourneyTest aBackWithNothingPendingCannotPopAPageThatIsNotDrawn
+ok cobra.navigation.AndroidNav3NavigationHostJourneyTest observableVisibilityFollowsTheActualRenderedEntryAndRetirement
+ok cobra.navigation.AndroidNav3NavigationHostJourneyTest aStackThatTheAppChangedEndsThePendingOperationWithoutABack
+FAIL cobra.navigation.AndroidNav3NavigationHostJourneyTest aSecondBackInsideCancelledReplacesTheFirstInsteadOfAddingToIt
+FAIL cobra.navigation.AndroidNav3NavigationHostJourneyTest twoQuickBacksGoBackTwoLevels
+ok cobra.navigation.AndroidNav3NavigationHostJourneyTest titleRecompositionRetainsTheEntryAndNativeBackReturnsToItsOriginalParent
+ok cobra.navigation.AndroidNav3NavigationHostJourneyTest keyFactoryRedirectIsRejectedBeforeAdmission
+ok cobra.navigation.AndroidNav3NavigationHostJourneyTest callerRebindingAnEntryIdCannotGiveAnUnrecognisedKeyStaleSourceAuthority
+ok cobra.navigation.AndroidNav3NavigationHostJourneyTest unrecognisedPushAndReplaceTargetKeysAreRejectedBeforeAdmission
+ok cobra.navigation.AndroidNav3NavigationHostJourneyTest retiredHostRejectsLateRequestsWithoutAccessingItsDisposedCallerResolver
+ok cobra.navigation.AndroidNav3NavigationHostJourneyTest acceptedIsNotCommittedAndPendingRequestsCannotRaceTheRenderedTransition
+ok cobra.navigation.AndroidNav3NavigationHostJourneyTest backDuringAPopToTheRootLeavesTheRootAndThatPopAlone
+FAIL cobra.navigation.AndroidNav3NavigationHostJourneyTest backDuringAPushLeavesTheNewPageAtOnceAndPublishesOnlyTheSettledRoot
+43 run 12 failed 0 skipped
+
+Failure messages. The entries and requests in them are shortened to their IDs. `list` is the root entry, and `task-a` is the detail entry.
+
+AndroidNav3NavigationHostJourneyTest > aRequestInsideCancelledIsRejectedAndTheBackGoesOn FAILED
+    java.lang.AssertionError: expected:<[entry list]> but was:<[entry list, entry task-a]>
+    at AndroidNav3NavigationHostJourneyTest.kt:1010
+
+AndroidNav3NavigationHostJourneyTest > anEntryThatChangesInsideCancelledStopsTheBackThatCausedIt FAILED
+    java.lang.AssertionError: expected:<[Accepted(request=push from list), Cancelled(request=push from list)]> but was:<[Accepted(request=push from list), Committed(request=push from list, visibleEntry=entry task-a)]>
+    at AndroidNav3NavigationHostJourneyTest.kt:962
+
+AndroidNav3NavigationHostJourneyTest > retirementInsideCancelledStopsTheBackThatCausedIt FAILED
+    java.lang.AssertionError: expected:<[Accepted(request=push from list), Cancelled(request=push from list)]> but was:<[Accepted(request=push from list), Committed(request=push from list, visibleEntry=entry task-a)]>
+    at AndroidNav3NavigationHostJourneyTest.kt:962
+
+AndroidNav3NavigationHostJourneyTest > twoBacksInOneTurnRemoveACoveredPageBeforeTheHandlerInsideItCanAsk FAILED
+    java.lang.AssertionError: expected:<[entry list]> but was:<[entry list, entry task-a]>
+    at AndroidNav3NavigationHostJourneyTest.kt:1214
+
+AndroidNav3NavigationHostJourneyTest > backDuringAReplacementReturnsToTheParent FAILED
+    java.lang.AssertionError: expected:<[entry list]> but was:<[entry list, entry replacement]>
+    at AndroidNav3NavigationHostJourneyTest.kt:777
+
+AndroidNav3NavigationHostJourneyTest > aCompletedBackGestureDuringAPushReturnsToTheRoot FAILED
+    java.lang.AssertionError: expected:<[entry list]> but was:<[entry list, entry task-a]>
+    at AndroidNav3NavigationHostJourneyTest.kt:1277
+
+AndroidNav3NavigationHostJourneyTest > aStackChangeInsideCancelledStopsTheBackThatCausedIt FAILED
+    java.lang.AssertionError: expected:<[Accepted(request=push from list), Cancelled(request=push from list)]> but was:<[Accepted(request=push from list), Committed(request=push from list, visibleEntry=entry task-a)]>
+    at AndroidNav3NavigationHostJourneyTest.kt:962
+
+AndroidNav3NavigationHostJourneyTest > backBeforeTheNewPageIsDrawnReturnsToItsParent FAILED
+    java.lang.AssertionError: expected:<[entry list, entry task-a]> but was:<[entry list, entry task-a, entry editor]>
+    at AndroidNav3NavigationHostJourneyTest.kt:777
+
+AndroidNav3NavigationHostJourneyTest > aBackWithNothingPendingCannotPopAPageThatIsNotDrawn FAILED
+    java.lang.AssertionError: expected:<[Accepted(request=push from task-a), Cancelled(request=push from task-a)]> but was:<[Accepted(request=push from task-a), Committed(request=push from task-a, visibleEntry=entry editor)]>
+    at AndroidNav3NavigationHostJourneyTest.kt:939
+
+AndroidNav3NavigationHostJourneyTest > aSecondBackInsideCancelledReplacesTheFirstInsteadOfAddingToIt FAILED
+    java.lang.AssertionError: expected:<[entry list, entry task-a]> but was:<[entry list, entry task-a, entry editor]>
+    at AndroidNav3NavigationHostJourneyTest.kt:1036
+
+AndroidNav3NavigationHostJourneyTest > twoQuickBacksGoBackTwoLevels FAILED
+    java.lang.AssertionError: expected:<[entry list]> but was:<[entry list, entry task-a]>
+    at AndroidNav3NavigationHostJourneyTest.kt:777
+
+AndroidNav3NavigationHostJourneyTest > backDuringAPushLeavesTheNewPageAtOnceAndPublishesOnlyTheSettledRoot FAILED
+    java.lang.AssertionError: expected:<[entry list]> but was:<[entry list, entry task-a]>
+    at AndroidNav3NavigationHostJourneyTest.kt:777

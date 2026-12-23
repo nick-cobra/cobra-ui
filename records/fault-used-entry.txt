@@ -1,0 +1,152 @@
+Fault 1: the entry of a replaced push does not count as used.
+Android host tests with Robolectric, SDK 36, no device or emulator. Run on commit eca0ee99434e09a210dcedc9d57c44d4100ee86e. The git tree of cobra-navigation in it is 372b84f3c5298050728935913cc11c579e4c2907.
+
+ok cobra.navigation.AndroidNav3NavigationHostJourneyTest aRequestInsideCancelledIsRejectedAndTheBackGoesOn
+ok cobra.navigation.AndroidNav3NavigationHostJourneyTest replaceRetainsTheExactParentAndRejectsTheReplacedSourceAndDuplicateOperation
+ok cobra.navigation.AndroidNav3NavigationHostJourneyTest anEntryThatChangesInsideCancelledStopsTheBackThatCausedIt
+ok cobra.navigation.AndroidNav3NavigationHostJourneyTest aBackThatCannotPopLeavesThePendingOperationAlone
+ok cobra.navigation.AndroidNav3NavigationHostJourneyTest retirementInsideCancelledStopsTheBackThatCausedIt
+ok cobra.navigation.AndroidNav3NavigationHostJourneyTest twoBacksInOneTurnRemoveACoveredPageBeforeTheHandlerInsideItCanAsk
+ok cobra.navigation.AndroidNav3NavigationHostJourneyTest retirementDuringAcceptanceCancelsBeforeAnyCallbackCanNavigateAgain
+ok cobra.navigation.AndroidNav3NavigationHostJourneyTest aStackThatTheAppChangedEndsThePendingOperationWithABack
+ok cobra.navigation.AndroidNav3NavigationHostJourneyTest backDuringAReplacementReturnsToTheParent
+ok cobra.navigation.AndroidNav3NavigationHostJourneyTest anExitPolicyInOnBackKeepsACoveredPageAfterTwoBacksInOneTurn
+ok cobra.navigation.AndroidNav3NavigationHostJourneyTest retirementFromPendingVisibilityCannotPublishALateAcceptance
+ok cobra.navigation.AndroidNav3NavigationHostJourneyTest aCompletedBackGestureDuringAPushReturnsToTheRoot
+ok cobra.navigation.AndroidNav3NavigationHostJourneyTest aStackChangeInsideCancelledStopsTheBackThatCausedIt
+ok cobra.navigation.AndroidNav3NavigationHostJourneyTest pushAndPopReachTheExactRenderedReceivingEntry
+ok cobra.navigation.AndroidNav3NavigationHostJourneyTest aBackWhileTheAppIsPausedLeavesThePendingOperationAlone
+ok cobra.navigation.AndroidNav3NavigationHostJourneyTest cancelledPredictiveBackRetainsItsExactSourceAndCompletionCommitsOnlyTheParent
+ok cobra.navigation.AndroidNav3NavigationHostJourneyTest backgroundingTheActivityKeepsTheExactEntryWithoutPublishingAnOutcome
+ok cobra.navigation.AndroidNav3NavigationHostJourneyTest replaceAcceptedRedirectCancelsWithoutOverwritingTheCallersActualStack
+ok cobra.navigation.AndroidNav3NavigationHostJourneyTest callbacksObservePendingAndCommittedVisibilityInTheSameExecution
+ok cobra.navigation.AndroidNav3NavigationHostJourneyTest aDestroyedContainingOwnerCannotAcquireTheStackOrReadCallerRouteState
+ok cobra.navigation.AndroidNav3NavigationHostJourneyTest aHandlerInsideThePageOnTopIsAskedWhileThatPageIsStillOpening
+ok cobra.navigation.AndroidNav3NavigationHostJourneyTest successorAdoptsTheActualStackAndTheRetiredHostCannotActOnIt
+ok cobra.navigation.AndroidNav3NavigationHostJourneyTest backBeforeTheNewPageIsDrawnReturnsToItsParent
+ok cobra.navigation.AndroidNav3NavigationHostJourneyTest aBackInsideTheHostsOwnStackChangeLeavesThePendingOperationAlone
+ok cobra.navigation.AndroidNav3NavigationHostJourneyTest replaceKeyFactoryRedirectIsRejectedBeforeAdmission
+ok cobra.navigation.AndroidNav3NavigationHostJourneyTest aBackFromAnEntryThatDoesNotNameTheEntryBelowLeavesItsReplacementAlone
+ok cobra.navigation.AndroidNav3NavigationHostJourneyTest acceptedCallbackRedirectCancelsWithoutOverwritingTheCallersActualStack
+ok cobra.navigation.AndroidNav3NavigationHostJourneyTest aCancelledBackGestureDuringAPushKeepsTheNewPage
+ok cobra.navigation.AndroidNav3NavigationHostJourneyTest foreignSourceWrongParentDuplicateEntryAndRootReplacementCannotChangeTheDisplay
+ok cobra.navigation.AndroidNav3NavigationHostJourneyTest anActiveSuccessorCannotReuseItsPredecessorsMountOrAdmitItsOldAddress
+ok cobra.navigation.AndroidNav3NavigationHostJourneyTest aBackWithNothingPendingCannotPopAPageThatIsNotDrawn
+ok cobra.navigation.AndroidNav3NavigationHostJourneyTest observableVisibilityFollowsTheActualRenderedEntryAndRetirement
+ok cobra.navigation.AndroidNav3NavigationHostJourneyTest aStackThatTheAppChangedEndsThePendingOperationWithoutABack
+ok cobra.navigation.AndroidNav3NavigationHostJourneyTest aSecondBackInsideCancelledReplacesTheFirstInsteadOfAddingToIt
+ok cobra.navigation.AndroidNav3NavigationHostJourneyTest twoQuickBacksGoBackTwoLevels
+ok cobra.navigation.AndroidNav3NavigationHostJourneyTest titleRecompositionRetainsTheEntryAndNativeBackReturnsToItsOriginalParent
+ok cobra.navigation.AndroidNav3NavigationHostJourneyTest keyFactoryRedirectIsRejectedBeforeAdmission
+ok cobra.navigation.AndroidNav3NavigationHostJourneyTest callerRebindingAnEntryIdCannotGiveAnUnrecognisedKeyStaleSourceAuthority
+ok cobra.navigation.AndroidNav3NavigationHostJourneyTest unrecognisedPushAndReplaceTargetKeysAreRejectedBeforeAdmission
+ok cobra.navigation.AndroidNav3NavigationHostJourneyTest retiredHostRejectsLateRequestsWithoutAccessingItsDisposedCallerResolver
+ok cobra.navigation.AndroidNav3NavigationHostJourneyTest acceptedIsNotCommittedAndPendingRequestsCannotRaceTheRenderedTransition
+ok cobra.navigation.AndroidNav3NavigationHostJourneyTest backDuringAPopToTheRootLeavesTheRootAndThatPopAlone
+FAIL cobra.navigation.AndroidNav3NavigationHostJourneyTest backDuringAPushLeavesTheNewPageAtOnceAndPublishesOnlyTheSettledRoot
+43 run 1 failed 0 skipped
+
+Failure messages. The entries and requests in them are shortened to their IDs. `list` is the root entry, and `task-a` is the detail entry.
+
+AndroidNav3NavigationHostJourneyTest > backDuringAPushLeavesTheNewPageAtOnceAndPublishesOnlyTheSettledRoot FAILED
+    java.lang.AssertionError: expected:<Rejected(request=push-again from list)> but was:<Accepted(request=push-again from list)>
+    at AndroidNav3NavigationHostJourneyTest.kt:825
+
+The fault, as a diff:
+diff --git a/cobra-navigation/src/composeMain/kotlin/cobra/navigation/ComposeNav3NavigationHost.kt b/cobra-navigation/src/composeMain/kotlin/cobra/navigation/ComposeNav3NavigationHost.kt
+index 994787b..20fab8b 100644
+--- a/cobra-navigation/src/composeMain/kotlin/cobra/navigation/ComposeNav3NavigationHost.kt
++++ b/cobra-navigation/src/composeMain/kotlin/cobra/navigation/ComposeNav3NavigationHost.kt
+@@ -97,6 +97,7 @@ class ComposeNav3NavigationHost<K : NavKey>(
+         val replaced = pending
+         if (replaced != null) {
+             if (!canPop(replaced.expected, replaced)) return
++            usedEntries.remove(replaced.target.id)
+             finish(NavigationOutcome.Cancelled(replaced.request.identity))
+             // The outcome callback may have changed the stack or an entry, retired this host or called onBack().
+             if (!canPop(replaced.expected, null)) return
+
+
+Fault 2: after a replaced push the host takes no other push.
+
+ok cobra.navigation.AndroidNav3NavigationHostJourneyTest aRequestInsideCancelledIsRejectedAndTheBackGoesOn
+ok cobra.navigation.AndroidNav3NavigationHostJourneyTest replaceRetainsTheExactParentAndRejectsTheReplacedSourceAndDuplicateOperation
+ok cobra.navigation.AndroidNav3NavigationHostJourneyTest anEntryThatChangesInsideCancelledStopsTheBackThatCausedIt
+ok cobra.navigation.AndroidNav3NavigationHostJourneyTest aBackThatCannotPopLeavesThePendingOperationAlone
+ok cobra.navigation.AndroidNav3NavigationHostJourneyTest retirementInsideCancelledStopsTheBackThatCausedIt
+ok cobra.navigation.AndroidNav3NavigationHostJourneyTest twoBacksInOneTurnRemoveACoveredPageBeforeTheHandlerInsideItCanAsk
+ok cobra.navigation.AndroidNav3NavigationHostJourneyTest retirementDuringAcceptanceCancelsBeforeAnyCallbackCanNavigateAgain
+ok cobra.navigation.AndroidNav3NavigationHostJourneyTest aStackThatTheAppChangedEndsThePendingOperationWithABack
+ok cobra.navigation.AndroidNav3NavigationHostJourneyTest backDuringAReplacementReturnsToTheParent
+ok cobra.navigation.AndroidNav3NavigationHostJourneyTest anExitPolicyInOnBackKeepsACoveredPageAfterTwoBacksInOneTurn
+ok cobra.navigation.AndroidNav3NavigationHostJourneyTest retirementFromPendingVisibilityCannotPublishALateAcceptance
+ok cobra.navigation.AndroidNav3NavigationHostJourneyTest aCompletedBackGestureDuringAPushReturnsToTheRoot
+ok cobra.navigation.AndroidNav3NavigationHostJourneyTest aStackChangeInsideCancelledStopsTheBackThatCausedIt
+ok cobra.navigation.AndroidNav3NavigationHostJourneyTest pushAndPopReachTheExactRenderedReceivingEntry
+ok cobra.navigation.AndroidNav3NavigationHostJourneyTest aBackWhileTheAppIsPausedLeavesThePendingOperationAlone
+ok cobra.navigation.AndroidNav3NavigationHostJourneyTest cancelledPredictiveBackRetainsItsExactSourceAndCompletionCommitsOnlyTheParent
+ok cobra.navigation.AndroidNav3NavigationHostJourneyTest backgroundingTheActivityKeepsTheExactEntryWithoutPublishingAnOutcome
+ok cobra.navigation.AndroidNav3NavigationHostJourneyTest replaceAcceptedRedirectCancelsWithoutOverwritingTheCallersActualStack
+ok cobra.navigation.AndroidNav3NavigationHostJourneyTest callbacksObservePendingAndCommittedVisibilityInTheSameExecution
+ok cobra.navigation.AndroidNav3NavigationHostJourneyTest aDestroyedContainingOwnerCannotAcquireTheStackOrReadCallerRouteState
+ok cobra.navigation.AndroidNav3NavigationHostJourneyTest aHandlerInsideThePageOnTopIsAskedWhileThatPageIsStillOpening
+ok cobra.navigation.AndroidNav3NavigationHostJourneyTest successorAdoptsTheActualStackAndTheRetiredHostCannotActOnIt
+ok cobra.navigation.AndroidNav3NavigationHostJourneyTest backBeforeTheNewPageIsDrawnReturnsToItsParent
+ok cobra.navigation.AndroidNav3NavigationHostJourneyTest aBackInsideTheHostsOwnStackChangeLeavesThePendingOperationAlone
+ok cobra.navigation.AndroidNav3NavigationHostJourneyTest replaceKeyFactoryRedirectIsRejectedBeforeAdmission
+ok cobra.navigation.AndroidNav3NavigationHostJourneyTest aBackFromAnEntryThatDoesNotNameTheEntryBelowLeavesItsReplacementAlone
+ok cobra.navigation.AndroidNav3NavigationHostJourneyTest acceptedCallbackRedirectCancelsWithoutOverwritingTheCallersActualStack
+ok cobra.navigation.AndroidNav3NavigationHostJourneyTest aCancelledBackGestureDuringAPushKeepsTheNewPage
+ok cobra.navigation.AndroidNav3NavigationHostJourneyTest foreignSourceWrongParentDuplicateEntryAndRootReplacementCannotChangeTheDisplay
+ok cobra.navigation.AndroidNav3NavigationHostJourneyTest anActiveSuccessorCannotReuseItsPredecessorsMountOrAdmitItsOldAddress
+ok cobra.navigation.AndroidNav3NavigationHostJourneyTest aBackWithNothingPendingCannotPopAPageThatIsNotDrawn
+ok cobra.navigation.AndroidNav3NavigationHostJourneyTest observableVisibilityFollowsTheActualRenderedEntryAndRetirement
+ok cobra.navigation.AndroidNav3NavigationHostJourneyTest aStackThatTheAppChangedEndsThePendingOperationWithoutABack
+ok cobra.navigation.AndroidNav3NavigationHostJourneyTest aSecondBackInsideCancelledReplacesTheFirstInsteadOfAddingToIt
+ok cobra.navigation.AndroidNav3NavigationHostJourneyTest twoQuickBacksGoBackTwoLevels
+ok cobra.navigation.AndroidNav3NavigationHostJourneyTest titleRecompositionRetainsTheEntryAndNativeBackReturnsToItsOriginalParent
+ok cobra.navigation.AndroidNav3NavigationHostJourneyTest keyFactoryRedirectIsRejectedBeforeAdmission
+ok cobra.navigation.AndroidNav3NavigationHostJourneyTest callerRebindingAnEntryIdCannotGiveAnUnrecognisedKeyStaleSourceAuthority
+ok cobra.navigation.AndroidNav3NavigationHostJourneyTest unrecognisedPushAndReplaceTargetKeysAreRejectedBeforeAdmission
+ok cobra.navigation.AndroidNav3NavigationHostJourneyTest retiredHostRejectsLateRequestsWithoutAccessingItsDisposedCallerResolver
+ok cobra.navigation.AndroidNav3NavigationHostJourneyTest acceptedIsNotCommittedAndPendingRequestsCannotRaceTheRenderedTransition
+ok cobra.navigation.AndroidNav3NavigationHostJourneyTest backDuringAPopToTheRootLeavesTheRootAndThatPopAlone
+FAIL cobra.navigation.AndroidNav3NavigationHostJourneyTest backDuringAPushLeavesTheNewPageAtOnceAndPublishesOnlyTheSettledRoot
+43 run 1 failed 0 skipped
+
+Failure messages. The entries and requests in them are shortened to their IDs. `list` is the root entry, and `task-a` is the detail entry.
+
+AndroidNav3NavigationHostJourneyTest > backDuringAPushLeavesTheNewPageAtOnceAndPublishesOnlyTheSettledRoot FAILED
+    java.lang.AssertionError: expected:<Committed(request=push-with-a-new-id from list, visibleEntry=entry task-a-again)> but was:<Rejected(request=push-with-a-new-id from list)>
+    at AndroidNav3NavigationHostJourneyTest.kt:832
+
+The fault, as a diff:
+diff --git a/cobra-navigation/src/composeMain/kotlin/cobra/navigation/ComposeNav3NavigationHost.kt b/cobra-navigation/src/composeMain/kotlin/cobra/navigation/ComposeNav3NavigationHost.kt
+index 994787b..c15359f 100644
+--- a/cobra-navigation/src/composeMain/kotlin/cobra/navigation/ComposeNav3NavigationHost.kt
++++ b/cobra-navigation/src/composeMain/kotlin/cobra/navigation/ComposeNav3NavigationHost.kt
+@@ -41,6 +41,7 @@ class ComposeNav3NavigationHost<K : NavKey>(
+     private val usedRequests = mutableSetOf<NavigationRequestIdentity>()
+     private var retired = false
+     private var applying = false
++    private var closed = false
+     private var pending: Pending<K>? = null
+     private var collection: Job? = null
+     private val visibleState = MutableStateFlow<NavigationEntryAddress?>(null)
+@@ -97,6 +98,7 @@ class ComposeNav3NavigationHost<K : NavKey>(
+         val replaced = pending
+         if (replaced != null) {
+             if (!canPop(replaced.expected, replaced)) return
++            closed = true
+             finish(NavigationOutcome.Cancelled(replaced.request.identity))
+             // The outcome callback may have changed the stack or an entry, retired this host or called onBack().
+             if (!canPop(replaced.expected, null)) return
+@@ -141,7 +143,7 @@ class ComposeNav3NavigationHost<K : NavKey>(
+             return
+         }
+         val target = when (val operation = request.operation) {
+-            is NavigationOperation.Push -> operation.entry.takeIf { it.parentId == current.id && it.id !in usedEntries }
++            is NavigationOperation.Push -> operation.entry.takeIf { !closed && it.parentId == current.id && it.id !in usedEntries }
+             is NavigationOperation.Replace -> operation.entry.takeIf {
+                 before.size > 1 && it.parentId == current.parentId && it.id !in usedEntries
+             }

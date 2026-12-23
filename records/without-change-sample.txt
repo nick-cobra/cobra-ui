@@ -1,0 +1,18 @@
+PackagingNavigationJourneyTest of the sample, on the library without the change.
+Android host tests with Robolectric, SDK 36, no device or emulator. Run on commit eca0ee99434e09a210dcedc9d57c44d4100ee86e. The git tree of cobra-navigation in it is 372b84f3c5298050728935913cc11c579e4c2907. The git tree of samples/packaging is 7600af7d2556af7f8d377474a7275cc709aea1a3. The host class ComposeNav3NavigationHost.kt is the one of the parent commit 7033481b96204976aff388af69bec7813bc46b91, which does not have the change.
+
+ok cobra.sample.PackagingNavigationJourneyTest actualEditorSaveUpdatesItsExactTaskAndReturnsThroughTheRetainedDetailToTheOriginalList
+FAIL cobra.sample.PackagingNavigationJourneyTest backWhileATaskIsStillOpeningReturnsToTheTaskList
+ok cobra.sample.PackagingNavigationJourneyTest realCancelledPredictiveBackRetainsDraftAndCompletedCleanBackReturnsToExactDetail
+ok cobra.sample.PackagingNavigationJourneyTest dirtyCancelCanKeepItsDraftThenDiscardToTheExactUnchangedTask
+ok cobra.sample.PackagingNavigationJourneyTest refusedSaveRetainsTheSameCleanEditorUntilTheCallerReleasesItsGuard
+ok cobra.sample.PackagingNavigationJourneyTest returningToTasksRevalidatesTheRetainedEditorAgainstItsConsumerOwnedData
+ok cobra.sample.PackagingNavigationJourneyTest completedBackConsumesInnerOptionsAndRefusesAHeldExitBeforeReturningNormally
+ok cobra.sample.PackagingNavigationJourneyTest blankTitleDisablesTheActualEditorToolbarSave
+8 run 1 failed 0 skipped
+
+Failure messages. The entries and requests in them are shortened to their IDs. `tasks` is the root entry, and `detail-…` is the task detail entry.
+
+PackagingNavigationJourneyTest > backWhileATaskIsStillOpeningReturnsToTheTaskList FAILED
+    java.lang.AssertionError: expected:<Cancelled(request=d758b28d-764e-402c-9d3b-fc720940975d from tasks)> but was:<Committed(request=d758b28d-764e-402c-9d3b-fc720940975d from tasks, visibleEntry=entry detail-2201df30-ba6d-4fda-ba3f-c9aa41b46f33)>
+    at PackagingNavigationJourneyTest.kt:289
