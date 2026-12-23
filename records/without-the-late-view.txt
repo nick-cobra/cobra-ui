@@ -1,0 +1,38 @@
+The tests with an earlier version of the change, which looked for the view only at the first composition.
+Code: commit 71a758d7181e56df35902b10473a9da1d2cc5099, tree 135b9bd8143f711bca775e6acec7c40f57f389c9, except for this diff.
+@@ -100,11 +100,8 @@
+     val fonts = LocalIosFontSource.current
+     var revision by remember { mutableIntStateOf(0) }
+-    // Null until the view loads. As a key it brings the observer to a view that loads after the first composition.
+-    val view = controller.viewIfLoaded
+-    var tint by remember(controller, view) { mutableStateOf(view?.tintColor) }
++    var tint by remember(controller) { mutableStateOf(controller.viewIfLoaded?.tintColor) }
+ 
+-    DisposableEffect(controller, view) {
++    DisposableEffect(controller) {
+         val observerView = CobraTraitObserverView(onChange = { revision++ }, onTint = { tint = it })
+-        // Read again, because the view can load while the theme's content is composed.
+         controller.viewIfLoaded?.let {
+             it.addSubview(observerView)
+
+== cobra-ui iOS tests, iOS 27.0, iPhone 18 Pro
+ok CobraThemeIosTest resolvesDynamicColorsForLightDarkElevatedAndHighContrastTraits 
+ok CobraThemeIosTest anAppsAccentGetsTheMoreReadableForeground 
+ok CobraThemeIosTest theSystemBlueAndRedKeepTheirWhiteForeground 
+ok CobraThemeIosTest customAccentAndApplyMaterialThemeFalseCoexistWithCallerTheme 
+ok CobraThemeIosTest aSuppliedAndroidSchemeChangesNoColorOnIos 
+ok CobraThemeTintTest theAccentIsGreyOnlyWhileThePageIsDimmed 
+ok CobraThemeTintTest aThemeThatChangesWhileThePageIsDimmedHasItsColourAfterwards 
+ok CobraThemeTintTest aThemeFirstShownWhileThePageIsDimmedHasItsColourAfterwards 
+ok CobraThemeTintTest theGreyIsThatOfThePageWhenTheSystemGoesDark 
+ok CobraThemeTintTest theAccentFollowsANewTint 
+ok CobraThemeTintTest aNewTintWhileThePageIsDimmedIsTheAccentAfterwards 
+ok CobraThemeTintTest anAppsOwnAccentIgnoresTheTint 
+ok CobraThemeTintTest withoutATintTheAccentIsSystemBlue 
+ok CobraThemeTintTest theAccentStartsWithTheTintAndIsReadAgainWhenTheObserverIsAdded 
+ok CobraThemeTintTest aTintTakenAwayBeforeTheObserverIsAddedIsNotTheAccent 
+ok CobraThemeTintTest theAccentIsTheTintOfTheThemesOwnController 
+ok CobraThemeTintTest aViewThatLoadsWhileTheThemeIsFirstComposedIsFollowed 
+FAIL CobraThemeTintTest aViewThatLoadsLaterGivesItsTintWhenTheThemeChanges AssertionError: Expected <Color(0.0, 1.0, 0.0, 1.0, sRGB IEC61966-2.1)>, actual <Color(0.0, 0.5686275, 1.0, 1.0, sRGB IEC61966-2.1)>.
+FAIL CobraThemeTintTest theAccentFollowsALateViewFirstSeenWhileThePageIsDimmed AssertionError: dimmed. Expected <Color(0.8627451, 0.8627451, 0.8627451, 0.8, sRGB IEC61966-2.1)>, actual <Color(0.0, 0.5686275, 1.0, 1.0, sRGB IEC61966-2.1)>.
+19 run 2 failed 0 skipped

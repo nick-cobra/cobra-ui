@@ -1,0 +1,31 @@
+Why the accent comes back when a real alert closes, on the code before the change, commit 47e8b75. iOS 27.0, iPhone 18 Pro, temporary output.
+"traits" is a call of traitCollectionDidChange, shortened to the style and the HDR headroom limit: no other printed trait differs.
+"computed" is the theme being computed, with the tint colour it read. mode 2 is Dimmed, mode 1 is Normal.
+Each run starts at the opening of the alert.
+
+== alert opens, system false
+traits from (style Light, HDR limit 1) to (style Light, HDR limit 0)
+computed revision=2 dark=false systemDark=false fontScale=1.0 tint=UIExtendedGrayColorSpace 0.524182 0.8
+== dark, accent cc868686
+computed revision=2 dark=true systemDark=false fontScale=1.0 tint=UIExtendedGrayColorSpace 0.524182 0.8
+== alert closes, accent cc868686
+accent cc868686 mode 2 presented true
+traits from (style Light, HDR limit 0) to (style Light, HDR limit 1)
+accent cc868686 mode 1 presented true
+computed revision=3 dark=true systemDark=false fontScale=1.0 tint=<UIDynamicCatalogSystemColor; name = systemBlueColor>
+accent ff0091ff mode 1 presented true
+accent ff0091ff mode 1 presented false
+
+== alert opens, system true
+traits from (style Light, HDR limit 1) to (style Light, HDR limit 0)
+computed revision=2 dark=null systemDark=false fontScale=1.0 tint=UIExtendedGrayColorSpace 0.524182 0.8
+== dark, accent cc868686
+traits from (style Light, HDR limit 0) to (style Dark, HDR limit 0)
+computed revision=3 dark=null systemDark=true fontScale=1.0 tint=UIExtendedGrayColorSpace 0.55031 0.8
+== alert closes, accent cc8c8c8c
+accent cc8c8c8c mode 2 presented true
+traits from (style Dark, HDR limit 0) to (style Dark, HDR limit 1)
+accent cc8c8c8c mode 1 presented true
+computed revision=4 dark=null systemDark=true fontScale=1.0 tint=<UIDynamicCatalogSystemColor; name = systemBlueColor>
+accent ff0091ff mode 1 presented true
+accent ff0091ff mode 1 presented false

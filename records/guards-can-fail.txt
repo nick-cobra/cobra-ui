@@ -1,0 +1,101 @@
+The same tests with deliberate faults.
+Code: commit 71a758d7181e56df35902b10473a9da1d2cc5099, tree 135b9bd8143f711bca775e6acec7c40f57f389c9, except for the diffs below.
+testMeasure is a temporary test that prints the accent and the page's tint. It is not in the commit. after-the-change.txt ends with its source.
+The page itself stays light, so its tint is the light blue again after the alert or sheet has closed, while the accent is that of the dark theme.
+Both are given as ARGB. cc868686 is the dimmed grey, ff0088ff the light and ff0091ff the dark system blue.
+
+== The hosted tests, with two faults: the observer view is never dimmed, and an accent of the app is not used while the page is dimmed
+@@ -66,4 +66,5 @@
+         userInteractionEnabled = false
+         isAccessibilityElement = false
++        tintAdjustmentMode = platform.UIKit.UIViewTintAdjustmentMode.UIViewTintAdjustmentModeNormal
+     }
+ 
+@@ -154,5 +155,5 @@
+         resolveIosCobraThemeState(
+             traits = effectiveTraits,
+-            accentOverride = accent,
++            accentOverride = accent.takeUnless { view?.tintAdjustmentMode == platform.UIKit.UIViewTintAdjustmentMode.UIViewTintAdjustmentModeDimmed },
+             tintColor = tint,
+             darkerSystemColorsEnabled = UIAccessibilityDarkerSystemColorsEnabled(),
+
+== Hosted in the sample: AccentTests, iOS 27.0, iPhone 18 Pro
+AccentTests.swift:44: error: -[PackagingConsumerTests.AccentTests testAnAppsOwnAccentStaysBehindAnAlertAndASheet] : XCTAssertEqual failed: ("["ff0088ff"]") is not equal to ("["ff0052cc"]") - Behind the alert
+AccentTests.swift:47: error: -[PackagingConsumerTests.AccentTests testAnAppsOwnAccentStaysBehindAnAlertAndASheet] : XCTAssertEqual failed: ("["ff0091ff"]") is not equal to ("["ff0052cc"]") - Dark behind the alert
+AccentTests.swift:44: error: -[PackagingConsumerTests.AccentTests testAnAppsOwnAccentStaysBehindAnAlertAndASheet] : XCTAssertEqual failed: ("["ff0088ff"]") is not equal to ("["ff0052cc"]") - Behind the sheet
+AccentTests.swift:47: error: -[PackagingConsumerTests.AccentTests testAnAppsOwnAccentStaysBehindAnAlertAndASheet] : XCTAssertEqual failed: ("["ff0091ff"]") is not equal to ("["ff0052cc"]") - Dark behind the sheet
+Test Case '-[PackagingConsumerTests.AccentTests testAnAppsOwnAccentStaysBehindAnAlertAndASheet]' failed (5.594 seconds).
+MEASURED alert: light, before it opens: accent ff0088ff, page's tint ff0088ff, dimmed false
+MEASURED alert: open, still light: accent ff0088ff, page's tint cc868686, dimmed true
+MEASURED alert: open, now dark: accent ff0091ff, page's tint cc868686, dimmed true
+MEASURED alert: closed, dark: accent ff0091ff, page's tint ff0088ff, dimmed false
+MEASURED sheet: light, before it opens: accent ff0088ff, page's tint ff0088ff, dimmed false
+MEASURED sheet: open, still light: accent ff0088ff, page's tint cc868686, dimmed true
+MEASURED sheet: open, now dark: accent ff0091ff, page's tint cc868686, dimmed true
+MEASURED sheet: closed, dark: accent ff0091ff, page's tint ff0088ff, dimmed false
+Test Case '-[PackagingConsumerTests.AccentTests testMeasure]' passed (4.387 seconds).
+AccentTests.swift:15: error: -[PackagingConsumerTests.AccentTests testTheAccentIsGreyBehindAnAlertAndHasItsColourAfterwards] : XCTAssertEqual failed: ("["ff0091ff"]") is not equal to ("["cc868686"]") - While the alert is open
+Test Case '-[PackagingConsumerTests.AccentTests testTheAccentIsGreyBehindAnAlertAndHasItsColourAfterwards]' failed (2.054 seconds).
+AccentTests.swift:27: error: -[PackagingConsumerTests.AccentTests testTheAccentIsGreyBehindASheetAndHasItsColourAfterwards] : XCTAssertEqual failed: ("["ff0091ff"]") is not equal to ("["cc868686"]") - While the sheet is open
+Test Case '-[PackagingConsumerTests.AccentTests testTheAccentIsGreyBehindASheetAndHasItsColourAfterwards]' failed (2.266 seconds).
+
+== The library's tests with the first of the two
+@@ -66,4 +66,5 @@
+         userInteractionEnabled = false
+         isAccessibilityElement = false
++        tintAdjustmentMode = platform.UIKit.UIViewTintAdjustmentMode.UIViewTintAdjustmentModeNormal
+     }
+ 
+
+== cobra-ui iOS tests, iOS 27.0, iPhone 18 Pro
+ok CobraThemeIosTest resolvesDynamicColorsForLightDarkElevatedAndHighContrastTraits 
+ok CobraThemeIosTest anAppsAccentGetsTheMoreReadableForeground 
+ok CobraThemeIosTest theSystemBlueAndRedKeepTheirWhiteForeground 
+ok CobraThemeIosTest customAccentAndApplyMaterialThemeFalseCoexistWithCallerTheme 
+ok CobraThemeIosTest aSuppliedAndroidSchemeChangesNoColorOnIos 
+FAIL CobraThemeTintTest theAccentIsGreyOnlyWhileThePageIsDimmed AssertionError: dimmed. Expected <Color(0.8627451, 0.8627451, 0.8627451, 0.8, sRGB IEC61966-2.1)>, actual <Color(0.0, 1.0, 0.0, 1.0, sRGB IEC61966-2.1)>.
+FAIL CobraThemeTintTest aThemeThatChangesWhileThePageIsDimmedHasItsColourAfterwards AssertionError: dimmed. Expected <Color(0.68235296, 0.68235296, 0.68235296, 0.8, sRGB IEC61966-2.1)>, actual <Color(0.1882353, 0.81960785, 0.34509805, 1.0, sRGB IEC61966-2.1)>.
+FAIL CobraThemeTintTest aThemeFirstShownWhileThePageIsDimmedHasItsColourAfterwards AssertionError: dimmed. Expected <Color(0.68235296, 0.68235296, 0.68235296, 0.8, sRGB IEC61966-2.1)>, actual <Color(0.1882353, 0.81960785, 0.34509805, 1.0, sRGB IEC61966-2.1)>.
+FAIL CobraThemeTintTest theGreyIsThatOfThePageWhenTheSystemGoesDark AssertionError: dimmed. Expected <Color(0.7137255, 0.7137255, 0.7137255, 0.8, sRGB IEC61966-2.1)>, actual <Color(0.1882353, 0.81960785, 0.34509805, 1.0, sRGB IEC61966-2.1)>.
+ok CobraThemeTintTest theAccentFollowsANewTint 
+ok CobraThemeTintTest aNewTintWhileThePageIsDimmedIsTheAccentAfterwards 
+ok CobraThemeTintTest anAppsOwnAccentIgnoresTheTint 
+ok CobraThemeTintTest withoutATintTheAccentIsSystemBlue 
+ok CobraThemeTintTest theAccentStartsWithTheTintAndIsReadAgainWhenTheObserverIsAdded 
+ok CobraThemeTintTest aTintTakenAwayBeforeTheObserverIsAddedIsNotTheAccent 
+ok CobraThemeTintTest theAccentIsTheTintOfTheThemesOwnController 
+ok CobraThemeTintTest aViewThatLoadsWhileTheThemeIsFirstComposedIsFollowed 
+ok CobraThemeTintTest aViewThatLoadsLaterGivesItsTintWhenTheThemeChanges 
+FAIL CobraThemeTintTest theAccentFollowsALateViewFirstSeenWhileThePageIsDimmed AssertionError: dimmed. Expected <Color(0.8627451, 0.8627451, 0.8627451, 0.8, sRGB IEC61966-2.1)>, actual <Color(0.0, 1.0, 0.0, 1.0, sRGB IEC61966-2.1)>.
+19 run 5 failed 0 skipped
+
+== The library's tests with the second
+@@ -154,5 +154,5 @@
+         resolveIosCobraThemeState(
+             traits = effectiveTraits,
+-            accentOverride = accent,
++            accentOverride = accent.takeUnless { view?.tintAdjustmentMode == platform.UIKit.UIViewTintAdjustmentMode.UIViewTintAdjustmentModeDimmed },
+             tintColor = tint,
+             darkerSystemColorsEnabled = UIAccessibilityDarkerSystemColorsEnabled(),
+
+== cobra-ui iOS tests, iOS 27.0, iPhone 18 Pro
+ok CobraThemeIosTest resolvesDynamicColorsForLightDarkElevatedAndHighContrastTraits 
+ok CobraThemeIosTest anAppsAccentGetsTheMoreReadableForeground 
+ok CobraThemeIosTest theSystemBlueAndRedKeepTheirWhiteForeground 
+ok CobraThemeIosTest customAccentAndApplyMaterialThemeFalseCoexistWithCallerTheme 
+ok CobraThemeIosTest aSuppliedAndroidSchemeChangesNoColorOnIos 
+ok CobraThemeTintTest theAccentIsGreyOnlyWhileThePageIsDimmed 
+ok CobraThemeTintTest aThemeThatChangesWhileThePageIsDimmedHasItsColourAfterwards 
+ok CobraThemeTintTest aThemeFirstShownWhileThePageIsDimmedHasItsColourAfterwards 
+ok CobraThemeTintTest theGreyIsThatOfThePageWhenTheSystemGoesDark 
+ok CobraThemeTintTest theAccentFollowsANewTint 
+ok CobraThemeTintTest aNewTintWhileThePageIsDimmedIsTheAccentAfterwards 
+FAIL CobraThemeTintTest anAppsOwnAccentIgnoresTheTint AssertionError: dimmed. Expected <Color(0.0, 0.32156864, 0.8, 1.0, sRGB IEC61966-2.1)>, actual <Color(0.68235296, 0.68235296, 0.68235296, 0.8, sRGB IEC61966-2.1)>.
+ok CobraThemeTintTest withoutATintTheAccentIsSystemBlue 
+ok CobraThemeTintTest theAccentStartsWithTheTintAndIsReadAgainWhenTheObserverIsAdded 
+ok CobraThemeTintTest aTintTakenAwayBeforeTheObserverIsAddedIsNotTheAccent 
+ok CobraThemeTintTest theAccentIsTheTintOfTheThemesOwnController 
+ok CobraThemeTintTest aViewThatLoadsWhileTheThemeIsFirstComposedIsFollowed 
+ok CobraThemeTintTest aViewThatLoadsLaterGivesItsTintWhenTheThemeChanges 
+ok CobraThemeTintTest theAccentFollowsALateViewFirstSeenWhileThePageIsDimmed 
+19 run 1 failed 0 skipped

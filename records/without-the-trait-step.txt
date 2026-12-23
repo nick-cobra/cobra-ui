@@ -1,0 +1,30 @@
+The tests with the change, but without the line in traitCollectionDidChange that reads the tint again.
+Code: commit 71a758d7181e56df35902b10473a9da1d2cc5099, tree 135b9bd8143f711bca775e6acec7c40f57f389c9, except for this diff.
+@@ -71,5 +71,4 @@
+         super.traitCollectionDidChange(previousTraitCollection)
+         // The grey of a dimmed page differs between light and dark, and UIKit reports no new tint for that.
+-        onTint?.invoke(tintColor)
+         onChange?.invoke()
+     }
+
+== cobra-ui iOS tests, iOS 27.0, iPhone 18 Pro
+ok CobraThemeIosTest resolvesDynamicColorsForLightDarkElevatedAndHighContrastTraits 
+ok CobraThemeIosTest anAppsAccentGetsTheMoreReadableForeground 
+ok CobraThemeIosTest theSystemBlueAndRedKeepTheirWhiteForeground 
+ok CobraThemeIosTest customAccentAndApplyMaterialThemeFalseCoexistWithCallerTheme 
+ok CobraThemeIosTest aSuppliedAndroidSchemeChangesNoColorOnIos 
+ok CobraThemeTintTest theAccentIsGreyOnlyWhileThePageIsDimmed 
+ok CobraThemeTintTest aThemeThatChangesWhileThePageIsDimmedHasItsColourAfterwards 
+ok CobraThemeTintTest aThemeFirstShownWhileThePageIsDimmedHasItsColourAfterwards 
+FAIL CobraThemeTintTest theGreyIsThatOfThePageWhenTheSystemGoesDark AssertionError: dimmed. Expected <Color(0.7137255, 0.7137255, 0.7137255, 0.8, sRGB IEC61966-2.1)>, actual <Color(0.68235296, 0.68235296, 0.68235296, 0.8, sRGB IEC61966-2.1)>.
+ok CobraThemeTintTest theAccentFollowsANewTint 
+ok CobraThemeTintTest aNewTintWhileThePageIsDimmedIsTheAccentAfterwards 
+ok CobraThemeTintTest anAppsOwnAccentIgnoresTheTint 
+ok CobraThemeTintTest withoutATintTheAccentIsSystemBlue 
+ok CobraThemeTintTest theAccentStartsWithTheTintAndIsReadAgainWhenTheObserverIsAdded 
+ok CobraThemeTintTest aTintTakenAwayBeforeTheObserverIsAddedIsNotTheAccent 
+ok CobraThemeTintTest theAccentIsTheTintOfTheThemesOwnController 
+ok CobraThemeTintTest aViewThatLoadsWhileTheThemeIsFirstComposedIsFollowed 
+ok CobraThemeTintTest aViewThatLoadsLaterGivesItsTintWhenTheThemeChanges 
+ok CobraThemeTintTest theAccentFollowsALateViewFirstSeenWhileThePageIsDimmed 
+19 run 1 failed 0 skipped
