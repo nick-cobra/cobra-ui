@@ -136,7 +136,7 @@ private fun rememberNativeDateSession(
     val nearest = session.presentation.selection?.let { clampNativeDateCandidate(it, bounds) }
     // The effect applies the answer this composition read. If it asked again, an answer that changed and changed
     // back before the next composition would leave the two disagreeing, with no key to run the effect again.
-    val committable = nearest?.takeIf(selectable)
+    val committable = nearest?.let { reconcileNativeDateSelection(it, bounds, selectable) }
     LaunchedEffect(bounds, selectable, nearest, committable, session.presentation.pending) {
         val selection = session.presentation.selection?.let { clampNativeDateCandidate(it, bounds) }
         if (nearest != null && nearest == selection) session.presentation.update(nearest, committable, nearest)
@@ -188,8 +188,10 @@ private fun NativeDateControl(
         },
         update = { picker ->
             val zone = picker.nativePickerTimeZone()
-            picker.minimumDate = bounds?.start?.toNativePickerNSDate(zone)
-            picker.maximumDate = bounds?.endInclusive?.toNativePickerNSDate(zone)
+            // UIKit cannot show an empty range, so every day can then be tapped and Done stays disabled.
+            val limits = bounds?.takeUnless { it.isEmpty() }
+            picker.minimumDate = limits?.start?.toNativePickerNSDate(zone)
+            picker.maximumDate = limits?.endInclusive?.toNativePickerNSDate(zone)
             session.presentation.selection?.let { selection ->
                 if (picker.nativePickerLocalDate() != selection) {
                     picker.setDate(selection.toNativePickerNSDate(zone), animated = false)
@@ -231,10 +233,12 @@ private fun rememberNativeTimeSession(
     onPicked: (LocalTime) -> Unit,
     onDismissRequest: () -> Unit,
 ): NativePickerSession<LocalTime> {
+    // The wheels show no smaller unit than a minute, so Done must not return one.
+    val shown = LocalTime(initial.hour, initial.minute)
     val session = remember {
         NativePickerSession(
-            candidate = initial,
-            pending = initial,
+            candidate = shown,
+            pending = shown,
             candidateFromPicker = { picker -> picker.date.toNativePickerLocalTime() },
             reconcile = { candidate -> candidate },
             writePendingToPicker = { picker, pending ->
@@ -244,7 +248,7 @@ private fun rememberNativeTimeSession(
             onDismissRequest = onDismissRequest,
         )
     }
-    LaunchedEffect(initial) { session.reseed(initial, initial) }
+    LaunchedEffect(initial) { session.reseed(shown, shown) }
     SideEffect {
         session.updateCallbacks(
             candidateFromPicker = { picker -> picker.date.toNativePickerLocalTime() },

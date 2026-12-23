@@ -12,7 +12,9 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.assertIsNotSelected
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
@@ -93,6 +95,71 @@ class NativePickerContentAndroidTest {
     }
 
     @Test
+    fun anInitialDateWithLimitsInTheWrongOrderOpensWithNoDayChosen() = runComposeUiTest {
+        val picked = mutableListOf<LocalDate>()
+        setContent {
+            MaterialTheme {
+                NativeDatePickerContent(
+                    initial = LocalDate(2026, 12, 15), labels = labels,
+                    bounds = finiteNativeDateBounds(LocalDate(2026, 12, 20), LocalDate(2026, 12, 10)),
+                    onPicked = { picked += it },
+                )
+            }
+        }
+        onNodeWithText("Tuesday, December 15, 2026", substring = true)
+            .assertIsDisplayed().assertIsNotEnabled().assertIsNotSelected()
+        onNodeWithText("Use selection").assertIsNotEnabled().performClick()
+        waitForIdle()
+
+        assertEquals(emptyList(), picked)
+    }
+
+    @Test
+    fun anInitialDateRefusedAtOpeningIsNotChosenOnceTheLimitsAreBackInOrder() {
+        var limits by mutableStateOf(LocalDate(2026, 9, 25)..LocalDate(2026, 9, 10))
+        aRefusedInitialDateWaitsForASelection(bounds = { limits }) {
+            limits = LocalDate(2026, 9, 10)..LocalDate(2026, 9, 25)
+        }
+    }
+
+    @Test
+    fun anInitialDateRefusedAtOpeningIsNotChosenOnceTheRuleAllowsIt() {
+        var refused by mutableStateOf<LocalDate?>(LocalDate(2026, 9, 18))
+        aRefusedInitialDateWaitsForASelection(selectable = { it != refused }) { refused = null }
+    }
+
+    /** [allow] lets September 18 be chosen. The calendar opens on that day's month, not on the current one. */
+    private fun aRefusedInitialDateWaitsForASelection(
+        bounds: () -> ClosedRange<LocalDate>? = { null },
+        selectable: (LocalDate) -> Boolean = { true },
+        allow: () -> Unit,
+    ) = runComposeUiTest {
+        val initial = LocalDate(2026, 9, 18)
+        val picked = mutableListOf<LocalDate>()
+        setContent {
+            MaterialTheme {
+                NativeDatePickerContent(
+                    initial = initial, labels = labels, bounds = bounds(), selectable = selectable,
+                    onPicked = { picked += it },
+                )
+            }
+        }
+        val day = onNodeWithText("Friday, September 18, 2026", substring = true)
+        day.assertIsDisplayed().assertIsNotEnabled().assertIsNotSelected()
+
+        runOnIdle(allow)
+        waitForIdle()
+        day.assertIsDisplayed().assertIsEnabled().assertIsNotSelected()
+        onNodeWithText("Use selection").assertIsNotEnabled()
+
+        day.performClick()
+        waitForIdle()
+        onNodeWithText("Use selection").performClick()
+        waitForIdle()
+        assertEquals(listOf(initial), picked)
+    }
+
+    @Test
     fun aBlankDateCannotBeConfirmedAndClearRunsOnce() = runComposeUiTest {
         val picked = mutableListOf<LocalDate>()
         var cleared = 0
@@ -154,6 +221,23 @@ class NativePickerContentAndroidTest {
 
         assertEquals(listOf(LocalTime(18, 30)), picked)
         assertNull(ShadowDialog.getLatestDialog())
+    }
+
+    @Test
+    fun theTimeContentReturnsWholeMinutes() = runComposeUiTest {
+        val picked = mutableListOf<LocalTime>()
+        setContent {
+            MaterialTheme {
+                NativeTimePickerContent(
+                    initial = LocalTime(9, 41, 23, 482_000_000), labels = labels, androidUses24HourClock = true,
+                    onPicked = { picked += it },
+                )
+            }
+        }
+        onNodeWithText("Use selection").performClick()
+        waitForIdle()
+
+        assertEquals(listOf(LocalTime(9, 41)), picked)
     }
 
     @Test

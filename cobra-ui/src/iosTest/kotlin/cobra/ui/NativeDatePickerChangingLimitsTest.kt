@@ -7,6 +7,7 @@ import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshots.Snapshot
 import androidx.compose.ui.window.ComposeUIViewController
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -50,8 +51,8 @@ private fun day(dayOfMonth: Int) = LocalDate(2026, 9, dayOfMonth)
 class NativeDatePickerChangingLimitsTest {
     private val labels = NativePickerLabels(confirm = "Apply", cancel = "Cancel", done = "Done")
     private var shown by mutableStateOf(true)
-    private val initial = day(18)
-    private var bounds by mutableStateOf(day(1)..day(20))
+    private var initial: LocalDate? = day(18)
+    private var bounds by mutableStateOf<ClosedRange<LocalDate>?>(day(1)..day(20))
     private var selectable by mutableStateOf<(LocalDate) -> Boolean>({ true })
     private var clearLabel by mutableStateOf<String?>(null)
     private var cleared = 0
@@ -341,6 +342,51 @@ class NativeDatePickerChangingLimitsTest {
     }
 
     @Test
+    fun limitsInTheWrongOrderKeepTheSelectedDayWithoutConfirm() = picking { view ->
+        change { bounds = day(25)..day(10) }
+
+        view.assertDoneDisabled()
+        assertEquals(day(18), view.picker().shownDay())
+        view.assertNothingChangesAnyMore()
+        view.assertCannotConfirm(day(18))
+        view.pressDone()
+        assertEquals(emptyList(), picked)
+
+        change { bounds = day(1)..day(30) }
+        assertEquals(day(18), view.picker().shownDay())
+        view.confirm()
+        assertEquals(listOf(day(18)), picked)
+    }
+
+    @Test
+    fun limitsBackInOrderMoveTheSelectionToTheNearestOne() = picking { view ->
+        change { bounds = day(25)..day(10) }
+        change { bounds = day(1)..day(10) }
+
+        assertEquals(day(10), view.picker().shownDay())
+        view.confirm()
+        assertEquals(listOf(day(10)), picked)
+    }
+
+    /** UIKit cannot show an empty range, so every day can be tapped. Android greys them all out. */
+    @Test
+    fun aDayTappedWithLimitsInTheWrongOrderCannotBeConfirmed() {
+        val tapped = LocalDate(2026, 12, 15)
+        initial = null
+        bounds = finiteNativeDateBounds(LocalDate(2026, 12, 20), LocalDate(2026, 12, 10))
+        picking { view ->
+            assertNull(view.picker().minimumDate)
+            assertNull(view.picker().maximumDate)
+            view.assertDoneDisabled()
+
+            view.choose(tapped)
+            view.assertCannotConfirm(tapped)
+            view.pressDone()
+            assertEquals(emptyList(), picked)
+        }
+    }
+
+    @Test
     fun aClearActionThatArrivesAndLeavesKeepsTheChoice() = picking { view ->
         view.choose(day(5))
         change { clearLabel = "Clear" }
@@ -380,7 +426,7 @@ class NativeDatePickerChangingLimitsTest {
                 }
             }
             settle()
-            assertEquals(day(18), controller.view.picker().shownDay())
+            initial?.let { assertEquals(it, controller.view.picker().shownDay()) }
             test(controller.view)
         } finally {
             window.hidden = true
@@ -440,6 +486,22 @@ class NativeDatePickerChangingLimitsTest {
     private fun UIView.assertCannotConfirm(day: LocalDate) {
         assertEquals(day, picker().shownDay())
         assertDoneDisabled()
+    }
+
+    /** The day on display stays, and Compose applies no change to any state, so the pending day stays as well. */
+    private fun UIView.assertNothingChangesAnyMore() {
+        val day = picker().shownDay()
+        val changes = mutableListOf<Any>()
+        val observer = Snapshot.registerApplyObserver { changed, _ -> changes.addAll(changed) }
+        try {
+            repeat(5) {
+                settle()
+                assertEquals(day, picker().shownDay())
+            }
+        } finally {
+            observer.dispose()
+        }
+        assertEquals(emptyList(), changes)
     }
 
     private fun settle() = repeat(4) { NSRunLoop.mainRunLoop.runUntilDate(NSDate.dateWithTimeIntervalSinceNow(0.05)) }
