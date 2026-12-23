@@ -1,0 +1,46 @@
+iOS tests of the action group on commit bc9665a6e6153f02ac709cfa7e27cb65881e072a, iPhone 18 Pro simulator, iOS 27.0, with a group that tells a parent 8 pixels too much. Memory addresses after object names are left out.
+
+The same tests in the same run without a fault: 21 run, 0 failed.
+
+
+diff --git a/cobra-ui/src/commonMain/kotlin/cobra/ui/NativeActionGroup.kt b/cobra-ui/src/commonMain/kotlin/cobra/ui/NativeActionGroup.kt
+index ac331ff..ef8bc47 100644
+--- a/cobra-ui/src/commonMain/kotlin/cobra/ui/NativeActionGroup.kt
++++ b/cobra-ui/src/commonMain/kotlin/cobra/ui/NativeActionGroup.kt
+@@ -92,10 +92,10 @@ private data class ActionGroupMeasurePolicy(private val spacing: Dp) : MeasurePo
+         widthSideBySide(measurables)
+ 
+     override fun IntrinsicMeasureScope.minIntrinsicHeight(measurables: List<IntrinsicMeasurable>, width: Int): Int =
+-        heightAt(measurables, width)
++        heightAt(measurables, width) + 8
+ 
+     override fun IntrinsicMeasureScope.maxIntrinsicHeight(measurables: List<IntrinsicMeasurable>, width: Int): Int =
+-        heightAt(measurables, width)
++        heightAt(measurables, width) + 8
+ 
+     private fun Density.widthSideBySide(actions: List<IntrinsicMeasurable>): Int =
+         actions.size * (actions.maxOfOrNull { it.maxIntrinsicWidth(Constraints.Infinity) } ?: 0) + gaps(actions)
+
+exit 1
+pass iosSimulatorArm64Test.cobra.ui.NativeActionGroupHostTest aLongerLabelOrLargerTextStacksTheSameButtonsAndTheOppositePutsThemBack[iosSimulatorArm64]
+FAIL iosSimulatorArm64Test.cobra.ui.NativeActionGroupHostTest aParentThatAsksGetsTheSizeTheGroupThenHas[iosSimulatorArm64] kotlin.AssertionError: kotlin.AssertionError: narrow at Default. Expected <900 x 308>, actual <900 x 300>.
+pass iosSimulatorArm64Test.cobra.ui.NativeActionGroupHostTest buttonsAreSideBySideWhenTheWidestHasItsLabelOnOneLineAndStackedOnePixelBelow[iosSimulatorArm64]
+pass iosSimulatorArm64Test.cobra.ui.NativeActionGroupHostTest voiceOverReadsTheActionsInTheDeclaredOrder[iosSimulatorArm64]
+pass iosSimulatorArm64Test.cobra.ui.NativeActionGroupHostTest voiceOverReadsContainersInTheDeclaredOrder[iosSimulatorArm64]
+FAIL iosSimulatorArm64Test.cobra.ui.NativeActionGroupIosLayoutTest aBoxIsAnActionItself[iosSimulatorArm64] kotlin.AssertionError: kotlin.AssertionError: 212 wide, Ltr, androidx.compose.foundation.layout.IntrinsicHeightElement. Expected <212 x 50>, actual <212 x 58>.
+FAIL iosSimulatorArm64Test.cobra.ui.NativeActionGroupIosLayoutTest aParentThatAsksGetsTheSizeTheGroupThenHas[iosSimulatorArm64] kotlin.AssertionError: kotlin.AssertionError: Min height, side by side. Expected <332 x 50>, actual <332 x 58>.
+pass iosSimulatorArm64Test.cobra.ui.NativeActionGroupIosLayoutTest aSetHeightAppliesToSideBySideActionsAndStackedOnesKeepTheirOwn[iosSimulatorArm64]
+FAIL iosSimulatorArm64Test.cobra.ui.NativeActionGroupIosLayoutTest aTextIsAnActionItself[iosSimulatorArm64] kotlin.AssertionError: kotlin.AssertionError: null wide, Ltr, androidx.compose.foundation.layout.IntrinsicHeightElement. Expected <192 x 34>, actual <192 x 42>.
+FAIL iosSimulatorArm64Test.cobra.ui.NativeActionGroupIosLayoutTest actionsThatAskForARangeOfHeightsAreNotCutOffAndKeepTheirOwnHeightWhenStacked[iosSimulatorArm64] kotlin.AssertionError: kotlin.AssertionError: 212 wide, Ltr, androidx.compose.foundation.layout.IntrinsicHeightElement. Expected <212 x 60>, actual <212 x 68>.
+FAIL iosSimulatorArm64Test.cobra.ui.NativeActionGroupIosLayoutTest anActionOfAColumnKeepsAPartWithAWeight[iosSimulatorArm64] kotlin.AssertionError: kotlin.AssertionError: 212 wide, Ltr, androidx.compose.foundation.layout.IntrinsicHeightElement. Expected <212 x 40>, actual <212 x 48>.
+pass iosSimulatorArm64Test.cobra.ui.NativeActionGroupIosLayoutTest anActionOfARowAndTextWorksInBothArrangements[iosSimulatorArm64]
+pass iosSimulatorArm64Test.cobra.ui.NativeActionGroupIosLayoutTest anActionOfBoxWithConstraintsOrALazyListFailsWithComposesErrorAboutIntrinsicMeasurements[iosSimulatorArm64]
+FAIL iosSimulatorArm64Test.cobra.ui.NativeActionGroupIosLayoutTest noActionTakesNoSpace[iosSimulatorArm64] kotlin.AssertionError: kotlin.AssertionError: Expected <0 x 0>, actual <0 x 8>.
+pass iosSimulatorArm64Test.cobra.ui.NativeActionGroupIosLayoutTest oneActionFillsAGroupWithASetHeight[iosSimulatorArm64]
+pass iosSimulatorArm64Test.cobra.ui.NativeActionGroupIosLayoutTest oneActionFillsTheGroup[iosSimulatorArm64]
+pass iosSimulatorArm64Test.cobra.ui.NativeActionGroupIosLayoutTest sideBySideActionsHaveEqualSizesAndFillTheGroup[iosSimulatorArm64]
+pass iosSimulatorArm64Test.cobra.ui.NativeActionGroupIosLayoutTest stackedActionsHaveTheFullWidthTheirOwnHeightsAndTheDeclaredOrder[iosSimulatorArm64]
+pass iosSimulatorArm64Test.cobra.ui.NativeActionGroupIosLayoutTest theGroupIsSideBySideAtExactlyTheWidthThatFitsAndStackedOnePixelBelow[iosSimulatorArm64]
+FAIL iosSimulatorArm64Test.cobra.ui.NativeActionGroupIosLayoutTest withoutAWidthLimitAParentThatAsksGetsTheHeightTheGroupThenHas[iosSimulatorArm64] kotlin.AssertionError: kotlin.AssertionError: Expected <112 x 50>, actual <112 x 58>.
+pass iosSimulatorArm64Test.cobra.ui.NativeActionGroupIosLayoutTest withoutAWidthLimitTheActionsAreSideBySideEachAsWideAsTheWidest[iosSimulatorArm64]
+21 run 8 failed

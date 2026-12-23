@@ -1,0 +1,35 @@
+Android host tests of the action group on commit aedd8ef3721dd82f8da7499bc2c34284d5c78970, with a group that tells a parent 8 pixels too much.
+
+diff --git a/cobra-ui/src/commonMain/kotlin/cobra/ui/NativeActionGroup.kt b/cobra-ui/src/commonMain/kotlin/cobra/ui/NativeActionGroup.kt
+index ac331ff..ef8bc47 100644
+--- a/cobra-ui/src/commonMain/kotlin/cobra/ui/NativeActionGroup.kt
++++ b/cobra-ui/src/commonMain/kotlin/cobra/ui/NativeActionGroup.kt
+@@ -92,10 +92,10 @@ private data class ActionGroupMeasurePolicy(private val spacing: Dp) : MeasurePo
+         widthSideBySide(measurables)
+ 
+     override fun IntrinsicMeasureScope.minIntrinsicHeight(measurables: List<IntrinsicMeasurable>, width: Int): Int =
+-        heightAt(measurables, width)
++        heightAt(measurables, width) + 8
+ 
+     override fun IntrinsicMeasureScope.maxIntrinsicHeight(measurables: List<IntrinsicMeasurable>, width: Int): Int =
+-        heightAt(measurables, width)
++        heightAt(measurables, width) + 8
+ 
+     private fun Density.widthSideBySide(actions: List<IntrinsicMeasurable>): Int =
+         actions.size * (actions.maxOfOrNull { it.maxIntrinsicWidth(Constraints.Infinity) } ?: 0) + gaps(actions)
+
+NativeActionGroupAndroidTest > aParentThatAsksGetsTheSizeTheGroupThenHas FAILED
+    java.lang.AssertionError: narrow at 1.0 expected:<400 x 224> but was:<400 x 216>
+NativeActionGroupAndroidLayoutTest > withoutAWidthLimitAParentThatAsksGetsTheHeightTheGroupThenHas FAILED
+    java.lang.AssertionError: expected:<112 x 50> but was:<112 x 58>
+NativeActionGroupAndroidLayoutTest > anActionOfAColumnKeepsAPartWithAWeight FAILED
+    java.lang.AssertionError: 212 wide, androidx.compose.foundation.layout.IntrinsicHeightElement@aec5bc8d expected:<212 x 40> but was:<212 x 48>
+NativeActionGroupAndroidLayoutTest > aParentThatAsksGetsTheSizeTheGroupThenHas FAILED
+    java.lang.AssertionError: Min height, side by side expected:<332 x 50> but was:<332 x 58>
+NativeActionGroupAndroidLayoutTest > actionsThatAskForARangeOfHeightsAreNotCutOffAndKeepTheirOwnHeightWhenStacked FAILED
+    java.lang.AssertionError: 60 high, 212 wide, androidx.compose.foundation.layout.IntrinsicHeightElement@aec5bc8d expected:<212 x 60> but was:<212 x 68>
+NativeActionGroupAndroidLayoutTest > noActionTakesNoSpace FAILED
+    java.lang.AssertionError: expected:<0 x 0> but was:<0 x 8>
+19 tests completed, 6 failed
+> Task :cobra-ui:testAndroidHostTest FAILED
+BUILD FAILED in 56s

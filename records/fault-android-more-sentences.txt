@@ -1,0 +1,113 @@
+Faults in the action group, to show that its tests can fail (#43)
+
+Each fault was put on commit bc0f5d1665f7e7ef5292fc776a9bdb78e0d8e2f5 alone, and then undone.
+Android host tests of the group. Without a fault, all 23 pass.
+
+== All stacked actions share the largest limit
+
+diff --git a/cobra-ui/src/commonMain/kotlin/cobra/ui/NativeActionGroup.kt b/cobra-ui/src/commonMain/kotlin/cobra/ui/NativeActionGroup.kt
+index ac331ff..fee3cfd 100644
+--- a/cobra-ui/src/commonMain/kotlin/cobra/ui/NativeActionGroup.kt
++++ b/cobra-ui/src/commonMain/kotlin/cobra/ui/NativeActionGroup.kt
+@@ -69,3 +69,3 @@ private data class ActionGroupMeasurePolicy(private val spacing: Dp) : MeasurePo
+             val height = constraints.constrainHeight(limits.sum() + gaps(measurables))
+-            val actions = measurables.mapIndexed { index, action -> action.measure(Constraints(width, width, maxHeight = limits[index])) }
++            val actions = measurables.mapIndexed { index, action -> action.measure(Constraints(width, width, maxHeight = limits.max())) }
+             return layout(width, height) {
+
+1 of 23 tests fail:
+- NativeActionGroupAndroidLayoutTest.anActionOfAColumnKeepsAPartWithAWeight
+
+== Each stacked action gets the limit of another action
+
+diff --git a/cobra-ui/src/commonMain/kotlin/cobra/ui/NativeActionGroup.kt b/cobra-ui/src/commonMain/kotlin/cobra/ui/NativeActionGroup.kt
+index ac331ff..c6e72f7 100644
+--- a/cobra-ui/src/commonMain/kotlin/cobra/ui/NativeActionGroup.kt
++++ b/cobra-ui/src/commonMain/kotlin/cobra/ui/NativeActionGroup.kt
+@@ -69,3 +69,3 @@ private data class ActionGroupMeasurePolicy(private val spacing: Dp) : MeasurePo
+             val height = constraints.constrainHeight(limits.sum() + gaps(measurables))
+-            val actions = measurables.mapIndexed { index, action -> action.measure(Constraints(width, width, maxHeight = limits[index])) }
++            val actions = measurables.mapIndexed { index, action -> action.measure(Constraints(width, width, maxHeight = limits.reversed()[index])) }
+             return layout(width, height) {
+
+6 of 23 tests fail:
+- NativeActionGroupAndroidLayoutTest.anActionOfARowAndTextWorksInBothArrangements
+- NativeActionGroupAndroidLayoutTest.aBoxIsAnActionItself
+- NativeActionGroupAndroidLayoutTest.anActionOfAColumnKeepsAPartWithAWeight
+- NativeActionGroupAndroidLayoutTest.stackedActionsHaveTheFullWidthTheirOwnHeightsAndTheDeclaredOrder
+- NativeActionGroupAndroidLayoutTest.aTextIsAnActionItself
+- NativeActionGroupAndroidTest.aParentThatAsksGetsTheSizeTheGroupThenHas
+
+== Side by side, the group is 8 pixels too high, and tells a parent the same
+
+diff --git a/cobra-ui/src/commonMain/kotlin/cobra/ui/NativeActionGroup.kt b/cobra-ui/src/commonMain/kotlin/cobra/ui/NativeActionGroup.kt
+index ac331ff..0afc65e 100644
+--- a/cobra-ui/src/commonMain/kotlin/cobra/ui/NativeActionGroup.kt
++++ b/cobra-ui/src/commonMain/kotlin/cobra/ui/NativeActionGroup.kt
+@@ -107,3 +107,3 @@ private data class ActionGroupMeasurePolicy(private val spacing: Dp) : MeasurePo
+         val share = share(actions, if (width == Constraints.Infinity) widthSideBySide(actions) else width)
+-        return actions.maxOf { it.maxIntrinsicHeight(share) }
++        return actions.maxOf { it.maxIntrinsicHeight(share) } + 8
+     }
+
+12 of 23 tests fail:
+- NativeActionGroupAndroidLayoutTest.sideBySideActionsHaveEqualSizesAndFillTheGroup
+- NativeActionGroupAndroidLayoutTest.withoutAWidthLimitTheActionsAreSideBySideEachAsWideAsTheWidest
+- NativeActionGroupAndroidLayoutTest.oneActionFillsTheGroup
+- NativeActionGroupAndroidLayoutTest.anActionOfARowAndTextWorksInBothArrangements
+- NativeActionGroupAndroidLayoutTest.aBoxIsAnActionItself
+- NativeActionGroupAndroidLayoutTest.withoutAWidthLimitAParentThatAsksGetsTheHeightTheGroupThenHas
+- NativeActionGroupAndroidLayoutTest.theGroupIsSideBySideAtExactlyTheWidthThatFitsAndStackedOnePixelBelow
+- NativeActionGroupAndroidLayoutTest.anActionOfAColumnKeepsAPartWithAWeight
+- NativeActionGroupAndroidLayoutTest.aParentThatAsksGetsTheSizeTheGroupThenHas
+- NativeActionGroupAndroidLayoutTest.actionsThatAskForARangeOfHeightsAreNotCutOffAndKeepTheirOwnHeightWhenStacked
+- NativeActionGroupAndroidLayoutTest.aTextIsAnActionItself
+- NativeActionGroupAndroidTest.buttonsAreSideBySideWhenTheWidestHasItsLabelOnOneLineAndStackedOnePixelBelow
+
+== Side by side needs 8 pixels more than the widest action asks for
+
+diff --git a/cobra-ui/src/commonMain/kotlin/cobra/ui/NativeActionGroup.kt b/cobra-ui/src/commonMain/kotlin/cobra/ui/NativeActionGroup.kt
+index ac331ff..cb228b1 100644
+--- a/cobra-ui/src/commonMain/kotlin/cobra/ui/NativeActionGroup.kt
++++ b/cobra-ui/src/commonMain/kotlin/cobra/ui/NativeActionGroup.kt
+@@ -100,3 +100,3 @@ private data class ActionGroupMeasurePolicy(private val spacing: Dp) : MeasurePo
+     private fun Density.widthSideBySide(actions: List<IntrinsicMeasurable>): Int =
+-        actions.size * (actions.maxOfOrNull { it.maxIntrinsicWidth(Constraints.Infinity) } ?: 0) + gaps(actions)
++        actions.size * (actions.maxOfOrNull { it.maxIntrinsicWidth(Constraints.Infinity) + 8 } ?: 0) + gaps(actions)
+
+12 of 23 tests fail:
+- NativeActionGroupAndroidLayoutTest.aSetHeightAppliesToSideBySideActionsAndStackedOnesKeepTheirOwn
+- NativeActionGroupAndroidLayoutTest.sideBySideActionsHaveEqualSizesAndFillTheGroup
+- NativeActionGroupAndroidLayoutTest.withoutAWidthLimitTheActionsAreSideBySideEachAsWideAsTheWidest
+- NativeActionGroupAndroidLayoutTest.anActionOfARowAndTextWorksInBothArrangements
+- NativeActionGroupAndroidLayoutTest.aBoxIsAnActionItself
+- NativeActionGroupAndroidLayoutTest.withoutAWidthLimitAParentThatAsksGetsTheHeightTheGroupThenHas
+- NativeActionGroupAndroidLayoutTest.theGroupIsSideBySideAtExactlyTheWidthThatFitsAndStackedOnePixelBelow
+- NativeActionGroupAndroidLayoutTest.anActionOfAColumnKeepsAPartWithAWeight
+- NativeActionGroupAndroidLayoutTest.aParentThatAsksGetsTheSizeTheGroupThenHas
+- NativeActionGroupAndroidLayoutTest.actionsThatAskForARangeOfHeightsAreNotCutOffAndKeepTheirOwnHeightWhenStacked
+- NativeActionGroupAndroidLayoutTest.aTextIsAnActionItself
+- NativeActionGroupAndroidTest.buttonsAreSideBySideWhenTheWidestHasItsLabelOnOneLineAndStackedOnePixelBelow
+
+== Side by side actions are placed from left to right in every language
+
+diff --git a/cobra-ui/src/commonMain/kotlin/cobra/ui/NativeActionGroup.kt b/cobra-ui/src/commonMain/kotlin/cobra/ui/NativeActionGroup.kt
+index ac331ff..0fbbf3e 100644
+--- a/cobra-ui/src/commonMain/kotlin/cobra/ui/NativeActionGroup.kt
++++ b/cobra-ui/src/commonMain/kotlin/cobra/ui/NativeActionGroup.kt
+@@ -83,3 +83,3 @@ private data class ActionGroupMeasurePolicy(private val spacing: Dp) : MeasurePo
+             val spaces = actions.lastIndex.coerceAtLeast(1)
+-            actions.forEachIndexed { index, action -> action.placeRelative(index * (width - share) / spaces, 0) }
++            actions.forEachIndexed { index, action -> action.place(index * (width - share) / spaces, 0) }
+         }
+
+9 of 23 tests fail:
+- NativeActionGroupAndroidLayoutTest.sideBySideActionsHaveEqualSizesAndFillTheGroup
+- NativeActionGroupAndroidLayoutTest.withoutAWidthLimitTheActionsAreSideBySideEachAsWideAsTheWidest
+- NativeActionGroupAndroidLayoutTest.anActionOfARowAndTextWorksInBothArrangements
+- NativeActionGroupAndroidLayoutTest.aBoxIsAnActionItself
+- NativeActionGroupAndroidLayoutTest.anActionOfAColumnKeepsAPartWithAWeight
+- NativeActionGroupAndroidLayoutTest.actionsThatAskForARangeOfHeightsAreNotCutOffAndKeepTheirOwnHeightWhenStacked
+- NativeActionGroupAndroidLayoutTest.aTextIsAnActionItself
+- NativeActionGroupAndroidTest.talkBackReadsContainersInTheDeclaredOrder
+- NativeActionGroupAndroidTest.talkBackReadsTheActionsInTheDeclaredOrder

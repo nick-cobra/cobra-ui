@@ -1,5 +1,5 @@
 commit 48f717f3fb57811bd8c913e8d1d9352a9b9330c5
-The library suites ran on commit 69cbbb706d84686126c6a74d3f68e0ce3e467b7d. The two commits differ only in comments, the guide and one test on each platform.
+The library suites ran on commit bc9665a6e6153f02ac709cfa7e27cb65881e072a. The two commits differ only in comments, the guide and the tests of the library.
 iPhone 18 Pro simulator, iOS 27.0: 97 passed, 0 failed, 1 skipped
 Before it, the sample's Android tests: task :shared:testAndroidHostTest, BUILD SUCCESSFUL
 == PackagingConsumerTests, exit 0
