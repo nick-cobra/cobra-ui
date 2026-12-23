@@ -30,6 +30,11 @@ final class PackagingWindowScene: UIResponder, UIWindowSceneDelegate {
         if ProcessInfo.processInfo.arguments.contains(StackedAlertsScene.launchArgument) {
             return StackedAlertsScene.makeController()
         }
+        if ProcessInfo.processInfo.arguments.contains(GuardedBackScene.launchArgument) {
+            let guarded = GuardedBackScene()
+            retireContent = guarded.retire
+            return guarded.controller
+        }
         let content = PackagingScene()
         retireContent = content.retire
         return content.makeShellController()
