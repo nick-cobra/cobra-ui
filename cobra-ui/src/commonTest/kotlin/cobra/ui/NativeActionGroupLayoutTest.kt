@@ -123,9 +123,11 @@ abstract class NativeActionGroupLayoutTest {
     @Test
     fun withoutAWidthLimitAParentThatAsksGetsTheHeightTheGroupThenHas() {
         // As high as it is wide, so its height depends on the width that the group asks with.
-        val group = layOut(count = 2, width = null, parent = { group -> Column(Modifier.height(IntrinsicSize.Min)) { group() } }) { _, modifier ->
+        var asked = IntSize.Zero
+        val group = layOut(count = 2, width = null, parent = { group -> Column(Modifier.height(IntrinsicSize.Min).onSizeChanged { asked = it }) { group() } }) { _, modifier ->
             Box(modifier.aspectRatio(1f)) { Box(Modifier.size(50.dp, 20.dp)) }
         }
+        assertEquals(group.size, asked)
         assertEquals(Group(IntSize(112, 50), listOf(IntRect(0, 0, 50, 50), IntRect(62, 0, 112, 50))), group)
     }
 
@@ -133,10 +135,12 @@ abstract class NativeActionGroupLayoutTest {
     fun actionsThatAskForARangeOfHeightsAreNotCutOffAndKeepTheirOwnHeightWhenStacked() {
         for (own in listOf(60, 40, 20)) {
             fun check(width: Int, parent: Modifier, expected: Group) {
-                val group = layOut(count = 2, width, parent = { group -> Column(parent) { group() } }) { _, modifier ->
+                var asked = IntSize.Zero
+                val group = layOut(count = 2, width, parent = { group -> Column(parent.onSizeChanged { asked = it }) { group() } }) { _, modifier ->
                     Layout(modifier = modifier, measurePolicy = Flexible(own))
                 }
                 assertEquals(expected, group, "$own high, $width wide, $parent")
+                assertEquals(group.size, asked, "$own high, $width wide, $parent")
             }
             val stacked = listOf(IntRect(0, 0, 211, own), IntRect(0, own + 12, 211, own + 12 + own))
             for (parent in listOf(Modifier, Modifier.height(IntrinsicSize.Min), Modifier.height(IntrinsicSize.Max))) {
@@ -150,7 +154,8 @@ abstract class NativeActionGroupLayoutTest {
     fun anActionOfAColumnKeepsAPartWithAWeight() {
         for (width in listOf(212, 211)) for (parent in listOf(Modifier, Modifier.height(IntrinsicSize.Min), Modifier.height(IntrinsicSize.Max))) {
             val parts = IntArray(2)
-            val group = layOut(count = 2, width, parent = { group -> Column(parent) { group() } }) { index, modifier ->
+            var asked = IntSize.Zero
+            val group = layOut(count = 2, width, parent = { group -> Column(parent.onSizeChanged { asked = it }) { group() } }) { index, modifier ->
                 Column(modifier) {
                     Box(Modifier.size(100.dp, 20.dp))
                     Box(Modifier.weight(1f).onSizeChanged { parts[index] = it.height }) { Box(Modifier.size(100.dp, 20.dp)) }
@@ -158,6 +163,7 @@ abstract class NativeActionGroupLayoutTest {
             }
             assertEquals(listOf(20, 20), parts.toList(), "$width wide, $parent")
             assertEquals(IntSize(width, if (width == 212) 40 else 40 + 12 + 40), group.size, "$width wide, $parent")
+            assertEquals(group.size, asked, "$width wide, $parent")
         }
     }
 
