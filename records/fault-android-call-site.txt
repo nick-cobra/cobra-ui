@@ -1,0 +1,6 @@
+Fault: CobraTheme on Android passes the scheme's primary colour to the mapping as if the app had passed it.
+Run on this change before #42 and later button repairs were combined with it. The tests named here are the same in the final head.
+
+FAIL cobra.ui.CobraThemeAndroidTest replacingTheSchemeUpdatesColorsAndKeepsTheContent java.lang.AssertionError: expected:<CobraColors(background=Color(0.0627451, 0.1254902, 0.23921569, 1.0, sRGB IEC61966-2.1), secondaryBackground=Color(0.0627451, 0.1254902, 0.30588236, 1.0, sRGB IEC61966-2.1), tertiaryBackground=Color(0.0627451, 0.1254902, 0.30
+FAIL cobra.ui.CobraThemeAndroidTest aSuppliedSchemeGivesEveryColorThroughTheRoleMapping java.lang.AssertionError: expected:<CobraColors(background=Color(0.0627451, 0.1254902, 0.23921569, 1.0, sRGB IEC61966-2.1), secondaryBackground=Color(0.0627451, 0.1254902, 0.30588236, 1.0, sRGB IEC61966-2.1), tertiaryBackground=Color(0.0627451, 0.1254902, 0.30
+206 run 2 failed 0 skipped

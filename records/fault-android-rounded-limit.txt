@@ -1,0 +1,20 @@
+Android host tests of AccentForegroundTest with the rounded limit put back:
+diff --git a/cobra-ui/src/commonMain/kotlin/cobra/ui/CobraTheme.kt b/cobra-ui/src/commonMain/kotlin/cobra/ui/CobraTheme.kt
+index 7018630..94cbaac 100644
+--- a/cobra-ui/src/commonMain/kotlin/cobra/ui/CobraTheme.kt
++++ b/cobra-ui/src/commonMain/kotlin/cobra/ui/CobraTheme.kt
+@@ -244,7 +244,7 @@ internal fun systemTextStyle(size: TextUnit, lineHeight: TextUnit, weight: FontW
+ )
+ 
+ /** Black and white are equally readable on a colour of this relative luminance. */
+-private const val EQUAL_CONTRAST_LUMINANCE = 0.17912878f
++private const val EQUAL_CONTRAST_LUMINANCE = 0.179f
+ 
+ /** On an accent that the app chose: black or white, whichever is easier to read. The platform's accent keeps its look. */
+ internal fun accentForeground(appAccent: Color?, platformAccent: Color): Color = when {
+
+AccentForegroundTest > theMoreReadableForegroundIsChosenWhereBlackAndWhiteAreNearlyEqual FAILED
+    java.lang.AssertionError: expected:<Color(1.0, 1.0, 1.0, 1.0, sRGB IEC61966-2.1)> but was:<Color(0.0, 0.0, 0.0, 1.0, sRGB IEC61966-2.1)>
+4 tests completed, 1 failed
+> Task :cobra-ui:testAndroidHostTest FAILED
+BUILD FAILED in 1m 6s

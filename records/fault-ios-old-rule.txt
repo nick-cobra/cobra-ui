@@ -1,0 +1,7 @@
+Fault: the limit for an app accent is set back to 0.5, which is the rule before this change.
+Run on this change before #42 and later button repairs were combined with it. The tests named here are the same in the final head.
+
+FAIL iosSimulatorArm64Test.cobra.ui.AccentForegroundTest everyAppAccentGetsAReadableForeground[iosSimulatorArm64] kotlin.AssertionError: kotlin.AssertionError: (0, 110, 255) has 4.492582:1
+FAIL iosSimulatorArm64Test.cobra.ui.CobraThemeIosTest anAppsAccentGetsTheMoreReadableForeground[iosSimulatorArm64] kotlin.AssertionError: kotlin.AssertionError: Expected <{Color(1.0, 0.58431375, 0.0, 1.0, sRGB IEC61966-2.1)=Color(0.0, 0.0, 0.0, 1.0, sRGB IEC61966-2.1), Color(0.20392157, 0.78039217, 0.34901962, 1.0, sRGB IEC61966-2.1)=Color(0.0, 0.0, 0.0, 1.0, sRGB IEC61966
+FAIL iosSimulatorArm64Test.cobra.ui.NativeButtonHostTest aProminentButtonWithAnOrangeAccentHasABlackLabel[iosSimulatorArm64] kotlin.AssertionError: kotlin.AssertionError: glass=false. Expected <UIExtendedSRGBColorSpace 0 0 0 1>, actual <UIExtendedSRGBColorSpace 1 1 1 1>.
+21 run 3 failed 0 skipped

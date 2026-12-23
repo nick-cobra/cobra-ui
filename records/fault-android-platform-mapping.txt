@@ -1,0 +1,5 @@
+Fault: the Android colour mapping treats the platform's accent as one that the app passed.
+Run on this change before #42 and later button repairs were combined with it. The tests named here are the same in the final head.
+
+FAIL cobra.ui.CobraThemeAndroidTest aPlatformAccentOfMediumBrightnessKeepsItsForegroundInTheColors java.lang.AssertionError: expected:<Color(1.0, 1.0, 1.0, 1.0, sRGB IEC61966-2.1)> but was:<Color(0.0, 0.0, 0.0, 1.0, sRGB IEC61966-2.1)>
+206 run 1 failed 0 skipped

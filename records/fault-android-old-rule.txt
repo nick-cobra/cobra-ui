@@ -1,0 +1,6 @@
+Fault: the limit for an app accent is set back to 0.5, which is the rule before this change.
+Run on this change before #42 and later button repairs were combined with it. The tests named here are the same in the final head.
+
+FAIL cobra.ui.AccentForegroundTest everyAppAccentGetsAReadableForeground java.lang.AssertionError: (0, 110, 255) has 4.492582:1
+FAIL cobra.ui.CobraThemeAndroidTest anAppsAccentGetsTheMoreReadableForeground java.lang.AssertionError: expected:<{Color(1.0, 0.58431375, 0.0, 1.0, sRGB IEC61966-2.1)=Color(0.0, 0.0, 0.0, 1.0, sRGB IEC61966-2.1), Color(0.20392157, 0.78039217, 0.34901962, 1.0, sRGB IEC61966-2.1)=Color(0.0, 0.0, 0.0, 1.0, sRGB IEC61966-2.1), Color(0.42352
+11 run 2 failed 0 skipped

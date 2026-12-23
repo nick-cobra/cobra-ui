@@ -1,0 +1,5 @@
+Fault: the platform's own colours use the new limit of 0.179 too.
+Run on this change before #42 and later button repairs were combined with it. The tests named here are the same in the final head.
+
+FAIL cobra.ui.AccentForegroundTest aPlatformAccentOfMediumBrightnessKeepsItsWhiteForeground java.lang.AssertionError: expected:<Color(1.0, 1.0, 1.0, 1.0, sRGB IEC61966-2.1)> but was:<Color(0.0, 0.0, 0.0, 1.0, sRGB IEC61966-2.1)>
+11 run 1 failed 0 skipped

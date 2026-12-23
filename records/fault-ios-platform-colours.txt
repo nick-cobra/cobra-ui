@@ -1,0 +1,6 @@
+Fault: the platform's own colours use the new limit of 0.179 too.
+Run on this change before #42 and later button repairs were combined with it. The tests named here are the same in the final head.
+
+FAIL iosSimulatorArm64Test.cobra.ui.AccentForegroundTest aPlatformAccentOfMediumBrightnessKeepsItsWhiteForeground[iosSimulatorArm64] kotlin.AssertionError: kotlin.AssertionError: Expected <Color(1.0, 1.0, 1.0, 1.0, sRGB IEC61966-2.1)>, actual <Color(0.0, 0.0, 0.0, 1.0, sRGB IEC61966-2.1)>.
+FAIL iosSimulatorArm64Test.cobra.ui.CobraThemeIosTest theSystemBlueAndRedKeepTheirWhiteForeground[iosSimulatorArm64] kotlin.AssertionError: kotlin.AssertionError: UIUserInterfaceStyleLight. Expected <Color(1.0, 1.0, 1.0, 1.0, sRGB IEC61966-2.1)>, actual <Color(0.0, 0.0, 0.0, 1.0, sRGB IEC61966-2.1)>.
+21 run 2 failed 0 skipped
