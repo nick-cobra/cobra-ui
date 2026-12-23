@@ -1,0 +1,59 @@
+Android host tests of the action group with two older versions of the height.
+
+1. The question for the smallest height, and stacked actions without a limit:
+diff --git a/cobra-ui/src/commonMain/kotlin/cobra/ui/NativeActionGroup.kt b/cobra-ui/src/commonMain/kotlin/cobra/ui/NativeActionGroup.kt
+index 842796b..ca1310b 100644
+--- a/cobra-ui/src/commonMain/kotlin/cobra/ui/NativeActionGroup.kt
++++ b/cobra-ui/src/commonMain/kotlin/cobra/ui/NativeActionGroup.kt
+@@ -53,7 +53,7 @@ private data class ActionGroupMeasurePolicy(private val spacing: Dp) : MeasurePo
+         val oneRow = widthSideBySide(measurables)
+         val width = if (constraints.hasBoundedWidth) constraints.maxWidth else constraints.constrainWidth(oneRow)
+         if (measurables.size > 1 && width < oneRow) {
+-            val actions = measurables.map { it.measure(Constraints.fixed(width, it.maxIntrinsicHeight(width))) }
++            val actions = measurables.map { it.measure(Constraints.fixedWidth(width)) }
+             val height = constraints.constrainHeight(actions.sumOf { it.height } + gaps(actions))
+             return layout(width, height) {
+                 actions.fold(0) { y, action ->
+@@ -90,9 +90,9 @@ private data class ActionGroupMeasurePolicy(private val spacing: Dp) : MeasurePo
+     /** The height that the group is then measured with: from the largest height that each action asks for. */
+     private fun Density.heightAt(actions: List<IntrinsicMeasurable>, width: Int): Int {
+         if (actions.isEmpty()) return 0
+-        if (width < widthSideBySide(actions)) return actions.sumOf { it.maxIntrinsicHeight(width) } + gaps(actions)
++        if (width < widthSideBySide(actions)) return actions.sumOf { it.minIntrinsicHeight(width) } + gaps(actions)
+         val share = share(actions, if (width == Constraints.Infinity) widthSideBySide(actions) else width)
+-        return actions.maxOf { it.maxIntrinsicHeight(share) }
++        return actions.maxOf { it.minIntrinsicHeight(share) }
+     }
+ 
+     private fun Density.share(actions: List<*>, width: Int): Int = (width - gaps(actions)) / actions.size
+
+NativeActionGroupAndroidLayoutTest > anActionOfAColumnKeepsAPartWithAWeight FAILED
+    java.lang.AssertionError: 211 wide, Modifier expected:<[20, 20]> but was:<[0, 0]>
+NativeActionGroupAndroidLayoutTest > everyActionGetsTheLargestHeightThatItAsksFor FAILED
+    java.lang.AssertionError: 212 expected:<Group(size=212 x 60, actions=[IntRect.fromLTRB(0, 0, 100, 60), IntRect.fromLTRB(112, 0, 212, 60)])> but was:<Group(size=212 x 20, actions=[IntRect.fromLTRB(0, 0, 100, 20), IntRect.fromLTRB(112, 0, 212, 20)])>
+18 tests completed, 2 failed
+> Task :cobra-ui:testAndroidHostTest FAILED
+BUILD FAILED in 49s
+
+2. Only stacked actions without a limit:
+diff --git a/cobra-ui/src/commonMain/kotlin/cobra/ui/NativeActionGroup.kt b/cobra-ui/src/commonMain/kotlin/cobra/ui/NativeActionGroup.kt
+index 842796b..9b52900 100644
+--- a/cobra-ui/src/commonMain/kotlin/cobra/ui/NativeActionGroup.kt
++++ b/cobra-ui/src/commonMain/kotlin/cobra/ui/NativeActionGroup.kt
+@@ -53,7 +53,7 @@ private data class ActionGroupMeasurePolicy(private val spacing: Dp) : MeasurePo
+         val oneRow = widthSideBySide(measurables)
+         val width = if (constraints.hasBoundedWidth) constraints.maxWidth else constraints.constrainWidth(oneRow)
+         if (measurables.size > 1 && width < oneRow) {
+-            val actions = measurables.map { it.measure(Constraints.fixed(width, it.maxIntrinsicHeight(width))) }
++            val actions = measurables.map { it.measure(Constraints.fixedWidth(width)) }
+             val height = constraints.constrainHeight(actions.sumOf { it.height } + gaps(actions))
+             return layout(width, height) {
+                 actions.fold(0) { y, action ->
+
+NativeActionGroupAndroidLayoutTest > anActionOfAColumnKeepsAPartWithAWeight FAILED
+    java.lang.AssertionError: 211 wide, Modifier expected:<[20, 20]> but was:<[0, 0]>
+NativeActionGroupAndroidLayoutTest > everyActionGetsTheLargestHeightThatItAsksFor FAILED
+    java.lang.AssertionError: 211 expected:<Group(size=211 x 132, actions=[IntRect.fromLTRB(0, 0, 211, 60), IntRect.fromLTRB(0, 72, 211, 132)])> but was:<Group(size=211 x 92, actions=[IntRect.fromLTRB(0, 0, 211, 40), IntRect.fromLTRB(0, 52, 211, 92)])>
+18 tests completed, 2 failed
+> Task :cobra-ui:testAndroidHostTest FAILED
+BUILD FAILED in 43s
