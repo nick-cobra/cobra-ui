@@ -1,5 +1,5 @@
 The tests of this change with CobraTheme.ios.kt as it was before it, at commit 5f6dbdf933efd1834ed6707ff45c50d6e3221005.
-Code: commit 71a758d7181e56df35902b10473a9da1d2cc5099, tree 135b9bd8143f711bca775e6acec7c40f57f389c9, except for this diff to that file.
+Code: commit ff83f87c80114132c563195c2af9d80e0ef79ca9, tree 4bc2980613e14182171088ca809f5a5ddb84bb43, except for this diff to that file.
 testMeasure is a temporary test that prints the accent and the page's tint. It is not in the commit. after-the-change.txt ends with its source.
 The page itself stays light, so its tint is the light blue again after the alert or sheet has closed, while the accent is that of the dark theme.
 Both are given as ARGB. cc868686 is the dimmed grey, ff0088ff the light and ff0091ff the dark system blue.
@@ -35,33 +35,28 @@ Both are given as ARGB. cc868686 is the dimmed grey, ff0088ff the light and ff00
 -        onTint = null
          removeFromSuperview()
      }
-@@ -100,15 +89,8 @@
+@@ -100,11 +89,8 @@
      val fonts = LocalIosFontSource.current
      var revision by remember { mutableIntStateOf(0) }
--    // Null until the view loads. As a key it brings the observer to a view that loads after the first composition.
--    val view = controller.viewIfLoaded
--    var tint by remember(controller, view) { mutableStateOf(view?.tintColor) }
+-    var tint by remember(controller) { mutableStateOf(controller.viewIfLoaded?.tintColor) }
  
--    DisposableEffect(controller, view) {
+     DisposableEffect(controller) {
 -        val observerView = CobraTraitObserverView(onChange = { revision++ }, onTint = { tint = it })
--        // Read again, because the view can load while the theme's content is composed.
--        controller.viewIfLoaded?.let {
--            it.addSubview(observerView)
--            tint = observerView.tintColor
--        }
-+    DisposableEffect(controller) {
+-        // Loads the view if it is not loaded yet, because UIKit does not report when that happens later.
+-        controller.view.addSubview(observerView)
+-        tint = observerView.tintColor
 +        val observerView = CobraTraitObserverView { revision++ }
 +        controller.viewIfLoaded?.addSubview(observerView)
          val center = NSNotificationCenter.defaultCenter
          val names = listOf(
-@@ -131,5 +113,5 @@
+@@ -127,5 +113,5 @@
      }
  
 -    return remember(controller, darkTheme, accent, systemDark, fontScale, fonts, revision, tint) {
 +    return remember(controller, darkTheme, accent, systemDark, fontScale, fonts, revision) {
          val baseTraits = controller.traitCollection
          val effectiveTraits = when (darkTheme) {
-@@ -152,8 +134,9 @@
+@@ -148,8 +134,9 @@
              )
          }
 +        val tintFallback = controller.viewIfLoaded?.tintColor
@@ -74,7 +69,7 @@ Both are given as ARGB. cc868686 is the dimmed grey, ff0088ff the light and ff00
              reduceTransparencyEnabled = UIAccessibilityIsReduceTransparencyEnabled(),
 
 == Hosted in the sample: AccentTests, iOS 27.0, iPhone 18 Pro
-Test Case '-[PackagingConsumerTests.AccentTests testAnAppsOwnAccentStaysBehindAnAlertAndASheet]' passed (5.339 seconds).
+Test Case '-[PackagingConsumerTests.AccentTests testAnAppsOwnAccentStaysBehindAnAlertAndASheet]' passed (5.348 seconds).
 MEASURED alert: light, before it opens: accent ff0088ff, page's tint ff0088ff, dimmed false
 MEASURED alert: open, still light: accent cc868686, page's tint cc868686, dimmed true
 MEASURED alert: open, now dark: accent cc868686, page's tint cc868686, dimmed true
@@ -83,9 +78,9 @@ MEASURED sheet: light, before it opens: accent ff0088ff, page's tint ff0088ff, d
 MEASURED sheet: open, still light: accent cc868686, page's tint cc868686, dimmed true
 MEASURED sheet: open, now dark: accent cc868686, page's tint cc868686, dimmed true
 MEASURED sheet: closed, dark: accent ff0091ff, page's tint ff0088ff, dimmed false
-Test Case '-[PackagingConsumerTests.AccentTests testMeasure]' passed (4.218 seconds).
-Test Case '-[PackagingConsumerTests.AccentTests testTheAccentIsGreyBehindAnAlertAndHasItsColourAfterwards]' passed (2.049 seconds).
-Test Case '-[PackagingConsumerTests.AccentTests testTheAccentIsGreyBehindASheetAndHasItsColourAfterwards]' passed (2.196 seconds).
+Test Case '-[PackagingConsumerTests.AccentTests testMeasure]' passed (4.385 seconds).
+Test Case '-[PackagingConsumerTests.AccentTests testTheAccentIsGreyBehindAnAlertAndHasItsColourAfterwards]' passed (2.022 seconds).
+Test Case '-[PackagingConsumerTests.AccentTests testTheAccentIsGreyBehindASheetAndHasItsColourAfterwards]' passed (2.216 seconds).
 
 == cobra-ui iOS tests, iOS 27.0, iPhone 18 Pro
 ok CobraThemeIosTest resolvesDynamicColorsForLightDarkElevatedAndHighContrastTraits 
@@ -105,12 +100,11 @@ FAIL CobraThemeTintTest theAccentStartsWithTheTintAndIsReadAgainWhenTheObserverI
 FAIL CobraThemeTintTest aTintTakenAwayBeforeTheObserverIsAddedIsNotTheAccent AssertionError: Expected <[Color(0.0, 1.0, 0.0, 1.0, sRGB IEC61966-2.1), Color(0.0, 0.53333336, 1.0, 1.0, sRGB IEC61966-2.1)]>, actual <[Color(0.0, 1.0, 0.0, 1.0, sRGB IEC61966-2.1)]>.
 FAIL CobraThemeTintTest theAccentIsTheTintOfTheThemesOwnController AssertionError: a new tint in the second controller. Expected <Color(0.0, 0.0, 1.0, 1.0, sRGB IEC61966-2.1)>, actual <Color(1.0, 0.0, 0.0, 1.0, sRGB IEC61966-2.1)>.
 FAIL CobraThemeTintTest aViewThatLoadsWhileTheThemeIsFirstComposedIsFollowed AssertionError: the tint of the view that was loaded. Expected <[Color(0.0, 0.53333336, 1.0, 1.0, sRGB IEC61966-2.1), Color(0.0, 1.0, 0.0, 1.0, sRGB IEC61966-2.1)]>, actual <[Color(0.0, 0.53333336, 1.0, 1.0, sRGB IEC61966-2.1)]>.
-ok CobraThemeTintTest aViewThatLoadsLaterGivesItsTintWhenTheThemeChanges 
-FAIL CobraThemeTintTest theAccentFollowsALateViewFirstSeenWhileThePageIsDimmed AssertionError: no longer dimmed. Expected <Color(0.0, 1.0, 0.0, 1.0, sRGB IEC61966-2.1)>, actual <Color(0.8627451, 0.8627451, 0.8627451, 0.8, sRGB IEC61966-2.1)>.
-19 run 10 failed 0 skipped
+FAIL CobraThemeTintTest theAccentFollowsAControllerWhoseViewWasNotLoaded AssertionError: in a window with a tint. Expected <Color(0.0, 1.0, 0.0, 1.0, sRGB IEC61966-2.1)>, actual <Color(0.0, 0.53333336, 1.0, 1.0, sRGB IEC61966-2.1)>.
+18 run 10 failed 0 skipped
 
 == Hosted in the sample: AccentTests, iOS 26.5, iPhone 17 Pro
-Test Case '-[PackagingConsumerTests.AccentTests testAnAppsOwnAccentStaysBehindAnAlertAndASheet]' passed (5.296 seconds).
+Test Case '-[PackagingConsumerTests.AccentTests testAnAppsOwnAccentStaysBehindAnAlertAndASheet]' passed (5.337 seconds).
 MEASURED alert: light, before it opens: accent ff0088ff, page's tint ff0088ff, dimmed false
 MEASURED alert: open, still light: accent cc868686, page's tint cc868686, dimmed true
 MEASURED alert: open, now dark: accent cc868686, page's tint cc868686, dimmed true
@@ -119,9 +113,9 @@ MEASURED sheet: light, before it opens: accent ff0088ff, page's tint ff0088ff, d
 MEASURED sheet: open, still light: accent cc868686, page's tint cc868686, dimmed true
 MEASURED sheet: open, now dark: accent cc868686, page's tint cc868686, dimmed true
 MEASURED sheet: closed, dark: accent ff0091ff, page's tint ff0088ff, dimmed false
-Test Case '-[PackagingConsumerTests.AccentTests testMeasure]' passed (4.202 seconds).
-Test Case '-[PackagingConsumerTests.AccentTests testTheAccentIsGreyBehindAnAlertAndHasItsColourAfterwards]' passed (1.983 seconds).
-Test Case '-[PackagingConsumerTests.AccentTests testTheAccentIsGreyBehindASheetAndHasItsColourAfterwards]' passed (2.211 seconds).
+Test Case '-[PackagingConsumerTests.AccentTests testMeasure]' passed (4.340 seconds).
+Test Case '-[PackagingConsumerTests.AccentTests testTheAccentIsGreyBehindAnAlertAndHasItsColourAfterwards]' passed (1.994 seconds).
+Test Case '-[PackagingConsumerTests.AccentTests testTheAccentIsGreyBehindASheetAndHasItsColourAfterwards]' passed (2.202 seconds).
 
 == cobra-ui iOS tests, iOS 26.5, iPhone 17 Pro
 ok CobraThemeIosTest resolvesDynamicColorsForLightDarkElevatedAndHighContrastTraits 
@@ -141,6 +135,5 @@ FAIL CobraThemeTintTest theAccentStartsWithTheTintAndIsReadAgainWhenTheObserverI
 FAIL CobraThemeTintTest aTintTakenAwayBeforeTheObserverIsAddedIsNotTheAccent AssertionError: Expected <[Color(0.0, 1.0, 0.0, 1.0, sRGB IEC61966-2.1), Color(0.0, 0.53333336, 1.0, 1.0, sRGB IEC61966-2.1)]>, actual <[Color(0.0, 1.0, 0.0, 1.0, sRGB IEC61966-2.1)]>.
 FAIL CobraThemeTintTest theAccentIsTheTintOfTheThemesOwnController AssertionError: a new tint in the second controller. Expected <Color(0.0, 0.0, 1.0, 1.0, sRGB IEC61966-2.1)>, actual <Color(1.0, 0.0, 0.0, 1.0, sRGB IEC61966-2.1)>.
 FAIL CobraThemeTintTest aViewThatLoadsWhileTheThemeIsFirstComposedIsFollowed AssertionError: the tint of the view that was loaded. Expected <[Color(0.0, 0.53333336, 1.0, 1.0, sRGB IEC61966-2.1), Color(0.0, 1.0, 0.0, 1.0, sRGB IEC61966-2.1)]>, actual <[Color(0.0, 0.53333336, 1.0, 1.0, sRGB IEC61966-2.1)]>.
-ok CobraThemeTintTest aViewThatLoadsLaterGivesItsTintWhenTheThemeChanges 
-FAIL CobraThemeTintTest theAccentFollowsALateViewFirstSeenWhileThePageIsDimmed AssertionError: no longer dimmed. Expected <Color(0.0, 1.0, 0.0, 1.0, sRGB IEC61966-2.1)>, actual <Color(0.8627451, 0.8627451, 0.8627451, 0.8, sRGB IEC61966-2.1)>.
-19 run 10 failed 0 skipped
+FAIL CobraThemeTintTest theAccentFollowsAControllerWhoseViewWasNotLoaded AssertionError: in a window with a tint. Expected <Color(0.0, 1.0, 0.0, 1.0, sRGB IEC61966-2.1)>, actual <Color(0.0, 0.53333336, 1.0, 1.0, sRGB IEC61966-2.1)>.
+18 run 10 failed 0 skipped

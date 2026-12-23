@@ -1,14 +1,14 @@
 The tests without the read of the tint right after the observer is added to the view.
-Code: commit 71a758d7181e56df35902b10473a9da1d2cc5099, tree 135b9bd8143f711bca775e6acec7c40f57f389c9, except for this diff.
+Code: commit ff83f87c80114132c563195c2af9d80e0ef79ca9, tree 4bc2980613e14182171088ca809f5a5ddb84bb43, except for this diff.
 aTintTakenAwayBeforeTheObserverIsAddedIsNotTheAccent fails. Its view loses the tint after the first composition. The accent stays green, so nothing else gave the theme the new tint.
 theAccentStartsWithTheTintAndIsReadAgainWhenTheObserverIsAdded passes. There the view gets a red tint, and the theme gets that without the read too, because UIKit calls the observer.
 
-@@ -109,5 +109,4 @@
-         controller.viewIfLoaded?.let {
-             it.addSubview(observerView)
--            tint = observerView.tintColor
-         }
+@@ -106,5 +106,4 @@
+         // Loads the view if it is not loaded yet, because UIKit does not report when that happens later.
+         controller.view.addSubview(observerView)
+-        tint = observerView.tintColor
          val center = NSNotificationCenter.defaultCenter
+         val names = listOf(
 
 == cobra-ui iOS tests, iOS 27.0, iPhone 18 Pro
 ok CobraThemeIosTest resolvesDynamicColorsForLightDarkElevatedAndHighContrastTraits 
@@ -28,9 +28,8 @@ ok CobraThemeTintTest theAccentStartsWithTheTintAndIsReadAgainWhenTheObserverIsA
 FAIL CobraThemeTintTest aTintTakenAwayBeforeTheObserverIsAddedIsNotTheAccent AssertionError: Expected <[Color(0.0, 1.0, 0.0, 1.0, sRGB IEC61966-2.1), Color(0.0, 0.53333336, 1.0, 1.0, sRGB IEC61966-2.1)]>, actual <[Color(0.0, 1.0, 0.0, 1.0, sRGB IEC61966-2.1)]>.
 ok CobraThemeTintTest theAccentIsTheTintOfTheThemesOwnController 
 ok CobraThemeTintTest aViewThatLoadsWhileTheThemeIsFirstComposedIsFollowed 
-ok CobraThemeTintTest aViewThatLoadsLaterGivesItsTintWhenTheThemeChanges 
-ok CobraThemeTintTest theAccentFollowsALateViewFirstSeenWhileThePageIsDimmed 
-19 run 1 failed 0 skipped
+ok CobraThemeTintTest theAccentFollowsAControllerWhoseViewWasNotLoaded 
+18 run 1 failed 0 skipped
 
 == cobra-ui iOS tests, iOS 26.5, iPhone 17 Pro
 ok CobraThemeIosTest resolvesDynamicColorsForLightDarkElevatedAndHighContrastTraits 
@@ -50,6 +49,5 @@ ok CobraThemeTintTest theAccentStartsWithTheTintAndIsReadAgainWhenTheObserverIsA
 FAIL CobraThemeTintTest aTintTakenAwayBeforeTheObserverIsAddedIsNotTheAccent AssertionError: Expected <[Color(0.0, 1.0, 0.0, 1.0, sRGB IEC61966-2.1), Color(0.0, 0.53333336, 1.0, 1.0, sRGB IEC61966-2.1)]>, actual <[Color(0.0, 1.0, 0.0, 1.0, sRGB IEC61966-2.1)]>.
 ok CobraThemeTintTest theAccentIsTheTintOfTheThemesOwnController 
 ok CobraThemeTintTest aViewThatLoadsWhileTheThemeIsFirstComposedIsFollowed 
-ok CobraThemeTintTest aViewThatLoadsLaterGivesItsTintWhenTheThemeChanges 
-ok CobraThemeTintTest theAccentFollowsALateViewFirstSeenWhileThePageIsDimmed 
-19 run 1 failed 0 skipped
+ok CobraThemeTintTest theAccentFollowsAControllerWhoseViewWasNotLoaded 
+18 run 1 failed 0 skipped

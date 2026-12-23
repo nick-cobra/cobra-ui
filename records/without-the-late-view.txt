@@ -1,19 +1,17 @@
 The tests with an earlier version of the change, which looked for the view only at the first composition.
-Code: commit 71a758d7181e56df35902b10473a9da1d2cc5099, tree 135b9bd8143f711bca775e6acec7c40f57f389c9, except for this diff.
-@@ -100,11 +100,8 @@
-     val fonts = LocalIosFontSource.current
-     var revision by remember { mutableIntStateOf(0) }
--    // Null until the view loads. As a key it brings the observer to a view that loads after the first composition.
--    val view = controller.viewIfLoaded
--    var tint by remember(controller, view) { mutableStateOf(view?.tintColor) }
-+    var tint by remember(controller) { mutableStateOf(controller.viewIfLoaded?.tintColor) }
- 
--    DisposableEffect(controller, view) {
-+    DisposableEffect(controller) {
+Code: commit ff83f87c80114132c563195c2af9d80e0ef79ca9, tree 4bc2980613e14182171088ca809f5a5ddb84bb43, except for this diff.
+@@ -104,7 +104,8 @@
+     DisposableEffect(controller) {
          val observerView = CobraTraitObserverView(onChange = { revision++ }, onTint = { tint = it })
--        // Read again, because the view can load while the theme's content is composed.
-         controller.viewIfLoaded?.let {
-             it.addSubview(observerView)
+-        // Loads the view if it is not loaded yet, because UIKit does not report when that happens later.
+-        controller.view.addSubview(observerView)
+-        tint = observerView.tintColor
++        controller.viewIfLoaded?.let {
++            it.addSubview(observerView)
++            tint = observerView.tintColor
++        }
+         val center = NSNotificationCenter.defaultCenter
+         val names = listOf(
 
 == cobra-ui iOS tests, iOS 27.0, iPhone 18 Pro
 ok CobraThemeIosTest resolvesDynamicColorsForLightDarkElevatedAndHighContrastTraits 
@@ -33,6 +31,5 @@ ok CobraThemeTintTest theAccentStartsWithTheTintAndIsReadAgainWhenTheObserverIsA
 ok CobraThemeTintTest aTintTakenAwayBeforeTheObserverIsAddedIsNotTheAccent 
 ok CobraThemeTintTest theAccentIsTheTintOfTheThemesOwnController 
 ok CobraThemeTintTest aViewThatLoadsWhileTheThemeIsFirstComposedIsFollowed 
-FAIL CobraThemeTintTest aViewThatLoadsLaterGivesItsTintWhenTheThemeChanges AssertionError: Expected <Color(0.0, 1.0, 0.0, 1.0, sRGB IEC61966-2.1)>, actual <Color(0.0, 0.5686275, 1.0, 1.0, sRGB IEC61966-2.1)>.
-FAIL CobraThemeTintTest theAccentFollowsALateViewFirstSeenWhileThePageIsDimmed AssertionError: dimmed. Expected <Color(0.8627451, 0.8627451, 0.8627451, 0.8, sRGB IEC61966-2.1)>, actual <Color(0.0, 0.5686275, 1.0, 1.0, sRGB IEC61966-2.1)>.
-19 run 2 failed 0 skipped
+FAIL CobraThemeTintTest theAccentFollowsAControllerWhoseViewWasNotLoaded AssertionError: in a window with a tint. Expected <Color(0.0, 1.0, 0.0, 1.0, sRGB IEC61966-2.1)>, actual <Color(0.0, 0.53333336, 1.0, 1.0, sRGB IEC61966-2.1)>.
+18 run 1 failed 0 skipped

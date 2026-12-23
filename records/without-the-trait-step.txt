@@ -1,5 +1,5 @@
 The tests with the change, but without the line in traitCollectionDidChange that reads the tint again.
-Code: commit 71a758d7181e56df35902b10473a9da1d2cc5099, tree 135b9bd8143f711bca775e6acec7c40f57f389c9, except for this diff.
+Code: commit ff83f87c80114132c563195c2af9d80e0ef79ca9, tree 4bc2980613e14182171088ca809f5a5ddb84bb43, except for this diff.
 @@ -71,5 +71,4 @@
          super.traitCollectionDidChange(previousTraitCollection)
          // The grey of a dimmed page differs between light and dark, and UIKit reports no new tint for that.
@@ -25,6 +25,5 @@ ok CobraThemeTintTest theAccentStartsWithTheTintAndIsReadAgainWhenTheObserverIsA
 ok CobraThemeTintTest aTintTakenAwayBeforeTheObserverIsAddedIsNotTheAccent 
 ok CobraThemeTintTest theAccentIsTheTintOfTheThemesOwnController 
 ok CobraThemeTintTest aViewThatLoadsWhileTheThemeIsFirstComposedIsFollowed 
-ok CobraThemeTintTest aViewThatLoadsLaterGivesItsTintWhenTheThemeChanges 
-ok CobraThemeTintTest theAccentFollowsALateViewFirstSeenWhileThePageIsDimmed 
-19 run 1 failed 0 skipped
+ok CobraThemeTintTest theAccentFollowsAControllerWhoseViewWasNotLoaded 
+18 run 1 failed 0 skipped

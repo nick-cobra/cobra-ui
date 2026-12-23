@@ -1,11 +1,11 @@
 The same tests with the change.
-Code: commit 71a758d7181e56df35902b10473a9da1d2cc5099, tree 135b9bd8143f711bca775e6acec7c40f57f389c9.
+Code: commit ff83f87c80114132c563195c2af9d80e0ef79ca9, tree 4bc2980613e14182171088ca809f5a5ddb84bb43.
 testMeasure is a temporary test that prints the accent and the page's tint. It is not in the commit. after-the-change.txt ends with its source.
 The page itself stays light, so its tint is the light blue again after the alert or sheet has closed, while the accent is that of the dark theme.
 Both are given as ARGB. cc868686 is the dimmed grey, ff0088ff the light and ff0091ff the dark system blue.
 
 == Hosted in the sample: AccentTests, iOS 27.0, iPhone 18 Pro
-Test Case '-[PackagingConsumerTests.AccentTests testAnAppsOwnAccentStaysBehindAnAlertAndASheet]' passed (5.310 seconds).
+Test Case '-[PackagingConsumerTests.AccentTests testAnAppsOwnAccentStaysBehindAnAlertAndASheet]' passed (5.484 seconds).
 MEASURED alert: light, before it opens: accent ff0088ff, page's tint ff0088ff, dimmed false
 MEASURED alert: open, still light: accent cc868686, page's tint cc868686, dimmed true
 MEASURED alert: open, now dark: accent cc868686, page's tint cc868686, dimmed true
@@ -14,9 +14,9 @@ MEASURED sheet: light, before it opens: accent ff0088ff, page's tint ff0088ff, d
 MEASURED sheet: open, still light: accent cc868686, page's tint cc868686, dimmed true
 MEASURED sheet: open, now dark: accent cc868686, page's tint cc868686, dimmed true
 MEASURED sheet: closed, dark: accent ff0091ff, page's tint ff0088ff, dimmed false
-Test Case '-[PackagingConsumerTests.AccentTests testMeasure]' passed (4.304 seconds).
-Test Case '-[PackagingConsumerTests.AccentTests testTheAccentIsGreyBehindAnAlertAndHasItsColourAfterwards]' passed (2.010 seconds).
-Test Case '-[PackagingConsumerTests.AccentTests testTheAccentIsGreyBehindASheetAndHasItsColourAfterwards]' passed (2.204 seconds).
+Test Case '-[PackagingConsumerTests.AccentTests testMeasure]' passed (4.453 seconds).
+Test Case '-[PackagingConsumerTests.AccentTests testTheAccentIsGreyBehindAnAlertAndHasItsColourAfterwards]' passed (2.069 seconds).
+Test Case '-[PackagingConsumerTests.AccentTests testTheAccentIsGreyBehindASheetAndHasItsColourAfterwards]' passed (2.316 seconds).
 
 == cobra-ui iOS tests, iOS 27.0, iPhone 18 Pro
 ok CobraThemeIosTest resolvesDynamicColorsForLightDarkElevatedAndHighContrastTraits 
@@ -36,12 +36,11 @@ ok CobraThemeTintTest theAccentStartsWithTheTintAndIsReadAgainWhenTheObserverIsA
 ok CobraThemeTintTest aTintTakenAwayBeforeTheObserverIsAddedIsNotTheAccent 
 ok CobraThemeTintTest theAccentIsTheTintOfTheThemesOwnController 
 ok CobraThemeTintTest aViewThatLoadsWhileTheThemeIsFirstComposedIsFollowed 
-ok CobraThemeTintTest aViewThatLoadsLaterGivesItsTintWhenTheThemeChanges 
-ok CobraThemeTintTest theAccentFollowsALateViewFirstSeenWhileThePageIsDimmed 
-19 run 0 failed 0 skipped
+ok CobraThemeTintTest theAccentFollowsAControllerWhoseViewWasNotLoaded 
+18 run 0 failed 0 skipped
 
 == Hosted in the sample: AccentTests, iOS 26.5, iPhone 17 Pro
-Test Case '-[PackagingConsumerTests.AccentTests testAnAppsOwnAccentStaysBehindAnAlertAndASheet]' passed (5.311 seconds).
+Test Case '-[PackagingConsumerTests.AccentTests testAnAppsOwnAccentStaysBehindAnAlertAndASheet]' passed (5.363 seconds).
 MEASURED alert: light, before it opens: accent ff0088ff, page's tint ff0088ff, dimmed false
 MEASURED alert: open, still light: accent cc868686, page's tint cc868686, dimmed true
 MEASURED alert: open, now dark: accent cc868686, page's tint cc868686, dimmed true
@@ -50,9 +49,9 @@ MEASURED sheet: light, before it opens: accent ff0088ff, page's tint ff0088ff, d
 MEASURED sheet: open, still light: accent cc868686, page's tint cc868686, dimmed true
 MEASURED sheet: open, now dark: accent cc868686, page's tint cc868686, dimmed true
 MEASURED sheet: closed, dark: accent ff0091ff, page's tint ff0088ff, dimmed false
-Test Case '-[PackagingConsumerTests.AccentTests testMeasure]' passed (4.203 seconds).
-Test Case '-[PackagingConsumerTests.AccentTests testTheAccentIsGreyBehindAnAlertAndHasItsColourAfterwards]' passed (1.994 seconds).
-Test Case '-[PackagingConsumerTests.AccentTests testTheAccentIsGreyBehindASheetAndHasItsColourAfterwards]' passed (2.219 seconds).
+Test Case '-[PackagingConsumerTests.AccentTests testMeasure]' passed (4.349 seconds).
+Test Case '-[PackagingConsumerTests.AccentTests testTheAccentIsGreyBehindAnAlertAndHasItsColourAfterwards]' passed (2.020 seconds).
+Test Case '-[PackagingConsumerTests.AccentTests testTheAccentIsGreyBehindASheetAndHasItsColourAfterwards]' passed (2.208 seconds).
 
 == cobra-ui iOS tests, iOS 26.5, iPhone 17 Pro
 ok CobraThemeIosTest resolvesDynamicColorsForLightDarkElevatedAndHighContrastTraits 
@@ -72,9 +71,8 @@ ok CobraThemeTintTest theAccentStartsWithTheTintAndIsReadAgainWhenTheObserverIsA
 ok CobraThemeTintTest aTintTakenAwayBeforeTheObserverIsAddedIsNotTheAccent 
 ok CobraThemeTintTest theAccentIsTheTintOfTheThemesOwnController 
 ok CobraThemeTintTest aViewThatLoadsWhileTheThemeIsFirstComposedIsFollowed 
-ok CobraThemeTintTest aViewThatLoadsLaterGivesItsTintWhenTheThemeChanges 
-ok CobraThemeTintTest theAccentFollowsALateViewFirstSeenWhileThePageIsDimmed 
-19 run 0 failed 0 skipped
+ok CobraThemeTintTest theAccentFollowsAControllerWhoseViewWasNotLoaded 
+18 run 0 failed 0 skipped
 
 == The source of testMeasure
     /// Temporary: prints the accent and the page's mode at each step, behind an alert and behind a sheet.
