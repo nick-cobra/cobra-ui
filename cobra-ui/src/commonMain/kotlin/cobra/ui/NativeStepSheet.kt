@@ -50,7 +50,8 @@ public expect val nativeStepSheetHostsSteps: Boolean
  *
  * [dismissGuarded] refuses every user exit and wins over [confirmBeforeDismiss]. [dismissGuard] is
  * consulted live at swipe, close, and Back admission so a guard raised after the last composed frame
- * still vetoes dismissal. Setting [presented] to false dismisses with animation while the caller
+ * still vetoes dismissal. Android also calls it during composition, so keep it fast and free of side
+ * effects. Setting [presented] to false dismisses with animation while the caller
  * stays composed, and [onDismissed] runs once after a presentation has left the screen. Leaving
  * composition dismisses without it. [environment] supplies the live theme and feature owners;
  * [modifier] applies to the Android surface. [background] selects opaque backing or transparent
