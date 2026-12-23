@@ -49,6 +49,8 @@ actual fun NativeOverflowMenu(
     onExpandedChange: ((Boolean) -> Unit)?,
     nativeAccessibilityEnabled: Boolean,
 ) {
+    if (items.isEmpty()) return
+
     NativeMenuAnchor(
         contentDescription = contentDescription,
         items = items,
@@ -80,42 +82,43 @@ actual fun NativeMenuAnchor(
     nativeAccessibilityEnabled: Boolean,
     content: @Composable () -> Unit,
 ) {
-    if (items.isEmpty()) return
-
     val currentContentDescription = rememberUpdatedState(contentDescription)
     val currentItems = rememberUpdatedState(items)
     val currentMenuKey = rememberUpdatedState(menuKey)
     val currentExpanded = rememberUpdatedState(expanded)
     val currentOnExpandedChange = rememberUpdatedState(onExpandedChange)
-    val host = remember(nativeAccessibilityEnabled) {
-        IosNativeOverflowMenuHost(
-            nativeAccessibilityEnabled = nativeAccessibilityEnabled,
-            itemProvider = { currentItems.value },
-            menuKeyProvider = { currentMenuKey.value },
-            expandedProvider = { currentExpanded.value },
-            onExpandedChange = { currentOnExpandedChange.value?.invoke(it) },
-        )
-    }
-
-    DisposableEffect(host) {
-        onDispose { host.dispose() }
-    }
 
     Box(
         modifier = modifier,
         contentAlignment = Alignment.Center,
     ) {
         content()
-        UIKitView(
-            // An overlay conforms to caller content. Measuring it with fillMaxSize would consume
-            // the row's remaining width before weighted siblings can be measured.
-            modifier = Modifier
-                .matchParentSize()
-                .alpha(0.02f),
-            properties = UIKitInteropProperties(isNativeAccessibilityEnabled = nativeAccessibilityEnabled),
-            factory = { host.view },
-            update = { host.update(currentContentDescription.value) },
-        )
+        if (items.isNotEmpty()) {
+            val host = remember(nativeAccessibilityEnabled) {
+                IosNativeOverflowMenuHost(
+                    nativeAccessibilityEnabled = nativeAccessibilityEnabled,
+                    itemProvider = { currentItems.value },
+                    menuKeyProvider = { currentMenuKey.value },
+                    expandedProvider = { currentExpanded.value },
+                    onExpandedChange = { currentOnExpandedChange.value?.invoke(it) },
+                )
+            }
+
+            DisposableEffect(host) {
+                onDispose { host.dispose() }
+            }
+
+            UIKitView(
+                // An overlay conforms to caller content. Measuring it with fillMaxSize would consume
+                // the row's remaining width before weighted siblings can be measured.
+                modifier = Modifier
+                    .matchParentSize()
+                    .alpha(0.02f),
+                properties = UIKitInteropProperties(isNativeAccessibilityEnabled = nativeAccessibilityEnabled),
+                factory = { host.view },
+                update = { host.update(currentContentDescription.value) },
+            )
+        }
     }
 }
 
@@ -166,19 +169,7 @@ internal class IosNativeOverflowMenuHost(
             button.accessibilityLabel = contentDescription
         }
         val currentItems = itemProvider()
-        val currentMenuKey = menuKeyProvider()
-        val signature = currentItems.map { item ->
-            MenuItemSignature(
-                menuKey = currentMenuKey,
-                id = item.id,
-                label = item.label,
-                dividerBefore = item.dividerBefore,
-                destructive = item.destructive,
-                enabled = item.enabled,
-                secondaryLabel = item.secondaryLabel,
-                selected = item.selected,
-            )
-        }
+        val signature = signatureOf(currentItems)
         if (expandedProvider() == false) {
             dismissMenu()
         }
@@ -211,6 +202,22 @@ internal class IosNativeOverflowMenuHost(
         currentMenu = null
     }
 
+    private fun signatureOf(menuItems: List<NativeMenuItem>): List<MenuItemSignature> {
+        val currentMenuKey = menuKeyProvider()
+        return menuItems.map { item ->
+            MenuItemSignature(
+                menuKey = currentMenuKey,
+                id = item.id,
+                label = item.label,
+                dividerBefore = item.dividerBefore,
+                destructive = item.destructive,
+                enabled = item.enabled,
+                secondaryLabel = item.secondaryLabel,
+                selected = item.selected,
+            )
+        }
+    }
+
     private fun dismissMenu() {
         if (!menuPresented) return
         menuPresented = false
@@ -225,16 +232,21 @@ internal class IosNativeOverflowMenuHost(
             if (item.dividerBefore && index > 0) {
                 groups.add(mutableListOf())
             }
+            val precedingEqualIds = menuItems.take(index).count { it.id == item.id }
             val action = UIAction.actionWithTitle(
                 title = item.label,
                 image = null,
                 identifier = null,
                 handler = { _ ->
+                    val currentItems = itemProvider()
+                    // The composition can already have other items before update() builds their menu.
+                    if (signatureOf(currentItems) != lastSignature) return@actionWithTitle
                     val currentItem = resolveNativeMenuItem(
-                        currentItems = itemProvider(),
+                        currentItems = currentItems,
                         actionItemId = item.id,
                         actionGeneration = generation,
                         currentGeneration = menuGeneration,
+                        precedingEqualIds = precedingEqualIds,
                     ) ?: return@actionWithTitle
                     menuPresented = false
                     onExpandedChange(false)

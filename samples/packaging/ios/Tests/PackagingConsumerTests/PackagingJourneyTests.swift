@@ -647,6 +647,37 @@ final class PackagingJourneyTests: XCTestCase {
         XCTAssertEqual(button.menu?.children.count, 1)
     }
 
+    func testAnOpenMenuGoesAwayWhenItsListBecomesEmpty() async throws {
+        guard #available(iOS 17.4, *) else { throw XCTSkip("Opening a menu from code requires iOS 17.4") }
+        let probe = MenuControllerProbe()
+        let host = probe.createController()
+        let window = try makeWindow()
+        window.rootViewController = host
+        window.makeKeyAndVisible()
+        defer { window.isHidden = true; window.rootViewController = nil }
+        func menuButton() -> UIButton? {
+            descendants(host.view).lazy.compactMap { $0 as? UIButton }.first { $0.showsMenuAsPrimaryAction }
+        }
+        /// The item's label, drawn by UIKit in the open menu. The page itself has no such text.
+        func itemIsShown() -> Bool {
+            (window.windowScene?.windows ?? []).flatMap(descendants).contains { ($0 as? UILabel)?.text == "Open" }
+        }
+        try await eventually { menuButton()?.window != nil && probe.anchorWidth > 0 }
+        XCTAssertFalse(itemIsShown())
+        let button = try XCTUnwrap(menuButton())
+        button.sendActions(for: .touchDown)
+        button.performPrimaryAction()
+        try await eventually { itemIsShown() }
+        // Let the opening animation end, so that the menu is not just about to appear.
+        try await Task.sleep(for: .seconds(1))
+        XCTAssertTrue(itemIsShown())
+        XCTAssertEqual(probe.expandedEvents, ["opened"])
+
+        probe.hasActions = false
+        try await eventually { !itemIsShown() && menuButton() == nil }
+        XCTAssertEqual(probe.expandedEvents, ["opened", "closed"])
+    }
+
     func testActualSampleHasExactlyOneNativeAccessibleMenuTrigger() async throws {
         let probe = PackagingMenuControllerProbe()
         let host = probe.createController()
