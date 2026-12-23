@@ -115,6 +115,8 @@ internal class IosStepSheetPresenter(
         val fullScreen: Boolean,
         val transparent: Boolean,
     ) {
+        private val historyList = IosBackHistoryList(navigation.navigationBar).apply { keepOff() }
+
         /** The stack as last mirrored onto [navigation]. */
         var stack: List<Step> = emptyList()
 

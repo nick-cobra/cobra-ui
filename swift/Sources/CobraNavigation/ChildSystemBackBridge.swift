@@ -41,6 +41,7 @@ private final class CobraChildSystemBackController: UIViewController, UIGestureR
     private weak var installedNavigationController: UINavigationController?
     private weak var installedOwner: UIViewController?
     private var installedBackAction: UIAction?
+    private let historyList = CobraBackHistoryList()
     private var discoveredRevision: Int?
     private var edgeGate: UIScreenEdgePanGestureRecognizer?
     private var contentGate: CobraChildContentPopGate?
@@ -105,6 +106,10 @@ private final class CobraChildSystemBackController: UIViewController, UIGestureR
             invalidateGestures()
             installedOwner = owner
             installedNavigationController = navigation
+            historyList.keepOff(in: navigation.navigationBar) { [weak self] in
+                guard let self, let owner = self.installedOwner else { return false }
+                return self.installedNavigationController?.topViewController === owner
+            }
             let edge = UIScreenEdgePanGestureRecognizer(target: self, action: #selector(vetoGesture(_:)))
             edge.edges = .left
             edge.delegate = self
@@ -211,6 +216,7 @@ private final class CobraChildSystemBackController: UIViewController, UIGestureR
         retired = true
         configurationRevision &+= 1
         invalidateGestures()
+        historyList.stop()
         if #available(iOS 16.0, *), let owner = installedOwner,
            let action = installedBackAction, owner.navigationItem.backAction === action {
             owner.navigationItem.backAction = nil

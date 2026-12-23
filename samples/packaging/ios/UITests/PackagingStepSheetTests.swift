@@ -58,6 +58,48 @@ final class PackagingStepSheetTests: XCTestCase {
         XCTAssertTrue(bar("Lists").buttons["Close flow"].isEnabled)
     }
 
+    func testHoldingBackDoesNotLeaveAGuardedStep() {
+        openFlow()
+        openItems()
+        app.switches["Guard step flow"].tap()
+        holdSystemBack()
+        XCTAssertTrue(bar("Items").exists, app.debugDescription)
+        assertHoldingBackOpensNoList()
+        XCTAssertTrue(bar("Items").exists, app.debugDescription)
+
+        app.switches["Guard step flow"].tap()
+        holdSystemBack()
+        XCTAssertTrue(app.buttons["Open weekend list"].existsWithin(5), app.debugDescription)
+    }
+
+    func testHoldingBackCannotSkipAStep() {
+        // Sliding off Back would drag a sheet down, so this uses the full-screen style.
+        let style = app.buttons["Step flow style: Sheet"]
+        reveal(style)
+        style.tap()
+        openFlow()
+        openItems()
+        app.switches["Guard step flow"].tap()
+        app.buttons["Pick item date"].tap()
+        XCTAssertTrue(bar("Item date").existsWithin(5), app.debugDescription)
+        assertHoldingBackOpensNoList()
+        XCTAssertTrue(bar("Item date").exists, app.debugDescription)
+        holdSystemBack()
+        XCTAssertTrue(bar("Item date").exists, app.debugDescription)
+
+        // Without the guard, holding Back opens no list either and goes back exactly one step.
+        app.buttons["Done"].tap()
+        XCTAssertTrue(app.switches["Guard step flow"].existsWithin(5), app.debugDescription)
+        app.switches["Guard step flow"].tap()
+        app.buttons["Pick item date"].tap()
+        XCTAssertTrue(bar("Item date").existsWithin(5), app.debugDescription)
+        assertHoldingBackOpensNoList()
+        XCTAssertTrue(bar("Item date").exists, app.debugDescription)
+        holdSystemBack()
+        XCTAssertTrue(app.buttons["Pick item date"].existsWithin(5), app.debugDescription)
+        XCTAssertFalse(bar("Lists").exists, app.debugDescription)
+    }
+
     func testADirtyDraftSurvivesEveryDeclinedExitAndCompletesOnceOnDiscard() {
         openFlow()
         openItems()
@@ -174,12 +216,35 @@ final class PackagingStepSheetTests: XCTestCase {
         XCTAssertTrue(app.switches["Guard step flow"].existsWithin(5), app.debugDescription)
     }
 
-    private func systemBack() {
+    private func systemBack() { systemBackButton().tap() }
+
+    private func holdSystemBack() {
+        systemBackButton().press(forDuration: 1.5)
+        capture("Back held and released")
+    }
+
+    /// Lifting elsewhere would leave UIKit's list of earlier steps open.
+    private func assertHoldingBackOpensNoList() {
+        systemBackButton().coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
+            .press(forDuration: 1.5, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.8, dy: 0.9)))
+        capture("Back held and slid off")
+        for title in ["Items", "Lists"] {
+            XCTAssertFalse(app.collectionViews.buttons[title].exists, app.debugDescription)
+        }
+    }
+
+    private func systemBackButton() -> XCUIElement {
         // The root's Close may still be morphing into Back straight after a push; it must then be gone.
         XCTAssertTrue(app.buttons["Close flow"].disappearsWithin(5), "a pushed step has the system Back only")
-        let back = app.navigationBars.allElementsBoundByIndex.last!.buttons["BackButton"]
+        let bar = app.navigationBars.allElementsBoundByIndex.last!
+        let back: XCUIElement
+        if #available(iOS 26, *) {
+            back = bar.buttons["BackButton"]
+        } else {
+            back = bar.buttons.firstMatch // It has no identifier there.
+        }
         XCTAssertTrue(back.existsWithin(5), app.debugDescription)
-        back.tap()
+        return back
     }
 
     private func edgeSwipe() {

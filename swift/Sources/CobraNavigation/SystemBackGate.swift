@@ -171,6 +171,7 @@ public final class CobraSystemBackGate: NSObject, UIGestureRecognizerDelegate {
     private var onAuthorisedBackButtonPop: (() -> Void)?
     private weak var installedBackActionOwner: UIViewController?
     private var installedBackAction: UIAction?
+    private let historyList = CobraBackHistoryList()
     private var leadingEdgeGate: UIScreenEdgePanGestureRecognizer?
     private var contentGate: CobraSystemContentPopGate?
     private weak var edgeSystemPopGesture: UIGestureRecognizer?
@@ -254,13 +255,7 @@ public final class CobraSystemBackGate: NSObject, UIGestureRecognizerDelegate {
         activeSystemPopGestureID = nil
         invalidationRequested = false
         invalidationBridgeLifetime = nil
-        if let owner = installedBackActionOwner,
-           let action = installedBackAction,
-           owner.navigationItem.backAction === action {
-            owner.navigationItem.backAction = nil
-        }
-        installedBackActionOwner = nil
-        installedBackAction = nil
+        removeBackAction()
         for recogniser in uniqueGestures([edgeSystemPopGesture, contentSystemPopGesture]) {
             recogniser.removeTarget(self, action: #selector(systemPopGestureDidChange(_:)))
         }
@@ -438,6 +433,12 @@ public final class CobraSystemBackGate: NSObject, UIGestureRecognizerDelegate {
 
     private func installBackAction(on navigationOwner: UIViewController) {
         guard #available(iOS 16.0, *) else { return }
+        if let bar = navigationController?.navigationBar {
+            historyList.keepOff(in: bar) { [weak self] in
+                guard let self, let owner = self.navigationOwner else { return false }
+                return self.isCurrent(owner) && !self.invalidationRequested
+            }
+        }
         if installedBackActionOwner === navigationOwner,
            let installedBackAction,
            navigationOwner.navigationItem.backAction === installedBackAction {
@@ -456,6 +457,17 @@ public final class CobraSystemBackGate: NSObject, UIGestureRecognizerDelegate {
         navigationOwner.navigationItem.backAction = action
         // UINavigationItem copies the action; compare the installed instance on later updates.
         installedBackAction = navigationOwner.navigationItem.backAction
+    }
+
+    private func removeBackAction() {
+        historyList.stop()
+        if let owner = installedBackActionOwner,
+           let action = installedBackAction,
+           owner.navigationItem.backAction === action {
+            owner.navigationItem.backAction = nil
+        }
+        installedBackActionOwner = nil
+        installedBackAction = nil
     }
 
     public func gestureRecognizerShouldBegin(_ gestureRecognizer: UIGestureRecognizer) -> Bool {
@@ -640,6 +652,7 @@ public final class CobraSystemBackGate: NSObject, UIGestureRecognizerDelegate {
         if let route {
             systemPopPermit?.clearVeto(for: route)
         }
+        removeBackAction()
         route = nil
         bridgeLifetime = nil
         navigationOwner = nil
