@@ -1,0 +1,8 @@
+PackagingTypographyTests.swift:73: error: -[PackagingUITests.PackagingTypographyTests testEveryStyleShowsAtTheDefaultTextSize] : XCTAssertTrue failed - Attributes: Application, 0x102f9e800, pid: 91432, label: 'Packaging proof'
+Test Case '-[PackagingUITests.PackagingTypographyTests testEveryStyleShowsAtTheDefaultTextSize]' failed (17.716 seconds).
+PackagingTypographyTests.swift:73: error: -[PackagingUITests.PackagingTypographyTests testEveryStyleWrapsAtTheLargestTextSize] : XCTAssertTrue failed - Attributes: Application, 0x1061cfd40, pid: 193, label: 'Packaging proof'
+Test Case '-[PackagingUITests.PackagingTypographyTests testEveryStyleWrapsAtTheLargestTextSize]' failed (16.833 seconds).
+	 Executed 2 tests, with 2 failures (0 unexpected) in 34.550 (34.576) seconds
+	 Executed 2 tests, with 2 failures (0 unexpected) in 34.550 (34.577) seconds
+	 Executed 2 tests, with 2 failures (0 unexpected) in 34.550 (34.578) seconds
+red-ui27-no-section exit 65

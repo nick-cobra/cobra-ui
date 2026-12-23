@@ -1,0 +1,12 @@
+diff -r -x build -x Artifacts -x .gradle -x .kotlin -x .swiftpm -x project.xcworkspace PackagingApp.swift PackagingApp.swift
+14a15,16
+>         let screen = windowScene.screen.bounds
+>         window.frame = CGRect(x: (screen.width - 320) / 2, y: 0, width: 320, height: screen.height)
+diff -r -x build -x Artifacts -x .gradle -x .kotlin -x .swiftpm -x project.xcworkspace PackagingTypographyTests.swift PackagingTypographyTests.swift
+55a56
+>         XCTAssertEqual(app.scrollViews.firstMatch.frame.width, 320, app.debugDescription)
+71c72
+<             let from = app.coordinate(withNormalizedOffset: CGVector(dx: 0.97, dy: 0.5))
+---
+>             let from = app.coordinate(withNormalizedOffset: CGVector(dx: 0.88, dy: 0.5))
+Only in sample: TypographyCaptureTest.kt

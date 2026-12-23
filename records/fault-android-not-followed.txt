@@ -1,0 +1,10 @@
+ok cobra.ui.CobraThemeAndroidTest applyMaterialThemeFalsePreservesCallersCustomMaterialTheme 
+ok cobra.ui.CobraThemeAndroidTest withoutASuppliedSchemeTheWallpaperColorsAreUsed 
+ok cobra.ui.CobraThemeAndroidTest darkLightAndAccentOverridesPropagateToTokensAndMaterialTheme 
+ok cobra.ui.CobraThemeAndroidTest anAccentReplacesOnlyTheAccentPairOfASuppliedScheme 
+ok cobra.ui.CobraThemeAndroidTest replacingTheSchemeUpdatesColorsAndKeepsTheContent 
+FAIL cobra.ui.CobraThemeAndroidTest theTextStylesAreThoseOfTheMaterialThemeAroundTheCall java.lang.AssertionError: platform colours, true expected:<CobraTypography(largeTitle=TextStyle(color=Color(0.0, 0.0, 0.13333334, 1.0, sRGB IEC61966-2.1), brush=null, alpha=1.0, fontSize=34.0.sp, fontWeight=FontWeight(weight=500), fontStyle=null, fontSynthesis=null, fontFamily=FontFamily.Monospace, fontFeatureSettings=null, letterSpacing=0.34.sp, baselineShift=null, textGeometricTransform=null, lo
+ok cobra.ui.CobraThemeAndroidTest aSuppliedSchemeLeavesTheAppsMaterialThemeInPlace 
+ok cobra.ui.CobraThemeAndroidTest aSuppliedSchemeGivesEveryColorThroughTheRoleMapping 
+ok cobra.ui.CobraThemeAndroidTest largeTextHasTheSizeItHasWithoutTheTheme 
+9 run 1 failed 0 skipped

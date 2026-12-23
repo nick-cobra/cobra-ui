@@ -1,0 +1,3 @@
+FAIL cobra.sample.TypographyDemonstrationTest galleryShowsEveryStyle java.lang.AssertionError: Action performScrollTo() failed. Reason: Expected exactly '1' node but could not find any node that satisfies: (Text + InputText + EditableText contains 'Large title for club news' (ignoreCase: false)) 
+FAIL cobra.sample.TypographyDemonstrationTest nothingIsCutOffAtTheLargestTextSizeInANarrowWindow java.lang.AssertionError: Action performScrollTo() failed. Reason: Expected exactly '1' node but could not find any node that satisfies: (Text + InputText + EditableText contains 'Large title for club news' (ignoreCase: false)) 
+2 run 2 failed 0 skipped

@@ -1,0 +1,9 @@
+ok iosSimulatorArm64Test.cobra.ui.CobraTypographyIosTest drawnTextHasTheSizeAndLineHeightOfUIKit[iosSimulatorArm64] 
+ok iosSimulatorArm64Test.cobra.ui.CobraTypographyIosTest aFontScaleSetByTheAppDoesNotScaleTheTextAgain[iosSimulatorArm64] 
+FAIL iosSimulatorArm64Test.cobra.ui.CobraTypographyIosTest aNewTextSizeChangesTheOpenScreenAndKeepsItsState[iosSimulatorArm64] kotlin.AssertionError: kotlin.AssertionError: Expected <1>, actual <3>.
+FAIL iosSimulatorArm64Test.cobra.ui.CobraTypographyIosTest turningBoldTextOnChangesTheOpenScreenAndKeepsItsState[iosSimulatorArm64] kotlin.AssertionError: kotlin.AssertionError: Expected <1>, actual <2>.
+ok iosSimulatorArm64Test.cobra.ui.CobraTypographyIosTest eachStyleHasTheWeightOfItsOwnFont[iosSimulatorArm64] 
+FAIL iosSimulatorArm64Test.cobra.ui.CobraTypographyIosTest theStylesSetNoColorFamilyOrLetterSpacing[iosSimulatorArm64] kotlin.AssertionError: kotlin.AssertionError: LargeTitle. Expected <Color(0.0, 0.0, 0.0, 0.0, None)>, actual <Color(1.0, 0.0, 0.0, 1.0, sRGB IEC61966-2.1)>.
+ok iosSimulatorArm64Test.cobra.ui.CobraTypographyIosTest outsideAThemeTheStylesAreThoseOfTheDefaultTextSize[iosSimulatorArm64] 
+7 run 3 failed
+red-ios-remounts-and-coloured exit 1

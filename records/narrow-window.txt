@@ -1,0 +1,18 @@
+commit bde52622b70fe3610f1e5345c5e4fc9d174c6f82 with the temporary patch in repair-narrow-window.diff, iPhone 18 Pro simulator, iOS 27.0
+The Mac was overloaded in the first run. The second test failed at launch: the first page did not appear within 10 seconds. It was run once more with the same build and passed.
+
+== First run
+Test Case '-[PackagingUITests.PackagingTypographyTests testEveryStyleShowsAtTheDefaultTextSize]' passed (479.280 seconds).
+PackagingTypographyTests.swift:55: error: -[PackagingUITests.PackagingTypographyTests testEveryStyleWrapsAtTheLargestTextSize] : XCTAssertTrue failed - Attributes: Application, 0x102ff8780, pid: 25326, label: 'Packaging proof'
+Test Case '-[PackagingUITests.PackagingTypographyTests testEveryStyleWrapsAtTheLargestTextSize]' failed (17.931 seconds).
+	 Executed 2 tests, with 1 failure (0 unexpected) in 497.210 (497.345) seconds
+	 Executed 2 tests, with 1 failure (0 unexpected) in 497.210 (497.348) seconds
+	 Executed 2 tests, with 1 failure (0 unexpected) in 497.210 (497.350) seconds
+narrow exit 65
+
+== The failed test again
+Test Case '-[PackagingUITests.PackagingTypographyTests testEveryStyleWrapsAtTheLargestTextSize]' passed (365.591 seconds).
+	 Executed 1 test, with 0 failures (0 unexpected) in 365.591 (365.634) seconds
+	 Executed 1 test, with 0 failures (0 unexpected) in 365.591 (365.635) seconds
+	 Executed 1 test, with 0 failures (0 unexpected) in 365.591 (365.640) seconds
+narrow2 exit 0

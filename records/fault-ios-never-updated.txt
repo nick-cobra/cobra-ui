@@ -1,0 +1,9 @@
+FAIL iosSimulatorArm64Test.cobra.ui.CobraTypographyIosTest drawnTextHasTheSizeAndLineHeightOfUIKit[iosSimulatorArm64] kotlin.AssertionError: kotlin.AssertionError: LargeTitle size at UICTContentSizeCategoryXXXL. Expected <40.0> with absolute tolerance <0.5>, actual <44.19999694824219>.
+ok iosSimulatorArm64Test.cobra.ui.CobraTypographyIosTest aFontScaleSetByTheAppDoesNotScaleTheTextAgain[iosSimulatorArm64] 
+FAIL iosSimulatorArm64Test.cobra.ui.CobraTypographyIosTest aNewTextSizeChangesTheOpenScreenAndKeepsItsState[iosSimulatorArm64] kotlin.AssertionError: kotlin.AssertionError: LargeTitle size at UICTContentSizeCategoryAccessibilityXXXL. Expected <60.0> with absolute tolerance <0.5>, actual <61.19999694824219>.
+FAIL iosSimulatorArm64Test.cobra.ui.CobraTypographyIosTest turningBoldTextOnChangesTheOpenScreenAndKeepsItsState[iosSimulatorArm64] kotlin.AssertionError: kotlin.AssertionError: Expected <[FontWeight(weight=700), FontWeight(weight=700), FontWeight(weight=700), FontWeight(weight=700), FontWeight(weight=700), FontWeight(weight=700)]>, actual <[FontWeight(weight=400), FontWeight(weight=400), FontWeight(weight=400), FontWeight(weight=400), FontWeight(weight=400), FontWeight(weight=400)]>.
+ok iosSimulatorArm64Test.cobra.ui.CobraTypographyIosTest eachStyleHasTheWeightOfItsOwnFont[iosSimulatorArm64] 
+ok iosSimulatorArm64Test.cobra.ui.CobraTypographyIosTest theStylesSetNoColorFamilyOrLetterSpacing[iosSimulatorArm64] 
+ok iosSimulatorArm64Test.cobra.ui.CobraTypographyIosTest outsideAThemeTheStylesAreThoseOfTheDefaultTextSize[iosSimulatorArm64] 
+7 run 3 failed
+red-ios-never-updated exit 1
