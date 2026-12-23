@@ -173,7 +173,7 @@ private fun createStepContentController(
     step: Any,
     transparent: Boolean,
 ): UIViewController = ComposeUIViewController(
-    configure = { opaque = !transparent },
+    configure = { showSheetContent(transparent) },
 ) {
     CompositionLocalProvider(LocalNativeStepSheetChrome provides true) {
         SheetHost(

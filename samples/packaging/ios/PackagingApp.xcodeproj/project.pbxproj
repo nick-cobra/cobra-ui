@@ -5,6 +5,16 @@
 	objectVersion = 56;
 	archiveVersion = 1;
 	objects = {
+		584200000000000000000206 = {
+			path = "UITests/KeyboardFormUITests.swift";
+			isa = PBXFileReference;
+			lastKnownFileType = sourcecode.swift;
+			sourceTree = "<group>";
+		};
+		584200000000000000000207 = {
+			isa = PBXBuildFile;
+			fileRef = 584200000000000000000206;
+		};
 		584200000000000000000202 = {
 			path = "App/GuardedBack.swift";
 			isa = PBXFileReference;
@@ -213,6 +223,7 @@
 				584200000000000000000086,
 				584200000000000000000075,
 				584200000000000000000085,
+				584200000000000000000207,
 				584200000000000000000205,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
@@ -317,6 +328,7 @@
 				584200000000000000000087,
 				584200000000000000000074,
 				584200000000000000000084,
+				584200000000000000000206,
 				584200000000000000000204,
 				584200000000000000000072,
 				584200000000000000000082,

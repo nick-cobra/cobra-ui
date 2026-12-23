@@ -9,6 +9,7 @@
 - Follow the page's tint colour in a `CobraTheme` without an `accent` on iOS. A new window tint had no effect until the theme, the text size or the contrast changed; now it shows at once. The accent is grey, together with the native buttons, exactly while the page is dimmed, as it is behind an alert or a sheet. An `accent` that the app passes does not change (#69).
 - Ask the guard when Back is held on an iOS screen with `CobraSystemBackBridge` or `CobraChildSystemBackBridge`, as a tap does. UIKit's list of earlier screens no longer opens there, because choosing a screen left without asking. It no longer opens on a pushed step of `NativeStepSheet` either, where every row went back one step at most. Screens without a bridge keep the list, so a screen that opens above unsaved work needs its own bridge (#59).
 - Take the Back action away when `CobraSystemBackBridge` is removed. Back did nothing afterwards (#59).
+- Keep the content of an iOS `NativeSheet` or `NativeStepSheet` in place when a text field taller than the space above the keyboard gets the focus. The content moved up under the sheet's bar and left an empty strip above the keyboard (#64).
 
 ## 0.2.2
 

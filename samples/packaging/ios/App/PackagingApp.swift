@@ -1,3 +1,4 @@
+import PackagingSample
 import UIKit
 
 @main
@@ -34,6 +35,14 @@ final class PackagingWindowScene: UIResponder, UIWindowSceneDelegate {
             let guarded = GuardedBackScene()
             retireContent = guarded.retire
             return guarded.controller
+        }
+        let arguments = ProcessInfo.processInfo.arguments
+        if let form = arguments.firstIndex(of: "--keyboard-form") {
+            return KeyboardFormsKt.createKeyboardForm(
+                container: arguments[form + 1],
+                medium: arguments.contains("--medium"),
+                tall: arguments.contains("--tall")
+            )
         }
         let content = PackagingScene()
         retireContent = content.retire

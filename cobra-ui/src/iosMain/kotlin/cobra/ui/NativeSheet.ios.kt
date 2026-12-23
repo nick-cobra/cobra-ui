@@ -26,7 +26,9 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.uikit.ComposeUIViewControllerConfiguration
 import androidx.compose.ui.uikit.LocalUIViewController
+import androidx.compose.ui.uikit.OnFocusBehavior
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.ComposeUIViewController
@@ -129,6 +131,13 @@ public actual fun NativeSheet(
     LaunchedEffect(presenter, dismissGuarded) { presenter.setGuarded(dismissGuarded) }
 }
 
+/** [SheetHost] ends at the keyboard. With Compose's default, the whole content could also move up out of the sheet. */
+@OptIn(ExperimentalComposeUiApi::class)
+internal fun ComposeUIViewControllerConfiguration.showSheetContent(transparent: Boolean) {
+    opaque = !transparent
+    onFocusBehavior = OnFocusBehavior.DoNothing
+}
+
 @OptIn(ExperimentalForeignApi::class, ExperimentalComposeUiApi::class)
 internal fun createSheetContentController(
     environment: State<NativePresentationEnvironment>,
@@ -136,7 +145,7 @@ internal fun createSheetContentController(
     hasDismissButton: Boolean = false,
     transparent: Boolean = false,
 ): UIViewController = ComposeUIViewController(
-    configure = { opaque = !transparent },
+    configure = { showSheetContent(transparent) },
 ) {
     CompositionLocalProvider(LocalNativeSheetDismissButton provides hasDismissButton) {
         SheetHost(environment, transparent = transparent) { content.value() }
