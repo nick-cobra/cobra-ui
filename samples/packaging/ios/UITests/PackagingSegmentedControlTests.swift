@@ -1,0 +1,297 @@
+import Vision
+import XCTest
+
+/// The Segmented controls section of the scrolling Compose Gallery.
+final class PackagingSegmentedControlTests: XCTestCase {
+    private let app = XCUIApplication(bundleIdentifier: "cobra.sample")
+    /// Every control in the section, from the top. The labels of the last one are cut off.
+    private let controls = [
+        (labels: ["System", "Light", "Dark"], selected: "System"),
+        (labels: ["Day", "Week", "All"], selected: "Week"),
+        (labels: ["Upcoming", "Completed"], selected: "Upcoming"),
+        (labels: ["Training sessions", "Weekend matches"], selected: "Weekend matches"),
+    ]
+
+    override func setUp() {
+        super.setUp()
+        continueAfterFailure = false
+        let device = XCUIDevice.shared
+        if device.orientation != .portrait {
+            device.orientation = .portrait
+        }
+    }
+
+    func testATapSelectsAnotherSegmentOnceAndTheSelectedOneReportsNothing() {
+        launch()
+        assertSelected("System", among: ["System", "Light", "Dark"])
+        segment("System").tap()
+        assertTaps(0)
+        segment("Dark").tap()
+        assertTaps(1)
+        assertSelected("Dark", among: ["System", "Light", "Dark"])
+        segment("Dark").tap()
+        assertTaps(1)
+        segment("Completed").tap()
+        assertTaps(2)
+        assertSelected("Completed", among: ["Upcoming", "Completed"])
+    }
+
+    func testAVerticalDragFromTheControlScrollsAndSelectsNothing() {
+        launch()
+        let dark = segment("Dark")
+        let start = dark.frame
+        let from = dark.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
+        // Down, so there is always content left to scroll towards.
+        from.press(forDuration: 0, thenDragTo: from.withOffset(CGVector(dx: 0, dy: 120)),
+                   withVelocity: .default, thenHoldForDuration: 0.3)
+        settle()
+        XCTAssertGreaterThan(dark.frame.minY, start.minY + 60, "the gallery did not scroll")
+        assertTaps(0)
+        assertSelected("System", among: ["System", "Light", "Dark"])
+        // The control still works after the drag it gave up.
+        reveal()
+        dark.tap()
+        assertTaps(1)
+        assertSelected("Dark", among: ["System", "Light", "Dark"])
+    }
+
+    func testADisabledControlSelectsNothing() {
+        launch()
+        for label in ["Day", "All"] {
+            segment(label).coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap()
+        }
+        assertTaps(0)
+        assertSelected("Week", among: ["Day", "Week", "All"])
+    }
+
+    func testEachSegmentIsOneElementWithItsLabelAndState() {
+        launch()
+        reveal(to: "Weekend matches")
+        for appearance in ["Light", "Dark"] {
+            segment(appearance).tap()
+            settle()
+            assertSelected(appearance, among: ["System", "Light", "Dark"])
+            assertSelected("Week", among: ["Day", "Week", "All"])
+            assertSelected("Upcoming", among: ["Upcoming", "Completed"])
+            assertSelected("Weekend matches", among: ["Training sessions", "Weekend matches"])
+            keepScreen("segmented controls in \(appearance)")
+        }
+        let tree = XCTAttachment(string: app.debugDescription)
+        tree.name = "accessibility tree"
+        tree.lifetime = .keepAlways
+        add(tree)
+        let labels = controls.flatMap(\.labels)
+        XCTAssertEqual(app.segmentedControls.buttons.count, labels.count, app.debugDescription)
+        for label in labels {
+            let elements = app.descendants(matching: .any).matching(NSPredicate(format: "label == %@", label))
+            XCTAssertEqual(elements.count, 1, "\(label): \(app.debugDescription)")
+            XCTAssertGreaterThanOrEqual(segment(label).frame.height, 44 - 0.01, label)
+        }
+        // UIKit reports the selected segment of a disabled control as available.
+        for label in labels where label != "Week" {
+            XCTAssertEqual(segment(label).isEnabled, !["Day", "All"].contains(label), label)
+        }
+    }
+
+    func testTheControlGrowsWithTheTextSize() {
+        launch()
+        let height = segment("Upcoming").frame.height
+        app.terminate()
+        launch(textSize: "UICTContentSizeCategoryAccessibilityXXXL")
+        for appearance in ["Light", "Dark"] {
+            segment(appearance).tap()
+            settle()
+            XCTAssertGreaterThan(segment("Upcoming").frame.height, height, "the largest text size did not reach the control")
+            keepScreen("segmented controls at the largest text size in \(appearance)")
+        }
+    }
+
+    /// The app cannot be asked anything until the press ends, so the test reads the capture taken during it.
+    func testALongPressAtTheLargestTextSizeShowsThePressedLabelAndSelectsNothing() throws {
+        launch(textSize: "UICTContentSizeCategoryAccessibilityXXXL")
+        for control in controls {
+            reveal(from: control.labels.first!, to: control.labels.last!)
+            let before = XCUIScreen.main.screenshot()
+            for label in control.labels {
+                let during = try screenWhilePressing(segment(label))
+                keep(during, "\(label) pressed at the largest text size")
+                // Nothing has been touched since the press.
+                assertTaps(0)
+                assertSelected(control.selected, among: control.labels)
+                XCTAssertEqual(try enlargedText(in: during, but: before), label)
+            }
+        }
+        reveal()
+        segment("Dark").tap()
+        assertTaps(1)
+        assertSelected("Dark", among: ["System", "Light", "Dark"])
+    }
+
+    func testALabelThatIsCutOffIsReportedInFull() throws {
+        for (name, textSize) in [("default", "UICTContentSizeCategoryL"), ("largest", "UICTContentSizeCategoryAccessibilityXXXL")] {
+            app.terminate()
+            launch(textSize: textSize)
+            reveal(from: "Training sessions", to: "Weekend matches")
+            let screen = XCUIScreen.main.screenshot()
+            keep(screen, "cut-off labels at the \(name) text size")
+            let shown = try lines(in: screen.image.cgImage!)
+            for label in ["Training sessions", "Weekend matches"] {
+                XCTAssertFalse(shown.contains { $0.contains(label) }, "\(label) is not cut off: \(shown)")
+                XCTAssertEqual(segment(label).label, label)
+                XCTAssertEqual(segment(label).frame.width, 80, accuracy: 1, label)
+            }
+        }
+    }
+
+#if compiler(>=6.4)
+    /// Xcode 27 added control of VoiceOver to UI tests.
+    func testVoiceOverSpeaksEachSegmentOnceWithItsState() throws {
+        guard #available(iOS 27.0, *) else { throw XCTSkip("Controlling VoiceOver needs iOS 27") }
+        launch()
+        let voiceOver = XCUIDevice.shared.voiceOverService
+        try voiceOver.enable()
+        defer { try? voiceOver.disable() }
+        settle()
+        var spoken: [String] = []
+        while spoken.last != "Native buttons", spoken.count < 60 {
+            let utterance = try voiceOver.moveForward().utterance
+            print("VoiceOver spoke: \(utterance)")
+            spoken = utterance == "Segmented controls" ? [utterance] : spoken + [utterance]
+            if utterance.contains("Week") { keepScreen("VoiceOver on Week") }
+        }
+        XCTAssertEqual(spoken, [
+            "Segmented controls", "Segment taps: 0",
+            "selected System Button 1 of 3", "Light Button 2 of 3", "Dark Button 3 of 3",
+            // UIKit does not report the selected segment of a disabled control as dimmed.
+            "Disabled choice", "Day dimmed Button 1 of 3", "selected Week Button 2 of 3", "All dimmed Button 3 of 3",
+            "Full width", "selected Upcoming Button 1 of 2", "Completed Button 2 of 2",
+            "Long labels", "Training sessions Button 1 of 2", "selected Weekend matches Button 2 of 2",
+            "Native buttons",
+        ])
+    }
+#endif
+
+    private func launch(textSize: String = "UICTContentSizeCategoryL") {
+        app.launchArguments = ["-UIPreferredContentSizeCategoryName", textSize]
+        app.launch()
+        reveal()
+    }
+
+    private func segment(_ label: String) -> XCUIElement {
+        app.segmentedControls.buttons[label]
+    }
+
+    /// Brings these segments and all between them on to the screen, clear of the clock and the tab bar.
+    private func reveal(from top: String = "System", to bottom: String = "Completed") {
+        XCTAssertTrue(app.staticTexts["Component gallery"].existsWithin(10), app.debugDescription)
+        let first = segment(top), last = segment(bottom)
+        let shown = app.frame.insetBy(dx: 0, dy: 100)
+        // A swipe would run on past the section, so drag beside it and stop.
+        for _ in 0..<40 where !(first.exists && last.exists && shown.contains(first.frame) && shown.contains(last.frame)) {
+            let above = first.exists && first.frame.minY < shown.minY
+            let distance = above ? first.frame.minY - shown.minY - 20
+                : last.exists ? last.frame.maxY - shown.maxY + 20 : 300
+            let from = app.coordinate(withNormalizedOffset: CGVector(dx: 0.97, dy: 0.5))
+            from.press(forDuration: 0, thenDragTo: from.withOffset(CGVector(dx: 0, dy: -min(max(distance, -300), 300))),
+                       withVelocity: .fast, thenHoldForDuration: 0.2)
+            // A tap while the page still moves would only stop it.
+            settle()
+        }
+        XCTAssertTrue(shown.contains(first.frame) && shown.contains(last.frame), app.debugDescription)
+    }
+
+    private func assertSelected(_ selected: String, among labels: [String]) {
+        for label in labels {
+            let element = segment(label)
+            XCTAssertTrue(element.existsWithin(5), app.debugDescription)
+            XCTAssertEqual(element.isSelected, label == selected, "\(label): \(app.debugDescription)")
+        }
+    }
+
+    private func assertTaps(_ count: Int) {
+        let expected = app.staticTexts["Segment taps: \(count)"]
+        XCTAssertTrue(expected.existsWithin(5), app.debugDescription)
+        settle()
+        XCTAssertTrue(expected.exists, "a second event arrived: \(app.debugDescription)")
+    }
+
+    /// The screen while a finger is on the element. `press` can start late on a busy Mac, so the end of the press
+    /// decides: the finger is down for the four seconds before it is lifted, and `press` returns soon after that.
+    private func screenWhilePressing(_ element: XCUIElement) throws -> XCUIScreenshot {
+        var screens: [(started: Date, finished: Date, screen: XCUIScreenshot)] = []
+        let captures = OperationQueue()
+        let capture = BlockOperation()
+        capture.addExecutionBlock { [unowned capture] in
+            while !capture.isCancelled {
+                let started = Date(), screen = XCUIScreen.main.screenshot()
+                screens.append((started, Date(), screen))
+            }
+        }
+        captures.addOperation(capture)
+        element.press(forDuration: 4)
+        let end = Date()
+        capture.cancel()
+        captures.waitUntilAllOperationsAreFinished()
+        let during = screens.last { $0.started > end - 4 && $0.finished < end - 1.5 }
+        return try XCTUnwrap(during, "no capture was taken during the press").screen
+    }
+
+    /// The text in the part of the screen that has changed.
+    private func enlargedText(in screen: XCUIScreenshot, but before: XCUIScreenshot) throws -> String {
+        let image = screen.image.cgImage!
+        guard let changed = changedPart(of: image, since: before.image.cgImage!) else { return "" }
+        // Clear of the edge, where a piece of the text behind can remain.
+        return try lines(in: image.cropping(to: changed.insetBy(dx: 24, dy: 24))!).joined(separator: " ")
+            // UIKit can hyphenate a word that is too wide for its viewer.
+            .replacingOccurrences(of: "- ", with: "")
+    }
+
+    /// Compares grey values at an eighth of the size, below the clock.
+    private func changedPart(of image: CGImage, since before: CGImage) -> CGRect? {
+        let scale = 8, width = image.width / scale, height = image.height / scale
+        func grey(_ image: CGImage) -> [UInt8] {
+            var pixels = [UInt8](repeating: 0, count: width * height)
+            pixels.withUnsafeMutableBytes { bytes in
+                let context = CGContext(data: bytes.baseAddress, width: width, height: height, bitsPerComponent: 8, bytesPerRow: width,
+                                        space: CGColorSpaceCreateDeviceGray(), bitmapInfo: CGImageAlphaInfo.none.rawValue)!
+                context.draw(image, in: CGRect(x: 0, y: 0, width: width, height: height))
+            }
+            return pixels
+        }
+        let old = grey(before), new = grey(image)
+        let points = (width * height / 10..<width * height).filter { abs(Int(old[$0]) - Int(new[$0])) > 5 }
+        guard let top = points.first, let bottom = points.last else { return nil }
+        let left = points.map { $0 % width }.min()!, right = points.map { $0 % width }.max()!
+        return CGRect(x: left * scale, y: top / width * scale, width: (right - left + 1) * scale, height: (bottom / width - top / width + 1) * scale)
+    }
+
+    private func lines(in image: CGImage) throws -> [String] {
+        let request = VNRecognizeTextRequest()
+        request.usesLanguageCorrection = false
+        try VNImageRequestHandler(cgImage: image).perform([request])
+        let lines = (request.results ?? []).map { $0.topCandidates(1)[0].string }
+        print("Text in the capture: \(lines)")
+        return lines
+    }
+
+    private func keepScreen(_ name: String) {
+        keep(XCUIScreen.main.screenshot(), name)
+    }
+
+    private func keep(_ screenshot: XCUIScreenshot, _ name: String) {
+        let screen = XCTAttachment(screenshot: screenshot)
+        screen.name = name
+        screen.lifetime = .keepAlways
+        add(screen)
+    }
+
+    private func settle() {
+        _ = XCTWaiter.wait(for: [XCTestExpectation(description: "settle")], timeout: 1)
+    }
+}
+
+private extension XCUIElement {
+    func existsWithin(_ timeout: TimeInterval) -> Bool {
+        exists || waitForExistence(timeout: timeout)
+    }
+}

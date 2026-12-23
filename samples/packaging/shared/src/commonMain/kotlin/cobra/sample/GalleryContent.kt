@@ -32,10 +32,15 @@ class PackagingGalleryState(tasks: PackagingTaskState) {
     val stepFlow = StepFlowDemonstrationState()
     val adaptiveTheme = AdaptiveThemeDemoState()
     val actionGroup = ActionGroupDemonstrationState()
+    val segmentedControls = SegmentedControlDemonstrationState()
     val buttons = ButtonDemonstrationState()
 
     fun nextAppearance() {
         appearance = when (appearance) { "System" -> "Light"; "Light" -> "Dark"; else -> "System" }
+    }
+
+    internal fun chooseAppearance(chosen: String) {
+        appearance = chosen
     }
 }
 
@@ -57,6 +62,10 @@ internal fun GalleryContent(state: PackagingGalleryState, onAppearanceChanged: (
             AdaptiveThemeDemonstration(state.appearance, state.adaptiveTheme)
             TypographyDemonstration()
             ActionGroupDemonstration(state.actionGroup)
+            SegmentedControlDemonstration(state.segmentedControls, state.appearance) {
+                state.chooseAppearance(it)
+                onAppearanceChanged()
+            }
             ButtonDemonstration(state.buttons)
             GlassButtonTrial(state.appearance)
         }

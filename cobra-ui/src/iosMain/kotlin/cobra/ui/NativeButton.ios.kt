@@ -7,29 +7,16 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.colorspace.ColorSpaces
-import androidx.compose.ui.layout.IntrinsicMeasurable
-import androidx.compose.ui.layout.IntrinsicMeasureScope
-import androidx.compose.ui.layout.Layout
-import androidx.compose.ui.layout.Measurable
-import androidx.compose.ui.layout.MeasurePolicy
-import androidx.compose.ui.layout.MeasureResult
-import androidx.compose.ui.layout.MeasureScope
-import androidx.compose.ui.unit.Constraints
-import androidx.compose.ui.unit.Density
-import androidx.compose.ui.unit.constrainHeight
-import androidx.compose.ui.unit.constrainWidth
-import androidx.compose.ui.viewinterop.UIKitInteropInteractionMode
-import androidx.compose.ui.viewinterop.UIKitInteropProperties
-import androidx.compose.ui.viewinterop.UIKitView
+import kotlinx.cinterop.CValue
 import kotlinx.cinterop.ExperimentalForeignApi
 import kotlinx.cinterop.readValue
 import kotlinx.cinterop.useContents
 import platform.CoreGraphics.CGPointMake
 import platform.CoreGraphics.CGRectZero
+import platform.CoreGraphics.CGSize
 import platform.CoreGraphics.CGSizeMake
 import platform.UIKit.NSTextAlignmentCenter
 import platform.UIKit.UIAccessibilityTraitButton
@@ -52,9 +39,6 @@ import platform.UIKit.accessibilityValue
 import platform.UIKit.isAccessibilityElement
 import platform.UIKit.labelColor
 import platform.UIKit.systemRedColor
-import kotlin.math.ceil
-
-private const val MINIMUM_HEIGHT = 44.0
 
 @Composable
 public actual fun NativeButton(
@@ -76,14 +60,6 @@ public actual fun NativeButton(
     busy = busy,
     busyLabel = busyLabel,
     glass = isIos26OrLater(),
-)
-
-// Configuration B in docs/trials/ios-glass-button.md.
-@OptIn(ExperimentalComposeUiApi::class)
-private val ButtonInterop = UIKitInteropProperties(
-    interactionMode = UIKitInteropInteractionMode.Cooperative(),
-    isNativeAccessibilityEnabled = true,
-    placedAsOverlay = true,
 )
 
 /** [glass] chooses between the button configurations of iOS 26 and those of earlier versions. */
@@ -117,11 +93,7 @@ internal fun IosNativeButton(
     DisposableEffect(host) {
         onDispose(host::dispose)
     }
-    Layout(
-        content = { UIKitView(factory = { host.button }, properties = ButtonInterop) },
-        modifier = modifier,
-        measurePolicy = remember(host) { IosNativeButtonMeasurePolicy(host) },
-    )
+    IosNativeControl(host.button, host::sizeWithin, modifier)
 }
 
 private data class IosButtonPresentation(
@@ -176,9 +148,9 @@ private class IosNativeButtonHost {
     }
 
     /** The size UIKit gives the button in this width. Reading it in a measurement repeats that measurement on change. */
-    fun <T> sizeWithin(widthInPoints: Double, read: (width: Double, height: Double) -> T): T {
+    fun sizeWithin(widthInPoints: Double): CValue<CGSize> {
         sizeRevision
-        return view.sizeThatFits(CGSizeMake(widthInPoints, Double.MAX_VALUE)).useContents { read(width, height) }
+        return view.sizeThatFits(CGSizeMake(widthInPoints, Double.MAX_VALUE))
     }
 
     fun dispose() {
@@ -267,7 +239,7 @@ private class CobraButtonView(var onTraitsChanged: (() -> Unit)?) : UIButton(fra
     private fun limitGlassCorners() {
         val current = configuration ?: return
         if (!glass) return
-        val oneLine = maxOf(sizeThatFits(CGSizeMake(Double.MAX_VALUE, Double.MAX_VALUE)).useContents { height }, MINIMUM_HEIGHT)
+        val oneLine = maxOf(sizeThatFits(CGSizeMake(Double.MAX_VALUE, Double.MAX_VALUE)).useContents { height }, MINIMUM_CONTROL_HEIGHT)
         val style = if (bounds.useContents { size.height } > oneLine + 1) {
             UIButtonConfigurationCornerStyleFixed
         } else {
@@ -308,41 +280,4 @@ private class CobraButtonView(var onTraitsChanged: (() -> Unit)?) : UIButton(fra
         super.traitCollectionDidChange(previousTraitCollection)
         onTraitsChanged?.invoke()
     }
-}
-
-/**
- * Answers a parent's questions with the sizes UIKit gives the button. Compose does not promise intrinsic
- * sizes for an embedded view.
- */
-private class IosNativeButtonMeasurePolicy(private val host: IosNativeButtonHost) : MeasurePolicy {
-    override fun MeasureScope.measure(measurables: List<Measurable>, constraints: Constraints): MeasureResult {
-        val width = constraints.constrainWidth(widthOnOneLine())
-        val height = constraints.constrainHeight(heightAt(width))
-        val button = measurables.single().measure(Constraints.fixed(width, height))
-        return layout(width, height) { button.place(0, 0) }
-    }
-
-    /** The whole label on one line: a narrower button could break inside a word. */
-    override fun IntrinsicMeasureScope.minIntrinsicWidth(measurables: List<IntrinsicMeasurable>, height: Int): Int =
-        widthOnOneLine()
-
-    override fun IntrinsicMeasureScope.maxIntrinsicWidth(measurables: List<IntrinsicMeasurable>, height: Int): Int =
-        widthOnOneLine()
-
-    override fun IntrinsicMeasureScope.minIntrinsicHeight(measurables: List<IntrinsicMeasurable>, width: Int): Int =
-        heightAt(width)
-
-    override fun IntrinsicMeasureScope.maxIntrinsicHeight(measurables: List<IntrinsicMeasurable>, width: Int): Int =
-        heightAt(width)
-
-    private fun Density.widthOnOneLine(): Int =
-        host.sizeWithin(Double.MAX_VALUE) { width, _ -> toWholePixels(width) }
-
-    private fun Density.heightAt(width: Int): Int {
-        val points = if (width == Constraints.Infinity) Double.MAX_VALUE else width / density.toDouble()
-        return host.sizeWithin(points) { _, height -> toWholePixels(maxOf(height, MINIMUM_HEIGHT)) }
-    }
-
-    /** Rounds up, or a label could lose the last part of a point it needs to stay on its line. */
-    private fun Density.toWholePixels(points: Double): Int = ceil(points * density - 0.01).toInt()
 }

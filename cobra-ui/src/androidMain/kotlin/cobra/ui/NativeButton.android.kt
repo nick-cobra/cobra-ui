@@ -78,7 +78,7 @@ public actual fun NativeButton(
  * keeps these corners: Material's would cut into the first and last lines of a long label.
  */
 @Composable
-private fun nativeButtonCornerRadius(): Dp {
+internal fun nativeButtonCornerRadius(): Dp {
     val padding = ButtonDefaults.ContentPadding
     val lineHeight = MaterialTheme.typography.labelLarge.lineHeight
     val line = if (lineHeight.isSp) with(LocalDensity.current) { lineHeight.toDp() } else 0.dp

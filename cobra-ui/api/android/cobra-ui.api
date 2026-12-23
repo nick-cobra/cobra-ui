@@ -261,6 +261,24 @@ public final class cobra/ui/NativePresentationEnvironmentKt {
 	public static final fun rememberNativePresentationEnvironment (Lkotlin/jvm/functions/Function3;Landroidx/compose/runtime/Composer;I)Lcobra/ui/NativePresentationEnvironment;
 }
 
+public final class cobra/ui/NativeSegment {
+	public static final field $stable I
+	public fun <init> (Ljava/lang/String;Ljava/lang/String;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun component2 ()Ljava/lang/String;
+	public final fun copy (Ljava/lang/String;Ljava/lang/String;)Lcobra/ui/NativeSegment;
+	public static synthetic fun copy$default (Lcobra/ui/NativeSegment;Ljava/lang/String;Ljava/lang/String;ILjava/lang/Object;)Lcobra/ui/NativeSegment;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getId ()Ljava/lang/String;
+	public final fun getLabel ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class cobra/ui/NativeSegmentedControl_androidKt {
+	public static final fun NativeSegmentedControl (Ljava/util/List;Ljava/lang/String;Lkotlin/jvm/functions/Function1;Landroidx/compose/ui/Modifier;ZLandroidx/compose/runtime/Composer;II)V
+}
+
 public final class cobra/ui/NativeSheetBackground : java/lang/Enum {
 	public static final field Opaque Lcobra/ui/NativeSheetBackground;
 	public static final field SystemMaterial Lcobra/ui/NativeSheetBackground;

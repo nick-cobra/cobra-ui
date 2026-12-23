@@ -36,7 +36,7 @@ public expect fun NativeButton(
 )
 
 /**
- * The one action a mounted button gives its platform. It reads the current callback, and calls nothing
+ * The one action a mounted button or segmented control gives its platform. It reads the current callback, and calls nothing
  * while the button refuses taps or after it has left the screen, however late the platform delivers it.
  */
 internal class NativeButtonAction {

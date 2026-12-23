@@ -1,6 +1,6 @@
 # Cobra UI
 
-A toolkit from CobraHQ for building Android and iOS apps with Compose Multiplatform. Add sheets, dialogs, pickers, menus, buttons and screen navigation to your app.
+A toolkit from CobraHQ for building Android and iOS apps with Compose Multiplatform. Add sheets, dialogs, pickers, menus, buttons, segmented controls and screen navigation to your app.
 
 ## What you get
 
@@ -13,6 +13,7 @@ A toolkit from CobraHQ for building Android and iOS apps with Compose Multiplatf
 | Buttons | Material 3 button | `UIButton`: glass on iOS 26 or later, filled or grey before |
 | Typography | Text styles of the app's `MaterialTheme` | UIKit text styles that follow the text size and Bold Text |
 | Action groups | Actions side by side, or stacked when they do not fit | The same shared layout |
+| Segmented controls | Material 3 single-choice segmented buttons | `UISegmentedControl` with labels that follow the text size |
 | Navigation | Adapter for the app's Navigation 3 stack | Swift package for SwiftUI tabs, UIKit stacks, toolbars and guarded Back. Kotlin also supplies a Navigation 3 adapter for Compose-hosted screens. |
 
 The app supplies routes, views, labels, theme, data and rules for leaving a screen. The navigation host executes approved operations and reports the entry that actually became visible. A cancelled gesture keeps the active entry. Your app owns the draft and decides when to save it.

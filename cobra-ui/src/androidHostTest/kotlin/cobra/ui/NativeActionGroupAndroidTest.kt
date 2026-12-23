@@ -7,7 +7,6 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.width
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -20,7 +19,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.InputMode
 import androidx.compose.ui.input.InputModeManager
 import androidx.compose.ui.input.key.Key
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalInputModeManager
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.LocalView
@@ -38,7 +36,6 @@ import androidx.compose.ui.test.pressKey
 import androidx.compose.ui.test.requestFocus
 import androidx.compose.ui.test.runComposeUiTest
 import androidx.compose.ui.text.TextLayoutResult
-import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import org.junit.runner.RunWith
@@ -208,12 +205,5 @@ class NativeActionGroupAndroidTest {
         val layout = textLayout(label)
         assertFalse(layout.didOverflowHeight, "$case: $label")
         assertEquals(label.length, layout.getLineEnd(layout.lineCount - 1), "$case: $label")
-    }
-}
-
-@Composable
-private fun Themed(fontScale: Float, content: @Composable () -> Unit) {
-    CompositionLocalProvider(LocalDensity provides Density(LocalDensity.current.density, fontScale)) {
-        MaterialTheme(content = content)
     }
 }
