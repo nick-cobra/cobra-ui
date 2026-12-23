@@ -1,0 +1,54 @@
+A fault added on purpose: confirmValueChange no longer asks a guard, so the sheet does not refuse a dismissal.
+Android host tests with Robolectric, SDK 36, on commit 346a6472f14261ec8ca9494389990c4b1449131e, tree da245bf3c1dab0e8c7e709f0b85249051d67be41, with the fault.
+
+ok cobra.ui.NativeSheetBackGestureTest aGuardedExpandedMediumSheetCollapsesAtFullWidthAndThenStays 
+FAIL cobra.ui.NativeSheetBackGestureTest dismissGuardedRaisedDuringTheGestureRefusesBackButCanLeaveTheStepSheetSmaller java.lang.AssertionError: Assert failed: The component with TestTag = 'sheet-body' is not displayed!
+ok cobra.ui.NativeSheetBackGestureTest aStepSheetWithDismissGuardedKeepsItsWidth 
+ok cobra.ui.NativeSheetBackGestureTest aMediumSheetGuardedAtItsPartialHeightKeepsItsWidth 
+FAIL cobra.ui.NativeSheetBackGestureTest aGuardRaisedDuringTheGestureRefusesBackButCanLeaveTheSheetSmaller java.lang.AssertionError: Assert failed: The component with TestTag = 'sheet-body' is not displayed!
+ok cobra.ui.NativeSheetBackGestureTest aStepSheetWhoseDismissGuardReadsComposeStateKeepsItsWidth 
+ok cobra.ui.NativeSheetBackGestureTest anExpandedMediumStepSheetWithDismissGuardedCollapsesAndThenStays 
+ok cobra.ui.NativeSheetBackGestureTest aStepSheetFollowsTheGestureAgainAfterDismissGuardIsReleased 
+FAIL cobra.ui.NativeSheetBackGestureTest aSheetLeftSmallerHasItsFullSizeWhenItOpensAgain java.lang.AssertionError: Assert failed: The component with TestTag = 'sheet-body' is not displayed!
+ok cobra.ui.NativeSheetBackGestureTest aGuardedLargeSheetKeepsItsWidth 
+ok cobra.ui.NativeSheetBackGestureTest backIsRefusedWhileAPlainDismissGuardIsTrue 
+FAIL cobra.ui.NativeSheetBackGestureTest dismissGuardRaisedDuringTheGestureRefusesBackButCanLeaveTheStepSheetSmaller java.lang.AssertionError: Assert failed: The component with TestTag = 'sheet-body' is not displayed!
+ok cobra.ui.NativeSheetBackGestureTest aSheetFollowsTheGestureAgainAfterItsGuardIsReleased 
+FAIL cobra.ui.NativeSheetBackGestureTest aPlainDismissGuardThatBecomesTrueUnseenRefusesBackButCanLeaveTheSheetSmaller java.lang.AssertionError: Assert failed: The component with TestTag = 'sheet-body' is not displayed!
+ok cobra.ui.NativeSheetBackGestureTest aStepsOwnBackHandlerComesBeforeTheGuard 
+ok cobra.ui.NativeSheetBackGestureTest earlyBackIsRefusedWhileAPlainDismissGuardIsTrue 
+ok cobra.ui.NativeSheetBackGestureTest anUnguardedStepSheetFollowsTheGestureAndIsDismissedOnce 
+ok cobra.ui.NativeSheetBackGestureTest aHeldSheetKeepsItsWidthWithoutAGuard 
+ok cobra.ui.NativeSheetBackGestureTest earlyBackDismissesOnceAPlainDismissGuardIsReleased 
+ok cobra.ui.NativeSheetBackGestureTest backAsksAPlainDismissGuardAgain 
+ok cobra.ui.NativeSheetBackGestureTest anExpandedMediumStepSheetWithDismissGuardCollapsesAndThenStays 
+ok cobra.ui.NativeSheetBackGestureTest anUnguardedSheetFollowsTheGestureAndIsDismissedOnce 
+ok cobra.ui.NativeSheetBackGestureTest earlyBackIsRefusedWhileOnlyDismissGuardedIsLeft 
+ok cobra.ui.NativeSheetBackGestureTest aStepSheetFollowsTheGestureAgainAfterDismissGuardedIsReleased 
+24 run 5 failed
+
+The fault:
+diff --git a/cobra-ui/src/androidMain/kotlin/cobra/ui/NativeSheet.android.kt b/cobra-ui/src/androidMain/kotlin/cobra/ui/NativeSheet.android.kt
+--- a/cobra-ui/src/androidMain/kotlin/cobra/ui/NativeSheet.android.kt
++++ b/cobra-ui/src/androidMain/kotlin/cobra/ui/NativeSheet.android.kt
+@@ -62,7 +62,7 @@ public actual fun NativeSheet(
+             // Back can collapse without dismissing. Let a new sheet leave Hidden even under a hold.
+             when {
+                 // Refuse dismissal before the animation so the sheet cannot disappear.
+-                target == SheetValue.Hidden -> !guarded && !held
++                target == SheetValue.Hidden -> !held
+                 held -> activeSheet.value?.currentValue.let { it == null || it == SheetValue.Hidden || target == it }
+                 else -> true
+             }
+diff --git a/cobra-ui/src/androidMain/kotlin/cobra/ui/NativeStepSheet.android.kt b/cobra-ui/src/androidMain/kotlin/cobra/ui/NativeStepSheet.android.kt
+--- a/cobra-ui/src/androidMain/kotlin/cobra/ui/NativeStepSheet.android.kt
++++ b/cobra-ui/src/androidMain/kotlin/cobra/ui/NativeStepSheet.android.kt
+@@ -100,7 +100,7 @@ public actual fun <S : Any> NativeStepSheet(
+                 NativeStepPresentation.FullScreen -> true
+             },
+             confirmValueChange = { target ->
+-                target != SheetValue.Hidden || surface.hiding || (!guarded && !liveDismissGuard())
++                true
+             },
+         )
+         surface.state = sheetState

@@ -1,0 +1,93 @@
+Three faults added on purpose, in one run and in three files: the step sheet's own Back handler is after the step content instead of before it, the alert has no new scroll state for a new message, and a hold no longer turns Material's Back handler off.
+Android host tests with Robolectric, SDK 36, on commit 346a6472f14261ec8ca9494389990c4b1449131e, tree da245bf3c1dab0e8c7e709f0b85249051d67be41, with the fault.
+
+ok cobra.ui.NativeAlertMessageScrollTest threeStackedActionsInAVeryLowWindowCanLeaveLessThanOneLine 
+ok cobra.ui.NativeAlertMessageScrollTest aLongMessageWithThreeStackedActionsScrollsToItsEnd 
+ok cobra.ui.NativeAlertMessageScrollTest aMessageThatFitsLooksAsBefore 
+ok cobra.ui.NativeAlertMessageScrollTest aLongMessageWithTwoActionsScrollsToItsEndInLandscape 
+FAIL cobra.ui.NativeAlertMessageScrollTest aNewMessageInTheSameAlertStartsAtItsTop java.lang.AssertionError: expected:<0.0> but was:<298.0>
+ok cobra.ui.NativeAlertMessageScrollTest aLongTitleInAVeryLowWindowCanLeaveLessThanOneLine 
+ok cobra.ui.NativeSheetBackGestureTest aGuardedExpandedMediumSheetCollapsesAtFullWidthAndThenStays 
+ok cobra.ui.NativeSheetBackGestureTest dismissGuardedRaisedDuringTheGestureRefusesBackButCanLeaveTheStepSheetSmaller 
+ok cobra.ui.NativeSheetBackGestureTest aStepSheetWithDismissGuardedKeepsItsWidth 
+ok cobra.ui.NativeSheetBackGestureTest aMediumSheetGuardedAtItsPartialHeightKeepsItsWidth 
+ok cobra.ui.NativeSheetBackGestureTest aGuardRaisedDuringTheGestureRefusesBackButCanLeaveTheSheetSmaller 
+ok cobra.ui.NativeSheetBackGestureTest aStepSheetWhoseDismissGuardReadsComposeStateKeepsItsWidth 
+ok cobra.ui.NativeSheetBackGestureTest anExpandedMediumStepSheetWithDismissGuardedCollapsesAndThenStays 
+ok cobra.ui.NativeSheetBackGestureTest aStepSheetFollowsTheGestureAgainAfterDismissGuardIsReleased 
+ok cobra.ui.NativeSheetBackGestureTest aSheetLeftSmallerHasItsFullSizeWhenItOpensAgain 
+ok cobra.ui.NativeSheetBackGestureTest aGuardedLargeSheetKeepsItsWidth 
+ok cobra.ui.NativeSheetBackGestureTest backIsRefusedWhileAPlainDismissGuardIsTrue 
+ok cobra.ui.NativeSheetBackGestureTest dismissGuardRaisedDuringTheGestureRefusesBackButCanLeaveTheStepSheetSmaller 
+ok cobra.ui.NativeSheetBackGestureTest aSheetFollowsTheGestureAgainAfterItsGuardIsReleased 
+ok cobra.ui.NativeSheetBackGestureTest aPlainDismissGuardThatBecomesTrueUnseenRefusesBackButCanLeaveTheSheetSmaller 
+FAIL cobra.ui.NativeSheetBackGestureTest aStepsOwnBackHandlerComesBeforeTheGuard java.lang.AssertionError: expected:<[step]> but was:<[]>
+ok cobra.ui.NativeSheetBackGestureTest earlyBackIsRefusedWhileAPlainDismissGuardIsTrue 
+ok cobra.ui.NativeSheetBackGestureTest anUnguardedStepSheetFollowsTheGestureAndIsDismissedOnce 
+FAIL cobra.ui.NativeSheetBackGestureTest aHeldSheetKeepsItsWidthWithoutAGuard java.lang.AssertionError: width before, during and after expected:<[320.0, 320.0, 320.0]> but was:<[320.0, 272.0, 272.0]>
+ok cobra.ui.NativeSheetBackGestureTest earlyBackDismissesOnceAPlainDismissGuardIsReleased 
+ok cobra.ui.NativeSheetBackGestureTest backAsksAPlainDismissGuardAgain 
+ok cobra.ui.NativeSheetBackGestureTest anExpandedMediumStepSheetWithDismissGuardCollapsesAndThenStays 
+ok cobra.ui.NativeSheetBackGestureTest anUnguardedSheetFollowsTheGestureAndIsDismissedOnce 
+ok cobra.ui.NativeSheetBackGestureTest earlyBackIsRefusedWhileOnlyDismissGuardedIsLeft 
+ok cobra.ui.NativeSheetBackGestureTest aStepSheetFollowsTheGestureAgainAfterDismissGuardedIsReleased 
+30 run 3 failed
+
+The fault:
+diff --git a/cobra-ui/src/androidMain/kotlin/cobra/ui/NativeAlertDialog.android.kt b/cobra-ui/src/androidMain/kotlin/cobra/ui/NativeAlertDialog.android.kt
+--- a/cobra-ui/src/androidMain/kotlin/cobra/ui/NativeAlertDialog.android.kt
++++ b/cobra-ui/src/androidMain/kotlin/cobra/ui/NativeAlertDialog.android.kt
+@@ -39,7 +39,7 @@ public actual fun NativeAlertDialog(
+                 Text(
+                     text = message,
+                     // A changed message starts at its top.
+-                    modifier = Modifier.verticalScroll(key(message) { rememberScrollState() }),
++                    modifier = Modifier.verticalScroll(rememberScrollState()),
+                     style = MaterialTheme.typography.bodyMedium,
+                     color = MaterialTheme.colorScheme.onSurfaceVariant,
+                 )
+diff --git a/cobra-ui/src/androidMain/kotlin/cobra/ui/NativeSheet.android.kt b/cobra-ui/src/androidMain/kotlin/cobra/ui/NativeSheet.android.kt
+--- a/cobra-ui/src/androidMain/kotlin/cobra/ui/NativeSheet.android.kt
++++ b/cobra-ui/src/androidMain/kotlin/cobra/ui/NativeSheet.android.kt
+@@ -78,7 +78,7 @@ public actual fun NativeSheet(
+             sheetGesturesEnabled = !holdDetent,
+             properties = ModalBottomSheetProperties(
+                 // Material shrinks the sheet with a Back gesture and does not undo that when the guard refuses.
+-                shouldDismissOnBackPress = !holdDetent && !(dismissGuarded && sheetState.backWouldDismiss),
++                shouldDismissOnBackPress = !(dismissGuarded && sheetState.backWouldDismiss),
+                 shouldDismissOnClickOutside = !holdDetent,
+             ),
+             modifier = modifier,
+diff --git a/cobra-ui/src/androidMain/kotlin/cobra/ui/NativeStepSheet.android.kt b/cobra-ui/src/androidMain/kotlin/cobra/ui/NativeStepSheet.android.kt
+--- a/cobra-ui/src/androidMain/kotlin/cobra/ui/NativeStepSheet.android.kt
++++ b/cobra-ui/src/androidMain/kotlin/cobra/ui/NativeStepSheet.android.kt
+@@ -123,6 +123,14 @@ public actual fun <S : Any> NativeStepSheet(
+                 properties = ModalBottomSheetProperties(shouldDismissOnBackPress = !refusesBack),
+                 modifier = modifier,
+             ) {
++                CompositionLocalProvider(
++                    LocalViewModelStoreOwner provides environment.viewModelStoreOwner,
++                    LocalLifecycleOwner provides environment.lifecycleOwner,
++                    LocalNativeSheetBackground provides background,
++                ) {
++                    val top = steps.last()
++                    key(top) { stepContent(top) }
++                }
+                 // The live guard can be released without a recomposition, so ask it again. A step's handler comes first.
+                 BackHandler(enabled = refusesBack && refusedByLiveGuard) {
+                     scope.launch {
+@@ -132,14 +140,6 @@ public actual fun <S : Any> NativeStepSheet(
+                         if (!sheetState.isVisible) userDismissed()
+                     }
+                 }
+-                CompositionLocalProvider(
+-                    LocalViewModelStoreOwner provides environment.viewModelStoreOwner,
+-                    LocalLifecycleOwner provides environment.lifecycleOwner,
+-                    LocalNativeSheetBackground provides background,
+-                ) {
+-                    val top = steps.last()
+-                    key(top) { stepContent(top) }
+-                }
+             }
+         }
+     }

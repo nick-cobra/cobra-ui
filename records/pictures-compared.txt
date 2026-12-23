@@ -1,0 +1,14 @@
+"After the change" is commit 346a6472f14261ec8ca9494389990c4b1449131e, tree da245bf3c1dab0e8c7e709f0b85249051d67be41. "Before the change" is its parent, commit 9721ace4bf733e59672f6781eeeb88faebaf9aab, tree 9b3d4b05e20a1f78526b33589fbe886460b0f841. Android 16 emulator.
+Both are the sample app, built from the commit. The only addition is a long alert message at font scale 2.
+
+The owner approved the pictures of commits 47e8b75 (before) and 68eac18 (after), two earlier local commits. The pictures here were made again from the commits above. This compares the two sets, screen by screen, below the status bar with its clock.
+
+before-sheet-after-gesture: size 1080 x 2400; largest difference below the status bar 218 of 255, 23588 pixels, in (57, 1317, 1023, 2400)
+after-sheet-after-gesture: size 1080 x 2400; largest difference below the status bar 0 of 255, 0 pixels
+before-long-alert: size 2400 x 1080; largest difference below the status bar 0 of 255, 0 pixels
+after-long-alert: size 2400 x 1080; largest difference below the status bar 0 of 255, 0 pixels
+after-long-alert-end: size 2400 x 1080; largest difference below the status bar 0 of 255, 0 pixels
+before-short-alert: size 1080 x 2400; largest difference below the status bar 0 of 255, 0 pixels
+after-short-alert: size 1080 x 2400; largest difference below the status bar 0 of 255, 0 pixels
+
+The one screen that differs shows the fault: how far the gesture shrank the sheet. All screens with the change are the same in every pixel.

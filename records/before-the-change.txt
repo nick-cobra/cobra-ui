@@ -1,0 +1,164 @@
+The new tests on the code before the change.
+Android host tests with Robolectric, SDK 36, on commit 346a6472f14261ec8ca9494389990c4b1449131e, tree da245bf3c1dab0e8c7e709f0b85249051d67be41, with cobra-ui/src/androidMain put back to its parent commit. The difference is at the end.
+
+ok cobra.ui.NativeAlertMessageScrollTest threeStackedActionsInAVeryLowWindowCanLeaveLessThanOneLine 
+FAIL cobra.ui.NativeAlertMessageScrollTest aLongMessageWithThreeStackedActionsScrollsToItsEnd java.lang.AssertionError: a message of 1520.0 in 326.0 has no scroll action
+ok cobra.ui.NativeAlertMessageScrollTest aMessageThatFitsLooksAsBefore 
+FAIL cobra.ui.NativeAlertMessageScrollTest aLongMessageWithTwoActionsScrollsToItsEndInLandscape java.lang.AssertionError: a message of 874.0 in 170.0 has no scroll action
+FAIL cobra.ui.NativeAlertMessageScrollTest aNewMessageInTheSameAlertStartsAtItsTop java.lang.IllegalStateException: Key not present: AccessibilityKey: VerticalScrollAxisRange - consider getOrElse or getOrNull
+ok cobra.ui.NativeAlertMessageScrollTest aLongTitleInAVeryLowWindowCanLeaveLessThanOneLine 
+FAIL cobra.ui.NativeSheetBackGestureTest aGuardedExpandedMediumSheetCollapsesAtFullWidthAndThenStays java.lang.AssertionError: width before, during and after expected:<[320.0, 320.0, 320.0]> but was:<[320.0, 272.0, 272.0]>
+FAIL cobra.ui.NativeSheetBackGestureTest dismissGuardedRaisedDuringTheGestureRefusesBackButCanLeaveTheStepSheetSmaller java.lang.AssertionError: a cancelled gesture changes nothing while the guard is on expected:<Rect.fromLTRB(24.0, 131.5, 296.0, 436.7)> but was:<Rect.fromLTRB(0.0, 111.0, 320.0, 470.0)>
+FAIL cobra.ui.NativeSheetBackGestureTest aStepSheetWithDismissGuardedKeepsItsWidth java.lang.AssertionError: width before, during and after expected:<[320.0, 320.0, 320.0]> but was:<[320.0, 272.0, 272.0]>
+FAIL cobra.ui.NativeSheetBackGestureTest aMediumSheetGuardedAtItsPartialHeightKeepsItsWidth java.lang.AssertionError: width before, during and after expected:<[320.0, 320.0, 320.0]> but was:<[320.0, 272.0, 272.0]>
+FAIL cobra.ui.NativeSheetBackGestureTest aGuardRaisedDuringTheGestureRefusesBackButCanLeaveTheSheetSmaller java.lang.AssertionError: a cancelled gesture changes nothing while the guard is on expected:<Rect.fromLTRB(24.0, 131.5, 296.0, 436.7)> but was:<Rect.fromLTRB(0.0, 111.0, 320.0, 470.0)>
+FAIL cobra.ui.NativeSheetBackGestureTest aStepSheetWhoseDismissGuardReadsComposeStateKeepsItsWidth java.lang.AssertionError: width before, during and after expected:<[320.0, 320.0, 320.0]> but was:<[320.0, 272.0, 272.0]>
+FAIL cobra.ui.NativeSheetBackGestureTest anExpandedMediumStepSheetWithDismissGuardedCollapsesAndThenStays java.lang.AssertionError: width before, during and after expected:<[320.0, 320.0, 320.0]> but was:<[320.0, 272.0, 272.0]>
+FAIL cobra.ui.NativeSheetBackGestureTest aStepSheetFollowsTheGestureAgainAfterDismissGuardIsReleased java.lang.AssertionError: width before, during and after expected:<[320.0, 320.0, 320.0]> but was:<[320.0, 272.0, 272.0]>
+ok cobra.ui.NativeSheetBackGestureTest aSheetLeftSmallerHasItsFullSizeWhenItOpensAgain 
+FAIL cobra.ui.NativeSheetBackGestureTest aGuardedLargeSheetKeepsItsWidth java.lang.AssertionError: width before, during and after expected:<[320.0, 320.0, 320.0]> but was:<[320.0, 272.0, 272.0]>
+ok cobra.ui.NativeSheetBackGestureTest backIsRefusedWhileAPlainDismissGuardIsTrue 
+FAIL cobra.ui.NativeSheetBackGestureTest dismissGuardRaisedDuringTheGestureRefusesBackButCanLeaveTheStepSheetSmaller java.lang.AssertionError: a cancelled gesture changes nothing while the guard is on expected:<Rect.fromLTRB(24.0, 131.5, 296.0, 436.7)> but was:<Rect.fromLTRB(0.0, 111.0, 320.0, 470.0)>
+FAIL cobra.ui.NativeSheetBackGestureTest aSheetFollowsTheGestureAgainAfterItsGuardIsReleased java.lang.AssertionError: width before, during and after expected:<[320.0, 320.0, 320.0]> but was:<[320.0, 272.0, 272.0]>
+ok cobra.ui.NativeSheetBackGestureTest aPlainDismissGuardThatBecomesTrueUnseenRefusesBackButCanLeaveTheSheetSmaller 
+ok cobra.ui.NativeSheetBackGestureTest aStepsOwnBackHandlerComesBeforeTheGuard 
+ok cobra.ui.NativeSheetBackGestureTest earlyBackIsRefusedWhileAPlainDismissGuardIsTrue 
+ok cobra.ui.NativeSheetBackGestureTest anUnguardedStepSheetFollowsTheGestureAndIsDismissedOnce 
+ok cobra.ui.NativeSheetBackGestureTest aHeldSheetKeepsItsWidthWithoutAGuard 
+FAIL cobra.ui.NativeSheetBackGestureTest earlyBackDismissesOnceAPlainDismissGuardIsReleased java.lang.AssertionError: expected:<[request, dismissed]> but was:<[]>
+ok cobra.ui.NativeSheetBackGestureTest backAsksAPlainDismissGuardAgain 
+FAIL cobra.ui.NativeSheetBackGestureTest anExpandedMediumStepSheetWithDismissGuardCollapsesAndThenStays java.lang.AssertionError: width before, during and after expected:<[320.0, 320.0, 320.0]> but was:<[320.0, 272.0, 272.0]>
+ok cobra.ui.NativeSheetBackGestureTest anUnguardedSheetFollowsTheGestureAndIsDismissedOnce 
+ok cobra.ui.NativeSheetBackGestureTest earlyBackIsRefusedWhileOnlyDismissGuardedIsLeft 
+FAIL cobra.ui.NativeSheetBackGestureTest aStepSheetFollowsTheGestureAgainAfterDismissGuardedIsReleased java.lang.AssertionError: width before, during and after expected:<[320.0, 320.0, 320.0]> but was:<[320.0, 272.0, 272.0]>
+30 run 17 failed
+
+aMessageThatFitsLooksAsBefore holds the bounds that an earlier run of the same test printed on the code before the change. That run's line:
+FAIL cobra.ui.NativeAlertMessageScrollTest aMessageThatFitsLooksAsBefore java.lang.AssertionError: expected:<{}> but was:<{Delete list?=Rect.fromLTRB(24.0, 24.0, 142.0, 56.0), This cannot be undone.=Rect.fromLTRB(24.0, 72.0, 175.0, 92.0), Cancel=Rect.fromLTRB(110.0, 120.0, 180.0, 160.0), Delete=Rect.fromLTRB(188.0, 120.0, 256.0, 160.0)}>
+
+The difference from the commit:
+diff --git a/cobra-ui/src/androidMain/kotlin/cobra/ui/NativeAlertDialog.android.kt b/cobra-ui/src/androidMain/kotlin/cobra/ui/NativeAlertDialog.android.kt
+--- a/cobra-ui/src/androidMain/kotlin/cobra/ui/NativeAlertDialog.android.kt
++++ b/cobra-ui/src/androidMain/kotlin/cobra/ui/NativeAlertDialog.android.kt
+@@ -3,15 +3,12 @@ package cobra.ui
+ import androidx.compose.foundation.layout.Box
+ import androidx.compose.foundation.layout.Row
+ import androidx.compose.foundation.layout.fillMaxWidth
+-import androidx.compose.foundation.rememberScrollState
+-import androidx.compose.foundation.verticalScroll
+ import androidx.compose.material3.AlertDialog
+ import androidx.compose.material3.ButtonDefaults
+ import androidx.compose.material3.MaterialTheme
+ import androidx.compose.material3.Text
+ import androidx.compose.material3.TextButton
+ import androidx.compose.runtime.Composable
+-import androidx.compose.runtime.key
+ import androidx.compose.ui.Modifier
+ import androidx.compose.ui.layout.Layout
+ import androidx.compose.ui.unit.dp
+@@ -38,8 +35,6 @@ public actual fun NativeAlertDialog(
+             {
+                 Text(
+                     text = message,
+-                    // A changed message starts at its top.
+-                    modifier = Modifier.verticalScroll(key(message) { rememberScrollState() }),
+                     style = MaterialTheme.typography.bodyMedium,
+                     color = MaterialTheme.colorScheme.onSurfaceVariant,
+                 )
+diff --git a/cobra-ui/src/androidMain/kotlin/cobra/ui/NativeSheet.android.kt b/cobra-ui/src/androidMain/kotlin/cobra/ui/NativeSheet.android.kt
+--- a/cobra-ui/src/androidMain/kotlin/cobra/ui/NativeSheet.android.kt
++++ b/cobra-ui/src/androidMain/kotlin/cobra/ui/NativeSheet.android.kt
+@@ -17,11 +17,6 @@ import androidx.compose.ui.Modifier
+ import androidx.lifecycle.compose.LocalLifecycleOwner
+ import androidx.lifecycle.viewmodel.compose.LocalViewModelStoreOwner
+ 
+-/** Material's own rule: Back first collapses an expanded sheet that has a partial height. */
+-@OptIn(ExperimentalMaterial3Api::class)
+-internal val SheetState.backWouldDismiss: Boolean
+-    get() = !(currentValue == SheetValue.Expanded && hasPartiallyExpandedState)
+-
+ @Composable
+ public actual fun NativeSheet(
+     onDismissRequest: () -> Unit,
+@@ -77,8 +72,7 @@ public actual fun NativeSheet(
+             sheetState = sheetState,
+             sheetGesturesEnabled = !holdDetent,
+             properties = ModalBottomSheetProperties(
+-                // Material shrinks the sheet with a Back gesture and does not undo that when the guard refuses.
+-                shouldDismissOnBackPress = !holdDetent && !(dismissGuarded && sheetState.backWouldDismiss),
++                shouldDismissOnBackPress = !holdDetent,
+                 shouldDismissOnClickOutside = !holdDetent,
+             ),
+             modifier = modifier,
+diff --git a/cobra-ui/src/androidMain/kotlin/cobra/ui/NativeStepSheet.android.kt b/cobra-ui/src/androidMain/kotlin/cobra/ui/NativeStepSheet.android.kt
+--- a/cobra-ui/src/androidMain/kotlin/cobra/ui/NativeStepSheet.android.kt
++++ b/cobra-ui/src/androidMain/kotlin/cobra/ui/NativeStepSheet.android.kt
+@@ -1,9 +1,7 @@
+ package cobra.ui
+ 
+-import androidx.activity.compose.BackHandler
+ import androidx.compose.material3.ExperimentalMaterial3Api
+ import androidx.compose.material3.ModalBottomSheet
+-import androidx.compose.material3.ModalBottomSheetProperties
+ import androidx.compose.material3.SheetState
+ import androidx.compose.material3.SheetValue
+ import androidx.compose.material3.rememberModalBottomSheetState
+@@ -15,7 +13,6 @@ import androidx.compose.runtime.key
+ import androidx.compose.runtime.mutableIntStateOf
+ import androidx.compose.runtime.mutableStateOf
+ import androidx.compose.runtime.remember
+-import androidx.compose.runtime.rememberCoroutineScope
+ import androidx.compose.runtime.rememberUpdatedState
+ import androidx.compose.runtime.setValue
+ import androidx.compose.runtime.snapshotFlow
+@@ -25,7 +22,6 @@ import androidx.lifecycle.viewmodel.compose.LocalViewModelStoreOwner
+ import kotlin.coroutines.cancellation.CancellationException
+ import kotlin.coroutines.coroutineContext
+ import kotlinx.coroutines.ensureActive
+-import kotlinx.coroutines.launch
+ 
+ public actual val nativeStepSheetHostsSteps: Boolean = false
+ 
+@@ -104,34 +100,19 @@ public actual fun <S : Any> NativeStepSheet(
+             },
+         )
+         surface.state = sheetState
+-        val scope = rememberCoroutineScope()
+-        val userDismissed = {
+-            if (shown && !surface.hiding) {
+-                shown = false
+-                // Material has already hidden the sheet, so the answer cannot change anything.
+-                currentOnDismissRequest()
+-                currentOnDismissed()
+-            }
+-        }
+-        val refusedByLiveGuard = dismissGuard()
+-        val refusesBack = (dismissGuarded || refusedByLiveGuard) && sheetState.backWouldDismiss
+         environment.themedRoot {
+             ModalBottomSheet(
+-                onDismissRequest = userDismissed,
++                onDismissRequest = {
++                    if (shown && !surface.hiding) {
++                        shown = false
++                        // Material has already hidden the sheet, so the answer cannot change anything.
++                        currentOnDismissRequest()
++                        currentOnDismissed()
++                    }
++                },
+                 sheetState = sheetState,
+-                // Material shrinks the sheet with a Back gesture and does not undo that when a guard refuses.
+-                properties = ModalBottomSheetProperties(shouldDismissOnBackPress = !refusesBack),
+                 modifier = modifier,
+             ) {
+-                // The live guard can be released without a recomposition, so ask it again. A step's handler comes first.
+-                BackHandler(enabled = refusesBack && refusedByLiveGuard) {
+-                    scope.launch {
+-                        // A refused hide() looks like a finished one while the sheet is still opening.
+-                        if (guarded || liveDismissGuard()) return@launch
+-                        sheetState.hide()
+-                        if (!sheetState.isVisible) userDismissed()
+-                    }
+-                }
+                 CompositionLocalProvider(
+                     LocalViewModelStoreOwner provides environment.viewModelStoreOwner,
+                     LocalLifecycleOwner provides environment.lifecycleOwner,
