@@ -413,6 +413,38 @@ On iOS the button is a UIKit view placed over the Compose content. The [glass bu
 - **In a fast-scrolling list, the button can be out of place for a frame or two.** This happened in 6 of 22 simulator recordings on a busy Mac, by up to 42 points, and in none of 12 later ones on a less busy one. The button never disappeared. The likely cause is how Compose 1.13.0 hands its image to the system, so the button cannot prevent it. A button that stays in place is not affected by its own movement.
 - **Tested on simulators.** Performance, touch and fast scrolling have not been checked on a physical iPhone.
 
+## Action groups
+
+`NativeActionGroup` puts two or more actions side by side with equal sizes, or stacks them when they do not fit.
+
+```kotlin
+NativeActionGroup {
+    NativeButton("Report", onClick = { report() })
+    NativeButton("Complete job", onClick = { complete() }, style = NativeButtonStyle.Prominent)
+}
+```
+
+Each direct child is one action. Your app can use its own Android buttons and other composables. An action must meet two conditions:
+
+- It answers Compose's intrinsic size queries. The group asks for its size before it measures it.
+- It keeps to the size it is given. An action with `Modifier.requiredWidth` does not, so it can be wider or narrower than its place.
+
+Buttons, text, `Row`, `Column` and `Box` meet both, unless a modifier such as `requiredWidth` sets another size. `BoxWithConstraints`, lazy lists and other content built on `SubcomposeLayout` do not answer the queries, and fail with Compose's own error.
+
+- **Side by side:** every action gets the same width and the height of the tallest. Together with the spaces between them, they fill the group.
+- **Stacked:** each action is as wide as the group and has its own height, in the declared order.
+- **The decision:** the actions are side by side when an equal share of the width is enough for the widest of them. For a button, that is its label on one line. The group decides again when its width, a label or the text size changes. It never compares a font scale.
+- **State:** both arrangements keep the same actions, so nothing they remember is lost. On iOS the `UIButton`s stay the same objects.
+- **Order:** in a right-to-left layout, side by side actions run from right to left. Screen readers follow the declared order in both arrangements. On Android, so does the Tab key. On iOS, the group adds nothing of its own to keyboard focus, and promises nothing about it.
+
+The group fills the width it is offered. With no limit on the width, as in a horizontal scroll area, the actions are side by side, each as wide as the widest. One action fills the group. No action takes no space. `spacing` sets the space between the actions in both arrangements, and is `12.dp` unless you change it.
+
+A height that you set on the group, for example with `Modifier.height`, applies to side by side actions and to a single action. Stacked actions keep their own heights, so they can end before the group does or go past it. Leave the height free if the group can stack.
+
+A parent can ask for the size before it places the group. `Modifier.width(IntrinsicSize.Max)` gives the width that fits the actions side by side. `Modifier.height(IntrinsicSize.Min)` gives the height the group has at that width.
+
+The group has one row or one column. It does not choose a primary action, move actions into a menu or stay at the bottom of the screen.
+
 ## Navigation contract
 
 The caller issues opaque context, physical mount, entry and operation identities.
