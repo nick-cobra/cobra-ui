@@ -2,8 +2,8 @@ package cobra.ui
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
@@ -21,7 +21,9 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.UIKitInteropProperties
 import androidx.compose.ui.viewinterop.UIKitView
@@ -384,6 +386,22 @@ private fun NativePickerColumn(modifier: Modifier, content: @Composable () -> Un
     ) { content() }
 }
 
+/** Actions at both edges, and an action that has a line to itself at the end. */
+private object NativePickerActionsArrangement : Arrangement.Horizontal {
+    override val spacing = 8.dp
+
+    override fun Density.arrange(
+        totalSize: Int,
+        sizes: IntArray,
+        layoutDirection: LayoutDirection,
+        outPositions: IntArray,
+    ) {
+        val arrangement = if (sizes.size == 1) Arrangement.End else Arrangement.SpaceBetween
+        with(arrangement) { arrange(totalSize, sizes, layoutDirection, outPositions) }
+    }
+}
+
+/** The actions side by side, or below each other when they do not fit. */
 @Composable
 private fun NativePickerContentActions(
     doneLabel: String,
@@ -393,14 +411,10 @@ private fun NativePickerContentActions(
     onClear: (() -> Unit)? = null,
     clearEnabled: Boolean = false,
 ) {
-    Row(
-        modifier = Modifier.fillMaxWidth(),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
+    FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = NativePickerActionsArrangement) {
         if (clearActionLabel != null && onClear != null) {
             TextButton(onClick = onClear, enabled = clearEnabled) { Text(clearActionLabel) }
         }
-        Spacer(Modifier.weight(1f))
         NativePickerDoneButton(doneLabel, canCommit, onCommit)
     }
 }

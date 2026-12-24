@@ -28,7 +28,8 @@ public data class NativePickerLabels(
  * [environment] supplies the caller's live themed sheet root and feature owners. Android retains
  * Material's year navigation range; iOS uses [bounds] for its native inclusive minimum and maximum.
  * [bounds] that start after they end allow no day: nothing can be confirmed, and the caller should say why.
- * Supply [clearActionLabel] and [onClear] together for the caller's optional clear action.
+ * Supply [clearActionLabel] and [onClear] together for the caller's optional clear action. One without the
+ * other is ignored.
  */
 @Composable
 public expect fun NativeDatePickerSheet(
