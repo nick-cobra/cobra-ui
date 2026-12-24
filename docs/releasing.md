@@ -9,7 +9,7 @@ python3 verify_packaging.py --check-contracts --output /tmp/cobra-ui-packaging
 
 Use a new output directory. The verifier builds from a copied source tree with Gradle's build cache off, so outputs cached from another checkout are never reused. It publishes the Kotlin root and target modules into an isolated Maven repository, runs both Android library suites and the sample Android suite, assembles the APK and links an iOS device and simulator XCFramework. It checks the committed compiler-generated ABI snapshots and checksums in the Gradle metadata. On Linux, add `--android-only` for the Android-only subset.
 
-Run the iOS simulator suites of both Kotlin modules and the Swift package:
+On a Mac with Apple silicon, Xcode with an iOS simulator, and Gradle 9.7.0, run the iOS simulator suites of both Kotlin modules and the Swift package:
 
 ```sh
 python3 run_ios_tests.py
@@ -17,7 +17,7 @@ python3 run_ios_tests.py
 
 CI runs the same command in `verify (macos-latest)`. It prints how many tests ran in each suite, and fails when a test fails or a suite runs none.
 
-Build the iOS sample using the [sample instructions](../samples/packaging/README.md). When checking a new release in a clean iOS consumer, add the library by Git URL at the exact proposed version and build against an XCFramework linked from the publicly available Kotlin coordinates. Use a suitable iOS simulator for the optional simulator suites.
+Build the iOS sample using the [sample instructions](../samples/packaging/README.md). When checking a new release in a clean iOS consumer, add the library by Git URL at the exact proposed version and build against an XCFramework linked from the publicly available Kotlin coordinates. Running the sample's own test suites on a simulator is optional.
 
 ### Compare behaviour with the released version
 

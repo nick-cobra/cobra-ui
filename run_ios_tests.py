@@ -16,7 +16,9 @@ SOURCE = Path(__file__).resolve().parent
 KOTLIN_MODULES = ("cobra-ui", "cobra-navigation")
 KOTLIN_TASK = "iosSimulatorArm64Test"
 SWIFT_SUITE = "CobraNavigation (Swift)"
+SWIFT_RESULT = "ios-swift.xcresult"
 TOOL_TIMEOUT_SECONDS = 30 * 60
+CLEANUP_TIMEOUT_SECONDS = 2 * 60
 # By default Gradle starts the tests without booting the simulator. Compose then finds no Metal device.
 BOOTED_SIMULATOR = f"""allprojects {{
     tasks.matching {{ it.name == "{KOTLIN_TASK}" }}.configureEach {{ standalone.set(false) }}
@@ -32,16 +34,19 @@ def choose_simulator(listing):
         if match:
             version = tuple(int(part) for part in match.group(1).split("-"))
             candidates += [(version, {**device, "runtime": runtime}) for device in devices
-                           if device.get("isAvailable") and device["name"].startswith("iPhone")]
+                           if device.get("isAvailable") and ".iPhone-" in device["deviceTypeIdentifier"]]
     if not candidates:
         raise ValueError("No available iPhone simulator")
     version, device = max(candidates, key=lambda candidate: candidate[0])
     return {**device, "version": ".".join(map(str, version))}
 
 
-def simctl(*arguments):
-    return subprocess.run(["xcrun", "simctl", *arguments], check=True, stdout=subprocess.PIPE, text=True,
-                          timeout=TOOL_TIMEOUT_SECONDS).stdout
+def read_output(*command, timeout=TOOL_TIMEOUT_SECONDS):
+    return subprocess.run(command, check=True, stdout=subprocess.PIPE, text=True, timeout=timeout).stdout
+
+
+def simctl(*arguments, **options):
+    return read_output("xcrun", "simctl", *arguments, **options)
 
 
 @contextmanager
@@ -55,7 +60,10 @@ def booted_simulator():
         yield udid
     finally:
         for action in ("shutdown", "delete"):
-            subprocess.run(["xcrun", "simctl", action, udid], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+            try:
+                simctl(action, udid, timeout=CLEANUP_TIMEOUT_SECONDS)
+            except subprocess.SubprocessError as error:
+                print(f"Could not {action} the simulator of this run: {error}", flush=True)
 
 
 def run_tool(command, log):
@@ -67,7 +75,9 @@ def run_tool(command, log):
                                   timeout=TOOL_TIMEOUT_SECONDS).returncode == 0
         except subprocess.TimeoutExpired:
             print(f"Stopped after {TOOL_TIMEOUT_SECONDS // 60} minutes", flush=True)
-            return False
+        except OSError as error:
+            print(f"Could not start: {error}", flush=True)
+    return False
 
 
 def describe(test, message):
@@ -75,13 +85,15 @@ def describe(test, message):
 
 
 def kotlin_results(module):
-    ran, failed = 0, []
+    """How many tests ran, how many failed, and the failures. Each test has its own element in the files."""
+    ran, failures = 0, []
     for path in sorted((SOURCE / module / "build/test-results" / KOTLIN_TASK).glob("*.xml")):
-        suite = ElementTree.parse(path).getroot()
-        ran += int(suite.get("tests", 0)) - int(suite.get("skipped", 0))
-        failed += [describe(f"{case.get('classname')}.{case.get('name')}", problem.get("message"))
-                   for case in suite.iter("testcase") for problem in [*case.findall("failure"), *case.findall("error")][:1]]
-    return ran, failed
+        for case in ElementTree.parse(path).getroot().iter("testcase"):
+            ran += case.find("skipped") is None
+            problems = case.findall("failure") + case.findall("error")
+            if problems:
+                failures.append(describe(f"{case.get('classname')}.{case.get('name')}", problems[0].get("message")))
+    return ran, len(failures), failures
 
 
 def run_kotlin(gradle, simulator, output):
@@ -94,27 +106,42 @@ def run_kotlin(gradle, simulator, output):
     # One Gradle build for both modules. --continue lets the second suite run when the first one fails.
     tasks = [part for module in KOTLIN_MODULES
              for part in (f":{module}:{KOTLIN_TASK}", "--device", simulator, "--rerun")]
-    finished = run_tool([gradle, "-p", str(SOURCE), "--no-build-cache", "--continue", "--console=plain",
-                         "--init-script", str(booted), *tasks], output / "ios-kotlin.log")
-    return finished, {module: kotlin_results(module) for module in KOTLIN_MODULES}
+    return run_tool([gradle, "-p", str(SOURCE), "--no-build-cache", "--continue", "--console=plain",
+                     "--init-script", str(booted), *tasks], output / "ios-kotlin.log")
 
 
 def run_swift(simulator, output):
-    bundle = output / "ios-swift.xcresult"
-    finished = run_tool(["xcodebuild", "test", "-scheme", "CobraNavigation",
-                         "-destination", f"platform=iOS Simulator,id={simulator}",
-                         "-derivedDataPath", str(output / "ios-swift"), "-resultBundlePath", str(bundle),
-                         "-parallel-testing-enabled", "NO"], output / "ios-swift.log")
+    return run_tool(["xcodebuild", "test", "-scheme", "CobraNavigation",
+                     "-destination", f"platform=iOS Simulator,id={simulator}",
+                     "-derivedDataPath", str(output / "ios-swift"), "-resultBundlePath", str(output / SWIFT_RESULT),
+                     "-parallel-testing-enabled", "NO"], output / "ios-swift.log")
+
+
+def swift_results(output):
+    if not (output / SWIFT_RESULT).exists():
+        return 0, 0, []
+    summary = json.loads(read_output(
+        "xcrun", "xcresulttool", "get", "test-results", "summary", "--path", str(output / SWIFT_RESULT)))
+    failures = [describe(failure.get("testIdentifierString") or "unnamed test", failure.get("failureText"))
+                for failure in summary["testFailures"]]
+    ran = summary["passedTests"] + summary["failedTests"] + summary["expectedFailures"]
+    return ran, summary["failedTests"], failures
+
+
+def report(name, read_results):
+    """Print the result of one suite. Whether it ran tests and all of them passed."""
     try:
-        summary = json.loads(subprocess.run(
-            ["xcrun", "xcresulttool", "get", "test-results", "summary", "--path", str(bundle)],
-            check=True, stdout=subprocess.PIPE, text=True).stdout)
-    except (subprocess.CalledProcessError, json.JSONDecodeError):
-        return finished, (0, [])
-    failed = [describe(failure.get("testIdentifierString") or "unnamed test", failure.get("failureText"))
-              for failure in summary.get("testFailures", [])]
-    failed += ["unnamed test"] * (summary.get("failedTests", 0) - len(failed))
-    return finished, (summary.get("totalTestCount", 0) - summary.get("skippedTests", 0), failed)
+        ran, failed, failures = read_results()
+    except Exception as error:  # Whatever is wrong with the files, this suite fails and the others are reported.
+        print(f"FAILED {name}: its results cannot be read: {error!r}")
+        return False
+    if ran <= 0:
+        print(f"FAILED {name}: no test ran")
+    elif failed:
+        print("\n  ".join([f"FAILED {name}: {failed} of {ran} tests failed", *failures]))
+    else:
+        print(f"{name}: {ran} tests ran, 0 failed")
+    return ran > 0 and not failed
 
 
 def main(arguments=None):
@@ -125,28 +152,20 @@ def main(arguments=None):
     gradle = shutil.which(args.gradle)
     if gradle is None:
         parser.error("Install Gradle 9.7.0 or pass its executable with --gradle")
+    gradle = str(Path(gradle).absolute())
     output = args.output.resolve() if args.output else Path(tempfile.mkdtemp(prefix="cobra-ui-ios-"))
     if args.output:
         output.mkdir(parents=True, exist_ok=False)
 
     with booted_simulator() as simulator:
-        kotlin_finished, results = run_kotlin(gradle, simulator, output)
-        swift_finished, results[SWIFT_SUITE] = run_swift(simulator, output)
-
-    passed = True
-    for name, (ran, failed) in results.items():
-        if ran <= 0:
-            print(f"FAILED {name}: no test ran")
-        elif failed:
-            print(f"FAILED {name}: {len(failed)} of {ran} tests failed")
-            print("\n".join(f"  {test}" for test in failed))
-        else:
-            print(f"{name}: {ran} tests ran, 0 failed")
-        passed = passed and ran > 0 and not failed
-    for tool, finished in (("Gradle", kotlin_finished), ("xcodebuild", swift_finished)):
-        if not finished:
+        finished = {"Gradle": run_kotlin(gradle, simulator, output), "xcodebuild": run_swift(simulator, output)}
+        # Read only after both tools, so that a broken result of one suite does not stop another suite.
+        passed = [report(module, lambda: kotlin_results(module)) for module in KOTLIN_MODULES]
+        passed.append(report(SWIFT_SUITE, lambda: swift_results(output)))
+    for tool, successful in finished.items():
+        if not successful:
             print(f"{tool} did not finish successfully. See its log in {output}")
-    return 0 if passed and kotlin_finished and swift_finished else 1
+    return 0 if all(passed) and all(finished.values()) else 1
 
 
 if __name__ == "__main__":
