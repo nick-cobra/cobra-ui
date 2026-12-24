@@ -54,6 +54,8 @@ class RunTest(unittest.TestCase):
         self.timeouts.append(options.get("timeout"))
         tool = Path(command[0]).name
         text = ""
+        if self.exits.get(tool) == "missing":
+            raise FileNotFoundError(command[0])
         if tool == "gradle":
             for module, result in self.kotlin.items():
                 if result and any(task.startswith(f":{module}:") for task in command):
@@ -84,8 +86,6 @@ class RunTest(unittest.TestCase):
             os.kill(os.getpid(), signal.SIGTERM)
         self.finished.append(command)
         code = self.exits.get(tool, 0)
-        if code == "missing":
-            raise FileNotFoundError(command[0])
         if code is None:
             raise subprocess.TimeoutExpired(command, 1)
         return subprocess.CompletedProcess(command, code, stdout=text)
@@ -154,7 +154,7 @@ class RunTest(unittest.TestCase):
     def test_a_suite_that_cannot_be_prepared_does_not_stop_the_other_one(self):
         for blocked, lines in {
             "ios-kotlin.init.gradle": ("FAILED cobra-ui: no test ran", "CobraNavigation (Swift): 4 tests ran, 0 failed"),
-            "ios-kotlin.log": ("FAILED cobra-ui: no test ran", "CobraNavigation (Swift): 4 tests ran, 0 failed"),
+            "ios-kotlin-cobra-ui.log": ("cobra-navigation: 2 tests ran, 0 failed", "FAILED cobra-ui: no test ran", "CobraNavigation (Swift): 4 tests ran, 0 failed"),
             "ios-swift.log": ("cobra-ui: 3 tests ran, 0 failed", "FAILED CobraNavigation (Swift): no test ran"),
         }.items():
             with self.subTest(blocked):
@@ -269,9 +269,29 @@ class RunTest(unittest.TestCase):
         self.assertIn("FAILED CobraNavigation (Swift): 1 of 4 tests failed", printed)
         self.assertIn("Broken/testOne(): Timed out", printed)
 
-    def test_a_tool_that_fails_hangs_or_cannot_start_still_fails(self):
+    def test_a_tool_that_cannot_start_fails_only_its_own_suites(self):
+        kotlin = ("cobra-ui: 3 tests ran, 0 failed", "cobra-navigation: 2 tests ran, 0 failed")
+        swift = "CobraNavigation (Swift): 4 tests ran, 0 failed"
+        for tool, lines in {
+            "gradle": ("FAILED cobra-ui: no test ran", "FAILED cobra-navigation: no test ran", swift),
+            "xcodebuild": (*kotlin, "FAILED CobraNavigation (Swift): no test ran"),
+        }.items():
+            with self.subTest(tool):
+                self.setUp()
+                self.exits[tool] = "missing"
+                code, printed = self.run_main()
+                self.assertEqual(code, 1)
+                for line in lines:
+                    self.assertIn(line, printed)
+
+    def test_each_kotlin_suite_has_its_own_gradle_run(self):
+        self.run_main()
+        tasks = [[part for part in command if part.endswith("Test")] for command in self.commands if command[0] == self.gradle]
+        self.assertEqual(tasks, [[":cobra-ui:iosSimulatorArm64Test"], [":cobra-navigation:iosSimulatorArm64Test"]])
+
+    def test_a_tool_that_fails_or_hangs_still_fails(self):
         for tool in ("gradle", "xcodebuild"):
-            for exit_code in (1, None, "missing"):
+            for exit_code in (1, None):
                 with self.subTest(tool=tool, exit_code=exit_code):
                     self.setUp()
                     self.exits[tool] = exit_code
@@ -290,15 +310,14 @@ class RunTest(unittest.TestCase):
 
     def test_kotlin_tests_are_never_taken_from_a_cache(self):
         self.run_main()
-        gradle = next(command for command in self.commands if command[0] == self.gradle)
-        self.assertIn("--no-build-cache", gradle)
-        self.assertIn("--continue", gradle)
-        self.assertEqual(gradle.count("--rerun"), 2)
+        for gradle in [command for command in self.commands if command[0] == self.gradle]:
+            self.assertIn("--no-build-cache", gradle)
+            self.assertIn("--rerun", gradle)
 
     def test_every_suite_uses_the_booted_simulator_of_this_run(self):
         self.run_main()
         used = [command for command in self.commands if Path(command[0]).name in self.exits]
-        self.assertEqual([" ".join(command).count("OWN") for command in used], [2, 1])
+        self.assertEqual([" ".join(command).count("OWN") for command in used], [1, 1, 1])
         booted = next(i for i, command in enumerate(self.commands) if "bootstatus" in command)
         self.assertLess(booted, self.commands.index(used[0]))
 

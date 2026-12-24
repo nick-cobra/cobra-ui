@@ -19,9 +19,9 @@ final class TabHostTests: XCTestCase {
     }
 
     func testSelectionDescriptorAndAppearanceUpdatesRetainControllersAndScrollUntilShellRemoval() async throws {
-        // Before iOS 27 an animated tab change never finishes in a test process without a window scene.
+        // Before iOS 27 an animated tab change never finishes in a test process without a window scene (#111).
         let animationsWereEnabled = UIView.areAnimationsEnabled
-        UIView.setAnimationsEnabled(false)
+        if #unavailable(iOS 27) { UIView.setAnimationsEnabled(false) }
         defer { UIView.setAnimationsEnabled(animationsWereEnabled) }
         let model = TabFixtureModel()
         let host = UIHostingController(rootView: TabFixture(model: model))

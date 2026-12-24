@@ -150,17 +150,15 @@ def kotlin_results(module, output):
     return ran, len(failures), failures
 
 
-def run_kotlin(gradle, simulator, output):
+def run_kotlin(module, gradle, simulator, output):
     executable = shutil.which(gradle)
     if executable is None:
         raise FileNotFoundError("Install Gradle 9.7.0 or pass its executable with --gradle")
     setup = output / "ios-kotlin.init.gradle"
     setup.write_text(GRADLE_SETUP)
-    # One Gradle build for both modules. --continue lets the second suite run when the first one fails.
-    tasks = [part for module in KOTLIN_MODULES
-             for part in (f":{module}:{KOTLIN_TASK}", "--device", simulator, "--rerun")]
-    return run_tool([str(Path(executable).absolute()), "-p", str(SOURCE), "--no-build-cache", "--continue", "--console=plain",
-                     "--init-script", str(setup), f"-PiosTestResults={output / 'ios-kotlin'}", *tasks], output / "ios-kotlin.log")
+    return run_tool([str(Path(executable).absolute()), "-p", str(SOURCE), "--no-build-cache", "--console=plain",
+                     "--init-script", str(setup), f"-PiosTestResults={output / 'ios-kotlin'}",
+                     f":{module}:{KOTLIN_TASK}", "--device", simulator, "--rerun"], output / f"ios-kotlin-{module}.log")
 
 
 def run_swift(simulator, output):
@@ -207,14 +205,14 @@ def main(arguments=None):
         output.mkdir(parents=True, exist_ok=False)
 
     with booted_simulator() as simulator:
-        finished = {"Gradle": attempt(run_kotlin, args.gradle, simulator, output),
-                    "xcodebuild": attempt(run_swift, simulator, output)}
-        # Read only after both tools, so that a broken result of one suite does not stop another suite.
+        finished = {module: attempt(run_kotlin, module, args.gradle, simulator, output) for module in KOTLIN_MODULES}
+        finished[SWIFT_SUITE] = attempt(run_swift, simulator, output)
+        # Read only after all of them, so that a broken result of one suite does not stop another suite.
         passed = [report(module, lambda: kotlin_results(module, output)) for module in KOTLIN_MODULES]
         passed.append(report(SWIFT_SUITE, lambda: swift_results(output)))
-        for tool, successful in finished.items():
+        for suite, successful in finished.items():
             if not successful:
-                print(f"{tool} did not finish successfully. See its log in {output}", flush=True)
+                print(f"The run of {suite} did not finish successfully. See its log in {output}", flush=True)
     return 0 if all(passed) and all(finished.values()) else 1
 
 
