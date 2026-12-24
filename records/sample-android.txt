@@ -1,4 +1,4 @@
-commit c21e38ad0d1164e8f9525c45c8369cab3398f6ea
+commit e5b52bfd2e5cd33a487263726db4184bca53964e
 Android host tests of the sample, task :shared:testAndroidHostTest
 pass cobra.sample.ActionGroupDemonstrationTest theActionsAreStackedInANarrowWindow
 pass cobra.sample.ActionGroupDemonstrationTest theActionsAreSideBySideAtTheDefaultTextSize

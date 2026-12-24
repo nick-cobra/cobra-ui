@@ -1,5 +1,5 @@
 A copy of the change on an iOS 27.0 simulator. Both checks for empty limits in the shared code are taken out, so the pending day and the selected day go from one limit to the other, and the calendar is not told, so the day shown stays. The list has the Compose states that changed while the test watched, cut to its start, with the value that each had at the end. The numbers after the @ tell three states apart. By the code they are the candidate, the selected day and, one step behind, the pending day.
-Commit c21e38ad0d1164e8f9525c45c8369cab3398f6ea, tree 25103defa6442c2868e73b5dd0d48ad466d36532.
+Commit e5b52bfd2e5cd33a487263726db4184bca53964e, tree b5f5ec20b1326696ae1a3849cc22185c825cd880.
 
 diff -ru cobra-ui/src/commonMain/kotlin/cobra/ui/NativePickerSheets.kt cobra-ui/src/commonMain/kotlin/cobra/ui/NativePickerSheets.kt
 --- cobra-ui/src/commonMain/kotlin/cobra/ui/NativePickerSheets.kt
@@ -24,9 +24,9 @@ diff -ru cobra-ui/src/commonMain/kotlin/cobra/ui/NativePickerSheets.kt cobra-ui/
 diff -ru cobra-ui/src/iosMain/kotlin/cobra/ui/NativePickerSheets.ios.kt cobra-ui/src/iosMain/kotlin/cobra/ui/NativePickerSheets.ios.kt
 --- cobra-ui/src/iosMain/kotlin/cobra/ui/NativePickerSheets.ios.kt
 +++ cobra-ui/src/iosMain/kotlin/cobra/ui/NativePickerSheets.ios.kt
-@@ -192,7 +192,7 @@
-             val limits = bounds?.takeUnless { it.isEmpty() }
-             picker.minimumDate = limits?.start?.toNativePickerNSDate(zone)
+@@ -198,7 +198,7 @@
+             if (first != null && picker.maximumDate?.compare(first) == NSOrderedAscending) picker.maximumDate = null
+             picker.minimumDate = first
              picker.maximumDate = limits?.endInclusive?.toNativePickerNSDate(zone)
 -            session.presentation.selection?.let { selection ->
 +            session.presentation.selection?.takeIf { limits != null }?.let { selection ->
@@ -34,5 +34,5 @@ diff -ru cobra-ui/src/iosMain/kotlin/cobra/ui/NativePickerSheets.ios.kt cobra-ui
                      picker.setDate(selection.toNativePickerNSDate(zone), animated = false)
                  }
 
-FAIL cobra.ui.NativeDatePickerChangingLimitsTest limitsInTheWrongOrderKeepTheSelectedDayWithoutConfirm kotlin.AssertionError: Expected <[]>, actual <[MutableState(value=2026-09-25)@81468912, MutableState(value=2026-09-10)@81468792, MutableState(value=2026-09-10)@81469032, MutableState(value=2026-09-25)@81468912, MutableState(value=2026-09-10)@81468792, MutableState(value=2026-09-10)@81469032, MutableState(value=2026-09-25)@81468912, MutableState(value=2026-09-10)@81468792, Mu
+FAIL cobra.ui.NativeDatePickerChangingLimitsTest limitsInTheWrongOrderKeepTheSelectedDayWithoutConfirm kotlin.AssertionError: Expected <[]>, actual <[MutableState(value=2026-09-10)@122232464, MutableState(value=2026-09-10)@122232704, MutableState(value=2026-09-25)@122232584, MutableState(value=2026-09-10)@122232464, MutableState(value=2026-09-10)@122232704, MutableState(value=2026-09-25)@122232584, MutableState(value=2026-09-10)@122232464, MutableState(value=2026-09-10)@12223
 1 run 1 failed 0 skipped

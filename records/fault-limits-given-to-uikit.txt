@@ -1,18 +1,18 @@
 A copy of the change that gives limits in the wrong order to UIKit, on an iOS 27.0 simulator.
-Commit c21e38ad0d1164e8f9525c45c8369cab3398f6ea, tree 25103defa6442c2868e73b5dd0d48ad466d36532.
+Commit e5b52bfd2e5cd33a487263726db4184bca53964e, tree b5f5ec20b1326696ae1a3849cc22185c825cd880.
 
 diff -ru cobra-ui/src/iosMain/kotlin/cobra/ui/NativePickerSheets.ios.kt cobra-ui/src/iosMain/kotlin/cobra/ui/NativePickerSheets.ios.kt
 --- cobra-ui/src/iosMain/kotlin/cobra/ui/NativePickerSheets.ios.kt
 +++ cobra-ui/src/iosMain/kotlin/cobra/ui/NativePickerSheets.ios.kt
-@@ -189,7 +189,7 @@
+@@ -191,7 +191,7 @@
          update = { picker ->
              val zone = picker.nativePickerTimeZone()
              // UIKit cannot show an empty range, so every day can then be tapped and Done stays disabled.
 -            val limits = bounds?.takeUnless { it.isEmpty() }
 +            val limits = bounds
-             picker.minimumDate = limits?.start?.toNativePickerNSDate(zone)
-             picker.maximumDate = limits?.endInclusive?.toNativePickerNSDate(zone)
-             session.presentation.selection?.let { selection ->
+             val first = limits?.start?.toNativePickerNSDate(zone)
+             // UIKit ends the app when the first day is later than the last one, even between these assignments.
+             // So a last day that is earlier than the new first day goes before the new first day comes.
 
 FAIL cobra.ui.NativeDatePickerChangingLimitsTest aDayTappedWithLimitsInTheWrongOrderCannotBeConfirmed Unknown
 1 run 1 failed 0 skipped

@@ -1,5 +1,5 @@
 The picker tests of the change, on the code before the change: only the two product files are put back.
-Commit c21e38ad0d1164e8f9525c45c8369cab3398f6ea, tree 25103defa6442c2868e73b5dd0d48ad466d36532.
+Commit e5b52bfd2e5cd33a487263726db4184bca53964e, tree b5f5ec20b1326696ae1a3849cc22185c825cd880.
 
 
 Android host tests:
@@ -8,7 +8,9 @@ ok cobra.ui.NativeDatePickerContentChangingLimitsAndroidTest aTypedDayThatWiderL
 ok cobra.ui.NativeDatePickerContentChangingLimitsAndroidTest limitsBackInOrderMoveTheSelectionToTheNearestOne 
 ok cobra.ui.NativeDatePickerContentChangingLimitsAndroidTest stateReadForAnInitialDayThatIsNotSelectedCausesNoRefresh 
 ok cobra.ui.NativeDatePickerContentChangingLimitsAndroidTest aDayANewRuleRefusesIsNeverReturned 
+ok cobra.ui.NativeDatePickerContentChangingLimitsAndroidTest limitsThatAreAllEarlierThanTheOldOnesMoveTheSelection 
 ok cobra.ui.NativeDatePickerContentChangingLimitsAndroidTest stateReadForTheMonthJustLeftCausesNoRefresh 
+ok cobra.ui.NativeDatePickerContentChangingLimitsAndroidTest limitsThatAreAllLaterThanTheOldOnesMoveTheSelection 
 ok cobra.ui.NativeDatePickerContentChangingLimitsAndroidTest reopeningRestoresAChoiceThatIsStillAllowed 
 ok cobra.ui.NativeDatePickerContentChangingLimitsAndroidTest aDayRefusedWithoutNoticeIsNeverReturned 
 ok cobra.ui.NativeDatePickerContentChangingLimitsAndroidTest aDayThatWiderLimitsAllowCanBeChosen 
@@ -38,7 +40,7 @@ ok cobra.ui.NativeDatePickerContentChangingLimitsAndroidTest stateReadForADayNoL
 ok cobra.ui.NativeDatePickerContentChangingLimitsAndroidTest stateReadForANeighbouringMonthStillDrawnRefreshesIt 
 ok cobra.ui.NativeDatePickerContentChangingLimitsAndroidTest aMonthSeenInAnUnfinishedSwipeShowsItsNewAnswerWhenItArrives 
 ok cobra.ui.NativeDatePickerContentChangingLimitsAndroidTest severalChangesInARowEachApply 
-FAIL cobra.ui.NativeDatePickerContentChangingLimitsAndroidTest limitsInTheWrongOrderKeepTheSelectedDayWithoutConfirm java.lang.AssertionError: Failed to assert the following: (Selected = 'true') Semantics of the node: Node #19271 at (l=290.0, t=320.0, r=338.0, b=368.0)px BackgroundColor = 'Color(0.0, 0.0, 0.0, 0.0, sRGB IEC61966-2.1)' Role = 'Button' Selected = 'false' Shape = 'RoundedCornerShape(topStart = CornerSize(size = 50.0%), topEnd = CornerSize(size = 50.0%), bottomEnd = CornerSize(size = 50.0%), bottomS
+FAIL cobra.ui.NativeDatePickerContentChangingLimitsAndroidTest limitsInTheWrongOrderKeepTheSelectedDayWithoutConfirm java.lang.AssertionError: Failed to assert the following: (Selected = 'true') Semantics of the node: Node #19615 at (l=290.0, t=320.0, r=338.0, b=368.0)px BackgroundColor = 'Color(0.0, 0.0, 0.0, 0.0, sRGB IEC61966-2.1)' Role = 'Button' Selected = 'false' Shape = 'RoundedCornerShape(topStart = CornerSize(size = 50.0%), topEnd = CornerSize(size = 50.0%), bottomEnd = CornerSize(size = 50.0%), bottomS
 ok cobra.ui.NativeDatePickerContentChangingLimitsAndroidTest aDayOutsideTheNewLimitsCannotBeChosen 
 ok cobra.ui.NativeDatePickerContentChangingLimitsAndroidTest aSelectionMovesToALimitThatTheRuleRefuses 
 ok cobra.ui.NativeDatePickerContentChangingLimitsAndroidTest reopeningAfterTheChosenDayExpiredNeverReturnsIt 
@@ -58,7 +60,9 @@ ok cobra.ui.NativeDatePickerSheetChangingLimitsAndroidTest aTypedDayThatWiderLim
 ok cobra.ui.NativeDatePickerSheetChangingLimitsAndroidTest limitsBackInOrderMoveTheSelectionToTheNearestOne 
 ok cobra.ui.NativeDatePickerSheetChangingLimitsAndroidTest stateReadForAnInitialDayThatIsNotSelectedCausesNoRefresh 
 ok cobra.ui.NativeDatePickerSheetChangingLimitsAndroidTest aDayANewRuleRefusesIsNeverReturned 
+ok cobra.ui.NativeDatePickerSheetChangingLimitsAndroidTest limitsThatAreAllEarlierThanTheOldOnesMoveTheSelection 
 ok cobra.ui.NativeDatePickerSheetChangingLimitsAndroidTest stateReadForTheMonthJustLeftCausesNoRefresh 
+ok cobra.ui.NativeDatePickerSheetChangingLimitsAndroidTest limitsThatAreAllLaterThanTheOldOnesMoveTheSelection 
 ok cobra.ui.NativeDatePickerSheetChangingLimitsAndroidTest reopeningRestoresAChoiceThatIsStillAllowed 
 ok cobra.ui.NativeDatePickerSheetChangingLimitsAndroidTest aDayRefusedWithoutNoticeIsNeverReturned 
 ok cobra.ui.NativeDatePickerSheetChangingLimitsAndroidTest aDayThatWiderLimitsAllowCanBeChosen 
@@ -88,7 +92,7 @@ ok cobra.ui.NativeDatePickerSheetChangingLimitsAndroidTest stateReadForADayNoLon
 ok cobra.ui.NativeDatePickerSheetChangingLimitsAndroidTest stateReadForANeighbouringMonthStillDrawnRefreshesIt 
 ok cobra.ui.NativeDatePickerSheetChangingLimitsAndroidTest aMonthSeenInAnUnfinishedSwipeShowsItsNewAnswerWhenItArrives 
 ok cobra.ui.NativeDatePickerSheetChangingLimitsAndroidTest severalChangesInARowEachApply 
-FAIL cobra.ui.NativeDatePickerSheetChangingLimitsAndroidTest limitsInTheWrongOrderKeepTheSelectedDayWithoutConfirm java.lang.AssertionError: Failed to assert the following: (Selected = 'true') Semantics of the node: Node #40999 at (l=277.0, t=318.0, r=325.0, b=366.0)px BackgroundColor = 'Color(0.0, 0.0, 0.0, 0.0, sRGB IEC61966-2.1)' Role = 'Button' Selected = 'false' Shape = 'RoundedCornerShape(topStart = CornerSize(size = 50.0%), topEnd = CornerSize(size = 50.0%), bottomEnd = CornerSize(size = 50.0%), bottomS
+FAIL cobra.ui.NativeDatePickerSheetChangingLimitsAndroidTest limitsInTheWrongOrderKeepTheSelectedDayWithoutConfirm java.lang.AssertionError: Failed to assert the following: (Selected = 'true') Semantics of the node: Node #41731 at (l=277.0, t=318.0, r=325.0, b=366.0)px BackgroundColor = 'Color(0.0, 0.0, 0.0, 0.0, sRGB IEC61966-2.1)' Role = 'Button' Selected = 'false' Shape = 'RoundedCornerShape(topStart = CornerSize(size = 50.0%), topEnd = CornerSize(size = 50.0%), bottomEnd = CornerSize(size = 50.0%), bottomS
 ok cobra.ui.NativeDatePickerSheetChangingLimitsAndroidTest aDayOutsideTheNewLimitsCannotBeChosen 
 ok cobra.ui.NativeDatePickerSheetChangingLimitsAndroidTest aSelectionMovesToALimitThatTheRuleRefuses 
 ok cobra.ui.NativeDatePickerSheetChangingLimitsAndroidTest reopeningAfterTheChosenDayExpiredNeverReturnsIt 
@@ -117,7 +121,7 @@ ok cobra.ui.NativePickerSheetsAndroidTest dateConfirmDisablesAndRefusesPickWhenA
 ok cobra.ui.NativePickerSheetsAndroidTest timeOkEmitsThePendingTimeOnceAndKeepsMaterialTitle 
 ok cobra.ui.NativePickerSheetsAndroidTest dateOkEmitsTheInitialSelectionOnceAndDisablesRepeatCommit 
 ok cobra.ui.NativePickerSheetsAndroidTest timeOkEmitsWholeMinutes 
-114 run 6 failed 0 skipped
+118 run 6 failed 0 skipped
 
 iOS 27.0 simulator:
 ok cobra.ui.NativeDatePickerSelectionTest blankInitialValueHasNoCommittableSelection 
@@ -180,6 +184,19 @@ FAIL cobra.ui.NativeDatePickerChangingLimitsTest aDayTappedWithLimitsInTheWrongO
 4   UIKitCore                           -[_UIDatePickerCalendarView _reload] + 48
 5   UIKitCore                           -[UIDatePicker setMaximumDate:] + 204
 
+iOS 27.0 simulator, one hosted test alone, because it ends the test process:
+FAIL cobra.ui.NativeDatePickerChangingLimitsTest limitsThatAreAllLaterThanTheOldOnesMoveTheSelection Unknown
+1 run 1 failed 0 skipped
+*** Terminating app due to uncaught exception 'NSGenericException', reason: 'Start date cannot be later in time than end date!'
+*** First throw call stack:
+(
+0   CoreFoundation                      __exceptionPreprocess + 172
+1   libobjc.A.dylib                     objc_exception_throw + 72
+2   Foundation                          -[_NSConcreteDateInterval initWithStartDate:endDate:] + 396
+3   UIKitCore                           -[_UIDatePickerCalendarView _reloadCalendarView] + 352
+4   UIKitCore                           -[_UIDatePickerCalendarView _reload] + 48
+5   UIKitCore                           -[UIDatePicker setMinimumDate:] + 204
+
 iOS 26.5 simulator, one hosted test alone, because it ends the test process:
 FAIL cobra.ui.NativeDatePickerChangingLimitsTest limitsInTheWrongOrderKeepTheSelectedDayWithoutConfirm Unknown
 1 run 1 failed 0 skipped
@@ -214,3 +231,16 @@ FAIL cobra.ui.NativeDatePickerChangingLimitsTest aDayTappedWithLimitsInTheWrongO
 3   UIKitCore                           -[_UIDatePickerCalendarView _reloadCalendarView] + 400
 4   UIKitCore                           -[_UIDatePickerCalendarView _reload] + 48
 5   UIKitCore                           -[UIDatePicker setMaximumDate:] + 216
+
+iOS 26.5 simulator, one hosted test alone, because it ends the test process:
+FAIL cobra.ui.NativeDatePickerChangingLimitsTest limitsThatAreAllLaterThanTheOldOnesMoveTheSelection Unknown
+1 run 1 failed 0 skipped
+*** Terminating app due to uncaught exception 'NSGenericException', reason: 'Start date cannot be later in time than end date!'
+*** First throw call stack:
+(
+0   CoreFoundation                      __exceptionPreprocess + 172
+1   libobjc.A.dylib                     objc_exception_throw + 72
+2   Foundation                          -[_NSConcreteDateInterval initWithStartDate:endDate:] + 396
+3   UIKitCore                           -[_UIDatePickerCalendarView _reloadCalendarView] + 400
+4   UIKitCore                           -[_UIDatePickerCalendarView _reload] + 48
+5   UIKitCore                           -[UIDatePicker setMinimumDate:] + 216

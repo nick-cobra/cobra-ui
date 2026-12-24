@@ -1,7 +1,7 @@
-The page of the pictures, on commit c21e38ad0d1164e8f9525c45c8369cab3398f6ea, driven by XCUITest on an iOS 27.0 simulator, with a tap on December 15 while the limits are in the wrong order. The test checks that Done stays disabled after the tap. It does not check which day is selected: the picture of the tapped day shows that.
+The page of the pictures, on commit e5b52bfd2e5cd33a487263726db4184bca53964e, driven by XCUITest on an iOS 27.0 simulator, with a tap on December 15 while the limits are in the wrong order. The test checks that Done stays disabled after the tap. It does not check which day is selected: the picture of the tapped day shows that.
 
 Test Case '-[PackagingUITests.LimitsPageTests testLimits]' started.
-Test Case '-[PackagingUITests.LimitsPageTests testLimits]' passed (25.934 seconds).
-	 Executed 1 test, with 0 failures (0 unexpected) in 25.934 (25.936) seconds
-	 Executed 1 test, with 0 failures (0 unexpected) in 25.934 (25.937) seconds
-	 Executed 1 test, with 0 failures (0 unexpected) in 25.934 (25.938) seconds
+Test Case '-[PackagingUITests.LimitsPageTests testLimits]' passed (26.475 seconds).
+	 Executed 1 test, with 0 failures (0 unexpected) in 26.475 (26.477) seconds
+	 Executed 1 test, with 0 failures (0 unexpected) in 26.475 (26.478) seconds
+	 Executed 1 test, with 0 failures (0 unexpected) in 26.475 (26.479) seconds

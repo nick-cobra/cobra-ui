@@ -1,10 +1,10 @@
 A copy of the change in which the value to commit comes from selectable alone, on an iOS 27.0 simulator.
-Commit c21e38ad0d1164e8f9525c45c8369cab3398f6ea, tree 25103defa6442c2868e73b5dd0d48ad466d36532.
+Commit e5b52bfd2e5cd33a487263726db4184bca53964e, tree b5f5ec20b1326696ae1a3849cc22185c825cd880.
 
 diff -ru cobra-ui/src/iosMain/kotlin/cobra/ui/NativePickerSheets.ios.kt cobra-ui/src/iosMain/kotlin/cobra/ui/NativePickerSheets.ios.kt
 --- cobra-ui/src/iosMain/kotlin/cobra/ui/NativePickerSheets.ios.kt
 +++ cobra-ui/src/iosMain/kotlin/cobra/ui/NativePickerSheets.ios.kt
-@@ -136,7 +136,7 @@
+@@ -138,7 +138,7 @@
      val nearest = session.presentation.selection?.let { clampNativeDateCandidate(it, bounds) }
      // The effect applies the answer this composition read. If it asked again, an answer that changed and changed
      // back before the next composition would leave the two disagreeing, with no key to run the effect again.
