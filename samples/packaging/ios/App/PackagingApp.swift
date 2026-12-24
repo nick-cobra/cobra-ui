@@ -29,7 +29,9 @@ final class PackagingWindowScene: UIResponder, UIWindowSceneDelegate {
             return trial.controller
         }
         if ProcessInfo.processInfo.arguments.contains(StackedAlertsScene.launchArgument) {
-            return StackedAlertsScene.makeController()
+            let stacked = StackedAlertsScene()
+            retireContent = stacked.retire
+            return stacked.controller
         }
         if ProcessInfo.processInfo.arguments.contains(GuardedBackScene.launchArgument) {
             let guarded = GuardedBackScene()

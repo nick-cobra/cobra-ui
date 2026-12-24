@@ -20,9 +20,12 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.State
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -101,30 +104,29 @@ public actual fun NativeSheet(
     val hostController = LocalUIViewController.current
     val hostedContent = remember { mutableStateOf<@Composable () -> Unit>({}) }
     SideEffect { hostedContent.value = content }
-    val transparent = background == NativeSheetBackground.SystemMaterial
-    val presenter = remember(hostController, dismissButtonTitle, background) {
+    val chrome = IosSheetChrome(dismissButtonTitle, transparent = background == NativeSheetBackground.SystemMaterial)
+    val presenter = remember(hostController) {
         IosSheetPresenter(
             host = hostController,
-            dismissButtonTitle = dismissButtonTitle,
-            transparent = transparent,
             onDismissedByUser = { currentOnDismissRequest.value() },
-            controllerFactory = {
+            controllerFactory = { current ->
                 createSheetContentController(
                     environment = currentEnvironment,
                     content = hostedContent,
-                    hasDismissButton = dismissButtonTitle != null,
-                    transparent = transparent,
+                    hasDismissButton = current.dismissButtonTitle != null,
+                    transparent = current.transparent,
                 )
             },
         )
     }
     DisposableEffect(presenter) { onDispose { presenter.dispose() } }
-    // A replaced host needs a fresh presentation and guard, even with an unchanged detent.
-    LaunchedEffect(presenter, detent) {
+    // A replaced host needs a fresh presentation and guard, even with an unchanged detent. A sheet that
+    // left with one below it needs to be asked for again, with every retry.
+    LaunchedEffect(presenter, detent, chrome, presenter.timesLost) {
         presentWithRetry(
             driver = SheetPresentationDriver(retryBudget = PRESENT_RETRY_FRAMES),
-            present = { presenter.present(detent) },
-            awaitFrame = { presenter.presentationHost.awaitRetryFrame() },
+            present = { presenter.present(detent, chrome) },
+            awaitFrame = { presenter.presentationHost.awaitRetryFrame(presenter::isTaken) },
             onGaveUp = presenter::presentationGaveUp,
         )
     }
@@ -195,13 +197,16 @@ internal fun SheetHost(
     }
 }
 
+/** What a sheet can change only with a new controller. */
+internal data class IosSheetChrome(val dismissButtonTitle: String? = null, val transparent: Boolean = false)
+
 @OptIn(ExperimentalForeignApi::class)
 internal class IosSheetPresenter(
     private val host: UIViewController,
     private val onDismissedByUser: () -> Unit,
-    private val controllerFactory: () -> UIViewController,
-    private val dismissButtonTitle: String? = null,
-    private val transparent: Boolean = false,
+    private val controllerFactory: (IosSheetChrome) -> UIViewController,
+    dismissButtonTitle: String? = null,
+    transparent: Boolean = false,
     val presentationHost: IosPresentationHost = IosPresentationHost(host),
     private val presentController: (
         target: UIViewController,
@@ -225,27 +230,91 @@ internal class IosSheetPresenter(
         Accepted,
     }
 
+    private var chrome = IosSheetChrome(dismissButtonTitle, transparent)
     private var presented: UIViewController? = null
     private var pending: PendingPresentation? = null
+
+    /** A sheet with other chrome, until it has left. The next one takes its place. */
+    private var replaced: UIViewController? = null
+
+    /** A sheet that left the screen with one below it. The caller never closed it, so it returns as it was. */
+    private var away: UIViewController? = null
     private var guarded: Boolean = false
     private var dismissButton: UIBarButtonItem? = null
     private var dismissalRequested = false
+
+    init {
+        presentationHost.onNoReturn = ::presentationGaveUp
+    }
+
+    /** How often a wanted sheet has left the screen with one below it. */
+    var timesLost: Int by mutableIntStateOf(0)
+        private set
 
     /**
      * True once UIKit has taken this presenter's controller, however long it then needs to show it.
      * Returns false while waiting on UIKit or while another transition blocks acceptance, so
      * [presentWithRetry] can keep polling and retry if UIKit declines.
      */
-    fun present(detent: NativeSheetDetent): Boolean {
+    fun present(detent: NativeSheetDetent, chrome: IosSheetChrome = this.chrome): Boolean =
+        attempt(detent, chrome).also { if (it) presentationHost.endTurn() }
+
+    private fun attempt(detent: NativeSheetDetent, wanted: IosSheetChrome): Boolean {
         val pendingState = pendingPresentationState()
         if (pendingState == PendingPresentationState.Waiting) return false
+        if (chrome != wanted) {
+            chrome = wanted
+            // Another change can come before the old sheet has left. The next one still takes its place.
+            val old = presented
+            if (old != null) {
+                replaced = old
+                presentationHost.awaitTurn()
+            }
+            leave { if (replaced === old) replaced = null }
+        }
         val existing = presented
         if (existing != null) {
             applyDetent(existing, detent)
             return true
         }
-        val target = presentationHost.topMostPresentableController() ?: return false
-        val content = controllerFactory()
+        val returning = away
+        val target = presentationHost.controllerOnMyTurn(returning) ?: return false
+        away = null
+        returning?.let(presentationHost::release)
+        val controller = returning ?: createController()
+        sheetPresenters.addObject(this)
+        applyDetent(controller, detent)
+        controller.modalInPresentation = guarded
+        controller.presentationController?.delegate = this
+        // Tracked from creation, not from completion: a dispose that lands mid-animation must still
+        // take this controller away, and an unaccepted attempt must retry after its grace window.
+        pending = PendingPresentation(controller)
+        presentController(target, controller) {
+            pending?.takeIf { it.controller === controller }?.accepted = true
+        }
+        if (!presentationHost.hasTaken(controller)) {
+            if (returning != null && pending?.accepted == false) keepAway(controller)
+            return false
+        }
+        pending = null
+        presented = controller
+        replaced = null
+        return true
+    }
+
+    /** UIKit has refused a sheet that was to return. The next attempt presents the same one. */
+    private fun keepAway(controller: UIViewController) {
+        pending = null
+        away = controller
+        presentationHost.keep(controller)
+    }
+
+    /** True once UIKit has taken a sheet that [present] has not reported yet. */
+    fun isTaken(): Boolean = pending?.let { it.accepted || presentationHost.hasTaken(it.controller) } == true
+
+    private fun createController(): UIViewController {
+        val (dismissButtonTitle, transparent) = chrome
+        val content = controllerFactory(chrome)
         val controller = if (dismissButtonTitle == null) content else {
             content.edgesForExtendedLayout = UIRectEdgeNone
             UINavigationController(rootViewController = content).also { navigation ->
@@ -270,24 +339,46 @@ internal class IosSheetPresenter(
             configureTransparentSheetController(controller, installLegacyMaterial = useLegacyMaterial())
         }
         dismissalRequested = false
-        applyDetent(controller, detent)
-        controller.modalInPresentation = guarded
-        controller.presentationController?.delegate = this
-        // Tracked from creation, not from completion: a dispose that lands mid-animation must still
-        // take this controller away, and an unaccepted attempt must retry after its grace window.
-        pending = PendingPresentation(controller)
-        presentController(target, controller) {
-            pending?.takeIf { it.controller === controller }?.accepted = true
-        }
-        if (!presentationHost.hasTaken(controller)) return false
-        pending = null
-        presented = controller
-        return true
+        return controller
     }
+
+    /**
+     * UIKit is about to take [controllers] away. A sheet whose own screen goes with them does not return.
+     * Gives what is to run once they have gone, or null when it does not return.
+     */
+    fun leftWith(controllers: List<UIViewController>): (() -> Unit)? {
+        val controller = presented ?: pending?.controller ?: return null
+        if (controller !in controllers || presentationHost.isWithin(controllers)) return null
+        presented = null
+        pending = null
+        // It was up, even if that has not been seen yet, and so has taken the place of another.
+        replaced = null
+        away = controller
+        leavingControllers.addObject(controller)
+        // Asked for only once UIKit has detached it, or its caller hears that it has closed: never both. Attempts that
+        // start while UIKit still animates also make Compose draw, and iOS 18 then more often takes seconds to
+        // complete the dismissal.
+        return {
+            if (away === controller) {
+                presentationHost.keep(controller)
+                onceGone(controller) { if (away === controller) timesLost++ }
+            }
+        }
+    }
+
+    /**
+     * True when the sheet with changed chrome is to take the place of [controller], and still waits for that. It can
+     * be up before the old one leaves, when its screen has moved to another window, and then has a place of its own.
+     */
+    fun replaces(controller: UIViewController): Boolean = replaced == controller && presentationHost in waitingHosts
 
     /** The retries ran out. A sheet that UIKit has confirmed by now stays; otherwise it ends as a user dismissal would. */
     fun presentationGaveUp() {
-        if (pendingPresentationState() != PendingPresentationState.Accepted) onDismissedByUser()
+        presentationHost.endTurn()
+        if (pendingPresentationState() == PendingPresentationState.Accepted) return
+        if (away != null) dismiss()
+        // Also after a tap on Close: the caller still has the sheet open, and must hear that it has gone.
+        onDismissedByUser()
     }
 
     private fun pendingPresentationState(): PendingPresentationState {
@@ -296,6 +387,7 @@ internal class IosSheetPresenter(
             attempt.accepted || presentationHost.hasTaken(attempt.controller) -> {
                 pending = null
                 presented = attempt.controller
+                replaced = null
                 PendingPresentationState.Accepted
             }
             attempt.graceFramesRemaining > 0 -> {
@@ -313,7 +405,16 @@ internal class IosSheetPresenter(
     }
 
     fun dismiss() {
-        val controller = presented ?: pending?.controller ?: return
+        sheetPresenters.removeObject(this)
+        presentationHost.endTurn()
+        leave()
+    }
+
+    /** Takes the sheet away, if there is one. */
+    private fun leave(onDismissed: () -> Unit = {}) {
+        val returning = away
+        val controller = returning ?: presented ?: pending?.controller ?: return
+        away = null
         presented = null
         pending = null
         dismissButton?.enabled = false
@@ -323,17 +424,18 @@ internal class IosSheetPresenter(
         // guarded controller left behind by a failed programmatic dismissal would be one the user
         // cannot close either.
         controller.modalInPresentation = false
-        dismissWithAllOver(controller, animated = true)
+        // One that is away is off the screen already, or leaves it with the one below.
+        if (returning != null) presentationHost.release(returning) else dismissWithAllOver(controller, animated = true, onDismissed)
     }
 
     fun setGuarded(value: Boolean) {
         guarded = value
-        (presented ?: pending?.controller)?.modalInPresentation = value
+        (presented ?: pending?.controller ?: away)?.modalInPresentation = value
         dismissButton?.enabled = !value && !dismissalRequested
     }
 
     private fun requestDismissal(controller: UIViewController) {
-        val active = presented ?: pending?.controller
+        val active = presented ?: pending?.controller ?: away
         if (active !== controller || guarded || dismissalRequested) return
         dismissalRequested = true
         dismissButton?.enabled = false
