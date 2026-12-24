@@ -293,8 +293,12 @@ The caller owns visibility and the committed value. Opening changes no caller
 value; `onPicked` reports a confirmed pending choice and `onDismissRequest`
 reports cancellation. Remove the presentation after either outcome.
 
-Android retains its Material calendar and time-input dialogs. `yearRange` is
-the Material calendar's navigation range. The optional
+Android retains its Material calendar and time-input dialogs. The date dialog
+shows its `title` in place of Material's own small heading, above the chosen
+date. Its calendar scrolls when the window is too short for it, as on a phone in
+landscape, and the actions stay on screen. The actions have the `primary` colour
+of the `MaterialTheme` around the call, which is the accent under `CobraTheme`.
+`yearRange` is the Material calendar's navigation range. The optional
 `androidUses24HourClock` preserves a consumer's live override; otherwise
 `rememberNativeUses24HourClock()` observes the OS preference on lifecycle resume.
 Changing that cycle dismisses an open Android time dialog without committing.
@@ -314,7 +318,8 @@ components at noon in that zone, and time uses wall-clock components on a refere
 organisation-timezone or instant conversion.
 
 Date selection accepts a nullable initial value, inclusive bounds, a predicate
-and an optional paired `clearActionLabel`/`onClear`. Blank initial values stay
+and an optional paired `clearActionLabel`/`onClear`; one without the other is
+ignored. Blank initial values stay
 uncommittable until selection. `finiteNativeDateBounds(earliest, latest)` retains
 one-sided limits using the supported ISO floor/ceiling. Limits in the wrong
 order, such as a start after a deadline, allow no day, so tell the person why.
@@ -325,6 +330,10 @@ is not replaced: nothing can be confirmed until it is allowed or an allowed day
 is selected. An initial day the predicate refuses opens with no day chosen. The
 iOS calendar then still highlights a day (today, or the nearest limit), as it
 does with no initial value, and Done stays disabled.
+
+When no day is chosen at opening, the Android calendar opens on the month of the
+initial day, or of today without one. If the bounds exclude that day, it opens on
+the month of the nearest limit. No day is selected for the person.
 
 The same rules apply while the picker is open and the bounds or predicate
 change. A selection they still allow is kept. A selection that moves to another
@@ -360,7 +369,10 @@ composition, for a host that already owns a presentation such as a step. They
 present nothing and have no cancel action: the host dismisses or removes them.
 Confirm or clear runs at most once while the content stays composed, and leaving
 composition reports nothing. On Android a clock-cycle change rebuilds the time
-input instead of dismissing it.
+input instead of dismissing it. The clear and confirm actions are side by side when
+both fit with their labels on one line, and otherwise the clear action is above the
+other. The date content has no `title` parameter, so on Android it keeps Material's
+"Select date" heading.
 
 ## Anchored and overflow menus
 

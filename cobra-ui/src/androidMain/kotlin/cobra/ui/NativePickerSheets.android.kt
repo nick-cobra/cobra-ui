@@ -3,19 +3,18 @@ package cobra.ui
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.DatePicker
 import androidx.compose.material3.DatePickerDefaults
 import androidx.compose.material3.DatePickerDialog
 import androidx.compose.material3.DatePickerState
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SelectableDates
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -44,6 +43,9 @@ import kotlinx.datetime.yearMonth
 import kotlin.math.abs
 import kotlin.time.Clock
 import kotlin.time.Instant
+
+/** The space Material leaves around its own heading of a date picker. */
+private val DatePickerTitlePadding = PaddingValues(start = 24.dp, end = 12.dp, top = 16.dp)
 
 private class NativeDateRule(val bounds: ClosedRange<LocalDate>?, val selectable: (LocalDate) -> Boolean) {
     fun isAllowed(date: LocalDate): Boolean = (bounds == null || date in bounds) && selectable(date)
@@ -106,9 +108,8 @@ private fun rememberNativeDatePending(
     selectable: (LocalDate) -> Boolean,
 ): NativeDatePending {
     val openingCandidate = remember(initial) {
-        initial ?: Clock.System.now()
-            .toLocalDateTime(TimeZone.currentSystemDefault())
-            .date
+        val candidate = initial ?: Clock.System.now().toLocalDateTime(TimeZone.currentSystemDefault()).date
+        clampNativeDateCandidate(candidate, bounds)
     }
     val initialSelection = remember(initial) {
         Snapshot.withoutReadObservation { initialNativeDateSelection(initial, bounds, selectable) }
@@ -233,9 +234,10 @@ public actual fun NativeTimePickerContent(
     }
 }
 
+/** The actions side by side, or below each other when they do not fit. */
 @Composable
 private fun NativePickerContentActions(actions: @Composable () -> Unit) {
-    Row(
+    FlowRow(
         modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
         horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End),
     ) { actions() }
@@ -243,16 +245,10 @@ private fun NativePickerContentActions(actions: @Composable () -> Unit) {
 
 @Composable
 private fun NativePickerAction(label: String, enabled: Boolean, onClick: () -> Unit) {
-    TextButton(
-        enabled = enabled,
-        colors = ButtonDefaults.textButtonColors(
-            contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
-        ),
-        onClick = onClick,
-    ) { Text(label) }
+    TextButton(enabled = enabled, onClick = onClick) { Text(label) }
 }
 
-/** Android retains the Material calendar dialog and its saveable pending selection. */
+/** Android retains the Material calendar dialog, with [title] as its heading, and its saveable pending selection. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 public actual fun NativeDatePickerSheet(
@@ -279,9 +275,6 @@ public actual fun NativeDatePickerSheet(
         confirmButton = {
             TextButton(
                 enabled = canConfirm && !committed,
-                colors = ButtonDefaults.textButtonColors(
-                    contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
-                ),
                 onClick = {
                     val picked = state.selectedDate()
                     if (picked != null && pending.isAllowed(picked) && !committed) {
@@ -292,17 +285,19 @@ public actual fun NativeDatePickerSheet(
             ) { Text(labels.confirm) }
         },
         dismissButton = {
-            TextButton(
-                onClick = onClear ?: onDismissRequest,
-                colors = ButtonDefaults.textButtonColors(
-                    contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
-                ),
-            ) {
-                Text(clearActionLabel ?: labels.cancel)
+            if (clearActionLabel != null && onClear != null) {
+                TextButton(onClick = onClear) { Text(clearActionLabel) }
+            } else {
+                TextButton(onClick = onDismissRequest) { Text(labels.cancel) }
             }
         },
     ) {
-        DatePicker(state = state)
+        // Material limits the dialog's height without scrolling it, which hides most weeks in landscape.
+        DatePicker(
+            state = state,
+            modifier = Modifier.verticalScroll(rememberScrollState()),
+            title = { Text(title, Modifier.padding(DatePickerTitlePadding)) },
+        )
     }
 }
 
@@ -339,9 +334,6 @@ public actual fun NativeTimePickerSheet(
         confirmButton = {
             TextButton(
                 enabled = !committed,
-                colors = ButtonDefaults.textButtonColors(
-                    contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
-                ),
                 onClick = {
                     if (!committed) {
                         committed = true
@@ -351,12 +343,7 @@ public actual fun NativeTimePickerSheet(
             ) { Text(labels.confirm) }
         },
         dismissButton = {
-            TextButton(
-                onClick = onDismissRequest,
-                colors = ButtonDefaults.textButtonColors(
-                    contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
-                ),
-            ) { Text(labels.cancel) }
+            TextButton(onClick = onDismissRequest) { Text(labels.cancel) }
         },
     )
 }
