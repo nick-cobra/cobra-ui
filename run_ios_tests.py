@@ -86,7 +86,9 @@ def kotlin_results(module):
 
 def run_kotlin(gradle, simulator, output):
     for module in KOTLIN_MODULES:
-        shutil.rmtree(SOURCE / module / "build/test-results" / KOTLIN_TASK, ignore_errors=True)
+        earlier = SOURCE / module / "build/test-results" / KOTLIN_TASK
+        if earlier.exists():
+            shutil.rmtree(earlier)
     booted = output / "booted-simulator.init.gradle"
     booted.write_text(BOOTED_SIMULATOR)
     # One Gradle build for both modules. --continue lets the second suite run when the first one fails.

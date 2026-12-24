@@ -122,6 +122,15 @@ class RunTest(unittest.TestCase):
         self.assertEqual(code, 1)
         self.assertIn("FAILED cobra-ui: no test ran", printed)
 
+    def test_earlier_results_that_cannot_be_removed_stop_the_run(self):
+        self.write_kotlin("cobra-ui", 3, 0, 0)
+        self.kotlin["cobra-ui"] = None
+        results = self.source / "cobra-ui/build/test-results/iosSimulatorArm64Test"
+        results.chmod(0o500)
+        self.addCleanup(results.chmod, 0o700)
+        with self.assertRaises(PermissionError):
+            self.run_main()
+
     def test_a_failing_test_fails_its_suite_and_is_named(self):
         self.kotlin["cobra-navigation"] = (2, 0, 1)
         self.exits["gradle"] = 1

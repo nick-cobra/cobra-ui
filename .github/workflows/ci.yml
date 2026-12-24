@@ -52,7 +52,8 @@ jobs:
           if [ "$RUNNER_OS" != "macOS" ]; then args+=(--android-only); fi
           python3 verify_packaging.py "${args[@]}"
       - name: Run the iOS tests
-        if: runner.os == 'macOS'
+        # Also after a packaging failure, so that every pull request shows both results.
+        if: ${{ !cancelled() && runner.os == 'macOS' }}
         run: python3 run_ios_tests.py --output "$RUNNER_TEMP/ios-tests"
       - name: Show the logs on failure
         if: failure()
