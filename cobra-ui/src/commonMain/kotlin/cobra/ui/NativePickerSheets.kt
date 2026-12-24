@@ -27,6 +27,7 @@ public data class NativePickerLabels(
  * shown while the surface is open, and report either one confirmed value or a dismissal.
  * [environment] supplies the caller's live themed sheet root and feature owners. Android retains
  * Material's year navigation range; iOS uses [bounds] for its native inclusive minimum and maximum.
+ * [bounds] that start after they end allow no day: nothing can be confirmed, and the caller should say why.
  * Supply [clearActionLabel] and [onClear] together for the caller's optional clear action.
  */
 @Composable
@@ -48,6 +49,7 @@ public expect fun NativeDatePickerSheet(
  * Material time input on Android and system wheels inside a native sheet on iOS.
  * [androidUses24HourClock] preserves an Android caller's live clock override; absent an override,
  * Android observes the device preference on resume. UIKit wheels follow the device's own setting.
+ * [onPicked] returns whole minutes: seconds and smaller parts of [initial] are dropped.
  */
 @Composable
 public expect fun NativeTimePickerSheet(
@@ -82,8 +84,8 @@ public expect fun NativeDatePickerContent(
 )
 
 /**
- * The [NativeTimePickerSheet] control and confirm action in the current composition. [onPicked] runs
- * at most once for as long as this call remains composed.
+ * The [NativeTimePickerSheet] control and confirm action in the current composition. [onPicked] returns
+ * whole minutes and runs at most once for as long as this call remains composed.
  */
 @Composable
 public expect fun NativeTimePickerContent(
@@ -98,6 +100,8 @@ public expect fun NativeTimePickerContent(
  * Adapts independent form limits to the seam's finite range without dropping a lone minimum or maximum.
  * The explicit ISO calendar floor/ceiling are supported by both platform pickers and keep restrictive
  * predicate reconciliation finite.
+ *
+ * Limits in the wrong order are returned as given. A picker then allows no day, so tell the user why.
  */
 public fun finiteNativeDateBounds(
     earliest: LocalDate?,
@@ -112,16 +116,14 @@ public fun finiteNativeDateBounds(
  *
  * Out-of-bounds candidates are clamped to [bounds] before evaluating [selectable]. A rejected
  * candidate returns null so Done/Confirm remains disabled rather than walking an unbounded domain
- * or throwing from a platform callback.
+ * or throwing from a platform callback. Empty bounds allow no day, so [selectable] is not asked.
  */
 internal fun reconcileNativeDateSelection(
     candidate: LocalDate,
     bounds: ClosedRange<LocalDate>?,
     selectable: (LocalDate) -> Boolean,
 ): LocalDate? {
-    if (bounds != null) {
-        require(bounds.start <= bounds.endInclusive) { "Date picker bounds must not be inverted" }
-    }
+    if (bounds?.isEmpty() == true) return null
 
     val clamped = clampNativeDateCandidate(candidate, bounds)
     return clamped.takeIf(selectable)
@@ -134,11 +136,12 @@ internal fun initialNativeDateSelection(
     selectable: (LocalDate) -> Boolean,
 ): LocalDate? = initial?.let { reconcileNativeDateSelection(it, bounds, selectable) }
 
+/** Empty bounds have no nearest limit, so they leave [candidate] as it is. */
 internal fun clampNativeDateCandidate(
     candidate: LocalDate,
     bounds: ClosedRange<LocalDate>?,
 ): LocalDate = when {
-    bounds == null -> candidate
+    bounds == null || bounds.isEmpty() -> candidate
     candidate < bounds.start -> bounds.start
     candidate > bounds.endInclusive -> bounds.endInclusive
     else -> candidate

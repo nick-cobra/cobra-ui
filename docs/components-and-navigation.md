@@ -316,7 +316,10 @@ organisation-timezone or instant conversion.
 Date selection accepts a nullable initial value, inclusive bounds, a predicate
 and an optional paired `clearActionLabel`/`onClear`. Blank initial values stay
 uncommittable until selection. `finiteNativeDateBounds(earliest, latest)` retains
-one-sided limits using the supported ISO floor/ceiling. A candidate
+one-sided limits using the supported ISO floor/ceiling. Limits in the wrong
+order, such as a start after a deadline, allow no day, so tell the person why.
+Android greys every day out. On iOS a day can still be tapped, and Done stays
+disabled. An initial day then opens with no day chosen. A candidate
 outside the bounds moves to the nearest one. A candidate the predicate refuses
 is not replaced: nothing can be confirmed until it is allowed or an allowed day
 is selected. An initial day the predicate refuses opens with no day chosen. The
@@ -325,7 +328,10 @@ does with no initial value, and Done stays disabled.
 
 The same rules apply while the picker is open and the bounds or predicate
 change. A selection they still allow is kept. A selection that moves to another
-month brings that month into view.
+month brings that month into view. Bounds that get into the wrong order leave the
+selected day where it is, and it cannot be confirmed until they are in order again.
+An initial day refused at opening is not chosen later, when the bounds or
+predicate come to allow it: the person selects it.
 
 The days on offer follow changed bounds at once on both platforms. A single day
 that the predicate refuses is greyed out on Android. UIKit cannot grey out a
@@ -344,6 +350,9 @@ instead. Either day then follows the same rules.
 
 UIKit uses explicit bounds rather than Android's year navigation
 range. Business restrictions and clear semantics stay with the consumer.
+
+Both time pickers return whole minutes. Seconds and smaller parts of `initial`
+are dropped, not rounded.
 
 `NativeDatePickerContent` and `NativeTimePickerContent` put the same control,
 confirm action and, for a date, optional clear action into the current

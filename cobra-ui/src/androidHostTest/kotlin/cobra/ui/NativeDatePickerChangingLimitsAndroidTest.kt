@@ -396,6 +396,51 @@ abstract class NativeDatePickerChangingLimitsCases {
     }
 
     @Test
+    fun limitsInTheWrongOrderKeepTheSelectedDayWithoutConfirm() = picking { picker ->
+        change { picker.bounds = day(25)..day(10) }
+
+        assertCannotConfirm(day(18)).performClick()
+        waitForIdle()
+        assertEquals(emptyList(), picker.picked)
+
+        change { picker.bounds = day(1)..day(30) }
+        dayNode(day(18)).assertIsSelected()
+        confirm()
+        assertEquals(listOf(day(18)), picker.picked)
+    }
+
+    @Test
+    fun limitsBackInOrderMoveTheSelectionToTheNearestOne() = picking { picker ->
+        change { picker.bounds = day(25)..day(10) }
+        change { picker.bounds = day(1)..day(10) }
+
+        dayNode(day(10)).assertIsSelected()
+        confirm()
+        assertEquals(listOf(day(10)), picker.picked)
+    }
+
+    @Test
+    fun limitsThatAreAllLaterThanTheOldOnesMoveTheSelection() = picking { picker ->
+        change { picker.bounds = day(25)..day(30) }
+
+        dayNode(day(25)).assertIsSelected()
+        dayNode(day(20)).assertIsNotEnabled()
+        confirm()
+        assertEquals(listOf(day(25)), picker.picked)
+    }
+
+    @Test
+    fun limitsThatAreAllEarlierThanTheOldOnesMoveTheSelection() = picking { picker ->
+        change { picker.bounds = day(15)..day(20) }
+        change { picker.bounds = day(1)..day(10) }
+
+        dayNode(day(10)).assertIsSelected()
+        dayNode(day(15)).assertIsNotEnabled()
+        confirm()
+        assertEquals(listOf(day(10)), picker.picked)
+    }
+
+    @Test
     fun aClearActionThatArrivesAndLeavesKeepsTheChoice() = picking { picker ->
         choose(day(5))
         change { picker.clearLabel = "Clear" }

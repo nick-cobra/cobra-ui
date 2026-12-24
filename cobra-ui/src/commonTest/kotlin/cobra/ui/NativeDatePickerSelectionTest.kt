@@ -81,4 +81,33 @@ class NativeDatePickerSelectionTest {
             reconcileNativeDateSelection(LocalDate(2026, 9, 20), bounds) { false },
         )
     }
+
+    @Test
+    fun limitsInTheWrongOrderAllowNoDay() {
+        val bounds = finiteNativeDateBounds(LocalDate(2026, 12, 20), LocalDate(2026, 12, 10))
+        var calls = 0
+
+        for (day in listOf(5, 15, 25).map { LocalDate(2026, 12, it) }) {
+            assertNull(
+                reconcileNativeDateSelection(day, bounds) {
+                    calls++
+                    true
+                },
+            )
+            assertEquals(day, clampNativeDateCandidate(day, bounds))
+        }
+        assertEquals(0, calls, "no day is worth asking about")
+    }
+
+    @Test
+    fun equalLimitsAllowThatOneDay() {
+        val only = LocalDate(2026, 12, 10)
+        val bounds = finiteNativeDateBounds(only, only)
+
+        for (day in listOf(5, 10, 15).map { LocalDate(2026, 12, it) }) {
+            assertEquals(only, reconcileNativeDateSelection(day, bounds) { true })
+            assertEquals(only, clampNativeDateCandidate(day, bounds))
+        }
+        assertNull(reconcileNativeDateSelection(only, bounds) { false })
+    }
 }
