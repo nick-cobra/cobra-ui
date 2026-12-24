@@ -1,0 +1,99 @@
+The tested commit a96646ea70072d4d0dd25e4ad2c87361129a42de and the head differ in 1 files:
+- cobra-ui/src/androidHostTest/kotlin/cobra/ui/NativeDatePickerDialogAndroidTest.kt
+
+How to check it without a repository. A git tree object lists each entry of a folder with the hash of its content, so equal hashes mean equal content of everything below. The files tested-tree-N.raw and head-tree-N.raw are the raw tree objects of the folders on the way to those files. The SHA-1 of the bytes 'tree <size in bytes>', a zero byte and the file is the id of the tree. The first tree is the one that tested-commit.raw or head-commit.raw names, and each other tree is named in the one of its parent folder.
+
+== 1. root folder
+tested b5360a39c934814d4369a4399b4348f2ec7c2dcf
+head   9c302f2448c452a98fe97d53e17f0fa27e6dc4a4
+22 entries in both, 21 with the same hash. Different: cobra-ui, tested 6b8f799db5db2812c33cb1c9cba29fa734097b09, head 7a0d1b29a624162cf5fe661ac91da4e4ced36d8b
+
+== 2. cobra-ui
+tested 6b8f799db5db2812c33cb1c9cba29fa734097b09
+head   7a0d1b29a624162cf5fe661ac91da4e4ced36d8b
+3 entries in both, 2 with the same hash. Different: src, tested a11bdaa6a6b3365a78746491e9d03aec363f78d4, head ababb5f489970ef9cba2c3f5fafa927e0bac7bd0
+
+== 3. cobra-ui/src
+tested a11bdaa6a6b3365a78746491e9d03aec363f78d4
+head   ababb5f489970ef9cba2c3f5fafa927e0bac7bd0
+6 entries in both, 5 with the same hash. Different: androidHostTest, tested 97d2bf996ea268f891e354cbf4eacc44f164d55b, head 3362a756d15eca8b8b65628e777e3149bce7f13d
+
+== 4. cobra-ui/src/androidHostTest
+tested 97d2bf996ea268f891e354cbf4eacc44f164d55b
+head   3362a756d15eca8b8b65628e777e3149bce7f13d
+2 entries in both, 1 with the same hash. Different: kotlin, tested f7079c4d95a1f3c04159dee6ebc0df586b292d92, head 8aca973108daf1a9a257157422c801f77d9ba1df
+
+== 5. cobra-ui/src/androidHostTest/kotlin
+tested f7079c4d95a1f3c04159dee6ebc0df586b292d92
+head   8aca973108daf1a9a257157422c801f77d9ba1df
+1 entries in both, 0 with the same hash. Different: cobra, tested 9335e9ff96b2ec81a4a8e261fca0cda686f0224e, head 23e696d64e134a5e2dfabb90381c01eaaf706668
+
+== 6. cobra-ui/src/androidHostTest/kotlin/cobra
+tested 9335e9ff96b2ec81a4a8e261fca0cda686f0224e
+head   23e696d64e134a5e2dfabb90381c01eaaf706668
+1 entries in both, 0 with the same hash. Different: ui, tested 3dec4a6c33dc59ef53c3bc4cf0637dc69168f280, head 87b1ca598d41b3f1215e1574466052cff38fc505
+
+== 7. cobra-ui/src/androidHostTest/kotlin/cobra/ui
+tested 3dec4a6c33dc59ef53c3bc4cf0637dc69168f280
+head   87b1ca598d41b3f1215e1574466052cff38fc505
+24 entries in both, 23 with the same hash. Different: NativeDatePickerDialogAndroidTest.kt, tested aa4b3d91a018fceb823f23651ac1d0244f234313, head 9953e65d5305458c1c9925308652db08e9998b92
+
+== The difference
+diff --git a/cobra-ui/src/androidHostTest/kotlin/cobra/ui/NativeDatePickerDialogAndroidTest.kt b/cobra-ui/src/androidHostTest/kotlin/cobra/ui/NativeDatePickerDialogAndroidTest.kt
+index aa4b3d9..9953e65 100644
+--- a/cobra-ui/src/androidHostTest/kotlin/cobra/ui/NativeDatePickerDialogAndroidTest.kt
++++ b/cobra-ui/src/androidHostTest/kotlin/cobra/ui/NativeDatePickerDialogAndroidTest.kt
+@@ -14,6 +14,7 @@ import androidx.compose.ui.test.ExperimentalTestApi
+ import androidx.compose.ui.test.assertCountEquals
+ import androidx.compose.ui.test.assertIsDisplayed
+ import androidx.compose.ui.test.assertIsNotEnabled
++import androidx.compose.ui.test.click
+ import androidx.compose.ui.test.isDialog
+ import androidx.compose.ui.test.isSelected
+ import androidx.compose.ui.test.onAllNodesWithText
+@@ -74,10 +75,14 @@ class NativeDatePickerLandscapeTest {
+ 
+     @Test
+     fun theFirstWeekCanBeReachedAgainAndChosen() = inLandscape { picked ->
+-        swipeUp()
++        repeat(3) { swipeUp() }
++        val before = top(august1)
++        swipeDown()
++        val after = top(august1)
+         swipeUntil(august1) { swipeDown() }
+         choose(august1)
+         assertEquals(listOf(LocalDate(2026, 8, 1)), picked)
++        assertTrue(after > before, "The swipe down moved the calendar from $before to $after")
+     }
+ 
+     @Test
+@@ -100,9 +105,9 @@ class NativeDatePickerLandscapeTest {
+     }
+ 
+     private fun ComposeUiTest.choose(day: String) {
+-        onNodeWithText(day, substring = true).performClick()
++        onNodeWithText(day, substring = true).performTouchInput { click() }
+         waitForIdle()
+-        onNodeWithText(labels.confirm).performClick()
++        onNodeWithText(labels.confirm).performTouchInput { click() }
+         waitForIdle()
+     }
+ 
+@@ -136,6 +141,9 @@ class NativeDatePickerLandscapeTest {
+         assertTrue(bounds.bottom <= confirm.top, "$day: $bounds, ${labels.confirm}: $confirm")
+     }
+ 
++    private fun ComposeUiTest.top(day: String): Float =
++        onNodeWithText(day, substring = true).fetchSemanticsNode().positionInRoot.y
++
+     private fun ComposeUiTest.isWhole(text: String): Boolean =
+         onNodeWithText(text, substring = true).fetchSemanticsNode().run { boundsInWindow.size == size.toSize() }
+ }
+@@ -144,6 +152,7 @@ class NativeDatePickerLandscapeTest {
+ @OptIn(ExperimentalTestApi::class)
+ @RunWith(RobolectricTestRunner::class)
+ @Config(sdk = [36], qualifiers = "w411dp-h891dp")
++@GraphicsMode(GraphicsMode.Mode.NATIVE)
+ class NativeDatePickerOpeningMonthTest {
+     private fun day(year: Int, month: Int, day: Int) = LocalDate(year, month, day)
+ 

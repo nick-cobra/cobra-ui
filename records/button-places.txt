@@ -1,0 +1,29 @@
+Where the buttons of the embedded date picker are at a width of 400 dp and a font scale of 1: the top left corner and the size, in dp.
+
+Before the change:
+Android, 400 dp, Ltr, with Clear: Clear Offset(254.0, 524.0) 60 x 40
+Android, 400 dp, Ltr, with Clear: Apply Offset(322.0, 524.0) 62 x 40
+Android, 400 dp, Ltr, no clear action: Apply Offset(322.0, 524.0) 62 x 40
+Android, 400 dp, Rtl, with Clear: Clear Offset(86.0, 524.0) 60 x 40
+Android, 400 dp, Rtl, with Clear: Apply Offset(16.0, 524.0) 62 x 40
+Android, 400 dp, Rtl, no clear action: Apply Offset(16.0, 524.0) 62 x 40
+iOS, 400 dp, Ltr, no clear action: Done Offset(324.0, 4.0) 60 x 40
+iOS, 400 dp, Ltr, with Clear: Clear Offset(16.0, 4.0) 61 x 40
+iOS, 400 dp, Ltr, with Clear: Done Offset(324.0, 4.0) 60 x 40
+iOS, 400 dp, Rtl, no clear action: Done Offset(16.0, 4.0) 60 x 40
+iOS, 400 dp, Rtl, with Clear: Clear Offset(323.0, 4.0) 61 x 40
+iOS, 400 dp, Rtl, with Clear: Done Offset(16.0, 4.0) 60 x 40
+
+With the change (iOS 27.0, and the same on 26.5):
+Android, 400 dp, Ltr, with Clear: Clear Offset(254.0, 524.0) 60 x 40
+Android, 400 dp, Ltr, with Clear: Apply Offset(322.0, 524.0) 62 x 40
+Android, 400 dp, Ltr, no clear action: Apply Offset(322.0, 524.0) 62 x 40
+Android, 400 dp, Rtl, with Clear: Clear Offset(86.0, 524.0) 60 x 40
+Android, 400 dp, Rtl, with Clear: Apply Offset(16.0, 524.0) 62 x 40
+Android, 400 dp, Rtl, no clear action: Apply Offset(16.0, 524.0) 62 x 40
+iOS, 400 dp, Ltr, no clear action: Done Offset(324.0, 4.0) 60 x 40
+iOS, 400 dp, Ltr, with Clear: Clear Offset(16.0, 4.0) 61 x 40
+iOS, 400 dp, Ltr, with Clear: Done Offset(324.0, 4.0) 60 x 40
+iOS, 400 dp, Rtl, no clear action: Done Offset(16.0, 4.0) 60 x 40
+iOS, 400 dp, Rtl, with Clear: Clear Offset(323.0, 4.0) 61 x 40
+iOS, 400 dp, Rtl, with Clear: Done Offset(16.0, 4.0) 60 x 40
