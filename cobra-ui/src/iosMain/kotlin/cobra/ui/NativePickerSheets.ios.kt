@@ -40,7 +40,9 @@ import platform.Foundation.NSCalendarUnitMonth
 import platform.Foundation.NSCalendarUnitYear
 import platform.Foundation.NSDate
 import platform.Foundation.NSDateComponents
+import platform.Foundation.NSOrderedAscending
 import platform.Foundation.NSTimeZone
+import platform.Foundation.compare
 import platform.Foundation.defaultTimeZone
 import platform.Foundation.localTimeZone
 import platform.Foundation.secondsFromGMT
@@ -190,7 +192,11 @@ private fun NativeDateControl(
             val zone = picker.nativePickerTimeZone()
             // UIKit cannot show an empty range, so every day can then be tapped and Done stays disabled.
             val limits = bounds?.takeUnless { it.isEmpty() }
-            picker.minimumDate = limits?.start?.toNativePickerNSDate(zone)
+            val first = limits?.start?.toNativePickerNSDate(zone)
+            // UIKit ends the app when the first day is later than the last one, even between these assignments.
+            // So a last day that is earlier than the new first day goes before the new first day comes.
+            if (first != null && picker.maximumDate?.compare(first) == NSOrderedAscending) picker.maximumDate = null
+            picker.minimumDate = first
             picker.maximumDate = limits?.endInclusive?.toNativePickerNSDate(zone)
             session.presentation.selection?.let { selection ->
                 if (picker.nativePickerLocalDate() != selection) {

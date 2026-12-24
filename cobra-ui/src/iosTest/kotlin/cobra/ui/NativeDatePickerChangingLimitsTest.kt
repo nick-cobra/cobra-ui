@@ -368,6 +368,31 @@ class NativeDatePickerChangingLimitsTest {
         assertEquals(listOf(day(10)), picked)
     }
 
+    @Test
+    fun limitsThatAreAllLaterThanTheOldOnesMoveTheSelection() = picking { view ->
+        change { bounds = day(25)..day(30) }
+
+        assertEquals(day(25), view.picker().shownDay())
+        assertEquals(day(25), view.picker().dayOf(view.picker().minimumDate))
+        assertEquals(day(30), view.picker().dayOf(view.picker().maximumDate))
+        view.confirm()
+        assertEquals(listOf(day(25)), picked)
+    }
+
+    @Test
+    fun limitsThatAreAllEarlierThanTheOldOnesMoveTheSelection() {
+        bounds = day(15)..day(20)
+        picking { view ->
+            change { bounds = day(1)..day(10) }
+
+            assertEquals(day(10), view.picker().shownDay())
+            assertEquals(day(1), view.picker().dayOf(view.picker().minimumDate))
+            assertEquals(day(10), view.picker().dayOf(view.picker().maximumDate))
+            view.confirm()
+            assertEquals(listOf(day(10)), picked)
+        }
+    }
+
     /** UIKit cannot show an empty range, so every day can be tapped. Android greys them all out. */
     @Test
     fun aDayTappedWithLimitsInTheWrongOrderCannotBeConfirmed() {
