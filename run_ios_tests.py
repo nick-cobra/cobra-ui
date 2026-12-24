@@ -63,11 +63,6 @@ def simctl(*arguments, **options):
     return read_output("xcrun", "simctl", *arguments, **options)
 
 
-def stop(number, _frame):
-    signal.pthread_sigmask(signal.SIG_BLOCK, STOP_SIGNALS)  # A second request must not interrupt the cleanup.
-    raise SystemExit(128 + number)
-
-
 def delete_simulator(name):
     """Delete the simulator of this run, also when its creation was cut off. An error if that is impossible."""
     for attempt_number in range(1, DELETE_ATTEMPTS + 1):
@@ -89,26 +84,33 @@ def booted_simulator():
     model = choose_simulator(json.loads(simctl("list", "devices", "available", "--json")))
     print(f"The tests use {model['name']}, iOS {model['version']}", flush=True)
     name = f"cobra-ui-tests-{uuid.uuid4()}"
+    requests = []
+
+    def hold_back():
+        for number in STOP_SIGNALS:
+            signal.signal(number, lambda number, _frame: requests.append(number))
+
+    def stop(number, _frame):
+        requests.append(number)
+        hold_back()
+        raise SystemExit(128 + number)
+
     earlier_handlers = {number: signal.signal(number, stop) for number in STOP_SIGNALS}
     try:
-        # A request to stop waits while the simulator is created or deleted, so that none is left behind.
-        signal.pthread_sigmask(signal.SIG_BLOCK, STOP_SIGNALS)
-        try:
-            udid = simctl("create", name, model["deviceTypeIdentifier"], model["runtime"]).strip()
-            signal.pthread_sigmask(signal.SIG_UNBLOCK, STOP_SIGNALS)
-            simctl("bootstatus", udid, "-b")
-            yield udid
-        finally:
-            try:
-                signal.pthread_sigmask(signal.SIG_BLOCK, STOP_SIGNALS)
-            finally:  # Also when a request to stop arrives just before the signals are held back.
-                delete_simulator(name)
+        udid = simctl("create", name, model["deviceTypeIdentifier"], model["runtime"]).strip()
+        simctl("bootstatus", udid, "-b")
+        yield udid
     finally:
         try:
-            signal.pthread_sigmask(signal.SIG_UNBLOCK, STOP_SIGNALS)
-        finally:
-            for number, handler in earlier_handlers.items():
-                signal.signal(number, handler)
+            hold_back()  # A request to stop must not interrupt the deletion.
+        finally:  # Also when a request arrives just before that.
+            try:
+                delete_simulator(name)
+            finally:
+                for number, handler in earlier_handlers.items():
+                    signal.signal(number, handler)
+    if requests:
+        raise SystemExit(128 + requests[0])
 
 
 def run_tool(command, log):
@@ -149,12 +151,15 @@ def kotlin_results(module, output):
 
 
 def run_kotlin(gradle, simulator, output):
+    executable = shutil.which(gradle)
+    if executable is None:
+        raise FileNotFoundError("Install Gradle 9.7.0 or pass its executable with --gradle")
     setup = output / "ios-kotlin.init.gradle"
     setup.write_text(GRADLE_SETUP)
     # One Gradle build for both modules. --continue lets the second suite run when the first one fails.
     tasks = [part for module in KOTLIN_MODULES
              for part in (f":{module}:{KOTLIN_TASK}", "--device", simulator, "--rerun")]
-    return run_tool([gradle, "-p", str(SOURCE), "--no-build-cache", "--continue", "--console=plain",
+    return run_tool([str(Path(executable).absolute()), "-p", str(SOURCE), "--no-build-cache", "--continue", "--console=plain",
                      "--init-script", str(setup), f"-PiosTestResults={output / 'ios-kotlin'}", *tasks], output / "ios-kotlin.log")
 
 
@@ -197,16 +202,12 @@ def main(arguments=None):
     parser.add_argument("--gradle", default="gradle", help="Installed Gradle 9.7.0 executable")
     parser.add_argument("--output", type=Path, help="A new directory for logs and results")
     args = parser.parse_args(arguments)
-    gradle = shutil.which(args.gradle)
-    if gradle is None:
-        parser.error("Install Gradle 9.7.0 or pass its executable with --gradle")
-    gradle = str(Path(gradle).absolute())
     output = args.output.resolve() if args.output else Path(tempfile.mkdtemp(prefix="cobra-ui-ios-"))
     if args.output:
         output.mkdir(parents=True, exist_ok=False)
 
     with booted_simulator() as simulator:
-        finished = {"Gradle": attempt(run_kotlin, gradle, simulator, output),
+        finished = {"Gradle": attempt(run_kotlin, args.gradle, simulator, output),
                     "xcodebuild": attempt(run_swift, simulator, output)}
         # Read only after both tools, so that a broken result of one suite does not stop another suite.
         passed = [report(module, lambda: kotlin_results(module, output)) for module in KOTLIN_MODULES]

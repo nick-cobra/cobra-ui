@@ -45,7 +45,7 @@ class RunTest(unittest.TestCase):
         self.swift = {"passedTests": 4, "expectedFailures": 0, "failedTests": 0, "testFailures": []}
         self.exits = {"gradle": 0, "xcodebuild": 0}
         self.gradle = "/tools/gradle"
-        self.commands, self.timeouts = [], []
+        self.commands, self.timeouts, self.finished = [], [], []
         self.stop_during, self.deletions_that_fail, self.simulator = None, 0, None
         self.deletion_error = subprocess.CalledProcessError(1, ["simctl"])
 
@@ -54,8 +54,6 @@ class RunTest(unittest.TestCase):
         self.timeouts.append(options.get("timeout"))
         tool = Path(command[0]).name
         text = ""
-        if self.stop_during and self.stop_during in command:
-            os.kill(os.getpid(), signal.SIGTERM)
         if tool == "gradle":
             for module, result in self.kotlin.items():
                 if result and any(task.startswith(f":{module}:") for task in command):
@@ -82,6 +80,9 @@ class RunTest(unittest.TestCase):
             if self.swift == "unreadable":
                 raise subprocess.CalledProcessError(1, command)
             text = json.dumps(self.swift)
+        if self.stop_during and self.stop_during in command:
+            os.kill(os.getpid(), signal.SIGTERM)
+        self.finished.append(command)
         code = self.exits.get(tool, 0)
         if code == "missing":
             raise FileNotFoundError(command[0])
@@ -185,15 +186,15 @@ class RunTest(unittest.TestCase):
                     self.run_main()
 
     def test_a_request_to_stop_as_the_cleanup_begins_still_deletes_the_simulator(self):
-        real, calls = signal.pthread_sigmask, []
+        real, calls = signal.signal, []
 
-        def interrupted(how, signals):
-            calls.append(how)
-            if calls == [signal.SIG_BLOCK, signal.SIG_UNBLOCK, signal.SIG_BLOCK]:
+        def interrupted(number, handler):
+            calls.append(number)
+            if len(calls) == len(run_ios_tests.STOP_SIGNALS) + 1:
                 os.kill(os.getpid(), signal.SIGTERM)
-            return real(how, signals)
+            return real(number, handler)
 
-        with mock.patch("signal.pthread_sigmask", interrupted), self.assertRaises(SystemExit):
+        with mock.patch("signal.signal", interrupted), self.assertRaises(SystemExit):
             self.run_main()
         self.assertIsNone(self.simulator)
 
@@ -208,12 +209,19 @@ class RunTest(unittest.TestCase):
             with self.subTest(moment):
                 self.setUp()
                 self.stop_during = moment
-                earlier = signal.getsignal(signal.SIGTERM)
+                earlier = signal.getsignal(signal.SIGTERM), signal.pthread_sigmask(signal.SIG_BLOCK, [])
                 with self.assertRaises(SystemExit) as stopped:
                     self.run_main()
                 self.assertEqual(stopped.exception.code, 143)
                 self.assertIsNone(self.simulator)
-                self.assertIs(signal.getsignal(signal.SIGTERM), earlier)
+                self.assertEqual((signal.getsignal(signal.SIGTERM), signal.pthread_sigmask(signal.SIG_BLOCK, [])), earlier)
+
+    def test_a_request_to_stop_does_not_wait_until_the_simulator_is_created(self):
+        self.stop_during = "create"
+        with self.assertRaises(SystemExit):
+            self.run_main()
+        self.assertFalse([command for command in self.finished if "create" in command])
+        self.assertIsNone(self.simulator)
 
     def test_a_kotlin_result_that_cannot_be_read_fails_its_suite_alone(self):
         for problem in ("cut off", "not a file"):
@@ -271,6 +279,14 @@ class RunTest(unittest.TestCase):
                     self.assertEqual(code, 1)
                     self.assertIn("cobra-ui: 3 tests ran, 0 failed", printed)
                     self.assertIn("CobraNavigation (Swift): 4 tests ran, 0 failed", printed)
+
+    def test_a_missing_gradle_does_not_stop_the_swift_suite(self):
+        self.gradle = None
+        code, printed = self.run_main()
+        self.assertEqual(code, 1)
+        self.assertIn("Install Gradle 9.7.0", printed)
+        self.assertIn("FAILED cobra-ui: no test ran", printed)
+        self.assertIn("CobraNavigation (Swift): 4 tests ran, 0 failed", printed)
 
     def test_kotlin_tests_are_never_taken_from_a_cache(self):
         self.run_main()
