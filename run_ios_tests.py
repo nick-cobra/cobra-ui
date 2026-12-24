@@ -7,9 +7,12 @@ import json
 from pathlib import Path
 import re
 import shutil
+import signal
 import subprocess
 import sys
 import tempfile
+import time
+import uuid
 import xml.etree.ElementTree as ElementTree
 
 SOURCE = Path(__file__).resolve().parent
@@ -19,9 +22,20 @@ SWIFT_SUITE = "CobraNavigation (Swift)"
 SWIFT_RESULT = "ios-swift.xcresult"
 TOOL_TIMEOUT_SECONDS = 30 * 60
 CLEANUP_TIMEOUT_SECONDS = 2 * 60
+DELETE_ATTEMPTS = 3
+STOP_SIGNALS = (signal.SIGINT, signal.SIGTERM, signal.SIGHUP)
 # By default Gradle starts the tests without booting the simulator. Compose then finds no Metal device.
-BOOTED_SIMULATOR = f"""allprojects {{
-    tasks.matching {{ it.name == "{KOTLIN_TASK}" }}.configureEach {{ standalone.set(false) }}
+# The results go to this run's own directory, so that no other run's results are counted.
+GRADLE_SETUP = f"""allprojects {{
+    afterEvaluate {{
+        tasks.matching {{ it.name == "{KOTLIN_TASK}" }}.configureEach {{
+            standalone.set(false)
+            def results = new File(gradle.startParameter.projectProperties["iosTestResults"], project.name)
+            binaryResultsDirectory.set(new File(results, "binary"))
+            reports.junitXml.outputLocation.set(new File(results, "xml"))
+            reports.html.outputLocation.set(new File(results, "html"))
+        }}
+    }}
 }}
 """
 
@@ -49,21 +63,52 @@ def simctl(*arguments, **options):
     return read_output("xcrun", "simctl", *arguments, **options)
 
 
+def stop(number, _frame):
+    signal.pthread_sigmask(signal.SIG_BLOCK, STOP_SIGNALS)  # A second request must not interrupt the cleanup.
+    raise SystemExit(128 + number)
+
+
+def delete_simulator(name):
+    """Delete the simulator of this run, also when its creation was cut off. An error if that is impossible."""
+    for attempt_number in range(1, DELETE_ATTEMPTS + 1):
+        try:
+            listing = json.loads(simctl("list", "devices", "--json", timeout=CLEANUP_TIMEOUT_SECONDS))
+            for device in [device for devices in listing["devices"].values() for device in devices]:
+                if device["name"] == name:
+                    simctl("delete", device["udid"], timeout=CLEANUP_TIMEOUT_SECONDS)
+            return
+        except (OSError, ValueError, subprocess.SubprocessError) as error:
+            print(f"Could not delete the simulator of this run, attempt {attempt_number}: {error}", flush=True)
+            time.sleep(1)
+    raise RuntimeError(f"The simulator {name} may still be there. Check with: xcrun simctl list devices")
+
+
 @contextmanager
 def booted_simulator():
     """A new simulator of this run only, so that no other simulator on the computer is changed."""
     model = choose_simulator(json.loads(simctl("list", "devices", "available", "--json")))
     print(f"The tests use {model['name']}, iOS {model['version']}", flush=True)
-    udid = simctl("create", "cobra-ui-tests", model["deviceTypeIdentifier"], model["runtime"]).strip()
+    name = f"cobra-ui-tests-{uuid.uuid4()}"
+    earlier_handlers = {number: signal.signal(number, stop) for number in STOP_SIGNALS}
     try:
-        simctl("bootstatus", udid, "-b")
-        yield udid
-    finally:
-        for action in ("shutdown", "delete"):
+        # A request to stop waits while the simulator is created or deleted, so that none is left behind.
+        signal.pthread_sigmask(signal.SIG_BLOCK, STOP_SIGNALS)
+        try:
+            udid = simctl("create", name, model["deviceTypeIdentifier"], model["runtime"]).strip()
+            signal.pthread_sigmask(signal.SIG_UNBLOCK, STOP_SIGNALS)
+            simctl("bootstatus", udid, "-b")
+            yield udid
+        finally:
             try:
-                simctl(action, udid, timeout=CLEANUP_TIMEOUT_SECONDS)
-            except subprocess.SubprocessError as error:
-                print(f"Could not {action} the simulator of this run: {error}", flush=True)
+                signal.pthread_sigmask(signal.SIG_BLOCK, STOP_SIGNALS)
+            finally:  # Also when a request to stop arrives just before the signals are held back.
+                delete_simulator(name)
+    finally:
+        try:
+            signal.pthread_sigmask(signal.SIG_UNBLOCK, STOP_SIGNALS)
+        finally:
+            for number, handler in earlier_handlers.items():
+                signal.signal(number, handler)
 
 
 def run_tool(command, log):
@@ -75,19 +120,26 @@ def run_tool(command, log):
                                   timeout=TOOL_TIMEOUT_SECONDS).returncode == 0
         except subprocess.TimeoutExpired:
             print(f"Stopped after {TOOL_TIMEOUT_SECONDS // 60} minutes", flush=True)
-        except OSError as error:
-            print(f"Could not start: {error}", flush=True)
     return False
+
+
+def attempt(run, *arguments):
+    """Whether the run was successful. A tool that cannot be prepared or started does not stop the next one."""
+    try:
+        return run(*arguments)
+    except OSError as error:
+        print(f"Could not start: {error}", flush=True)
+        return False
 
 
 def describe(test, message):
     return f"{test}: {message.splitlines()[0]}" if message else test
 
 
-def kotlin_results(module):
+def kotlin_results(module, output):
     """How many tests ran, how many failed, and the failures. Each test has its own element in the files."""
     ran, failures = 0, []
-    for path in sorted((SOURCE / module / "build/test-results" / KOTLIN_TASK).glob("*.xml")):
+    for path in sorted((output / "ios-kotlin" / module / "xml").glob("*.xml")):
         for case in ElementTree.parse(path).getroot().iter("testcase"):
             ran += case.find("skipped") is None
             problems = case.findall("failure") + case.findall("error")
@@ -97,17 +149,13 @@ def kotlin_results(module):
 
 
 def run_kotlin(gradle, simulator, output):
-    for module in KOTLIN_MODULES:
-        earlier = SOURCE / module / "build/test-results" / KOTLIN_TASK
-        if earlier.exists():
-            shutil.rmtree(earlier)
-    booted = output / "booted-simulator.init.gradle"
-    booted.write_text(BOOTED_SIMULATOR)
+    setup = output / "ios-kotlin.init.gradle"
+    setup.write_text(GRADLE_SETUP)
     # One Gradle build for both modules. --continue lets the second suite run when the first one fails.
     tasks = [part for module in KOTLIN_MODULES
              for part in (f":{module}:{KOTLIN_TASK}", "--device", simulator, "--rerun")]
     return run_tool([gradle, "-p", str(SOURCE), "--no-build-cache", "--continue", "--console=plain",
-                     "--init-script", str(booted), *tasks], output / "ios-kotlin.log")
+                     "--init-script", str(setup), f"-PiosTestResults={output / 'ios-kotlin'}", *tasks], output / "ios-kotlin.log")
 
 
 def run_swift(simulator, output):
@@ -158,13 +206,14 @@ def main(arguments=None):
         output.mkdir(parents=True, exist_ok=False)
 
     with booted_simulator() as simulator:
-        finished = {"Gradle": run_kotlin(gradle, simulator, output), "xcodebuild": run_swift(simulator, output)}
+        finished = {"Gradle": attempt(run_kotlin, gradle, simulator, output),
+                    "xcodebuild": attempt(run_swift, simulator, output)}
         # Read only after both tools, so that a broken result of one suite does not stop another suite.
-        passed = [report(module, lambda: kotlin_results(module)) for module in KOTLIN_MODULES]
+        passed = [report(module, lambda: kotlin_results(module, output)) for module in KOTLIN_MODULES]
         passed.append(report(SWIFT_SUITE, lambda: swift_results(output)))
-    for tool, successful in finished.items():
-        if not successful:
-            print(f"{tool} did not finish successfully. See its log in {output}")
+        for tool, successful in finished.items():
+            if not successful:
+                print(f"{tool} did not finish successfully. See its log in {output}", flush=True)
     return 0 if all(passed) and all(finished.values()) else 1
 
 

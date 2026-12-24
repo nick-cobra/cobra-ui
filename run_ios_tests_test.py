@@ -1,7 +1,9 @@
 import contextlib
 import io
 import json
+import os
 from pathlib import Path
+import signal
 import subprocess
 import tempfile
 import unittest
@@ -44,12 +46,16 @@ class RunTest(unittest.TestCase):
         self.exits = {"gradle": 0, "xcodebuild": 0}
         self.gradle = "/tools/gradle"
         self.commands, self.timeouts = [], []
+        self.stop_during, self.deletions_that_fail, self.simulator = None, 0, None
+        self.deletion_error = subprocess.CalledProcessError(1, ["simctl"])
 
     def tool(self, command, **options):
         self.commands.append(command)
         self.timeouts.append(options.get("timeout"))
         tool = Path(command[0]).name
         text = ""
+        if self.stop_during and self.stop_during in command:
+            os.kill(os.getpid(), signal.SIGTERM)
         if tool == "gradle":
             for module, result in self.kotlin.items():
                 if result and any(task.startswith(f":{module}:") for task in command):
@@ -57,9 +63,19 @@ class RunTest(unittest.TestCase):
         elif command[0] == "xcodebuild" and self.swift is not None:
             Path(command[command.index("-resultBundlePath") + 1]).mkdir()
         elif "simctl" in command and "list" in command:
-            text = json.dumps(SIMULATORS)
+            own = [{"name": self.simulator, "udid": "OWN"}] if self.simulator else []
+            text = json.dumps(SIMULATORS if "available" in command else {"devices": {"iOS": [
+                {"name": "cobra-ui-tests", "udid": "OTHER"}, *own]}})
         elif "simctl" in command and "create" in command:
             text = "OWN\n"
+            self.simulator = command[command.index("create") + 1]
+            if self.exits.get("create"):
+                raise subprocess.TimeoutExpired(command, 1)
+        elif "simctl" in command and "delete" in command:
+            if self.deletions_that_fail:
+                self.deletions_that_fail -= 1
+                raise self.deletion_error
+            self.simulator = None
         elif "bootstatus" in command and self.exits.get("boot"):
             raise subprocess.CalledProcessError(1, command)
         elif "xcresulttool" in command:
@@ -74,8 +90,8 @@ class RunTest(unittest.TestCase):
         return subprocess.CompletedProcess(command, code, stdout=text)
 
     def write_kotlin(self, module, tests, skipped, failures):
-        results = self.source / module / "build/test-results/iosSimulatorArm64Test"
-        results.mkdir(parents=True, exist_ok=True)
+        results = self.output / "ios-kotlin" / module / "xml"
+        results.mkdir(parents=True)
         outcomes = ['<failure message="No device&#10;at line 1"/>'] * failures + ["<skipped/>"] * skipped
         outcomes += [""] * (tests - len(outcomes))
         cases = "".join(f'<testcase classname="{module}.Broken" name="case{i}">{outcome}</testcase>'
@@ -85,7 +101,7 @@ class RunTest(unittest.TestCase):
     def run_main(self):
         printed = io.StringIO()
         with mock.patch("run_ios_tests.SOURCE", self.source), mock.patch("shutil.which", return_value=self.gradle), \
-                mock.patch("subprocess.run", side_effect=self.tool), contextlib.redirect_stdout(printed):
+                mock.patch("subprocess.run", side_effect=self.tool), mock.patch("time.sleep"), contextlib.redirect_stdout(printed):
             code = run_ios_tests.main(["--output", str(self.output)])
         return code, printed.getvalue()
 
@@ -123,19 +139,81 @@ class RunTest(unittest.TestCase):
                 self.assertEqual(code, 1)
                 self.assertIn(f"FAILED {name}: no test ran", printed)
 
-    def test_results_of_an_earlier_run_do_not_count(self):
-        self.write_kotlin("cobra-ui", 3, 0, 0)
+    def test_the_kotlin_results_of_other_runs_do_not_count(self):
+        shared = self.source / "cobra-ui/build/test-results/iosSimulatorArm64Test"
+        shared.mkdir(parents=True)
+        (shared / "TEST-a.xml").write_text('<testsuite><testcase classname="Other" name="run"/></testsuite>')
         self.kotlin["cobra-ui"] = None
         code, printed = self.run_main()
         self.assertEqual(code, 1)
         self.assertIn("FAILED cobra-ui: no test ran", printed)
+        gradle = next(command for command in self.commands if command[0] == self.gradle)
+        self.assertIn(f"-PiosTestResults={self.output.resolve() / 'ios-kotlin'}", gradle)
 
-    def test_earlier_results_that_cannot_be_removed_stop_the_run(self):
-        results = self.source / "cobra-ui/build/test-results/iosSimulatorArm64Test"
-        results.parent.mkdir(parents=True)
-        results.write_text("not a directory")
-        with self.assertRaises(NotADirectoryError):
+    def test_a_suite_that_cannot_be_prepared_does_not_stop_the_other_one(self):
+        for blocked, lines in {
+            "ios-kotlin.init.gradle": ("FAILED cobra-ui: no test ran", "CobraNavigation (Swift): 4 tests ran, 0 failed"),
+            "ios-kotlin.log": ("FAILED cobra-ui: no test ran", "CobraNavigation (Swift): 4 tests ran, 0 failed"),
+            "ios-swift.log": ("cobra-ui: 3 tests ran, 0 failed", "FAILED CobraNavigation (Swift): no test ran"),
+        }.items():
+            with self.subTest(blocked):
+                self.setUp()
+                create = run_ios_tests.booted_simulator
+
+                @contextlib.contextmanager
+                def block_a_file():
+                    with create() as udid:
+                        (self.output / blocked).mkdir()
+                        yield udid
+
+                with mock.patch("run_ios_tests.booted_simulator", block_a_file):
+                    code, printed = self.run_main()
+                self.assertEqual(code, 1)
+                for line in lines:
+                    self.assertIn(line, printed)
+
+    def test_a_simulator_that_is_left_behind_fails_the_run(self):
+        for error in (subprocess.CalledProcessError(1, ["simctl"]), OSError("xcrun")):
+            with self.subTest(error):
+                self.setUp()
+                self.deletion_error, self.deletions_that_fail = error, 2
+                self.assertEqual(self.run_main()[0], 0)
+                self.assertIsNone(self.simulator)
+                self.setUp()
+                self.deletion_error, self.deletions_that_fail = error, 3
+                with self.assertRaisesRegex(RuntimeError, "may still be there"):
+                    self.run_main()
+
+    def test_a_request_to_stop_as_the_cleanup_begins_still_deletes_the_simulator(self):
+        real, calls = signal.pthread_sigmask, []
+
+        def interrupted(how, signals):
+            calls.append(how)
+            if calls == [signal.SIG_BLOCK, signal.SIG_UNBLOCK, signal.SIG_BLOCK]:
+                os.kill(os.getpid(), signal.SIGTERM)
+            return real(how, signals)
+
+        with mock.patch("signal.pthread_sigmask", interrupted), self.assertRaises(SystemExit):
             self.run_main()
+        self.assertIsNone(self.simulator)
+
+    def test_a_simulator_whose_creation_was_cut_off_is_deleted(self):
+        self.exits["create"] = True
+        with self.assertRaises(subprocess.TimeoutExpired):
+            self.run_main()
+        self.assertIsNone(self.simulator)
+
+    def test_a_request_to_stop_still_deletes_the_simulator(self):
+        for moment in ("create", "bootstatus", "test", "delete"):
+            with self.subTest(moment):
+                self.setUp()
+                self.stop_during = moment
+                earlier = signal.getsignal(signal.SIGTERM)
+                with self.assertRaises(SystemExit) as stopped:
+                    self.run_main()
+                self.assertEqual(stopped.exception.code, 143)
+                self.assertIsNone(self.simulator)
+                self.assertIs(signal.getsignal(signal.SIGTERM), earlier)
 
     def test_a_kotlin_result_that_cannot_be_read_fails_its_suite_alone(self):
         for problem in ("cut off", "not a file"):
@@ -145,7 +223,7 @@ class RunTest(unittest.TestCase):
                 def write_unreadable(module, *result):
                     type(self).write_kotlin(self, module, *result)
                     if module == "cobra-navigation":
-                        path = self.source / module / "build/test-results/iosSimulatorArm64Test/TEST-b.xml"
+                        path = self.output / "ios-kotlin" / module / "xml/TEST-b.xml"
                         path.write_text("<testsuite><testcase") if problem == "cut off" else path.mkdir()
 
                 with mock.patch.object(self, "write_kotlin", write_unreadable):

@@ -54,7 +54,8 @@ jobs:
       - name: Run the iOS tests
         # Also after a packaging failure, so that every pull request shows both results.
         if: ${{ !cancelled() && runner.os == 'macOS' }}
-        run: python3 run_ios_tests.py --output "$RUNNER_TEMP/ios-tests"
+        # exec: a cancelled run then signals the script itself, so that it can try to delete its simulator.
+        run: exec python3 run_ios_tests.py --output "$RUNNER_TEMP/ios-tests"
       - name: Show the logs on failure
         if: failure()
         shell: bash
