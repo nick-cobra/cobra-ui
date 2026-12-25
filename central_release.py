@@ -186,7 +186,8 @@ class Central:
         if (str(answer.get("deploymentId")).lower(), answer.get("deploymentName")) != (deployment, name) \
                 or answer.get("deploymentState") not in STATES \
                 or not isinstance(answer.get("errors"), (dict, type(None))):
-            raise Unclear(f"Central's answer does not describe deployment {deployment}")
+            raise Unclear(f"Central's answer does not describe deployment {deployment}. If this does not change, drop "
+                          f"{name} in the Central Portal if it is there, and use a new version")
         if answer["deploymentState"] == "VALIDATED" and answer.get("errors"):
             raise Unclear(f"Central says that deployment {deployment} is VALIDATED, and also that it has errors")
         return answer
@@ -315,8 +316,8 @@ class Release:
 
     def requested(self, record):
         return ("Publication was already requested, and the request is never sent again. Next: finish. If the "
-                f"Central Portal still shows {record['name']} as VALIDATED, publish it there. If you do not want to "
-                "publish it any more, drop it there and use a new version")
+                f"Central Portal still shows {record['name']} as VALIDATED, publish it there, or "
+                "drop it there and use a new version. If it shows FAILED, drop it there and use a new version")
 
     def next_step(self, answer):
         """What the maintainer does about a deployment that is not VALIDATED."""

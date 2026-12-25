@@ -713,7 +713,8 @@ class GuardTest(ReleaseTestCase):
             self.fake.answers["status"] = wrong
             for action in (self.upload, self.publish):
                 with self.subTest(wrong, action=action.__name__):
-                    self.assert_stops(action, "does not describe|not a JSON object", Unclear)
+                    self.assert_stops(action, f"does not describe.*drop {right['deploymentName']} in|not a JSON object",
+                                      Unclear)
         self.fake.answers["status"] = {**right, "errors": {"pkg": 42}}
         for action in (self.upload, self.publish):
             self.assert_stops(action, "VALIDATED, and also that it has errors", Unclear)
