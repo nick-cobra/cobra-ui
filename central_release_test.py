@@ -747,7 +747,11 @@ class GuardTest(ReleaseTestCase):
                      b'{"message": "Try again", "message": "Deployment not found"}',
                      b'{"message": "Try again", "error": {"message": "Deployment not found"}}',
                      b'{"message": "Deployment not found", "other": "\xff"}',
-                     json.dumps({**GONE, "httpStatus": 403}).encode()):
+                     *(json.dumps(answer).encode() for answer in (
+                         {**GONE, "httpStatus": 403}, {**GONE, "errorCode": 10403},
+                         {**GONE, "deploymentState": "FAILED"},
+                         {**GONE, "data": {"deploymentState": "PUBLISHED"}}, {"error": {**GONE, "httpStatus": 403}},
+                         {"httpStatus": 403, "error": {"message": "Deployment not found"}}))):
             self.fake.error = text
             for action in (self.prepare, self.upload):
                 with self.subTest(text, action=action.__name__):

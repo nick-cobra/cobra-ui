@@ -74,11 +74,14 @@ def read_token(path):
 def says_deployment_is_gone(content, deployment):
     """Central's own answer about this deployment, and not any other 404, such as a web page."""
     answer = strict_json(content) or {}
-    # The API description has the message at the top, and the real API has it in "error".
-    if isinstance(answer.get("error"), dict) and "message" not in answer:
+    # The real API puts its error in "error", and nothing beside it. The API description has it at the top.
+    if list(answer) == ["error"] and isinstance(answer["error"], dict):
         answer = answer["error"]
-    message = answer.get("message") if answer.get("httpStatus", 404) == 404 else None
-    return isinstance(message, str) and re.fullmatch(
+    expected = {"httpStatus": 404, "errorCode": 10404, "explanation": None, "data": None}
+    message = answer.get("message")
+    return isinstance(message, str) and all(
+        name in expected and value == expected[name] for name, value in answer.items() if name != "message"
+    ) and re.fullmatch(
         rf"deployment( with provided id)?( {deployment})? not found\.?", message, re.IGNORECASE) is not None
 
 
