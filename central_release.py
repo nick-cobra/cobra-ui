@@ -51,7 +51,7 @@ INTERRUPTIONS = (Unclear, OSError, KeyboardInterrupt)
 
 
 class NoRedirect(urllib.request.HTTPRedirectHandler):
-    # A redirect would take the token to another address.
+    # A redirect would take the token to another address, or a download to one without a verified connection.
     def redirect_request(self, *_):
         return None
 
@@ -59,7 +59,8 @@ class NoRedirect(urllib.request.HTTPRedirectHandler):
 class OneLength(urllib.request.BaseHandler):
     """Accepts only answers with one length, or in chunks. Python reads some part of any other one without a word."""
     def http_response(self, _, answer):
-        lengths, chunks = (answer.headers.get_all(name, []) for name in ("Content-Length", "Transfer-Encoding"))
+        lengths, chunks = ([value.strip(" \t") for value in answer.headers.get_all(name, [])]
+                           for name in ("Content-Length", "Transfer-Encoding"))
         if answer.status == 204:
             clear = not chunks and lengths in ([], ["0"])
         else:
@@ -73,8 +74,6 @@ class OneLength(urllib.request.BaseHandler):
 
 
 OPENER = urllib.request.build_opener(NoRedirect, OneLength)
-# The public files need no token, so they may come from another address.
-PUBLIC_OPENER = urllib.request.build_opener(OneLength)
 
 
 def read_token(path):
@@ -95,6 +94,8 @@ def says_deployment_is_gone(content, deployment):
     # The real API puts its error in "error", and nothing beside it. The API description has it at the top.
     if list(answer) == ["error"] and isinstance(answer["error"], dict):
         answer = answer["error"]
+    elif not {"httpStatus", "errorCode"} <= set(answer):
+        return False
     expected = {"httpStatus": 404, "errorCode": 10404, "explanation": None, "data": None}
     message = answer.get("message")
     return isinstance(message, str) and all(
@@ -262,14 +263,15 @@ class Central:
         question = {"namespace": central_files.GROUP, "name": module, "version": version}
         answer = self.json("GET", "published", question)
         # It must not name another module, if it names one.
-        if not isinstance(answer.get("published"), bool) or {**question, **answer} != {**answer, **question}:
+        if not isinstance(answer.get("published"), bool) or {**question, **answer} != {**answer, **question} \
+                or answer.get("errors"):
             raise Unclear("Central did not say whether the version is published")
         return answer["published"]
 
     def public_file(self, path):
         """The public bytes of PATH, read without the token, or None when it is not there."""
         try:
-            with PUBLIC_OPENER.open(f"{self.public}/{path}", timeout=120) as answer:
+            with OPENER.open(f"{self.public}/{path}", timeout=120) as answer:
                 if answer.status != 200:
                     raise Unclear(f"the public repository answered {answer.status}")
                 return answer.read()

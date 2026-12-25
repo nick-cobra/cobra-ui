@@ -474,12 +474,15 @@ class RefusalTest(ReleaseTestCase):
 
             with mock.patch.object(Central, "public_file", broken):
                 self.assert_stops(self.finish, message)
-        with mock.patch.object(central_release.PUBLIC_OPENER, "open", side_effect=ValueError("bad redirect")):
+        with mock.patch.object(central_release.OPENER, "open", side_effect=ValueError("bad redirect")):
             self.assert_stops(self.finish, "bad redirect")
         # A part of a file is not a different file.
         for status, message in ((204, "is not clear"), (206, "answered 206"), (500, "answered 500")):
             self.fake.answers["public"] = status
             self.assert_stops(self.finish, message)
+        self.fake.answers["public"], self.fake.extra = 302, [("Location", "/elsewhere")]
+        self.assert_stops(self.finish, "answered 302")
+        self.assertEqual(self.fake.redirected, [])
 
 
 class ProblemTest(ReleaseTestCase):
@@ -765,12 +768,16 @@ class GuardTest(ReleaseTestCase):
         self.assert_stops(self.prepare, "Central answered 500", Unclear)
         self.fake.answers["status"] = 404
         for text in (b"<html>Deployment not found</html>", b"Deployment not found", b'"Deployment not found"', b"",
-                     b'{"error": {"message": "Not found"}}', b'{"message": "Namespace not found"}',
-                     b'{"message": "Deployment not found or not allowed"}', b'{"message": 42}', b'{"error": "text"}',
-                     json.dumps({"message": f"Deployment {deployment_id(2)} not found"}).encode(),
-                     b'{"message": "Try again", "message": "Deployment not found"}',
+                     b'{"error": {"message": "Not found"}}', b'{"error": {"message": "Namespace not found"}}',
+                     b'{"error": {"message": "Deployment not found or not allowed"}}', b'{"error": {"message": 42}}',
+                     b'{"error": "text"}',
+                     json.dumps({"error": {"message": f"Deployment {deployment_id(2)} not found"}}).encode(),
+                     b'{"error": {"message": "Try again", "message": "Deployment not found"}}',
                      b'{"message": "Try again", "error": {"message": "Deployment not found"}}',
-                     b'{"message": "Deployment not found", "other": "\xff"}',
+                     json.dumps(GONE).encode().replace(b"Deployment", b"\xffDeployment"),
+                     json.dumps(GONE).encode().replace(b"provided", b"provided\xff"),
+                     b'{"message": "Deployment not found"}',
+                     b'{"message": "Deployment not found", "httpStatus": 404}',
                      *(json.dumps(answer).encode() for answer in (
                          {**GONE, "httpStatus": 403}, {**GONE, "errorCode": 10403},
                          {**GONE, "deploymentState": "FAILED"},
@@ -782,7 +789,7 @@ class GuardTest(ReleaseTestCase):
                     self.assert_stops(action, "Central answered 404", Unclear)
         self.assertEqual(self.release().records(), records)
         for text in (b'{"error": {"message": "Deployment not found"}}', json.dumps(GONE).encode(),
-                     json.dumps({"message": f"Deployment {deployment_id(1)} not found"}).encode()):
+                     json.dumps({**GONE, "message": f"Deployment {deployment_id(1)} not found"}).encode()):
             self.fake.error = text
             with self.subTest(text):
                 self.assert_stops(self.upload, "Central does not know this deployment")
@@ -791,6 +798,7 @@ class GuardTest(ReleaseTestCase):
         length, chunks = "Content-Length: ", "Transfer-Encoding: "
         for status, lines, accepted in (
                 (200, [length + "5"], True), (200, [chunks + "chunked"], True), (200, [chunks + "Chunked"], True),
+                (200, [length + "5 \t"], True), (200, [chunks + "chunked "], True), (204, [length + "0 "], True),
                 (204, [], True), (204, [length + "0"], True),
                 (200, [], False), (200, [length + "5", length + "5"], False),
                 (200, [length + "5", length + "9"], False),
@@ -817,6 +825,8 @@ class GuardTest(ReleaseTestCase):
             self.fake.answers = {"published": {"published": False, **field}}
             with self.subTest(field):
                 self.assert_stops(self.upload, "a success and an error", Unclear)
+        self.fake.answers = {"published": {"published": False, "errors": {"common": ["Try again"]}}}
+        self.assert_stops(self.upload, "did not say whether", Unclear)
         self.fake.answers.clear()
         self.upload()
         self.fake.answers["status"] = {"deploymentId": deployment_id(1), "deploymentName": self.record()["name"],
