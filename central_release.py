@@ -283,15 +283,16 @@ class Central:
     def public_file(self, path):
         """The public bytes of PATH, read without the token, or None when it is not there."""
         try:
-            with OPENER.open(f"{self.public}/{path}", timeout=120) as answer:
-                if answer.status != 200:
+            try:
+                answer = OPENER.open(f"{self.public}/{path}", timeout=120)
+            except urllib.error.HTTPError as error:
+                answer = error
+            with answer:
+                if answer.status not in (200, 404):
                     raise Unclear(f"the public repository answered {answer.status}")
-                return answer.read()
-        except urllib.error.HTTPError as error:
-            with error:
-                if error.code == 404:
-                    return None
-            raise Unclear(f"{path}: the public repository answered {error.code}") from None
+                # An answer that is cut off says nothing, also when it is a 404.
+                content = answer.read()
+                return content if answer.status == 200 else None
         except (Unclear, OSError, ValueError, http.client.HTTPException) as error:
             raise Unclear(f"{path}: {error}") from None
 
@@ -537,30 +538,33 @@ class Release:
         if not self.records():
             raise Stop(f"This account has no record of {self.version}. Run finish on the Mac and account that "
                        "prepared it")
+        # A bundle that was never sent cannot be public, but the current one still decides the advice.
+        records = [record for record in self.records() if record["uploadStarted"] or record == self.current()]
+        for record in records:
+            bundle = self.path(record) / "bundle.zip"
+            if not record["files"] or central_files.digest(bundle) != record["sha256"] \
+                    or central_files.bundle_files(bundle) != record["files"]:
+                raise Stop(f"The record in {bundle.parent} does not fit its bundle.zip, so nothing can be compared. "
+                           "Restore this directory from a backup. Next: finish")
         public = {}
 
         def differs(path, sha256):
             if path not in public:
                 try:
                     content = self.central.public_file(path)
-                    public[path] = content and hashlib.sha256(content).hexdigest()
+                    public[path] = None if content is None else hashlib.sha256(content).hexdigest()
                 except Unclear as error:
                     public[path] = error
             return isinstance(public[path], str) and public[path] != sha256
 
         # An earlier bundle can have been published in the Central Portal.
-        for record in reversed(self.records()):
+        for record in reversed(records):
             if not any([differs(path, sha256) for path, sha256 in record["files"].items()]):
                 break
         else:
             record = self.current()
             raise Stop("These public files are not the recorded ones. Do not repair this version, use a new one:\n"
                        + "\n".join(path for path, sha256 in record["files"].items() if differs(path, sha256)))
-        bundle = self.path(record) / "bundle.zip"
-        if not record["files"] or central_files.digest(bundle) != record["sha256"] \
-                or central_files.bundle_files(bundle) != record["files"]:
-            raise Stop(f"The record in {bundle.parent} does not fit its bundle.zip, so nothing is proven. Restore this "
-                       "directory from a backup. Next: finish")
         missing = [path for path in record["files"] if public[path] is None]
         unreadable = [str(public[path]) for path in record["files"] if isinstance(public[path], Unclear)]
         if missing or unreadable:
@@ -576,12 +580,15 @@ class Release:
         if unreadable:
             listed += "These files could not be read, which does not mean that they are missing:\n"
             listed += "\n".join(unreadable) + "\n"
-        if record["uploadStarted"] and not record["deployment"]:
-            return f"{listed}{self.interrupted_upload(record)}."
-        if not missing:
+        interrupted = record["uploadStarted"] and not record["deployment"]
+        if not missing and not interrupted:
             return f"{listed}Run finish again later. If this does not change, look whether {PUBLIC} opens in a browser"
         if record["publishRequested"]:
             advice = self.requested(record) + "."
+        elif interrupted:
+            advice = self.interrupted_upload(record) + "."
+            if not missing:
+                return listed + advice
         else:
             advice = ("This command has not requested publication. If the version was not published in the Central "
                       "Portal either, the next step is upload. It sends a new bundle, or shows the state of one "

@@ -121,6 +121,9 @@ class Handler(http.server.BaseHTTPRequestHandler):
             if self.headers.get("Authorization"):
                 fake.problems.append("the token was sent to the public repository")
             planned = fake.answers.get("public")
+            if planned == "cut off":
+                self.wfile.write(b"HTTP/1.1 404 Not Found\r\nContent-Length: 500\r\n\r\nNot")
+                return self.close()
             content = (fake.public or {}).get("/".join(part[2:]))
             return self.answer(planned or (404 if content is None else 200), content or b"")
         if part[1] == "elsewhere":
@@ -547,6 +550,12 @@ class RefusalTest(ReleaseTestCase):
             self.finish()
         self.assertIn("does not mean that they are missing", str(caught.exception))
         self.assertNotIn("new version", str(caught.exception))
+        self.fake.answers["public"] = "cut off"
+        self.assert_stops(self.finish, "not be read, which does not mean that they are missing")
+        del self.fake.answers["public"]
+        self.fake.public[path] = b""
+        self.assert_stops(self.finish, f"use a new one:\n{path}")
+        self.fake.public[path] = content
         # A part of a file is not a different file.
         for status, message in ((204, "is not clear"), (206, "answered 206"), (500, "answered 500")):
             self.fake.answers["public"] = status
@@ -563,8 +572,9 @@ class RefusalTest(ReleaseTestCase):
         record, bundle = self.record(), (directory / "bundle.zip").read_bytes()
         some = dict(list(record["files"].items())[1:])
         empty = b"PK\5\6" + bytes(18)
+        wrong = {**record["files"], next(iter(some)): "0" * 64}
         for files, content, sha256 in (
-                ({}, bundle, record["sha256"]), (some, bundle, record["sha256"]),
+                (wrong, bundle, record["sha256"]), ({}, bundle, record["sha256"]), (some, bundle, record["sha256"]),
                 (record["files"], bundle + b"more", record["sha256"]), ({}, empty, hashlib.sha256(empty).hexdigest())):
             (directory / "record.json").write_text(json.dumps({**record, "files": files, "sha256": sha256}))
             (directory / "bundle.zip").write_bytes(content)
@@ -633,6 +643,8 @@ class ProblemTest(ReleaseTestCase):
                     self.assert_stops(action, look)
                 self.assertEqual(len(self.fake.uploads), sent)
                 self.fake.answers.clear()
+                # It can have been published in the portal, and not every file is there yet.
+                self.assert_stops(self.finish, f"(?s)not public.*{look}.*still misses files after a day, use a new")
                 # The maintainer drops what the portal shows.
                 self.fake.deployments.clear()
                 self.answers = ["none"]
