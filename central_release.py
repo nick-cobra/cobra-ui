@@ -77,7 +77,7 @@ def says_deployment_is_gone(content, deployment):
     # The API description has the message at the top, and the real API has it in "error".
     if isinstance(answer.get("error"), dict) and "message" not in answer:
         answer = answer["error"]
-    message = answer.get("message")
+    message = answer.get("message") if answer.get("httpStatus", 404) == 404 else None
     return isinstance(message, str) and re.fullmatch(
         rf"deployment( with provided id)?( {deployment})? not found\.?", message, re.IGNORECASE) is not None
 
@@ -536,9 +536,13 @@ def build_bundle(source, version, key, gradle, workspace):
     """Build the reviewed commit, not the working directory, and pack it."""
     if not re.fullmatch(r"[0-9A-F]{40}", key):
         raise Stop("Pass the key's full fingerprint: 40 characters, without spaces")
-    if subprocess.run(["gpg", "--batch", "--list-secret-keys", key], stdout=subprocess.DEVNULL,
-                      stderr=subprocess.DEVNULL).returncode:
+    listing = subprocess.run(["gpg", "--batch", "--with-colons", "--list-secret-keys", key], stdout=subprocess.PIPE,
+                             stderr=subprocess.DEVNULL, text=True)
+    if listing.returncode:
         raise Stop(f"GnuPG has no private key {key}")
+    # GnuPG also finds a key by its subkey. The primary key comes first.
+    if [line.split(":")[9] for line in listing.stdout.splitlines() if line.startswith("fpr:")][:1] != [key]:
+        raise Stop(f"{key} is a subkey, and Central cannot verify it. Pass the primary key's fingerprint")
     exported, verified = workspace / "source", workspace / "verified"
     commit = export_reviewed(source, exported)
     subprocess.run([sys.executable, str(exported / "verify_packaging.py"), "--check-contracts", "--version", version,

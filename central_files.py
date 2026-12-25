@@ -76,8 +76,9 @@ def signed_by(path, key):
         ["gpg", "--batch", "--status-fd", "1", "--verify", f"{path}.asc", str(path)],
         stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, text=True,
     )
-    valid = [line.split()[2] for line in result.stdout.splitlines() if line.startswith("[GNUPG:] VALIDSIG ")]
-    return result.returncode == 0 and valid == [key]
+    # The key that signed is the first field, and the primary key that it belongs to is the last one.
+    valid = [line.split() for line in result.stdout.splitlines() if line.startswith("[GNUPG:] VALIDSIG ")]
+    return result.returncode == 0 and [(fields[2], fields[-1]) for fields in valid] == [(key, key)]
 
 
 def check_files(repository, version, android_only=False, key=None, verify=signed_by):

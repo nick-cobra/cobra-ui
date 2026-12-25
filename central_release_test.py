@@ -746,7 +746,8 @@ class GuardTest(ReleaseTestCase):
                      json.dumps({"message": f"Deployment {deployment_id(2)} not found"}).encode(),
                      b'{"message": "Try again", "message": "Deployment not found"}',
                      b'{"message": "Try again", "error": {"message": "Deployment not found"}}',
-                     b'{"message": "Deployment not found", "other": "\xff"}'):
+                     b'{"message": "Deployment not found", "other": "\xff"}',
+                     json.dumps({**GONE, "httpStatus": 403}).encode()):
             self.fake.error = text
             for action in (self.prepare, self.upload):
                 with self.subTest(text, action=action.__name__):
@@ -909,6 +910,15 @@ class GuardTest(ReleaseTestCase):
             central_release.build_bundle(self.root, VERSION, "ABCD", "gradle", self.root)
         with mock.patch("subprocess.run", return_value=mock.Mock(returncode=2)):
             with self.assertRaisesRegex(Stop, f"no private key {KEY}"):
+                central_release.build_bundle(self.root, VERSION, KEY, "gradle", self.root)
+        listing = f"sec:u:\nfpr:::::::::{'B' * 40}:\nssb:u:\nfpr:::::::::{KEY}:\n"
+        with mock.patch("subprocess.run", return_value=mock.Mock(returncode=0, stdout=listing)):
+            with self.assertRaisesRegex(Stop, "is a subkey"):
+                central_release.build_bundle(self.root, VERSION, KEY, "gradle", self.root)
+        listing = f"sec:u:\nfpr:::::::::{KEY}:\nssb:u:\nfpr:::::::::{'B' * 40}:\n"
+        with mock.patch("subprocess.run", return_value=mock.Mock(returncode=0, stdout=listing)), \
+                mock.patch.object(central_release, "export_reviewed", side_effect=Stop("the key is fine")):
+            with self.assertRaisesRegex(Stop, "the key is fine"):
                 central_release.build_bundle(self.root, VERSION, KEY, "gradle", self.root)
 
 

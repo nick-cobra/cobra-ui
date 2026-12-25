@@ -3,6 +3,7 @@ import hashlib
 from pathlib import Path
 import tempfile
 import unittest
+from unittest import mock
 import zipfile
 
 import central_files
@@ -183,6 +184,16 @@ class CentralFilesTest(unittest.TestCase):
     def test_bundle_signed_by_another_key_is_refused(self):
         with self.assertRaisesRegex(ValueError, "no valid signature"):
             self.bundle(signer=lambda path, key: fake_sign(path, "B" * 40))
+
+    def test_only_the_primary_key_itself_counts_as_the_signer(self):
+        key, other = "A" * 40, "B" * 40
+        for signer, primary, status, expected in ((key, key, 0, True), (key, other, 0, False), (other, key, 0, False),
+                                                  (other, other, 0, False), (key, key, 1, False)):
+            line = f"[GNUPG:] VALIDSIG {signer} 2026-12-25 1798180785 0 4 0 1 10 00 {primary}\n"
+            result = mock.Mock(returncode=status, stdout=f"[GNUPG:] NEWSIG\n{line}")
+            with self.subTest(signer=signer, primary=primary, status=status), \
+                    mock.patch("subprocess.run", return_value=result):
+                self.assertEqual(central_files.signed_by(Path("file"), key), expected)
 
 
 if __name__ == "__main__":
