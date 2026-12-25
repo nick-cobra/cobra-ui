@@ -142,7 +142,8 @@ class Handler(http.server.BaseHTTPRequestHandler):
             return self.json({})
         kind = {"POST deployment": "publish", "DELETE deployment": "drop"}.get(f"{self.command} {part[2]}", part[2])
         fake.requests.append(kind)
-        verb = {"upload": "POST", "status": "POST", "publish": "POST", "drop": "DELETE"}.get(kind, "GET")
+        verb = {"upload": "POST", "status": "POST", "publish": "POST", "drop": "DELETE",
+                "deployments": "GET", "published": "GET"}.get(kind)
         if self.command != verb:
             fake.problems.append(f"{self.command} for {kind}")
             return self.answer(405)
@@ -391,8 +392,11 @@ class StateTableTest(ReleaseTestCase):
         self.assert_stops(self.prepare, "not retired")
         self.assert_stops(self.release().publish, "drop was requested")
         self.release().status()
-        self.assertIn("Next: drop", self.said[-1])
+        self.assertIn("drop this deployment in the Central Portal", self.said[-1])
+        # Central may still carry it out, so nothing is sent again.
         self.fake.drops_work = True
+        self.assert_stops(self.release().drop, "drop was requested")
+        self.fake.deployments.clear()
         self.release().drop()
         self.assertTrue(self.record()["retired"])
 
@@ -405,7 +409,7 @@ class StateTableTest(ReleaseTestCase):
                 self.fake.answers["publish"] = interruption
                 with self.assertRaises(Unclear):
                     self.release().publish()
-                self.assert_stops(self.release().upload, "nothing was sent")
+                self.assert_stops(self.release().upload, "nothing was sent|already on Maven Central")
                 self.assert_stops(self.prepare, "not retired|already on Maven Central")
                 if interruption == "lost before":
                     self.release().status()
@@ -435,6 +439,12 @@ class StateTableTest(ReleaseTestCase):
         self.fake.public[path] = content
         self.release().finish()
         self.assertTrue(self.record()["finished"])
+
+    def test_nothing_is_built_for_a_version_that_is_already_public(self):
+        self.fake.published = True
+        self.release().directory.mkdir()
+        self.assert_stops(self.prepare, "already on Maven Central")
+        self.assertEqual(self.builds, 0)
 
     def test_version_that_is_already_on_central(self):
         self.prepare()
@@ -468,7 +478,9 @@ class ChangedIdentityTest(ReleaseTestCase):
             with self.subTest(state):
                 self.start()
                 self.uploaded(state)
-                self.assert_stops(lambda: self.prepare(NEW_KEY), "from the next version")
+                self.fake.after_publish = state
+                self.assert_stops(lambda: self.prepare(NEW_KEY), "from the next version" if state == "PUBLISHING"
+                                  else "already on Maven Central")
                 self.assertEqual(len(self.release().attempts()), 1)
 
     def test_new_key_after_a_drop_that_central_has_not_confirmed(self):
@@ -660,7 +672,7 @@ class GuardTest(ReleaseTestCase):
         self.answers = ["attempt 1"]
         with self.assertRaisesRegex(Stop, "not confirmed the drop"):
             self.release().drop()
-        self.assert_stops(self.release().publish, "Next: drop")
+        self.assert_stops(self.release().publish, "drop was requested")
         # Central carries the first drop out later. Status finds that, and the other one stays.
         dropped = [item for item in self.record()["deployments"] if item["dropRequested"]][0]["id"]
         del self.fake.deployments[dropped]
@@ -781,26 +793,92 @@ class GuardTest(ReleaseTestCase):
         self.fake.published = False
         self.assert_stops(self.prepare, "already on Maven Central")
 
-    def test_repeated_drop_finishes_the_first_one(self):
-        for late_state in ("VALIDATED", "FAILED"):
-            with self.subTest(late_state):
-                self.start()
-                self.repeat_drop(late_state)
+    def test_possible_publication_is_named_before_any_other_deployment(self):
+        self.uploaded("VALIDATED")
+        (item,) = self.fake.deployments.values()
+        others = [self.fake.add(item["name"], item["content"], "VALIDATED") for _ in range(3)]
+        self.release().save_publishing(others[1], True)
+        self.fake.deployments[others[1]]["state"] = "PUBLISHING"
+        self.fake.after_publish = "PUBLISHING"
+        self.assert_stops(self.release().status, f"Deployment {others[1]} of this version is PUBLISHING")
 
-    def repeat_drop(self, late_state):
-        self.fake.first_state = "VALIDATED"
-        self.lose_two_uploads()
+    def test_unconfirmed_drop_blocks_the_next_one(self):
+        self.lose_and_find_two()
         self.fake.drops_work = False
         self.answers = ["attempt 1"]
         with self.assertRaisesRegex(Stop, "not confirmed the drop"):
             self.release().drop()
-        self.fake.first_state = late_state
-        late = self.fake.late_upload()
-        self.release().resolve(found=late)
-        self.fake.drops_work = True
-        self.answers = ["attempt 1"]
+        self.assert_stops(self.release().drop, "drop was requested")
+
+    def test_refused_drop_can_be_asked_for_again(self):
+        self.uploaded("VALIDATED")
+        self.fake.answers["drop"] = 403
+        self.answers = ["attempt 1", "attempt 1"]
+        with self.assertRaisesRegex(Stop, "Central refused to drop"):
+            self.release().drop()
         self.release().drop()
-        self.assertEqual(list(self.fake.deployments), [late])
+        self.assertTrue(self.record()["retired"])
+
+    def test_drop_that_failed_for_another_reason_is_not_repeated(self):
+        for answer in (429, 500, "lost before"):
+            with self.subTest(answer):
+                self.start()
+                self.uploaded("VALIDATED")
+                self.fake.answers["drop"] = answer
+                self.answers = ["attempt 1"]
+                with self.assertRaises((Refused, Unclear)):
+                    self.release().drop()
+                self.assert_stops(self.release().drop, "drop was requested")
+
+    def test_attempt_is_on_the_disk_before_its_upload(self):
+        self.prepare()
+        synced, upload = [], Central.upload
+        with mock.patch.object(central_release, "sync", synced.append), \
+                mock.patch.object(Central, "upload", lambda *arguments: synced.append("upload") or upload(*arguments)):
+            self.release().upload()
+        self.assertIn(self.state / VERSION, synced[:synced.index("upload")])
+
+    def test_earlier_deployment_must_answer_with_its_own_name(self):
+        self.uploaded("VALIDATED")
+        self.fake.deployments.clear()
+        self.prepare()
+        self.release().save_publishing(deployment_id(1), True)
+        answer = {"deploymentId": deployment_id(1), "deploymentName": self.record(2)["name"],
+                  "deploymentState": "FAILED", "errors": {"pkg": ["refused"]}}
+        with mock.patch.object(Central, "status", return_value=answer), self.assertRaisesRegex(Unclear, "does not fit"):
+            self.release().upload()
+        self.assertEqual(self.release().publishing(), [deployment_id(1)])
+
+    def test_waiting_follows_a_requested_publication_of_another_deployment(self):
+        self.uploaded("VALIDATED")
+        (item,) = self.fake.deployments.values()
+        other = self.fake.add(item["name"], item["content"], "VALIDATED")
+        self.release().save_publishing(other, True)
+        self.assert_stops(self.release().status, "may still be published")
+
+        def sleep(_):
+            self.fake.published = True
+
+        with mock.patch("time.sleep", sleep):
+            self.release().wait()
+        self.assertIn("Next: finish", self.said[-1])
+
+    def test_publication_in_one_answer_counts_when_others_fail(self):
+        self.lose_and_find_two()
+        published = deployment_id(2)
+
+        def status(_, identifier):
+            if identifier != published:
+                raise Unclear("no answer")
+            return {"deploymentId": published, "deploymentName": self.record()["name"], "deploymentState": "PUBLISHED"}
+
+        for failing in ("deployments", "is_published"):
+            with self.subTest(failing):
+                (self.fake.records / "published.json").unlink(missing_ok=True)
+                with mock.patch.object(Central, "status", status), \
+                        mock.patch.object(Central, failing, side_effect=Unclear("no answer")):
+                    self.assertEqual(self.release().status(), "PUBLISHED")
+                    self.assert_stops(self.release().finish, "not public yet")
 
     def test_finish_does_not_need_an_answer_about_the_deployment(self):
         self.uploaded("VALIDATED")
@@ -868,6 +946,7 @@ class GuardTest(ReleaseTestCase):
             self.fake.add(self.record()["name"], (self.state / VERSION / "attempt-1/bundle.zip").read_bytes())
 
         def changes():
+            self.fake.after_publish = "PUBLISHING"
             next(iter(self.fake.deployments.values()))["state"] = "PUBLISHING"
 
         for action, answer, events in (("publish", VERSION, (becomes_public, second_deployment, changes)),
@@ -1092,7 +1171,7 @@ class GuardTest(ReleaseTestCase):
 
         with mock.patch("time.sleep", sleep):
             self.release().wait()
-        self.assertIn(f"Central is publishing deployment {other}", "\n".join(self.said))
+        self.assertIn(f"Deployment {other} of this version is PUBLISHING", "\n".join(self.said))
         self.assertIn("Next: finish", self.said[-1])
 
     def test_publication_of_another_name_does_not_count(self):
@@ -1326,8 +1405,7 @@ class GuardTest(ReleaseTestCase):
             with self.assertRaises(Unclear):
                 self.release().upload()
             self.set_state("PUBLISHED")
-            with mock.patch.object(Release, "status"):
-                self.release().resolve(found=deployment_id(1))
+            self.assert_stops(lambda: self.release().resolve(found=deployment_id(1)), "already on Maven Central")
 
         for sign in (lookup, found):
             with self.subTest(sign.__name__):
@@ -1653,6 +1731,9 @@ class InterruptionTest(ReleaseTestCase):
         elif state == "VALIDATED":
             self.answers = [VERSION]
             release.publish()
+        elif any(item["dropRequested"] for item in attempt.live()):
+            # Nothing repeats a request, so the maintainer drops it in the Central Portal.
+            self.fake.deployments.clear()
         elif state in ("FAILED", central_release.GONE):
             self.answers = [f"attempt {attempt.record['attempt']}"]
             release.drop()

@@ -74,7 +74,7 @@ After an interruption at any point, start with `status`. It asks Central and nam
 | `PENDING` or `VALIDATING` | `status` asks again |
 | `VALIDATED` | `publish` or `drop`, after you confirm. A confirmed drop retires the attempt, unless another deployment or a lost upload is left |
 | `FAILED` | `status` shows the errors. After `drop`, a corrected bundle can be a new attempt, unless another deployment or a lost upload is left |
-| Drop requested, not confirmed | `status` asks again, and `drop` repeats the request. No new attempt until Central no longer has the deployment |
+| Drop requested, not confirmed | `status` asks again. `drop` never repeats the request. If Central keeps the deployment, drop it in the Central Portal. No new attempt until it is gone |
 | `PUBLISHING`, or an interrupted publish request | `status` asks again. Nothing is uploaded. `publish` never repeats the request, and `drop` is refused. If Central keeps reporting `VALIDATED`, publish that deployment in the Central Portal |
 | `PUBLISHED`, or the version is already on Central | `finish` compares the public files. If one differs, or is still missing after a day, stop and use a new version |
 
