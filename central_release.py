@@ -126,7 +126,7 @@ def are_packages_of(name, purls):
     version = name[len("cobra-ui-"):name.index("-attempt-")]
     modules = "|".join(central_files.modules())
     package = (rf"pkg:maven/{re.escape(central_files.GROUP)}/({modules})@{re.escape(version)}"
-               r"(\?[a-z]+=[\w.-]+(&[a-z]+=[\w.-]+)*)?")
+               r"(\?[a-z][\w.-]*=[\w.~:/%-]+(&[a-z][\w.-]*=[\w.~:/%-]+)*)?")
     return purls is None or isinstance(purls, list) and all(
         isinstance(purl, str) and re.fullmatch(package, purl) for purl in purls)
 
@@ -198,7 +198,7 @@ class Central:
     def request(self, *arguments, **options):
         try:
             return self.send(*arguments, **options)
-        except OSError as error:
+        except (OSError, http.client.IncompleteRead) as error:
             raise Unclear(self.hide(f"No complete answer from Central: {error}")) from None
         except (ValueError, http.client.HTTPException) as error:
             # Its text can repeat a part of the answer.

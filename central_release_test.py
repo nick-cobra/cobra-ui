@@ -143,6 +143,9 @@ class Handler(http.server.BaseHTTPRequestHandler):
         if planned == "204 in chunks":
             self.wfile.write(b"HTTP/1.1 204 No Content\r\nTransfer-Encoding: chunked\r\n\r\n0\r\n\r\n")
             return self.close()
+        if planned == "cut off":
+            self.wfile.write(b"HTTP/1.1 200 OK\r\nContent-Length: 500\r\n\r\n{")
+            return self.close()
         if planned == "two lengths":
             return self.answer(*reply, headers=[("Content-Length", "0")])
         if planned == "204 with length":
@@ -177,6 +180,8 @@ class Handler(http.server.BaseHTTPRequestHandler):
         return 200, json.dumps({
             "deploymentId": query["id"], "deploymentName": item["name"], "deploymentState": state,
             "purls": [f"pkg:maven/io.github.nick-cobra/cobra-ui@{VERSION}",
+                      f"pkg:maven/io.github.nick-cobra/cobra-ui@{VERSION}?repository_url="
+                      "https%3A%2F%2Frepo1.maven.org%2Fmaven2&type=aar",
                       f"pkg:maven/io.github.nick-cobra/cobra-ui-android@{VERSION}?type=aar"],
             "errors": {"pkg": ["Sources must be provided"]} if state == "FAILED" else {}}).encode()
 
@@ -843,10 +848,11 @@ class GuardTest(ReleaseTestCase):
             with self.subTest(unusable):
                 self.assert_stops(self.publish, f"{message}.*{advice}", Unclear)
         # An outage says nothing about the deployment.
-        self.fake.answers["status"] = 503
-        with self.assertRaises(Unclear) as caught:
-            self.publish()
-        self.assertNotIn("new version", str(caught.exception))
+        for outage in (503, "lost before", "cut off"):
+            self.fake.answers["status"] = outage
+            with self.subTest(outage), self.assertRaises(Unclear) as caught:
+                self.publish()
+            self.assertNotIn("new version", str(caught.exception))
 
     def test_no_answer_with_two_lengths_is_used(self):
         self.prepare()
