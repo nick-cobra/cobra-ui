@@ -158,6 +158,8 @@ class Handler(http.server.BaseHTTPRequestHandler):
             return self.close()
         if isinstance(planned, int):
             headers = [("Location", "/elsewhere")] if 300 <= planned < 400 else []
+            if planned == 201:
+                return self.answer(201, b"OK")
             if planned == 200:
                 return self.answer(200, deployment_id(7).encode())
             # An answer that repeats the request's own token, which the command must not show.
@@ -291,13 +293,13 @@ class StateTableTest(ReleaseTestCase):
     def test_nothing_uploaded(self):
         self.prepare()
         record = self.record()
-        self.assertEqual((record["commit"], record["key"], record["deployment"]), (COMMIT, KEY, None))
+        self.assertEqual((record["commit"], record["key"], record["deployments"]), (COMMIT, KEY, []))
         self.assertEqual(record["name"], f"cobra-ui-{VERSION}-attempt-1-{record['sha256']}")
         self.assertEqual(len(record["files"]), len(central_files.modules()))
         self.assertEqual(self.fake.writes(), [])
         self.release().upload()
         self.assertEqual(self.fake.writes(), ["upload"])
-        self.assertEqual(self.record()["deployment"], deployment_id(1))
+        self.assertEqual(self.record()["deployments"][0]["id"], deployment_id(1))
 
     def test_interrupted_upload_that_reached_central(self):
         self.prepare()
@@ -309,7 +311,7 @@ class StateTableTest(ReleaseTestCase):
         # Central's list shows it, so the answer "not found" is refused.
         self.assert_stops(self.release().resolve, "ID " + deployment_id(1))
         self.release().resolve(found=deployment_id(1))
-        self.assertEqual(self.record()["deployment"], deployment_id(1))
+        self.assertEqual(self.record()["deployments"][0]["id"], deployment_id(1))
         self.assertEqual(self.fake.writes(), [])
 
     def test_interrupted_upload_that_did_not_reach_central(self):
@@ -386,7 +388,7 @@ class StateTableTest(ReleaseTestCase):
             self.release().drop()
         self.assertFalse(self.record()["retired"])
         self.assert_stops(self.prepare, "not retired")
-        self.assert_stops(self.release().publish, "drop of this attempt was requested")
+        self.assert_stops(self.release().publish, "drop was requested")
         self.release().status()
         self.assertIn("Next: drop", self.said[-1])
         self.fake.drops_work = True
@@ -517,7 +519,7 @@ class ChangedIdentityTest(ReleaseTestCase):
 
 class GuardTest(ReleaseTestCase):
     def test_unclear_answer_counts_as_an_interrupted_upload(self):
-        for status, error in ((200, Unclear), (500, Unclear), (302, Unclear), (409, Refused)):
+        for status, error in ((200, Unclear), (201, Unclear), (500, Unclear), (302, Unclear), (409, Refused)):
             with self.subTest(status):
                 self.start()
                 self.prepare()
@@ -564,7 +566,7 @@ class GuardTest(ReleaseTestCase):
         late = self.fake.late_upload()
         self.assert_stops(self.release().upload, "another deployment of this version")
         self.release().resolve(found=late)
-        self.assertEqual(self.record()["deployment"], late)
+        self.assertEqual(self.record()["deployments"][0]["id"], late)
 
     def test_no_new_attempt_after_a_lost_upload_although_the_retry_was_dropped(self):
         self.prepare()
@@ -611,59 +613,138 @@ class GuardTest(ReleaseTestCase):
         self.fake.first_state = "VALIDATED"
         self.fake.late_upload()
 
-    def test_late_copy_is_dropped_and_then_allows_a_new_attempt(self):
-        for retired in (False, True):
-            for confirmed in (True, False):
-                with self.subTest(retired=retired, confirmed=confirmed):
-                    self.start()
-                    self.fake.first_state = "VALIDATED"
-                    self.lose_two_uploads()
-                    if retired:
-                        self.answers = ["attempt 1"]
-                        self.release().drop()
-                    late = self.fake.late_upload()
-                    self.assert_stops(self.prepare, "no new attempt" if retired else "not retired")
-                    self.answers = ["no"]
-                    self.assert_stops(lambda: self.release().resolve(found=late), "Not confirmed")
-                    self.fake.drops_work = confirmed
-                    self.answers = ["late copy"]
-                    if not confirmed:
-                        with self.assertRaisesRegex(Stop, "not confirmed the drop"):
-                            self.release().resolve(found=late)
-                        self.assertEqual(self.record()["lostUploads"], 1)
-                        # The drop arrives after all, and the command finds the deployment gone.
-                        del self.fake.deployments[late]
-                        self.fake.drops_work = True
-                    self.release().resolve(found=late)
-                    self.assertEqual(self.record()["lostUploads"], 0)
-                    if not retired:
-                        self.answers = ["attempt 1"]
-                        self.release().drop()
-                    self.prepare()
-
-    def test_only_a_late_copy_can_be_dropped_as_one(self):
+    def lose_and_find_two(self):
+        """Two deployments of one bundle: the retry, and the first upload that appears late."""
         self.fake.first_state = "VALIDATED"
         self.lose_two_uploads()
-        self.assert_stops(lambda: self.release().resolve(found=self.record()["deployment"]), "not the lost one")
-        self.assert_stops(lambda: self.release().resolve(found=deployment_id(8)), "has no deployment")
         late = self.fake.late_upload()
-        self.fake.deployments[late]["state"] = "PUBLISHING"
-        self.fake.after_publish = "PUBLISHING"
-        self.assert_stops(lambda: self.release().resolve(found=late), "PUBLISHING: nothing was sent")
-        self.assertTrue(self.record()["publishRequested"])
+        self.assert_stops(self.release().publish, "resolve --found ID")
+        self.release().resolve(found=late)
+        self.assertEqual(self.record()["lostUploads"], 0)
+        return deployment_id(1), late
 
-    def test_new_key_after_a_loss_drops_the_deployment_and_then_waits_for_the_lost_one(self):
+    def test_two_deployments_of_one_bundle_are_dropped_until_one_is_left(self):
+        retry, late = self.lose_and_find_two()
+        self.assertIn("until one is left", self.said[-1])
+        self.assert_stops(self.release().publish, "until one is left")
+        self.assert_stops(self.prepare, "not retired")
+        self.answers = ["attempt 1"]
+        self.release().drop()
+        self.assertEqual(list(self.fake.deployments), [retry])
+        self.assertFalse(self.record()["retired"])
+        self.answers = [VERSION]
+        self.release().publish()
+
+    def test_attempt_is_retired_once_every_deployment_is_dropped(self):
+        self.lose_and_find_two()
+        for retired in (False, True):
+            self.answers = ["attempt 1"]
+            self.release().drop()
+            self.assertEqual(self.record()["retired"], retired)
+        self.prepare()
+
+    def test_unconfirmed_drop_does_not_hide_another_deployment(self):
+        self.lose_and_find_two()
+        self.fake.drops_work = False
+        self.answers = ["attempt 1"]
+        with self.assertRaisesRegex(Stop, "not confirmed the drop"):
+            self.release().drop()
+        self.assert_stops(self.release().publish, "Next: drop")
+        # Central carries the first drop out later. Status finds that, and the other one stays.
+        dropped = [item for item in self.record()["deployments"] if item["dropRequested"]][0]["id"]
+        del self.fake.deployments[dropped]
+        self.release().status()
+        self.assertEqual([item["gone"] for item in self.record()["deployments"]],
+                         [item["id"] == dropped for item in self.record()["deployments"]])
+        self.assertIn("Next: publish, or drop", self.said[-1])
+
+    def test_publication_of_one_deployment_is_not_attributed_to_the_other(self):
+        retry, late = self.lose_and_find_two()
+        self.fake.after_publish = "FAILED"
+        self.fake.deployments[late]["state"] = "PUBLISHING"
+        self.release().status()
+        for confirmed in (late, retry):
+            self.answers = ["attempt 1"]
+            self.release().drop()
+            self.assertNotIn(confirmed, self.fake.deployments)
+        self.assertTrue(self.record()["retired"])
+
+    def test_lost_upload_keeps_the_attempt_and_its_name_in_the_status(self):
+        self.fake.first_state = "FAILED"
+        self.lose_two_uploads()
+        self.answers = ["attempt 1"]
+        self.release().drop()
+        self.assertFalse(self.record()["retired"])
+        self.assertEqual(self.release().status(), central_release.LOST)
+        self.assertIn(self.record()["name"], self.said[-2])
+        self.assertIn("resolve --found ID", self.said[-1])
+        self.release().upload()
+        self.assertEqual(len(self.record()["deployments"]), 2)
+
+    def test_new_key_drops_every_deployment_and_waits_for_a_lost_one(self):
         self.fake.first_state = "VALIDATED"
         self.lose_two_uploads()
         self.answers = ["attempt 1"]
         with self.assertRaisesRegex(Stop, "no new attempt"):
             self.prepare(NEW_KEY)
-        self.assertTrue(self.record()["retired"])
-        late = self.fake.late_upload()
-        self.answers = ["late copy"]
-        self.release().resolve(found=late)
+        self.release().resolve(found=self.fake.late_upload())
+        self.answers = ["attempt 1"]
         self.prepare(NEW_KEY)
-        self.assertEqual(self.record(2)["key"], NEW_KEY)
+        self.assertEqual((self.record()["retired"], self.record(2)["key"]), (True, NEW_KEY))
+        self.assertEqual(self.fake.deployments, {})
+
+    def test_recorded_or_unknown_deployment_cannot_be_found(self):
+        self.fake.first_state = "VALIDATED"
+        self.lose_two_uploads()
+        self.assert_stops(lambda: self.release().resolve(found=deployment_id(1)), "already recorded")
+        self.assert_stops(lambda: self.release().resolve(found=deployment_id(8)), "has no deployment")
+        self.assertEqual(self.record()["lostUploads"], 1)
+
+    def test_waiting_goes_on_while_a_requested_publication_has_no_deployment(self):
+        self.uploaded("VALIDATED")
+        self.fake.answers["publish"] = "lost before"
+        self.answers = [VERSION]
+        with self.assertRaises(Unclear):
+            self.release().publish()
+        self.fake.deployments.clear()
+        with mock.patch("time.sleep") as sleep:
+            self.release().wait()
+        self.assertEqual(sleep.call_count, 20)
+
+    def test_saved_publication_needs_no_answer_about_the_deployment(self):
+        self.uploaded("PUBLISHED")
+        self.release().status()
+        self.fake.answers["status"] = 500
+        self.release().status()
+        self.assertIn("Next: finish", self.said[-1])
+
+    def test_command_hides_the_token_in_all_it_prints(self):
+        identifier = "abcdef00-0000-4000-8000-000000000001"
+        central = Central("abcdef00:4711")
+        answer = {"deploymentId": identifier, "deploymentState": "FAILED", "errors": {"abcdef00": [4711, "4711"]}}
+        self.prepare()
+        release = Release(VERSION, self.state, central, None, self.said.append)
+        with mock.patch.object(central, "is_published", return_value=False), \
+                mock.patch.object(central, "deployments", return_value=[]), \
+                mock.patch.object(central, "upload", return_value=identifier), \
+                mock.patch.object(central, "status", return_value={**answer, "deploymentName": self.record()["name"]}):
+            release.upload()
+            release.status()
+        self.assertEqual(self.record()["deployments"][0]["id"], identifier)
+        home = self.root / "home"
+        (home / ".cobra-ui").mkdir(parents=True)
+        token = home / ".cobra-ui" / "central-token"
+        token.write_text("abcdef00\n4711\n")
+        token.chmod(0o600)
+        with mock.patch.object(Path, "home", return_value=home), \
+                mock.patch("sys.argv", ["central_release.py", "--version", VERSION, "status"]), \
+                mock.patch.object(Release, "status", side_effect=Stop(f"ID {identifier} 4711")):
+            with self.assertRaises(SystemExit) as caught:
+                central_release.main()
+        for shown in ("\n".join(self.said), str(caught.exception)):
+            self.assertIn("[hidden]", shown)
+            self.assertNotIn("abcdef00", shown)
+            self.assertNotIn("4711", shown)
 
     def test_everything_is_checked_again_after_the_maintainer_answers(self):
         def becomes_public():
@@ -744,7 +825,7 @@ class GuardTest(ReleaseTestCase):
                     release.status()
                     self.answers = [VERSION]
                     release.publish()
-                self.assertEqual(self.record()["deployment"], deployment_id(1))
+                self.assertEqual(self.record()["deployments"][0]["id"], deployment_id(1))
 
     def test_new_directories_reach_the_disk(self):
         with mock.patch.object(central_release, "sync", wraps=central_release.sync) as sync:
@@ -807,7 +888,13 @@ class GuardTest(ReleaseTestCase):
         self.prepare()
         name = self.record()["name"]
         request = Central.json
-        for entry in ({"deploymentName": name}, {"deploymentId": "", "deploymentName": name}, "text",
+        for pages in (True, -1, "1", None):
+            with self.subTest(pages=pages), mock.patch.object(
+                    Central, "json", lambda central, method, path, *rest: {"deployments": [], "pageCount": pages}
+                    if path == "deployments" else request(central, method, path, *rest)):
+                with self.assertRaisesRegex(Unclear, "unknown form"):
+                    self.release().upload()
+        for entry in ({"deploymentId": deployment_id(5), "deploymentName": [name]}, {"deploymentName": name}, {"deploymentId": "", "deploymentName": name}, "text",
                       {"deploymentId": deployment_id(5)}, {"deploymentId": deployment_id(5), "deploymentName": ""}):
             answer = {"deployments": [entry], "pageCount": 1}
             with self.subTest(entry), mock.patch.object(
@@ -952,7 +1039,7 @@ class GuardTest(ReleaseTestCase):
         with self.assertRaisesRegex(Unclear, "does not fit this attempt"):
             self.release().resolve(found=deployment_id(9))
         self.assert_stops(lambda: self.release().resolve(found=deployment_id(8)), "has no deployment")
-        self.assertIsNone(self.record()["deployment"])
+        self.assertEqual(self.record()["deployments"], [])
         self.fake.deployments.clear()
 
     def test_two_commands_cannot_work_on_one_version(self):
@@ -987,20 +1074,21 @@ class InterruptionTest(ReleaseTestCase):
         release = self.release()
         attempts = release.attempts()
         if not attempts or attempts[-1].record["retired"]:
-            if any(attempt.record["lostUploads"] for attempt in attempts):
-                with self.assertRaisesRegex(Stop, "use the next version"):
-                    self.prepare()
-                return False
             self.prepare()
             return True
         attempt = attempts[-1]
         if attempt.record["finished"]:
             return False
-        state, _ = release.describe(attempt)
+        state = release.describe(attempt)
         if state == central_release.INTERRUPTED:
             found = [identifier for identifier, item in self.fake.deployments.items() if item["name"] == attempt.name]
             release.resolve(found=found[0] if found else None)
-        elif state == central_release.NOT_UPLOADED:
+        elif state == central_release.LOST and attempt.record["deployments"]:
+            # Central refused the bundle that was sent again, and the lost one never appears.
+            with self.assertRaisesRegex(Stop, "use the next version"):
+                self.prepare()
+            return False
+        elif state in (central_release.NOT_UPLOADED, central_release.LOST):
             release.upload()
         elif state == "VALIDATED":
             self.answers = [VERSION]

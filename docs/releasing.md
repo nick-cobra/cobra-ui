@@ -68,15 +68,17 @@ After an interruption at any point, start with `status`. It asks Central and nam
 | State found | What the command may do |
 | --- | --- |
 | Nothing uploaded | `upload` sends the recorded bundle |
-| Upload interrupted, no deployment ID saved | It stops. Look in the Central Portal for a deployment with the attempt's name, which `status` shows. If it is there, run `resolve --found ID`. If not, run `resolve --not-found`, and `upload` sends the same bundle again. The command also reads Central's own list and refuses "not found" when the deployment is in it. The lost upload may still appear later. If it does so before the bundle was sent again, record it with `resolve --found ID`. If it does so afterwards, the same command drops it. Until then there can be no new attempt, so if the bundle that was sent again is refused or dropped, use the next version |
+| Upload interrupted, no deployment ID saved | It stops. Look in the Central Portal for a deployment with the attempt's name, which `status` shows. If it is there, run `resolve --found ID`. If not, run `resolve --not-found`, and `upload` sends the same bundle again. The command also reads Central's own list and refuses "not found" when the deployment is in it. |
+| Upload lost: interrupted, and answered with "not found" | It may still appear, so there can be no new attempt. `upload` sends the same bundle again. If the lost one appears later, `resolve --found ID` records it too. If Central does not accept the bundle and the lost one never appears, use the next version |
+| More than one deployment of the same bundle | `drop`, one at a time, until one is left. `publish` refuses before that |
 | `PENDING` or `VALIDATING` | `status` asks again |
-| `VALIDATED` | `publish` or `drop`, after you confirm. A confirmed drop retires the attempt |
+| `VALIDATED` | `publish` or `drop`, after you confirm. A confirmed drop retires the attempt, unless another deployment or a lost upload is left |
 | `FAILED` | `status` shows the errors. After `drop`, a corrected bundle can be a new attempt |
 | Drop requested, not confirmed | `status` asks again, and `drop` repeats the request. No new attempt until Central no longer has the deployment |
 | `PUBLISHING`, or an interrupted publish request | `status` asks again. Nothing is uploaded. If Central still reports `VALIDATED`, `publish` repeats the request for the same deployment, and `drop` is refused |
 | `PUBLISHED`, or the version is already on Central | `finish` compares the public files. If one differs, or is still missing after a day, stop and use a new version |
 
-A version can have a new attempt only while nothing is published and after the earlier attempt is retired. `prepare` checks both. An attempt is retired only when each upload that was sent for it is accounted for: Central refused the request, or its deployment was dropped.
+A version can have a new attempt only while nothing is published and after the earlier attempt is retired. `prepare` checks both. An attempt is retired only when Central has none of its deployments any more and no upload of it is lost.
 
 - **New token:** replace the file. The same attempt continues.
 - **New signing key:** it needs a new attempt, so `prepare` with the new key retires the earlier one first. It waits while that is `PENDING` or `VALIDATING`, and drops it when it is `VALIDATED` or `FAILED`, after you confirm. When it is `PUBLISHING` or `PUBLISHED`, use the new key from the next version.
