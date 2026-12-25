@@ -56,7 +56,22 @@ class NoRedirect(urllib.request.HTTPRedirectHandler):
         return None
 
 
-OPENER = urllib.request.build_opener(NoRedirect)
+class OneLength(urllib.request.BaseHandler):
+    """Refuses every answer whose length is not clear, because Python reads some part of it without a word."""
+    def http_response(self, _, answer):
+        lengths, chunked = answer.headers.get_all("Content-Length", []), "Transfer-Encoding" in answer.headers
+        if len(lengths) + chunked > 1:
+            raise Unclear("the answer has two lengths")
+        if answer.status == 204 and (chunked or lengths not in ([], ["0"])):
+            raise Unclear("the answer is 204, which means no content, and has content")
+        return answer
+
+    https_response = http_response
+
+
+OPENER = urllib.request.build_opener(NoRedirect, OneLength)
+# The public files need no token, so they may come from another address.
+PUBLIC_OPENER = urllib.request.build_opener(OneLength)
 
 
 def read_token(path):
@@ -188,11 +203,6 @@ class Central:
                 content = answer.read().decode()
                 if answer.status != expect:
                     raise Unclear(f"Central answered {answer.status}, expected {expect}")
-                if len(answer.headers.get_all("Content-Length", [])) > 1:
-                    raise Unclear("Central's answer has two lengths")
-                # Python does not read the content of a 204 whose length is given.
-                if expect == 204 and (content or answer.headers.get("Content-Length", "0") != "0"):
-                    raise Unclear("Central answered 204, which means no content, and sent content")
                 return content
         except urllib.error.HTTPError as error:
             with error:
@@ -253,16 +263,16 @@ class Central:
     def public_file(self, path):
         """The public bytes of PATH, read without the token, or None when it is not there."""
         try:
-            with urllib.request.urlopen(f"{self.public}/{path}", timeout=120) as answer:
+            with PUBLIC_OPENER.open(f"{self.public}/{path}", timeout=120) as answer:
                 if answer.status != 200:
-                    raise Unclear(f"{path}: the public repository answered {answer.status}")
+                    raise Unclear(f"the public repository answered {answer.status}")
                 return answer.read()
         except urllib.error.HTTPError as error:
             with error:
                 if error.code == 404:
                     return None
             raise Unclear(f"{path}: the public repository answered {error.code}") from None
-        except (OSError, ValueError, http.client.HTTPException) as error:
+        except (Unclear, OSError, ValueError, http.client.HTTPException) as error:
             raise Unclear(f"{path}: {error}") from None
 
 

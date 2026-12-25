@@ -66,6 +66,8 @@ class FakeCentral(socketserver.ThreadingMixIn, socketserver.UnixStreamServer):
         self.publish_requests = []
         self.redirected = []
         self.error = None
+        # Headers that are sent with every answer.
+        self.extra = []
         self.line = TOKEN
         self.problems = []
 
@@ -93,7 +95,7 @@ class Handler(http.server.BaseHTTPRequestHandler):
 
     def answer(self, status, body=b"", headers=()):
         self.send_response(status)
-        for header in headers:
+        for header in (*headers, *self.server.extra):
             self.send_header(*header)
         self.send_header("Content-Length", str(len(body)))
         self.end_headers()
@@ -138,11 +140,11 @@ class Handler(http.server.BaseHTTPRequestHandler):
         if planned == "malformed":
             self.wfile.write(f"{fake.line}\r\n\r\n".encode())
             return self.close()
-        if planned == "204 with content":
-            self.wfile.write(b"HTTP/1.1 204 No Content\r\nTransfer-Encoding: chunked\r\n\r\n5\r\nerror\r\n0\r\n\r\n")
+        if planned == "204 in chunks":
+            self.wfile.write(b"HTTP/1.1 204 No Content\r\nTransfer-Encoding: chunked\r\n\r\n0\r\n\r\n")
             return self.close()
         if planned == "two lengths":
-            return self.answer(*reply, headers=[("Content-Length", str(len(reply[1])))])
+            return self.answer(*reply, headers=[("Content-Length", "0")])
         if planned == "204 with length":
             return self.answer(204, b"error")
         if planned == "redirect":
@@ -472,12 +474,12 @@ class RefusalTest(ReleaseTestCase):
 
             with mock.patch.object(Central, "public_file", broken):
                 self.assert_stops(self.finish, message)
-        with mock.patch("urllib.request.urlopen", side_effect=ValueError("bad redirect")):
+        with mock.patch.object(central_release.PUBLIC_OPENER, "open", side_effect=ValueError("bad redirect")):
             self.assert_stops(self.finish, "bad redirect")
         # A part of a file is not a different file.
-        for status in (204, 206, 500):
+        for status, message in ((204, "answer is 204"), (206, "answered 206"), (500, "answered 500")):
             self.fake.answers["public"] = status
-            self.assert_stops(self.finish, f"answered {status}")
+            self.assert_stops(self.finish, message)
 
 
 class ProblemTest(ReleaseTestCase):
@@ -582,7 +584,7 @@ class ProblemTest(ReleaseTestCase):
         self.assertEqual(self.record(2)["key"], NEW_KEY)
 
     def test_an_interrupted_publish_request_is_never_repeated(self):
-        for interruption in ("lost before", "lost after", "204 with content", "204 with length", "two lengths",
+        for interruption in ("lost before", "lost after", "204 in chunks", "204 with length", "two lengths",
                              400, 500):
             with self.subTest(interruption):
                 self.start()
@@ -741,9 +743,6 @@ class GuardTest(ReleaseTestCase):
                 with self.subTest(wrong, action=action.__name__):
                     self.assert_stops(action, f"does not describe.*for {right['deploymentName']}. If|not a JSON object",
                                       Unclear)
-        self.fake.answers["status"] = "two lengths"
-        for action in (self.upload, self.publish):
-            self.assert_stops(action, "two lengths", Unclear)
         self.fake.answers["status"] = {**right, "errors": {"pkg": ["a reason"]}}
         for action in (self.upload, self.publish):
             self.assert_stops(action, "also that it has errors.* run finish.* use a new version", Unclear)
@@ -785,6 +784,25 @@ class GuardTest(ReleaseTestCase):
             self.fake.error = text
             with self.subTest(text):
                 self.assert_stops(self.upload, "Central does not know this deployment")
+
+    def test_no_answer_with_two_lengths_is_used(self):
+        self.prepare()
+        self.upload()
+        gone = {deployment_id(1): self.fake.deployments.pop(deployment_id(1))}
+        for extra in (("Content-Length", "0"), ("Content-Length", "5"), ("Transfer-Encoding", "chunked")):
+            self.fake.extra = [extra]
+            with self.subTest(extra):
+                for request in (lambda: self.release().central.status(deployment_id(1), self.record()["name"]),
+                                lambda: self.release().central.json("GET", "published", {
+                                    "namespace": central_files.GROUP, "name": "cobra-ui", "version": VERSION}),
+                                lambda: self.release().central.public_file("missing")):
+                    with self.assertRaisesRegex(Unclear, "two lengths"):
+                        request()
+                self.assert_stops(self.prepare, "two lengths", Unclear)
+                self.assert_stops(self.finish, "two lengths")
+        self.fake.extra = []
+        self.fake.deployments.update(gone)
+        self.upload()
 
     def test_redirects_are_not_followed_and_the_token_is_never_shown(self):
         self.prepare()
