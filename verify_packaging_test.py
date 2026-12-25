@@ -114,23 +114,64 @@ class PublishedContractTest(unittest.TestCase):
 
 
 class IsolatedBuildTest(unittest.TestCase):
-    def test_no_gradle_build_may_reuse_outputs_from_the_build_cache(self):
+    def verify(self, *options):
+        """Run the verifier with Gradle replaced by a recorder. Return its commands, output and proof."""
         commands = []
 
         def gradle(command, **_):
             commands.append(command)
-            if ":shared:assemblePackagingSampleDebugXCFramework" in command:
-                consumer = Path(command[command.index("-p") + 1])
-                (consumer / "shared/build/XCFrameworks/debug/PackagingSample.xcframework").mkdir(parents=True)
+            for task in command:
+                if task.startswith(":shared:assemble") and task.endswith("DebugXCFramework"):
+                    name = task.removeprefix(":shared:assemble").removesuffix("DebugXCFramework")
+                    consumer = Path(command[command.index("-p") + 1])
+                    (consumer / f"shared/build/XCFrameworks/debug/{name}.xcframework").mkdir(parents=True)
 
-        with tempfile.TemporaryDirectory() as directory:
-            arguments = ["verify_packaging.py", "--output", str(Path(directory) / "out")]
-            with mock.patch("sys.argv", arguments), mock.patch("shutil.which", return_value="gradle"), \
-                    mock.patch("subprocess.run", side_effect=gradle), contextlib.redirect_stdout(io.StringIO()):
-                verify_packaging.main()
-        self.assertEqual(len(commands), 3)
+        directory = tempfile.TemporaryDirectory()
+        self.addCleanup(directory.cleanup)
+        output = Path(directory.name).resolve() / "out"
+        with mock.patch("sys.argv", ["verify_packaging.py", "--output", str(output), *options]), \
+                mock.patch("shutil.which", return_value="gradle"), \
+                mock.patch("subprocess.run", side_effect=gradle), contextlib.redirect_stdout(io.StringIO()):
+            verify_packaging.main()
+        return commands, output, json.loads((output / "proof.json").read_text())
+
+    def tasks(self, commands, project):
+        return [task for command in commands if command[command.index("-p") + 1].endswith(project)
+                for task in command if task.startswith(":")]
+
+    def test_no_gradle_build_may_reuse_outputs_from_the_build_cache(self):
+        commands, _, _ = self.verify()
+        self.assertEqual(len(commands), 5)
         for command in commands:
             self.assertIn("--no-build-cache", command)
+
+    def test_the_packaging_sample_checks_still_run(self):
+        commands, output, proof = self.verify()
+        self.assertEqual(self.tasks(commands, "samples/packaging"), [
+            ":shared:testAndroidHostTest", ":androidApp:assembleDebug",
+            ":shared:assemblePackagingSampleDebugXCFramework"])
+        packaging = output / "source/samples/packaging"
+        self.assertEqual(proof["consumer"], str(packaging))
+        self.assertTrue((packaging / "ios/Artifacts/PackagingSample.xcframework").is_dir())
+
+    def test_the_reference_app_is_tested_and_built_from_the_published_packages(self):
+        commands, output, proof = self.verify()
+        self.assertEqual(self.tasks(commands, "samples/reference"), [
+            ":shared:testAndroidHostTest", ":androidApp:testDebugUnitTest", ":androidApp:assembleDebug",
+            ":shared:assembleReferenceSharedDebugXCFramework"])
+        for command in commands:
+            self.assertIn(f"-PpackagingRepository={output / 'maven'}", command)
+        reference = output / "source/samples/reference"
+        self.assertEqual(proof["reference"], str(reference))
+        self.assertTrue((reference / "ios/Artifacts/ReferenceShared.xcframework").is_dir())
+
+    def test_android_only_tests_and_builds_both_samples_without_apple_tasks(self):
+        commands, _, _ = self.verify("--android-only")
+        self.assertEqual(len(commands), 3)
+        self.assertEqual(self.tasks(commands, "samples/packaging"), [
+            ":shared:testAndroidHostTest", ":androidApp:assembleDebug"])
+        self.assertEqual(self.tasks(commands, "samples/reference"), [
+            ":shared:testAndroidHostTest", ":androidApp:testDebugUnitTest", ":androidApp:assembleDebug"])
 
 
 if __name__ == "__main__":

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Build an isolated source copy and a coordinate-only consumer, retaining the proof."""
+"""Build an isolated source copy and both coordinate-only samples, retaining the proof."""
 
 import argparse
 import hashlib
@@ -143,18 +143,24 @@ class ExtractionFailureFixtureTest {
         ]
     run("publish", isolated, *publications, *tests)
     consumer = isolated / "samples" / "packaging"
+    reference = isolated / "samples" / "reference"
     run("android-consumer", consumer, ":shared:testAndroidHostTest", ":androidApp:assembleDebug")
+    run("android-reference", reference,
+        ":shared:testAndroidHostTest", ":androidApp:testDebugUnitTest", ":androidApp:assembleDebug")
     if not args.android_only:
-        run("apple-consumer", consumer, ":shared:assemblePackagingSampleDebugXCFramework")
-        artifacts = consumer / "ios" / "Artifacts"
-        artifacts.mkdir()
-        shutil.copytree(
-            consumer / "shared" / "build" / "XCFrameworks" / "debug" / "PackagingSample.xcframework",
-            artifacts / "PackagingSample.xcframework",
-        )
+        for name, sample, framework in (("apple-consumer", consumer, "PackagingSample"),
+                                        ("apple-reference", reference, "ReferenceShared")):
+            run(name, sample, f":shared:assemble{framework}DebugXCFramework")
+            artifacts = sample / "ios" / "Artifacts"
+            artifacts.mkdir()
+            shutil.copytree(
+                sample / "shared" / "build" / "XCFrameworks" / "debug" / f"{framework}.xcframework",
+                artifacts / f"{framework}.xcframework",
+            )
     manifest = {
         "source": str(isolated),
         "consumer": str(consumer),
+        "reference": str(reference),
         "repository": str(repository),
         "androidOnly": args.android_only,
         "sources": source_digests,

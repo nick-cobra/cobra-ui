@@ -83,6 +83,8 @@ Navigation (`cobra-navigation` and `CobraNavigation`) is independently adoptable
 
 [Gallery and Tasks](samples/packaging) demonstrate native alerts and menus, a Compose form inside a sheet, picker confirm and cancel, an editor returning to its exact parent, and guarded and cancelled Back gestures.
 
+The [reference app](samples/reference) joins the pieces into one journey on both platforms: sign in, open a task, edit it, save it and sign out. It covers form errors, a failed save, unsaved changes, the keyboard and screen readers, and its README says which parts belong to the app and which to the library.
+
 The [component and navigation reference](docs/components-and-navigation.md) covers state ownership, lifecycle, quirks and platform limits. Ordinary Compose fields and lists still render as Compose. For example, a UIKit confirmation accepts text action metadata, and an iOS menu opens when the user taps its native anchor.
 
 [Calf](https://github.com/MohamedRejeb/Calf) also supplies Compose platform UI and covers desktop and web, file picking, permissions and web views. Cobra UI focuses on Android and iOS presentation, alongside Navigation 3 and a separately installable Swift navigation host.
