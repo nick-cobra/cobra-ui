@@ -66,6 +66,25 @@ def read_token(path):
     return ":".join(lines)
 
 
+def is_json(text):
+    try:
+        json.loads(text)
+    except ValueError:
+        return False
+    return True
+
+
+def unique(pairs):
+    """An object of a JSON answer. Python would take the last of two equal keys."""
+    if len(dict(pairs)) != len(pairs):
+        raise ValueError("a key is there twice")
+    return dict(pairs)
+
+
+def refuse(constant):
+    raise ValueError(f"{constant} is not JSON")
+
+
 class Central:
     def __init__(self, token, api=API, public=PUBLIC):
         self.api = api
@@ -110,13 +129,16 @@ class Central:
                 return content
         except urllib.error.HTTPError as error:
             with error:
-                message = self.hide(error.read().decode(errors="replace"))[:2000]
+                message = error.read().decode(errors="replace")
+            if "\\" in message and not is_json(message):
+                # An escaped token in it could not be found.
+                message = "an answer that cannot be shown"
+            message = self.hide(message)[:2000]
             raise (Missing if error.code == 404 else Unclear)(f"Central answered {error.code}: {message}") from None
 
     def json(self, *arguments, **options):
-        answer = self.request(*arguments, **options)
         try:
-            data = json.loads(answer)
+            data = json.loads(self.request(*arguments, **options), object_pairs_hook=unique, parse_constant=refuse)
         except ValueError:
             data = None
         if not isinstance(data, dict):
@@ -182,16 +204,24 @@ def write_record(directory, record):
         json.dump(record, file, indent=2)
         file.write("\n")
         file.flush()
-        os.fsync(file.fileno())
+        sync_descriptor(file.fileno())
     os.replace(temporary, directory / "record.json")
     for path in (directory, directory.parent):
         sync(path)
 
 
+def sync_descriptor(descriptor):
+    """Wait until the disk itself has the data. On a Mac, fsync leaves it in the drive's cache."""
+    if hasattr(fcntl, "F_FULLFSYNC"):
+        fcntl.fcntl(descriptor, fcntl.F_FULLFSYNC)
+    else:
+        os.fsync(descriptor)
+
+
 def sync(path):
     descriptor = os.open(path, os.O_RDONLY)
     try:
-        os.fsync(descriptor)
+        sync_descriptor(descriptor)
     finally:
         os.close(descriptor)
 
@@ -250,6 +280,17 @@ class Release:
     def requested(self, record):
         return ("Publication was already requested, and the request is never sent again. Next: finish. If the "
                 f"Central Portal still shows {record['name']} as VALIDATED, publish it there")
+
+    def next_step(self, answer):
+        """What the maintainer does about a deployment that is not VALIDATED."""
+        if not answer:
+            return ("Central does not show this deployment. If you dropped it, the next step is prepare. If not, run "
+                    "upload again: it only asks")
+        if answer["deploymentState"] == "FAILED":
+            return "Central refused the bundle. Drop it in the Central Portal. Next: prepare a corrected bundle"
+        if answer["deploymentState"] in ("PUBLISHING", "PUBLISHED"):
+            return "Central is publishing it. Next: finish"
+        return "Central is still checking it. Next: upload, which now only waits"
 
     def interrupted_upload(self, record):
         return ("The upload was started, and no deployment ID was saved. The bundle is never sent again. "
@@ -318,23 +359,21 @@ class Release:
             if state not in ("PENDING", "VALIDATING"):
                 break
             time.sleep(15)
-        if state == "FAILED":
-            raise Stop("Central refused the bundle. Drop it in the Central Portal. Next: prepare a corrected bundle")
-        if not answer:
-            raise Stop("Central does not show this deployment. If you dropped it, the next step is prepare. If not, "
-                       "run upload again: it only asks")
-        self.say("Next: publish" if state == "VALIDATED" else "Central is publishing it. Next: finish")
+        if state != "VALIDATED":
+            raise Stop(self.next_step(answer))
+        self.say("Next: publish")
 
     def publishable(self):
         self.stop_if_public()
         record = self.current()
         self.stop_if_requested(record)
-        if not record["deployment"]:
+        if not record["uploadStarted"]:
             raise Stop("Central has not checked this bundle. Next: upload")
+        if not record["deployment"]:
+            raise Stop(self.interrupted_upload(record))
         answer = self.central.status(record["deployment"], record["name"])
         if not answer or answer["deploymentState"] != "VALIDATED":
-            raise Stop(f"This bundle cannot be published now: {explain(answer)}\nNothing was sent. "
-                       "Next: upload, which only asks for the state")
+            raise Stop(f"Nothing was sent. The deployment is {explain(answer)}\n{self.next_step(answer)}")
         return record
 
     def publish(self):
@@ -355,6 +394,9 @@ class Release:
 
     def finish(self):
         """Compare the public files with the recorded ones."""
+        if not self.records():
+            raise Stop(f"This account has no record of {self.version}. Run finish on the Mac and account that "
+                       "prepared it")
         record = self.current()
         missing, different = [], []
         for path, sha256 in record["files"].items():

@@ -1,5 +1,6 @@
 """Drive the publishing command against a fake Maven Central that records what it receives."""
 import email
+import fcntl
 import hashlib
 import http.client
 import http.server
@@ -26,6 +27,8 @@ VERSION = "0.3.0"
 KEY, NEW_KEY = "A" * 40, "B" * 40
 COMMIT = "c" * 40
 TOKEN = "user:secret-password"
+# The tests replace it, because waiting for the disk thousands of times is slow.
+SYNC_DESCRIPTOR = central_release.sync_descriptor
 
 
 def deployment_id(number):
@@ -49,6 +52,7 @@ class FakeCentral(socketserver.ThreadingMixIn, socketserver.UnixStreamServer):
         self.bundles = []
         self.publish_requests = []
         self.redirected = []
+        self.error = None
         self.problems = []
 
     def handle_error(self, *arguments):
@@ -106,6 +110,12 @@ class Handler(http.server.BaseHTTPRequestHandler):
             fake.problems.append(f"{self.command} for {kind}")
         if self.headers.get("Authorization") != Central(TOKEN).authorization:
             return self.answer(401, b"Authentication required")
+        # Everything that arrives counts, also when its answer or the request itself is then lost.
+        if kind == "upload":
+            fake.uploads.append(query["name"])
+            fake.bundles.append(body.split(b"\r\n\r\n", 1)[1].rsplit(b"\r\n--", 1)[0])
+        if kind == "publish":
+            fake.publish_requests.append(part[3])
         planned = fake.answers.get(kind)
         if planned != "lost before":
             reply = getattr(self, kind)(fake, query, body, part)
@@ -118,7 +128,7 @@ class Handler(http.server.BaseHTTPRequestHandler):
             return self.answer(302, headers=[("Location", "/elsewhere")])
         if isinstance(planned, int):
             # It repeats the request's own token, which the command must not show.
-            return self.answer(planned, f"planned {TOKEN} {self.headers['Authorization']}".encode())
+            return self.answer(planned, fake.error or f"planned {TOKEN} {self.headers['Authorization']}".encode())
         if planned is not None:
             text = planned if isinstance(planned, bytes) else json.dumps(planned).encode()
             reply = 201 if kind == "upload" else 200, text
@@ -131,12 +141,9 @@ class Handler(http.server.BaseHTTPRequestHandler):
         if (query["publishingType"] != "USER_MANAGED"
                 or item.get_param("name", header="Content-Disposition") != "bundle"):
             fake.problems.append("wrong upload")
-        # The bytes themselves, because a mail parser may change the line ends.
-        content = body.split(b"\r\n\r\n", 1)[1].rsplit(b"\r\n--", 1)[0]
+        content = fake.bundles[-1]
         if not query["name"].endswith("-" + hashlib.sha256(content).hexdigest()):
             fake.problems.append("the bundle has other bytes than its name says")
-        fake.uploads.append(query["name"])
-        fake.bundles.append(content)
         return 201, fake.add(query["name"], content).encode()
 
     def status(self, fake, query, *_):
@@ -154,7 +161,6 @@ class Handler(http.server.BaseHTTPRequestHandler):
 
     def publish(self, fake, _, __, part):
         item = fake.deployments.get(part[3])
-        fake.publish_requests.append(part[3])
         if not item or item["states"] != ["VALIDATED"]:
             return 400, b"Bad request"
         item["states"] = ["PUBLISHED"]
@@ -187,7 +193,8 @@ class ReleaseTestCase(unittest.TestCase):
         self.addCleanup(servers.cleanup)
         ReleaseTestCase.servers = Path(servers.name)
         self.port = 0
-        for patch in (mock.patch.object(http.client.HTTPConnection, "connect", connect), mock.patch("time.sleep")):
+        for patch in (mock.patch.object(http.client.HTTPConnection, "connect", connect), mock.patch("time.sleep"),
+                      mock.patch.object(central_release, "sync_descriptor")):
             patch.start()
             self.addCleanup(patch.stop)
         self.start()
@@ -300,8 +307,9 @@ class RefusalTest(ReleaseTestCase):
         self.assertEqual(self.builds, 1)
 
     def test_nothing_happens_before_prepare(self):
-        for action in (self.upload, self.publish, self.finish):
+        for action in (self.upload, self.publish):
             self.assert_stops(action, "Next: prepare")
+        self.assert_stops(self.finish, f"no record of {VERSION}. Run finish on the Mac and account that prepared it")
 
     def test_prepare_refuses_while_central_has_the_earlier_deployment(self):
         for state in ("PENDING", "VALIDATING", "VALIDATED", "FAILED", "PUBLISHING"):
@@ -342,7 +350,8 @@ class RefusalTest(ReleaseTestCase):
         self.prepare()
         self.upload()
         self.fake.answers["publish"] = "lost before"
-        self.assert_stops(self.publish, "(?s)No complete answer.*as VALIDATED, publish it there")
+        with self.assertRaisesRegex(Stop, "(?s)No complete answer.*as VALIDATED, publish it there"):
+            self.publish()
         self.fake.deployments.clear()
         self.answers = ["none"]
         self.assert_stops(self.prepare, "already requested")
@@ -361,11 +370,12 @@ class RefusalTest(ReleaseTestCase):
         self.prepare()
         self.assert_stops(self.publish, "has not checked this bundle. Next: upload")
         self.upload()
-        for state in ("PENDING", "VALIDATING", "FAILED", "PUBLISHING", "PUBLISHED"):
+        for state, step in (("PENDING", "Next: upload"), ("VALIDATING", "Next: upload"), ("PUBLISHED", "Next: finish"),
+                            ("FAILED", "Drop it in the Central Portal. Next: prepare"), ("PUBLISHING", "Next: finish")):
             self.fake.deployments[deployment_id(1)]["states"] = [state]
-            self.assert_stops(self.publish, f"cannot be published now: {state}")
+            self.assert_stops(self.publish, f"(?s)Nothing was sent. The deployment is {state}.*{step}")
         self.fake.deployments.clear()
-        self.assert_stops(self.publish, "cannot be published now: not there")
+        self.assert_stops(self.publish, "The deployment is not there\nCentral does not show")
 
     def test_publish_needs_the_version_typed(self):
         self.prepare()
@@ -428,7 +438,7 @@ class ProblemTest(ReleaseTestCase):
                 sent = len(self.fake.uploads)
                 self.fake.answers.clear()
                 self.assert_stops(self.upload, f"Look in the Central Portal for {self.record()['name']} and drop it")
-                self.assert_stops(self.publish, "has not checked")
+                self.assert_stops(self.publish, f"Look in the Central Portal for {self.record()['name']} and drop it")
                 self.assertEqual(len(self.fake.uploads), sent)
                 # The maintainer drops what the portal shows.
                 self.fake.deployments.clear()
@@ -487,8 +497,8 @@ class ProblemTest(ReleaseTestCase):
     def test_a_deployment_that_was_published_in_the_portal_leads_to_finish(self):
         self.prepare()
         self.fake.states = ["PUBLISHED"]
-        self.upload()
-        self.assertEqual(self.said[-1], "Central is publishing it. Next: finish")
+        with self.assertRaisesRegex(Stop, "Central is publishing it. Next: finish"):
+            self.upload()
         self.assert_stops(self.prepare, "Central is publishing .* Next: finish")
 
 
@@ -612,7 +622,8 @@ class GuardTest(ReleaseTestCase):
         right = {"deploymentId": deployment_id(1), "deploymentName": self.record()["name"],
                  "deploymentState": "VALIDATED"}
         for wrong in ({**right, "deploymentId": deployment_id(2)}, {**right, "deploymentName": "other"},
-                      {**right, "deploymentState": "NEW"}, {}, [], b"text"):
+                      {**right, "deploymentState": "NEW"}, {}, [], b"text", {**right, "errors": float("nan")},
+                      json.dumps(right).replace("{", '{"deploymentState": "FAILED", ', 1).encode()):
             self.fake.answers["status"] = wrong
             for action in (self.upload, self.publish):
                 with self.subTest(wrong, action=action.__name__):
@@ -631,6 +642,11 @@ class GuardTest(ReleaseTestCase):
         self.assertEqual(self.fake.redirected, [])
         escaped = json.dumps({"a": ["secret-password"]}).replace("s", "\\u0073")
         self.assertEqual(json.loads(Central(TOKEN).hide(escaped)), {"a": ["[hidden]"]})
+        # The same in an answer that is no valid JSON.
+        self.fake.error = escaped[:-1].encode()
+        self.fake.answers["published"] = 500
+        with self.assertRaisesRegex(Unclear, "500: an answer that cannot be shown"):
+            self.upload()
 
     def test_a_refused_token_changes_nothing(self):
         self.prepare()
@@ -646,6 +662,14 @@ class GuardTest(ReleaseTestCase):
             self.upload()
         before = synced[:synced.index("upload")]
         self.assertLessEqual({self.state / VERSION / "attempt-1", self.state / VERSION}, set(before))
+
+    @unittest.skipUnless(hasattr(fcntl, "F_FULLFSYNC"), "only on a Mac")
+    def test_the_record_leaves_the_drives_cache(self):
+        with mock.patch("fcntl.fcntl") as synced, \
+                mock.patch.object(central_release, "sync_descriptor", SYNC_DESCRIPTOR):
+            self.prepare()
+        # The bundle, the record, both directories, and the directory after the rename.
+        self.assertEqual([call[0][1] for call in synced.call_args_list], [fcntl.F_FULLFSYNC] * 5)
 
     def test_two_commands_cannot_work_on_one_version(self):
         with self.release().lock(), self.assertRaisesRegex(Stop, "Another command"):
