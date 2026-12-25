@@ -47,7 +47,7 @@ Rehearse with the output of `verify_packaging.py`. This signs a bundle with a th
 
 ```sh
 python3 central_files.py --repository /tmp/cobra-ui-packaging/maven --version X.Y.Z --output /tmp/cobra-ui-bundle
-python3 check_install.py --output /tmp/cobra-ui-install new-app --version X.Y.Z --repository /tmp/cobra-ui-bundle/repository
+python3 check_install.py --output /tmp/cobra-ui-install new-app --version X.Y.Z --bundle /tmp/cobra-ui-bundle/bundle.zip
 python3 check_install.py --output /tmp/cobra-ui-old old-releases
 ```
 

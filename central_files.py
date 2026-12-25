@@ -159,8 +159,10 @@ def main():
                         "Cobra UI rehearsal", "rsa3072", "sign", "1d"], check=True)
         listing = subprocess.check_output(["gpg", "--batch", "--with-colons", "--list-secret-keys"], text=True)
         key = next(line.split(":")[9] for line in listing.splitlines() if line.startswith("fpr:"))
-        files = create_bundle(args.repository, args.version, key, args.output, args.android_only)
-        subprocess.run(["gpgconf", "--kill", "gpg-agent"], check=False)
+        try:
+            files = create_bundle(args.repository, args.version, key, args.output, args.android_only)
+        finally:
+            subprocess.run(["gpgconf", "--kill", "gpg-agent"], check=False)
     print(f"The rehearsal bundle has {len(files)} files and meets Central's requirements: {args.output / 'bundle.zip'}")
 
 

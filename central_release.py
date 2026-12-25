@@ -454,6 +454,9 @@ def main():
             if args.command == "prepare":
                 if not re.fullmatch(r"[0-9A-F]{40}", args.key):
                     raise Stop("Pass the key's full fingerprint: 40 characters, without spaces")
+                if subprocess.run(["gpg", "--batch", "--list-secret-keys", args.key], stdout=subprocess.DEVNULL,
+                                  stderr=subprocess.DEVNULL).returncode:
+                    raise Stop(f"GnuPG has no private key {args.key}")
                 source = Path(__file__).resolve().parent
                 commit = reviewed_commit(source)
                 release.prepare(commit, args.key, lambda workspace: build_bundle(
@@ -468,6 +471,10 @@ def main():
         sys.exit(f"{error}\nNext: status")
     except (Stop, ValueError) as error:
         sys.exit(str(error))
+    except subprocess.CalledProcessError as error:
+        sys.exit(f"{error.cmd[0]} failed with code {error.returncode}. No new attempt was recorded")
+    except FileNotFoundError as error:
+        sys.exit(f"Not found: {error.filename}")
 
 
 if __name__ == "__main__":

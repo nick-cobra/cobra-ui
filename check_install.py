@@ -12,8 +12,7 @@ import sys
 import time
 import urllib.error
 import urllib.request
-
-import central_files
+import zipfile
 
 REPOSITORY = "https://github.com/nick-cobra/cobra-ui"
 # The SHA-256 of each released manifest, so that a changed manifest is found as well.
@@ -157,8 +156,7 @@ def main():
     commands = parser.add_subparsers(dest="command", required=True)
     new = commands.add_parser("new-app", help="Install one version in a new project")
     new.add_argument("--version", required=True)
-    new.add_argument("--repository", type=Path,
-                     help="Before publication: the repository directory of a bundle, in place of Maven Central")
+    new.add_argument("--bundle", type=Path, help="Before publication: a bundle.zip, in place of Maven Central")
     commands.add_parser("old-releases", help="Check every file of 0.2.0, 0.2.1 and 0.2.2, and install 0.2.2")
     args = parser.parse_args()
     gradle = shutil.which(args.gradle)
@@ -168,10 +166,12 @@ def main():
     output.mkdir(parents=True, exist_ok=False)
     try:
         if args.command == "new-app":
-            repository = args.repository.resolve() if args.repository else None
-            if repository and not (repository / central_files.GROUP_PATH).is_dir():
-                raise ValueError(f"{repository} is not a Maven repository with Cobra UI")
-            build_project(gradle, output, args.version, repository.as_uri() if repository else None)
+            repository = None
+            if args.bundle:
+                with zipfile.ZipFile(args.bundle) as archive:
+                    archive.extractall(output / "bundle")
+                repository = (output / "bundle").as_uri()
+            build_project(gradle, output, args.version, repository)
         else:
             refs = read_remote_tags()
             manifests = [check_release(version, sha256, remote_refs=refs) for version, sha256 in OLD_RELEASES.items()]
