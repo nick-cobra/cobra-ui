@@ -1,0 +1,28 @@
+A sheet ("nested") inside another sheet ("over"), both away for 4.2 seconds because another controller opens slowly before them.
+Measured in the sample app, with the library code of f0aaf2f (its last change is one comment). Window animations run at 0.12 of their speed. The lowest sheet is closed; once both others are kept, the test presents a UIKit controller from the screen.
+Each line is a change of state, with the seconds since the lowest sheet was closed. "parent" is true while the library keeps the sheet; "through over" says that the outer sheet is among the parents of the nested one. Each sheet had its own text.
+Compose looks twice a second whether a page belongs to a window. Both texts stayed.
+
+iOS 27.2
+STATE 4.6166e-05 seconds other[arriving false up false] nested[window true parent false presented true through over false] over[window true parent false presented true] drafts ["Kept Over", "Kept Nested"]
+STATE asked for another, taken true
+STATE 4.220643333 seconds other[arriving true up false] nested[window false parent true presented false through over true] over[window false parent true presented false] drafts ["Kept Over", "Kept Nested"]
+STATE 4.224053166 seconds other[arriving true up true] nested[window false parent true presented false through over true] over[window false parent true presented false] drafts ["Kept Over", "Kept Nested"]
+STATE 8.4156985 seconds other[arriving false up true] nested[window false parent true presented false through over true] over[window false parent true presented false] drafts ["Kept Over", "Kept Nested"]
+STATE 8.432685832999999 seconds other[arriving false up true] nested[window false parent true presented true through over true] over[window false parent false presented true] drafts ["Kept Over", "Kept Nested"]
+STATE 8.466957666 seconds other[arriving false up true] nested[window false parent true presented true through over true] over[window true parent false presented true] drafts ["Kept Over", "Kept Nested"]
+STATE 12.668925541 seconds other[arriving false up true] nested[window false parent false presented true through over false] over[window true parent false presented true] drafts ["Kept Over", "Kept Nested"]
+STATE 12.701982333 seconds other[arriving false up true] nested[window true parent false presented true through over false] over[window true parent false presented true] drafts ["Kept Over", "Kept Nested"]
+Test Case '-[PackagingConsumerTests.StackedDismissalTests testASheetReturnsHoweverLongTheOneBelowItTakesToArrive]' passed (50.524 seconds).
+
+iOS 26.5
+STATE 0.000592875 seconds other[arriving false up false] nested[window true parent false presented true through over false] over[window true parent false presented true] drafts ["Kept Over", "Kept Nested"]
+STATE asked for another, taken true
+STATE 4.200968666 seconds other[arriving true up false] nested[window false parent true presented false through over true] over[window false parent true presented false] drafts ["Kept Over", "Kept Nested"]
+STATE 4.20502775 seconds other[arriving true up true] nested[window false parent true presented false through over true] over[window false parent true presented false] drafts ["Kept Over", "Kept Nested"]
+STATE 8.385948916 seconds other[arriving false up true] nested[window false parent true presented false through over true] over[window false parent true presented false] drafts ["Kept Over", "Kept Nested"]
+STATE 8.405458791000001 seconds other[arriving false up true] nested[window false parent true presented true through over true] over[window false parent false presented true] drafts ["Kept Over", "Kept Nested"]
+STATE 8.445799583000001 seconds other[arriving false up true] nested[window false parent true presented true through over true] over[window true parent false presented true] drafts ["Kept Over", "Kept Nested"]
+STATE 12.65371 seconds other[arriving false up true] nested[window false parent false presented true through over false] over[window true parent false presented true] drafts ["Kept Over", "Kept Nested"]
+STATE 12.687632040999999 seconds other[arriving false up true] nested[window true parent false presented true through over false] over[window true parent false presented true] drafts ["Kept Over", "Kept Nested"]
+Test Case '-[PackagingConsumerTests.StackedDismissalTests testASheetReturnsHoweverLongTheOneBelowItTakesToArrive]' passed (50.498 seconds).

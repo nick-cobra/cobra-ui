@@ -1,0 +1,260 @@
+The same 48 tests on iOS 27.0, twice with each library code. These runs are of e4e37d0, an earlier commit of this change with the same names of tests. In three of the four runs a UIKit alert over another controller opened too late for one test (see plain-uikit-alerts.txt).
+
+first run, with its own library code: 47 passed, 1 failed
+Test Case '-[StackedDismissalTests testAFlowThatChangesToFullScreenKeepsItsPlace]' passed (38.032 seconds).
+Test Case '-[StackedDismissalTests testAFullScreenFlowOpenedWhenTheLowerSheetClosesGoesOverTheSheetThatReturns]' passed (4.582 seconds).
+StackedDismissalTests.swift:471: error: -[StackedDismissalTests testAlertsAndSheetsStillOpenAfterSeveralHaveReturned] : failed - On screen: ["Flow", "Lower", "Over", "Upper arriving"], received: [], as expected after 10.045268542 seconds, longest pause 0.040841333 seconds
+Test Case '-[StackedDismissalTests testAlertsAndSheetsStillOpenAfterSeveralHaveReturned]' failed (14.751 seconds).
+Test Case '-[StackedDismissalTests testASheetReturnsHoweverLongTheOneBelowItTakesToArrive]' passed (33.110 seconds).
+Test Case '-[StackedDismissalTests testAStepAddedWhileTheStepSheetIsAwayIsThereWhenItReturns]' passed (3.850 seconds).
+Test Case '-[StackedDismissalTests testChangingAnAlertThatHasJustReturnedKeepsItsPlace]' passed (23.105 seconds).
+Test Case '-[StackedDismissalTests testChangingASheetKeepsItsPlaceBelowWhatIsOverIt]' passed (57.704 seconds).
+Test Case '-[StackedDismissalTests testChangingASheetTwiceWhileAnotherArrivesKeepsItsPlace]' passed (7.950 seconds).
+Test Case '-[StackedDismissalTests testChangingTheAlertBelowKeepsTheSheetAndItsText]' passed (7.690 seconds).
+Test Case '-[StackedDismissalTests testChangingTheLowerAlertKeepsBoth]' passed (7.373 seconds).
+Test Case '-[StackedDismissalTests testClosingAnAlertBelowAnotherAlertKeepsTheSheetOverBoth]' passed (27.532 seconds).
+Test Case '-[StackedDismissalTests testClosingASheetDoesNotPresentASheetInsideItAgain]' passed (8.780 seconds).
+Test Case '-[StackedDismissalTests testClosingASheetWithItsAlertKeepsTheSheetOverThatAlert]' passed (9.723 seconds).
+Test Case '-[StackedDismissalTests testClosingBelowAnAlertAndAFullScreenFlowKeepsBothInTheirOrder]' passed (5.380 seconds).
+Test Case '-[StackedDismissalTests testClosingBelowAnAlertBetweenTwoSheetsKeepsAll]' passed (7.106 seconds).
+Test Case '-[StackedDismissalTests testClosingBelowAnAlertKeepsTheSheetOverIt]' passed (10.706 seconds).
+Test Case '-[StackedDismissalTests testClosingBelowASheetAndAFullScreenFlowKeepsBothInTheirOrder]' passed (11.044 seconds).
+Test Case '-[StackedDismissalTests testClosingBothAlertsLeavesNone]' passed (12.607 seconds).
+Test Case '-[StackedDismissalTests testClosingBothSheetsLeavesNeither]' passed (88.164 seconds).
+Test Case '-[StackedDismissalTests testClosingTheAlertBelowKeepsTheSheetAndItsText]' passed (6.359 seconds).
+Test Case '-[StackedDismissalTests testClosingTheAlertBelowTwoSheetsKeepsBoth]' passed (5.472 seconds).
+Test Case '-[StackedDismissalTests testClosingTheLowerAlertOfAnotherScreenPresentsTheUpperOneAgainOnce]' passed (3.424 seconds).
+Test Case '-[StackedDismissalTests testClosingTheLowerAlertPresentsTheUpperOneAgainOnce]' passed (4.367 seconds).
+Test Case '-[StackedDismissalTests testClosingTheLowerAlertWhileTheUpperOneIsAppearingKeepsTheUpperOne]' passed (2.882 seconds).
+Test Case '-[StackedDismissalTests testClosingTheLowerAlertWhileTheUpperOneIsLeavingLeavesNone]' passed (3.367 seconds).
+Test Case '-[StackedDismissalTests testClosingTheLowerSheetKeepsTheStepSheetAndItsStep]' passed (19.468 seconds).
+Test Case '-[StackedDismissalTests testClosingTheLowerSheetKeepsTheUpperSheetAndItsText]' passed (6.357 seconds).
+Test Case '-[StackedDismissalTests testClosingTheLowerTwoOfThreeKeepsTheSheetOverBoth]' passed (61.210 seconds).
+Test Case '-[StackedDismissalTests testClosingTheLowestOfThreeKeepsBothOthers]' passed (16.514 seconds).
+Test Case '-[StackedDismissalTests testClosingTheMiddleOfThreeKeepsTheLowestAndTheUppermost]' passed (5.016 seconds).
+Test Case '-[StackedDismissalTests testClosingTheUpperAlertLeavesTheLowerOneWhereItIs]' passed (2.978 seconds).
+Test Case '-[StackedDismissalTests testClosingTheUpperSheetWhileItIsAwayLeavesNone]' passed (12.712 seconds).
+Test Case '-[StackedDismissalTests testClosingTheUpperSheetWhileItReturnsLeavesNone]' passed (17.381 seconds).
+Test Case '-[StackedDismissalTests testDismissingAStepSheetPresentsAnAlertOfTheScreenBelowAgainOnce]' passed (3.626 seconds).
+Test Case '-[StackedDismissalTests testDismissingAStepSheetWithItsAlertLeavesNeither]' passed (3.216 seconds).
+Test Case '-[StackedDismissalTests testRemovingASheetDoesNotPresentAnAlertInsideItAgain]' passed (3.155 seconds).
+Test Case '-[StackedDismissalTests testRemovingASheetPresentsAnAlertOfTheScreenBelowAgainOnce]' passed (3.700 seconds).
+Test Case '-[StackedDismissalTests testRemovingASheetWhileItsAlertIsAppearingLeavesNeither]' passed (3.095 seconds).
+Test Case '-[StackedDismissalTests testRemovingASheetWhileItsAlertIsLeavingLeavesNeither]' passed (7.214 seconds).
+Test Case '-[StackedDismissalTests testRemovingASheetWithItsAlertLeavesNeither]' passed (3.190 seconds).
+Test Case '-[StackedDismissalTests testRemovingOnlyTheAlertLeavesItsSheet]' passed (3.076 seconds).
+Test Case '-[StackedDismissalTests testSheetsOfATabThatWasLeftReturnBeforeWhatOpensInTheNextTab]' passed (6.130 seconds).
+Test Case '-[StackedDismissalTests testWhatOpensFromAScreenUnderAFullScreenFlowGoesOverIt]' passed (6.515 seconds).
+Test Case '-[StackedDismissalTests testWhatOpensWhileAFlowArrivesGoesOverIt]' passed (78.439 seconds).
+Test Case '-[StackedDismissalTests testWhatOpensWhileAFullScreenFlowReturnsGoesOverItInTurn]' passed (40.010 seconds).
+Test Case '-[StackedAlertsUITests testTheLowerAlertWorksAfterTheUpperOneHasClosed]' passed (45.703 seconds).
+Test Case '-[StackedAlertsUITests testTheUpperAlertWorksAfterTheLowerOneHasClosed]' passed (46.581 seconds).
+Test Case '-[StackedAlertsUITests testTheUpperSheetKeepsItsTextAndClosesOnceAfterTheLowerOneHasClosed]' passed (71.755 seconds).
+
+second run, with its own library code: 47 passed, 1 failed
+Test Case '-[StackedDismissalTests testAFlowThatChangesToFullScreenKeepsItsPlace]' passed (37.527 seconds).
+Test Case '-[StackedDismissalTests testAFullScreenFlowOpenedWhenTheLowerSheetClosesGoesOverTheSheetThatReturns]' passed (4.470 seconds).
+Test Case '-[StackedDismissalTests testAlertsAndSheetsStillOpenAfterSeveralHaveReturned]' passed (31.020 seconds).
+Test Case '-[StackedDismissalTests testASheetReturnsHoweverLongTheOneBelowItTakesToArrive]' passed (32.963 seconds).
+Test Case '-[StackedDismissalTests testAStepAddedWhileTheStepSheetIsAwayIsThereWhenItReturns]' passed (3.848 seconds).
+StackedDismissalTests.swift:665: error: -[StackedDismissalTests testChangingAnAlertThatHasJustReturnedKeepsItsPlace] : failed - On screen: ["Lower arriving", "Sheet"], received: [], as expected after 9.316583459 seconds, longest pause 0.041289584 seconds
+Test Case '-[StackedDismissalTests testChangingAnAlertThatHasJustReturnedKeepsItsPlace]' failed (10.689 seconds).
+Test Case '-[StackedDismissalTests testChangingASheetKeepsItsPlaceBelowWhatIsOverIt]' passed (55.951 seconds).
+Test Case '-[StackedDismissalTests testChangingASheetTwiceWhileAnotherArrivesKeepsItsPlace]' passed (7.598 seconds).
+Test Case '-[StackedDismissalTests testChangingTheAlertBelowKeepsTheSheetAndItsText]' passed (7.271 seconds).
+Test Case '-[StackedDismissalTests testChangingTheLowerAlertKeepsBoth]' passed (6.826 seconds).
+Test Case '-[StackedDismissalTests testClosingAnAlertBelowAnotherAlertKeepsTheSheetOverBoth]' passed (26.948 seconds).
+Test Case '-[StackedDismissalTests testClosingASheetDoesNotPresentASheetInsideItAgain]' passed (8.650 seconds).
+Test Case '-[StackedDismissalTests testClosingASheetWithItsAlertKeepsTheSheetOverThatAlert]' passed (9.526 seconds).
+Test Case '-[StackedDismissalTests testClosingBelowAnAlertAndAFullScreenFlowKeepsBothInTheirOrder]' passed (5.226 seconds).
+Test Case '-[StackedDismissalTests testClosingBelowAnAlertBetweenTwoSheetsKeepsAll]' passed (6.944 seconds).
+Test Case '-[StackedDismissalTests testClosingBelowAnAlertKeepsTheSheetOverIt]' passed (10.449 seconds).
+Test Case '-[StackedDismissalTests testClosingBelowASheetAndAFullScreenFlowKeepsBothInTheirOrder]' passed (10.876 seconds).
+Test Case '-[StackedDismissalTests testClosingBothAlertsLeavesNone]' passed (12.551 seconds).
+Test Case '-[StackedDismissalTests testClosingBothSheetsLeavesNeither]' passed (87.865 seconds).
+Test Case '-[StackedDismissalTests testClosingTheAlertBelowKeepsTheSheetAndItsText]' passed (6.293 seconds).
+Test Case '-[StackedDismissalTests testClosingTheAlertBelowTwoSheetsKeepsBoth]' passed (5.412 seconds).
+Test Case '-[StackedDismissalTests testClosingTheLowerAlertOfAnotherScreenPresentsTheUpperOneAgainOnce]' passed (3.417 seconds).
+Test Case '-[StackedDismissalTests testClosingTheLowerAlertPresentsTheUpperOneAgainOnce]' passed (4.288 seconds).
+Test Case '-[StackedDismissalTests testClosingTheLowerAlertWhileTheUpperOneIsAppearingKeepsTheUpperOne]' passed (2.865 seconds).
+Test Case '-[StackedDismissalTests testClosingTheLowerAlertWhileTheUpperOneIsLeavingLeavesNone]' passed (3.355 seconds).
+Test Case '-[StackedDismissalTests testClosingTheLowerSheetKeepsTheStepSheetAndItsStep]' passed (19.226 seconds).
+Test Case '-[StackedDismissalTests testClosingTheLowerSheetKeepsTheUpperSheetAndItsText]' passed (6.345 seconds).
+Test Case '-[StackedDismissalTests testClosingTheLowerTwoOfThreeKeepsTheSheetOverBoth]' passed (59.295 seconds).
+Test Case '-[StackedDismissalTests testClosingTheLowestOfThreeKeepsBothOthers]' passed (16.023 seconds).
+Test Case '-[StackedDismissalTests testClosingTheMiddleOfThreeKeepsTheLowestAndTheUppermost]' passed (4.884 seconds).
+Test Case '-[StackedDismissalTests testClosingTheUpperAlertLeavesTheLowerOneWhereItIs]' passed (2.922 seconds).
+Test Case '-[StackedDismissalTests testClosingTheUpperSheetWhileItIsAwayLeavesNone]' passed (12.541 seconds).
+Test Case '-[StackedDismissalTests testClosingTheUpperSheetWhileItReturnsLeavesNone]' passed (17.001 seconds).
+Test Case '-[StackedDismissalTests testDismissingAStepSheetPresentsAnAlertOfTheScreenBelowAgainOnce]' passed (3.599 seconds).
+Test Case '-[StackedDismissalTests testDismissingAStepSheetWithItsAlertLeavesNeither]' passed (3.121 seconds).
+Test Case '-[StackedDismissalTests testRemovingASheetDoesNotPresentAnAlertInsideItAgain]' passed (3.125 seconds).
+Test Case '-[StackedDismissalTests testRemovingASheetPresentsAnAlertOfTheScreenBelowAgainOnce]' passed (3.605 seconds).
+Test Case '-[StackedDismissalTests testRemovingASheetWhileItsAlertIsAppearingLeavesNeither]' passed (3.007 seconds).
+Test Case '-[StackedDismissalTests testRemovingASheetWhileItsAlertIsLeavingLeavesNeither]' passed (7.048 seconds).
+Test Case '-[StackedDismissalTests testRemovingASheetWithItsAlertLeavesNeither]' passed (3.041 seconds).
+Test Case '-[StackedDismissalTests testRemovingOnlyTheAlertLeavesItsSheet]' passed (2.994 seconds).
+Test Case '-[StackedDismissalTests testSheetsOfATabThatWasLeftReturnBeforeWhatOpensInTheNextTab]' passed (5.910 seconds).
+Test Case '-[StackedDismissalTests testWhatOpensFromAScreenUnderAFullScreenFlowGoesOverIt]' passed (6.248 seconds).
+Test Case '-[StackedDismissalTests testWhatOpensWhileAFlowArrivesGoesOverIt]' passed (76.037 seconds).
+Test Case '-[StackedDismissalTests testWhatOpensWhileAFullScreenFlowReturnsGoesOverItInTurn]' passed (39.397 seconds).
+Test Case '-[StackedAlertsUITests testTheLowerAlertWorksAfterTheUpperOneHasClosed]' passed (38.477 seconds).
+Test Case '-[StackedAlertsUITests testTheUpperAlertWorksAfterTheLowerOneHasClosed]' passed (32.787 seconds).
+Test Case '-[StackedAlertsUITests testTheUpperSheetKeepsItsTextAndClosesOnceAfterTheLowerOneHasClosed]' passed (55.063 seconds).
+
+first run, with the library code of main before it: 19 passed, 29 failed
+StackedDismissalTests.swift:496: error: -[StackedDismissalTests testAFlowThatChangesToFullScreenKeepsItsPlace] : failed - On screen: ["Flow"], received: [], 20 seconds later: ["Flow"], longest pause 0.019699708 seconds
+Test Case '-[StackedDismissalTests testAFlowThatChangesToFullScreenKeepsItsPlace]' failed (30.854 seconds).
+StackedDismissalTests.swift:353: error: -[StackedDismissalTests testAFullScreenFlowOpenedWhenTheLowerSheetClosesGoesOverTheSheetThatReturns] : failed - On screen: ["Flow"], received: [], 20 seconds later: ["Flow"], longest pause 0.028724625 seconds
+Test Case '-[StackedDismissalTests testAFullScreenFlowOpenedWhenTheLowerSheetClosesGoesOverTheSheetThatReturns]' failed (30.188 seconds).
+StackedDismissalTests.swift:471: error: -[StackedDismissalTests testAlertsAndSheetsStillOpenAfterSeveralHaveReturned] : failed - On screen: ["Lower", "Upper"], received: [], 20 seconds later: ["Lower", "Upper"], longest pause 0.035559416 seconds
+Test Case '-[StackedDismissalTests testAlertsAndSheetsStillOpenAfterSeveralHaveReturned]' failed (32.247 seconds).
+StackedDismissalTests.swift:517: error: -[StackedDismissalTests testASheetReturnsHoweverLongTheOneBelowItTakesToArrive] : failed - On screen: [], received: [], 20 seconds later: [], longest pause 0.016002209 seconds
+Test Case '-[StackedDismissalTests testASheetReturnsHoweverLongTheOneBelowItTakesToArrive]' failed (63.276 seconds).
+StackedDismissalTests.swift:575: error: -[StackedDismissalTests testAStepAddedWhileTheStepSheetIsAwayIsThereWhenItReturns] : failed - On screen: [], received: [], 20 seconds later: [], longest pause 0.023751959 seconds
+Test Case '-[StackedDismissalTests testAStepAddedWhileTheStepSheetIsAwayIsThereWhenItReturns]' failed (30.420 seconds).
+StackedDismissalTests.swift:391: error: -[StackedDismissalTests testChangingAnAlertThatHasJustReturnedKeepsItsPlace] : failed - On screen: ["Lower changed"], received: [], 20 seconds later: ["Lower changed"], longest pause 0.037260958 seconds
+Test Case '-[StackedDismissalTests testChangingAnAlertThatHasJustReturnedKeepsItsPlace]' failed (32.257 seconds).
+StackedDismissalTests.swift:418: error: -[StackedDismissalTests testChangingASheetKeepsItsPlaceBelowWhatIsOverIt] : failed - On screen: ["Over"], received: [], 20 seconds later: ["Over"], longest pause 0.013839125 seconds
+Test Case '-[StackedDismissalTests testChangingASheetKeepsItsPlaceBelowWhatIsOverIt]' failed (39.291 seconds).
+StackedDismissalTests.swift:550: error: -[StackedDismissalTests testChangingASheetTwiceWhileAnotherArrivesKeepsItsPlace] : failed - On screen: ["Over"], received: [], 20 seconds later: ["Over"], longest pause 0.013359333 seconds
+Test Case '-[StackedDismissalTests testChangingASheetTwiceWhileAnotherArrivesKeepsItsPlace]' failed (33.928 seconds).
+StackedDismissalTests.swift:207: error: -[StackedDismissalTests testChangingTheAlertBelowKeepsTheSheetAndItsText] : failed - On screen: ["Lower changed"], received: [], 20 seconds later: ["Lower changed"], longest pause 0.022306792 seconds
+Test Case '-[StackedDismissalTests testChangingTheAlertBelowKeepsTheSheetAndItsText]' failed (30.098 seconds).
+StackedDismissalTests.swift:665: error: -[StackedDismissalTests testChangingTheLowerAlertKeepsBoth] : failed - On screen: ["Lower", "Upper arriving"], received: [], as expected after 9.7992095 seconds, longest pause 0.032605541 seconds
+Test Case '-[StackedDismissalTests testChangingTheLowerAlertKeepsBoth]' failed (10.861 seconds).
+StackedDismissalTests.swift:615: error: -[StackedDismissalTests testClosingAnAlertBelowAnotherAlertKeepsTheSheetOverBoth] : failed - On screen: ["Upper"], received: [], 20 seconds later: ["Upper"], longest pause 0.023063875 seconds
+Test Case '-[StackedDismissalTests testClosingAnAlertBelowAnotherAlertKeepsTheSheetOverBoth]' failed (31.051 seconds).
+Test Case '-[StackedDismissalTests testClosingASheetDoesNotPresentASheetInsideItAgain]' passed (8.664 seconds).
+StackedDismissalTests.swift:615: error: -[StackedDismissalTests testClosingASheetWithItsAlertKeepsTheSheetOverThatAlert] : failed - On screen: [], received: [], 20 seconds later: [], longest pause 0.031208208 seconds
+Test Case '-[StackedDismissalTests testClosingASheetWithItsAlertKeepsTheSheetOverThatAlert]' failed (31.147 seconds).
+StackedDismissalTests.swift:615: error: -[StackedDismissalTests testClosingBelowAnAlertAndAFullScreenFlowKeepsBothInTheirOrder] : failed - On screen: ["Upper"], received: [], 20 seconds later: ["Upper"], longest pause 0.031347875 seconds
+Test Case '-[StackedDismissalTests testClosingBelowAnAlertAndAFullScreenFlowKeepsBothInTheirOrder]' failed (31.214 seconds).
+StackedDismissalTests.swift:615: error: -[StackedDismissalTests testClosingBelowAnAlertBetweenTwoSheetsKeepsAll] : failed - On screen: ["Lower"], received: ["dismissed Steps"], 20 seconds later: ["Lower"], longest pause 0.030858666 seconds
+Test Case '-[StackedDismissalTests testClosingBelowAnAlertBetweenTwoSheetsKeepsAll]' failed (32.224 seconds).
+StackedDismissalTests.swift:615: error: -[StackedDismissalTests testClosingBelowAnAlertKeepsTheSheetOverIt] : failed - On screen: ["Lower"], received: [], 20 seconds later: ["Lower"], longest pause 0.023040584 seconds
+Test Case '-[StackedDismissalTests testClosingBelowAnAlertKeepsTheSheetOverIt]' failed (31.142 seconds).
+StackedDismissalTests.swift:615: error: -[StackedDismissalTests testClosingBelowASheetAndAFullScreenFlowKeepsBothInTheirOrder] : failed - On screen: [], received: [], 20 seconds later: [], longest pause 0.028832875 seconds
+Test Case '-[StackedDismissalTests testClosingBelowASheetAndAFullScreenFlowKeepsBothInTheirOrder]' failed (31.254 seconds).
+Test Case '-[StackedDismissalTests testClosingBothAlertsLeavesNone]' passed (12.487 seconds).
+Test Case '-[StackedDismissalTests testClosingBothSheetsLeavesNeither]' passed (87.662 seconds).
+StackedDismissalTests.swift:593: error: -[StackedDismissalTests testClosingTheAlertBelowKeepsTheSheetAndItsText] : failed - On screen: [], received: [], 20 seconds later: [], longest pause 0.02587725 seconds
+Test Case '-[StackedDismissalTests testClosingTheAlertBelowKeepsTheSheetAndItsText]' failed (30.586 seconds).
+StackedDismissalTests.swift:615: error: -[StackedDismissalTests testClosingTheAlertBelowTwoSheetsKeepsBoth] : failed - On screen: [], received: [], 20 seconds later: [], longest pause 0.0315585 seconds
+Test Case '-[StackedDismissalTests testClosingTheAlertBelowTwoSheetsKeepsBoth]' failed (31.178 seconds).
+Test Case '-[StackedDismissalTests testClosingTheLowerAlertOfAnotherScreenPresentsTheUpperOneAgainOnce]' passed (3.359 seconds).
+Test Case '-[StackedDismissalTests testClosingTheLowerAlertPresentsTheUpperOneAgainOnce]' passed (4.328 seconds).
+Test Case '-[StackedDismissalTests testClosingTheLowerAlertWhileTheUpperOneIsAppearingKeepsTheUpperOne]' passed (2.899 seconds).
+Test Case '-[StackedDismissalTests testClosingTheLowerAlertWhileTheUpperOneIsLeavingLeavesNone]' passed (3.367 seconds).
+StackedDismissalTests.swift:593: error: -[StackedDismissalTests testClosingTheLowerSheetKeepsTheStepSheetAndItsStep] : failed - On screen: [], received: [], 20 seconds later: [], longest pause 0.018443334 seconds
+Test Case '-[StackedDismissalTests testClosingTheLowerSheetKeepsTheStepSheetAndItsStep]' failed (30.775 seconds).
+StackedDismissalTests.swift:593: error: -[StackedDismissalTests testClosingTheLowerSheetKeepsTheUpperSheetAndItsText] : failed - On screen: [], received: [], 20 seconds later: [], longest pause 0.019447 seconds
+Test Case '-[StackedDismissalTests testClosingTheLowerSheetKeepsTheUpperSheetAndItsText]' failed (30.710 seconds).
+StackedDismissalTests.swift:311: error: -[StackedDismissalTests testClosingTheLowerTwoOfThreeKeepsTheSheetOverBoth] : failed - On screen: [], received: [], 20 seconds later: [], longest pause 0.030549125 seconds
+Test Case '-[StackedDismissalTests testClosingTheLowerTwoOfThreeKeepsTheSheetOverBoth]' failed (31.146 seconds).
+StackedDismissalTests.swift:264: error: -[StackedDismissalTests testClosingTheLowestOfThreeKeepsBothOthers] : failed - On screen: [], received: [], 20 seconds later: [], longest pause 0.017115041 seconds
+Test Case '-[StackedDismissalTests testClosingTheLowestOfThreeKeepsBothOthers]' failed (31.279 seconds).
+StackedDismissalTests.swift:325: error: -[StackedDismissalTests testClosingTheMiddleOfThreeKeepsTheLowestAndTheUppermost] : failed - On screen: ["Sheet"], received: [], 20 seconds later: ["Sheet"], longest pause 0.016677542 seconds
+Test Case '-[StackedDismissalTests testClosingTheMiddleOfThreeKeepsTheLowestAndTheUppermost]' failed (31.283 seconds).
+Test Case '-[StackedDismissalTests testClosingTheUpperAlertLeavesTheLowerOneWhereItIs]' passed (2.863 seconds).
+Test Case '-[StackedDismissalTests testClosingTheUpperSheetWhileItIsAwayLeavesNone]' passed (12.503 seconds).
+StackedDismissalTests.swift:561: error: -[StackedDismissalTests testClosingTheUpperSheetWhileItReturnsLeavesNone] : failed - On screen: [], received: [], 20 seconds later: [], longest pause 0.015138125 seconds
+Test Case '-[StackedDismissalTests testClosingTheUpperSheetWhileItReturnsLeavesNone]' failed (30.165 seconds).
+Test Case '-[StackedDismissalTests testDismissingAStepSheetPresentsAnAlertOfTheScreenBelowAgainOnce]' passed (3.605 seconds).
+Test Case '-[StackedDismissalTests testDismissingAStepSheetWithItsAlertLeavesNeither]' passed (3.153 seconds).
+Test Case '-[StackedDismissalTests testRemovingASheetDoesNotPresentAnAlertInsideItAgain]' passed (3.133 seconds).
+Test Case '-[StackedDismissalTests testRemovingASheetPresentsAnAlertOfTheScreenBelowAgainOnce]' passed (3.609 seconds).
+Test Case '-[StackedDismissalTests testRemovingASheetWhileItsAlertIsAppearingLeavesNeither]' passed (3.024 seconds).
+Test Case '-[StackedDismissalTests testRemovingASheetWhileItsAlertIsLeavingLeavesNeither]' passed (7.102 seconds).
+Test Case '-[StackedDismissalTests testRemovingASheetWithItsAlertLeavesNeither]' passed (3.132 seconds).
+Test Case '-[StackedDismissalTests testRemovingOnlyTheAlertLeavesItsSheet]' passed (2.986 seconds).
+StackedDismissalTests.swift:251: error: -[StackedDismissalTests testSheetsOfATabThatWasLeftReturnBeforeWhatOpensInTheNextTab] : failed - On screen: ["Upper"], received: [], 20 seconds later: ["Upper"], longest pause 0.023574291 seconds
+Test Case '-[StackedDismissalTests testSheetsOfATabThatWasLeftReturnBeforeWhatOpensInTheNextTab]' failed (31.313 seconds).
+StackedDismissalTests.swift:665: error: -[StackedDismissalTests testWhatOpensFromAScreenUnderAFullScreenFlowGoesOverIt] : failed - On screen: ["Flow"], received: ["request Upper"], 20 seconds later: ["Flow"], longest pause 0.012594333 seconds
+Test Case '-[StackedDismissalTests testWhatOpensFromAScreenUnderAFullScreenFlowGoesOverIt]' failed (29.093 seconds).
+StackedDismissalTests.swift:442: error: -[StackedDismissalTests testWhatOpensWhileAFlowArrivesGoesOverIt] : failed - On screen: [], received: [], 20 seconds later: [], longest pause 0.118903041 seconds
+Test Case '-[StackedDismissalTests testWhatOpensWhileAFlowArrivesGoesOverIt]' failed (30.168 seconds).
+StackedDismissalTests.swift:372: error: -[StackedDismissalTests testWhatOpensWhileAFullScreenFlowReturnsGoesOverItInTurn] : failed - On screen: ["Upper"], received: [], 20 seconds later: ["Upper"], longest pause 0.022614208 seconds
+Test Case '-[StackedDismissalTests testWhatOpensWhileAFullScreenFlowReturnsGoesOverItInTurn]' failed (30.176 seconds).
+Test Case '-[StackedAlertsUITests testTheLowerAlertWorksAfterTheUpperOneHasClosed]' passed (32.385 seconds).
+Test Case '-[StackedAlertsUITests testTheUpperAlertWorksAfterTheLowerOneHasClosed]' passed (34.095 seconds).
+StackedAlertsUITests.swift:46: error: -[StackedAlertsUITests testTheUpperSheetKeepsItsTextAndClosesOnceAfterTheLowerOneHasClosed] : XCTAssertTrue failed
+Test Case '-[StackedAlertsUITests testTheUpperSheetKeepsItsTextAndClosesOnceAfterTheLowerOneHasClosed]' failed (11.911 seconds).
+
+second run, with the library code of main before it: 20 passed, 28 failed
+StackedDismissalTests.swift:496: error: -[StackedDismissalTests testAFlowThatChangesToFullScreenKeepsItsPlace] : failed - On screen: ["Flow"], received: [], 20 seconds later: ["Flow"], longest pause 0.034486292 seconds
+Test Case '-[StackedDismissalTests testAFlowThatChangesToFullScreenKeepsItsPlace]' failed (31.210 seconds).
+StackedDismissalTests.swift:353: error: -[StackedDismissalTests testAFullScreenFlowOpenedWhenTheLowerSheetClosesGoesOverTheSheetThatReturns] : failed - On screen: ["Flow"], received: [], 20 seconds later: ["Flow"], longest pause 0.035531167 seconds
+Test Case '-[StackedDismissalTests testAFullScreenFlowOpenedWhenTheLowerSheetClosesGoesOverTheSheetThatReturns]' failed (30.263 seconds).
+StackedDismissalTests.swift:471: error: -[StackedDismissalTests testAlertsAndSheetsStillOpenAfterSeveralHaveReturned] : failed - On screen: ["Lower", "Upper"], received: [], 20 seconds later: ["Lower", "Upper"], longest pause 0.038327584 seconds
+Test Case '-[StackedDismissalTests testAlertsAndSheetsStillOpenAfterSeveralHaveReturned]' failed (32.347 seconds).
+StackedDismissalTests.swift:517: error: -[StackedDismissalTests testASheetReturnsHoweverLongTheOneBelowItTakesToArrive] : failed - On screen: [], received: [], 20 seconds later: [], longest pause 0.028242458 seconds
+Test Case '-[StackedDismissalTests testASheetReturnsHoweverLongTheOneBelowItTakesToArrive]' failed (63.344 seconds).
+StackedDismissalTests.swift:575: error: -[StackedDismissalTests testAStepAddedWhileTheStepSheetIsAwayIsThereWhenItReturns] : failed - On screen: [], received: [], 20 seconds later: [], longest pause 0.014112583 seconds
+Test Case '-[StackedDismissalTests testAStepAddedWhileTheStepSheetIsAwayIsThereWhenItReturns]' failed (30.199 seconds).
+StackedDismissalTests.swift:391: error: -[StackedDismissalTests testChangingAnAlertThatHasJustReturnedKeepsItsPlace] : failed - On screen: ["Lower changed"], received: [], 20 seconds later: ["Lower changed"], longest pause 0.019920542 seconds
+Test Case '-[StackedDismissalTests testChangingAnAlertThatHasJustReturnedKeepsItsPlace]' failed (31.746 seconds).
+StackedDismissalTests.swift:418: error: -[StackedDismissalTests testChangingASheetKeepsItsPlaceBelowWhatIsOverIt] : failed - On screen: ["Over"], received: [], 20 seconds later: ["Over"], longest pause 0.014566375 seconds
+Test Case '-[StackedDismissalTests testChangingASheetKeepsItsPlaceBelowWhatIsOverIt]' failed (39.077 seconds).
+StackedDismissalTests.swift:550: error: -[StackedDismissalTests testChangingASheetTwiceWhileAnotherArrivesKeepsItsPlace] : failed - On screen: ["Over"], received: [], 20 seconds later: ["Over"], longest pause 0.012659167 seconds
+Test Case '-[StackedDismissalTests testChangingASheetTwiceWhileAnotherArrivesKeepsItsPlace]' failed (33.949 seconds).
+StackedDismissalTests.swift:207: error: -[StackedDismissalTests testChangingTheAlertBelowKeepsTheSheetAndItsText] : failed - On screen: ["Lower changed"], received: [], 20 seconds later: ["Lower changed"], longest pause 0.025259333 seconds
+Test Case '-[StackedDismissalTests testChangingTheAlertBelowKeepsTheSheetAndItsText]' failed (30.111 seconds).
+Test Case '-[StackedDismissalTests testChangingTheLowerAlertKeepsBoth]' passed (6.761 seconds).
+StackedDismissalTests.swift:615: error: -[StackedDismissalTests testClosingAnAlertBelowAnotherAlertKeepsTheSheetOverBoth] : failed - On screen: ["Upper"], received: [], 20 seconds later: ["Upper"], longest pause 0.025575875 seconds
+Test Case '-[StackedDismissalTests testClosingAnAlertBelowAnotherAlertKeepsTheSheetOverBoth]' failed (31.063 seconds).
+Test Case '-[StackedDismissalTests testClosingASheetDoesNotPresentASheetInsideItAgain]' passed (8.603 seconds).
+StackedDismissalTests.swift:615: error: -[StackedDismissalTests testClosingASheetWithItsAlertKeepsTheSheetOverThatAlert] : failed - On screen: [], received: [], 20 seconds later: [], longest pause 0.025049917 seconds
+Test Case '-[StackedDismissalTests testClosingASheetWithItsAlertKeepsTheSheetOverThatAlert]' failed (31.130 seconds).
+StackedDismissalTests.swift:615: error: -[StackedDismissalTests testClosingBelowAnAlertAndAFullScreenFlowKeepsBothInTheirOrder] : failed - On screen: ["Upper"], received: [], 20 seconds later: ["Upper"], longest pause 0.032082458 seconds
+Test Case '-[StackedDismissalTests testClosingBelowAnAlertAndAFullScreenFlowKeepsBothInTheirOrder]' failed (31.178 seconds).
+StackedDismissalTests.swift:615: error: -[StackedDismissalTests testClosingBelowAnAlertBetweenTwoSheetsKeepsAll] : failed - On screen: ["Lower"], received: ["dismissed Steps"], 20 seconds later: ["Lower"], longest pause 0.027706167 seconds
+Test Case '-[StackedDismissalTests testClosingBelowAnAlertBetweenTwoSheetsKeepsAll]' failed (32.264 seconds).
+StackedDismissalTests.swift:615: error: -[StackedDismissalTests testClosingBelowAnAlertKeepsTheSheetOverIt] : failed - On screen: ["Lower"], received: [], 20 seconds later: ["Lower"], longest pause 0.023703708 seconds
+Test Case '-[StackedDismissalTests testClosingBelowAnAlertKeepsTheSheetOverIt]' failed (31.118 seconds).
+StackedDismissalTests.swift:615: error: -[StackedDismissalTests testClosingBelowASheetAndAFullScreenFlowKeepsBothInTheirOrder] : failed - On screen: [], received: [], 20 seconds later: [], longest pause 0.030565833 seconds
+Test Case '-[StackedDismissalTests testClosingBelowASheetAndAFullScreenFlowKeepsBothInTheirOrder]' failed (31.285 seconds).
+Test Case '-[StackedDismissalTests testClosingBothAlertsLeavesNone]' passed (12.475 seconds).
+Test Case '-[StackedDismissalTests testClosingBothSheetsLeavesNeither]' passed (87.706 seconds).
+StackedDismissalTests.swift:593: error: -[StackedDismissalTests testClosingTheAlertBelowKeepsTheSheetAndItsText] : failed - On screen: [], received: [], 20 seconds later: [], longest pause 0.022466084 seconds
+Test Case '-[StackedDismissalTests testClosingTheAlertBelowKeepsTheSheetAndItsText]' failed (30.640 seconds).
+StackedDismissalTests.swift:615: error: -[StackedDismissalTests testClosingTheAlertBelowTwoSheetsKeepsBoth] : failed - On screen: [], received: [], 20 seconds later: [], longest pause 0.033045375 seconds
+Test Case '-[StackedDismissalTests testClosingTheAlertBelowTwoSheetsKeepsBoth]' failed (31.180 seconds).
+Test Case '-[StackedDismissalTests testClosingTheLowerAlertOfAnotherScreenPresentsTheUpperOneAgainOnce]' passed (3.451 seconds).
+Test Case '-[StackedDismissalTests testClosingTheLowerAlertPresentsTheUpperOneAgainOnce]' passed (4.361 seconds).
+Test Case '-[StackedDismissalTests testClosingTheLowerAlertWhileTheUpperOneIsAppearingKeepsTheUpperOne]' passed (2.988 seconds).
+Test Case '-[StackedDismissalTests testClosingTheLowerAlertWhileTheUpperOneIsLeavingLeavesNone]' passed (3.412 seconds).
+StackedDismissalTests.swift:593: error: -[StackedDismissalTests testClosingTheLowerSheetKeepsTheStepSheetAndItsStep] : failed - On screen: [], received: [], 20 seconds later: [], longest pause 0.034041375 seconds
+Test Case '-[StackedDismissalTests testClosingTheLowerSheetKeepsTheStepSheetAndItsStep]' failed (30.797 seconds).
+StackedDismissalTests.swift:593: error: -[StackedDismissalTests testClosingTheLowerSheetKeepsTheUpperSheetAndItsText] : failed - On screen: [], received: [], 20 seconds later: [], longest pause 0.021024959 seconds
+Test Case '-[StackedDismissalTests testClosingTheLowerSheetKeepsTheUpperSheetAndItsText]' failed (30.681 seconds).
+StackedDismissalTests.swift:311: error: -[StackedDismissalTests testClosingTheLowerTwoOfThreeKeepsTheSheetOverBoth] : failed - On screen: [], received: [], 20 seconds later: [], longest pause 0.022093542 seconds
+Test Case '-[StackedDismissalTests testClosingTheLowerTwoOfThreeKeepsTheSheetOverBoth]' failed (31.140 seconds).
+StackedDismissalTests.swift:264: error: -[StackedDismissalTests testClosingTheLowestOfThreeKeepsBothOthers] : failed - On screen: [], received: [], 20 seconds later: [], longest pause 0.02871425 seconds
+Test Case '-[StackedDismissalTests testClosingTheLowestOfThreeKeepsBothOthers]' failed (31.264 seconds).
+StackedDismissalTests.swift:325: error: -[StackedDismissalTests testClosingTheMiddleOfThreeKeepsTheLowestAndTheUppermost] : failed - On screen: ["Sheet"], received: [], 20 seconds later: ["Sheet"], longest pause 0.100944459 seconds
+Test Case '-[StackedDismissalTests testClosingTheMiddleOfThreeKeepsTheLowestAndTheUppermost]' failed (31.294 seconds).
+Test Case '-[StackedDismissalTests testClosingTheUpperAlertLeavesTheLowerOneWhereItIs]' passed (2.973 seconds).
+Test Case '-[StackedDismissalTests testClosingTheUpperSheetWhileItIsAwayLeavesNone]' passed (12.483 seconds).
+StackedDismissalTests.swift:561: error: -[StackedDismissalTests testClosingTheUpperSheetWhileItReturnsLeavesNone] : failed - On screen: [], received: [], 20 seconds later: [], longest pause 0.02574225 seconds
+Test Case '-[StackedDismissalTests testClosingTheUpperSheetWhileItReturnsLeavesNone]' failed (30.192 seconds).
+Test Case '-[StackedDismissalTests testDismissingAStepSheetPresentsAnAlertOfTheScreenBelowAgainOnce]' passed (3.608 seconds).
+Test Case '-[StackedDismissalTests testDismissingAStepSheetWithItsAlertLeavesNeither]' passed (3.130 seconds).
+Test Case '-[StackedDismissalTests testRemovingASheetDoesNotPresentAnAlertInsideItAgain]' passed (3.122 seconds).
+Test Case '-[StackedDismissalTests testRemovingASheetPresentsAnAlertOfTheScreenBelowAgainOnce]' passed (3.587 seconds).
+Test Case '-[StackedDismissalTests testRemovingASheetWhileItsAlertIsAppearingLeavesNeither]' passed (3.008 seconds).
+Test Case '-[StackedDismissalTests testRemovingASheetWhileItsAlertIsLeavingLeavesNeither]' passed (7.079 seconds).
+Test Case '-[StackedDismissalTests testRemovingASheetWithItsAlertLeavesNeither]' passed (3.088 seconds).
+Test Case '-[StackedDismissalTests testRemovingOnlyTheAlertLeavesItsSheet]' passed (3.045 seconds).
+StackedDismissalTests.swift:251: error: -[StackedDismissalTests testSheetsOfATabThatWasLeftReturnBeforeWhatOpensInTheNextTab] : failed - On screen: ["Upper"], received: [], 20 seconds later: ["Upper"], longest pause 0.032769625 seconds
+Test Case '-[StackedDismissalTests testSheetsOfATabThatWasLeftReturnBeforeWhatOpensInTheNextTab]' failed (31.292 seconds).
+StackedDismissalTests.swift:665: error: -[StackedDismissalTests testWhatOpensFromAScreenUnderAFullScreenFlowGoesOverIt] : failed - On screen: ["Flow"], received: ["request Upper"], 20 seconds later: ["Flow"], longest pause 0.012330125 seconds
+Test Case '-[StackedDismissalTests testWhatOpensFromAScreenUnderAFullScreenFlowGoesOverIt]' failed (29.119 seconds).
+StackedDismissalTests.swift:442: error: -[StackedDismissalTests testWhatOpensWhileAFlowArrivesGoesOverIt] : failed - On screen: [], received: [], 20 seconds later: [], longest pause 0.025260709 seconds
+Test Case '-[StackedDismissalTests testWhatOpensWhileAFlowArrivesGoesOverIt]' failed (30.219 seconds).
+StackedDismissalTests.swift:372: error: -[StackedDismissalTests testWhatOpensWhileAFullScreenFlowReturnsGoesOverItInTurn] : failed - On screen: ["Upper"], received: [], 20 seconds later: ["Upper"], longest pause 0.023747084 seconds
+Test Case '-[StackedDismissalTests testWhatOpensWhileAFullScreenFlowReturnsGoesOverItInTurn]' failed (30.181 seconds).
+Test Case '-[StackedAlertsUITests testTheLowerAlertWorksAfterTheUpperOneHasClosed]' passed (32.497 seconds).
+Test Case '-[StackedAlertsUITests testTheUpperAlertWorksAfterTheLowerOneHasClosed]' passed (41.483 seconds).
+StackedAlertsUITests.swift:46: error: -[StackedAlertsUITests testTheUpperSheetKeepsItsTextAndClosesOnceAfterTheLowerOneHasClosed] : XCTAssertTrue failed
+Test Case '-[StackedAlertsUITests testTheUpperSheetKeepsItsTextAndClosesOnceAfterTheLowerOneHasClosed]' failed (19.367 seconds).

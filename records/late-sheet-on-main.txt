@@ -1,0 +1,28 @@
+A sheet that is asked for while another takes very long to open, with the library code of main before this change (cobra-ui/src/iosMain of 3269484), on iOS 27.2.
+"request Over" is the callback that reports "Over" as closed. "Over" is on screen all the same, over "Sheet", once the opening below it has ended. The temporary test expects that it is not, so it fails here. It is not part of this change.
+
+StackedDismissalTests.swift:585: error: -[PackagingConsumerTests.StackedDismissalTests testWhatOpensOverAnArrivalThatDoesNotEndIsReported] : failed - On screen: ["Over", "Sheet"], received: ["request Over"], 20 seconds later: ["Over", "Sheet"], longest pause 0.119734583 seconds
+StackedDismissalTests.swift:846: error: -[PackagingConsumerTests.StackedDismissalTests testWhatOpensOverAnArrivalThatDoesNotEndIsReported] : failed: caught error: "CancellationError()"
+Test Case '-[PackagingConsumerTests.StackedDismissalTests testWhatOpensOverAnArrivalThatDoesNotEndIsReported]' failed (52.735 seconds).
+
+The temporary test:
+    func testWhatOpensOverAnArrivalThatDoesNotEndIsReported() async throws {
+        let reports = ["Over": ["request Over"], "Flow": ["request Flow", "dismissed Flow"], "Upper": ["request Upper"]]
+        for names in [["Sheet", "Over"], ["Over", "Flow"], ["Sheet", "Upper"]] {
+            try await mount(names)
+            root.view.window?.layer.speed = 0.01
+            probe.open.insert(names[0])
+            try await eventually { self.presented.first?.isBeingPresented == true }
+            probe.open.insert(names[1])
+            try await eventually { !self.probe.received.isEmpty }
+            XCTAssertEqual(presented.map(name), [names[0]])
+            XCTAssertEqual(presented.first?.isBeingPresented, true, "It is still arriving")
+            root.view.window?.layer.speed = 1
+            probe.open.remove(names[1])
+            try await settles([names[0]], within: .seconds(30), for: .seconds(2))
+            XCTAssertEqual(probe.received, reports[names[1]])
+
+            probe.open.insert(names[1])
+            try await settles(names)
+        }
+    }

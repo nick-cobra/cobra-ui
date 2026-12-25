@@ -1,0 +1,41 @@
+How long UIKit takes to present a UIAlertController, until its completion runs. A temporary test in the test bundle of the sample, with only UIKit controllers in a window of their own: no Compose and nothing of Cobra UI on that screen. Simulators, 24 December 2026.
+
+iOS 27.0, over a sheet: 100 alerts, 43 not finished after 40 seconds, the others at most 0.45 s
+iOS 27.0, over an alert: 100 alerts, 0 not finished after 40 seconds, the others at most 0.44 s
+iOS 27.0, on an empty screen: 100 alerts, 0 not finished after 40 seconds, the others at most 0.46 s
+iOS 26.5, over a sheet: 100 alerts, 0 not finished after 40 seconds, the others at most 0.49 s
+iOS 27.2, over a sheet: 60 alerts, 0 not finished after 40 seconds, the others at most 0.58 s
+
+The test:
+/// UIKit alone: no Compose and no library.
+private func plain(_ label: String, below: () -> UIViewController?) async throws {
+    let scenes = UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }
+    for round in 0..<100 { // 60 on iOS 27.2
+        let window = UIWindow(windowScene: try XCTUnwrap(scenes.first)); let root = AppearingController()
+        root.view.backgroundColor = .white; window.rootViewController = root; window.makeKeyAndVisible()
+        func until(_ limit: Double = 40, _ p: () -> Bool) async {
+            let e = ContinuousClock.now + .seconds(limit)
+            while !p(), ContinuousClock.now < e { try? await Task.sleep(for: .milliseconds(10)) }
+        }
+        await until { root.hasAppeared }
+        var top: UIViewController = root
+        if let lower = below() { var up = false; root.present(lower, animated: true) { up = true }; await until { up }; top = lower }
+        let alert = UIAlertController(title: "Upper", message: nil, preferredStyle: .alert)
+        alert.addAction(UIAlertAction(title: "OK", style: .default))
+        let t = ContinuousClock.now; var ended: Duration?
+        top.present(alert, animated: true) { ended = ContinuousClock.now - t }
+        // After 3 seconds the test also prints the running animations. That part is left out here.
+        await until { ended != nil }
+        print("DIAG \(label) \(round) \(ended.map { "\($0)" } ?? "never")")
+        var gone = false; root.dismiss(animated: false) { gone = true }; await until(3) { gone }
+        window.isHidden = true; window.rootViewController = nil
+    }
+}
+func testDiagPlainSheet() async throws { try await plain("plain-over-sheet") { UIViewController() } }
+func testDiagPlainAlert() async throws {
+    try await plain("plain-over-alert") {
+        let a = UIAlertController(title: "Lower", message: nil, preferredStyle: .alert)
+        a.addAction(UIAlertAction(title: "OK", style: .default)); return a
+    }
+}
+func testDiagPlainEmpty() async throws { try await plain("plain-alone") { nil } }

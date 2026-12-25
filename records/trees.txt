@@ -1,0 +1,15 @@
+How the folders of the build records belong to the commits, without a repository. The SHA-1 of the bytes 'commit <size in bytes>' or 'tree <size in bytes>', a zero byte and the raw file is the id of the object. The commit names its root tree, and each tree names the trees of the folders in it. cobra-ui/api has the same id in both commits, so nothing in it differs. The ids of iosMain are those in builds.txt, which lists its files: a tree is made only of the modes, names and blob ids of its entries.
+
+== head: commit f9fef68f9f8ed74240f270957937737d49457b90, raw object tree-head-commit.raw
+root folder: tree ed4b72bccff818085183261175d0dfd1e1f19800, raw object tree-head-root.raw
+cobra-ui: tree 1e76f7184c3924a86f526d0dbc2b2b125da5fee4, raw object tree-head-cobra-ui.raw
+cobra-ui/src: tree e0f51abe099db088f528f172d3589f77cbace352, raw object tree-head-cobra-ui-src.raw
+cobra-ui/src/iosMain: tree 88c3b8c7a23a4e41fb881f10017798284c50b9bb, named in the raw object of its parent folder
+cobra-ui/api: tree 113e60335d2adb8d715e339d267bb6019679d758, named in the raw object of its parent folder
+
+== parent: commit 0acc9d976504d939fbe56ccf231347619a2da51f, raw object tree-parent-commit.raw
+root folder: tree 444e59728495f83aa16e1ff877728819897cf4ba, raw object tree-parent-root.raw
+cobra-ui: tree 7a0d1b29a624162cf5fe661ac91da4e4ced36d8b, raw object tree-parent-cobra-ui.raw
+cobra-ui/src: tree ababb5f489970ef9cba2c3f5fafa927e0bac7bd0, raw object tree-parent-cobra-ui-src.raw
+cobra-ui/src/iosMain: tree fd1cf57f46e0e42bc0ef83a45d638b9d44212c66, named in the raw object of its parent folder
+cobra-ui/api: tree 113e60335d2adb8d715e339d267bb6019679d758, named in the raw object of its parent folder

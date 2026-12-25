@@ -1,0 +1,36 @@
+What the result bundle of Xcode (xcresulttool get test-results summary) says about each run of the app tests on commit f9fef68, with the command that ran it. The path after -xctestrun is the build: b6old has the library code before this change, b6new the code with it, and main-58bx is the whole sample scheme, in three parts. builds.txt lists the sources of all three and the hashes of what was built.
+
+== before the change, iOS 27.2
+simulator <device>, iPhone 18 Pro, iOS 27.2 (24B8117)
+from 2026-12-25T16:58:49Z to 2026-12-25T17:25:29Z: Failed, 21 passed, 36 failed, 0 skipped
+command: xcodebuild test-without-building -xctestrun cobra-ui-58/work/b6old/derived/Build/Products/PackagingApp_iphonesimulator27.3-arm64.xctestrun -destination "platform=iOS Simulator,id=<device>" -parallel-testing-enabled NO -resultBundlePath cobra-ui-58/r134-red-272.xcresult "-only-testing:PackagingConsumerTests/StackedDismissalTests" "-only-testing:PackagingUITests/StackedAlertsUITests"
+
+== before the change, iOS 26.5
+simulator <device>, iPhone 17 Pro, iOS 26.5 (23F77)
+from 2026-12-25T17:19:54Z to 2026-12-25T17:45:59Z: Failed, 21 passed, 36 failed, 0 skipped
+command: xcodebuild test-without-building -xctestrun cobra-ui-58/work/b6old/derived/Build/Products/PackagingApp_iphonesimulator27.3-arm64.xctestrun -destination "platform=iOS Simulator,id=<device>" -parallel-testing-enabled NO -resultBundlePath cobra-ui-58/r134-red-26.xcresult "-only-testing:PackagingConsumerTests/StackedDismissalTests" "-only-testing:PackagingUITests/StackedAlertsUITests"
+
+== after the change, iOS 27.2
+simulator <device>, iPhone 18 Pro, iOS 27.2 (24B8117)
+from 2026-12-25T16:58:49Z to 2026-12-25T17:20:34Z: Passed, 57 passed, 0 failed, 0 skipped
+command: xcodebuild test-without-building -xctestrun cobra-ui-58/work/b6new/derived/Build/Products/PackagingApp_iphonesimulator27.3-arm64.xctestrun -destination "platform=iOS Simulator,id=<device>" -parallel-testing-enabled NO -resultBundlePath cobra-ui-58/r134-green-272.xcresult "-only-testing:PackagingConsumerTests/StackedDismissalTests" "-only-testing:PackagingUITests/StackedAlertsUITests"
+
+== after the change, iOS 26.5
+simulator <device>, iPhone 17 Pro, iOS 26.5 (23F77)
+from 2026-12-25T16:58:47Z to 2026-12-25T17:19:36Z: Passed, 57 passed, 0 failed, 0 skipped
+command: xcodebuild test-without-building -xctestrun cobra-ui-58/work/b6new/derived/Build/Products/PackagingApp_iphonesimulator27.3-arm64.xctestrun -destination "platform=iOS Simulator,id=<device>" -parallel-testing-enabled NO -resultBundlePath cobra-ui-58/r134-green-26.xcresult "-only-testing:PackagingConsumerTests/StackedDismissalTests" "-only-testing:PackagingUITests/StackedAlertsUITests"
+
+== the whole sample scheme, part 1
+simulator <device>, iPhone 18 Pro, iOS 27.0 (24A434)
+from 2026-12-25T17:12:14Z to 2026-12-25T17:32:07Z: Passed, 95 passed, 0 failed, 0 skipped
+command: xcodebuild test-without-building -xctestrun cobra-ui-sample-suite/main-58bx/derived/Build/Products/PackagingApp_iphonesimulator27.3-arm64.xctestrun -destination "platform=iOS Simulator,id=<device>" -parallel-testing-enabled NO -resultBundlePath cobra-ui-sample-suite/main-58bx/PackagingConsumerTests.xcresult "-only-testing:PackagingConsumerTests"
+
+== the whole sample scheme, part 2
+simulator <device>, iPhone 18 Pro, iOS 27.0 (24A434)
+from 2026-12-25T17:12:20Z to 2026-12-25T17:24:23Z: Passed, 21 passed, 0 failed, 0 skipped
+command: xcodebuild test-without-building -xctestrun cobra-ui-sample-suite/main-58bx/derived/Build/Products/PackagingApp_iphonesimulator27.3-arm64.xctestrun -destination "platform=iOS Simulator,id=<device>" -parallel-testing-enabled NO -resultBundlePath cobra-ui-sample-suite/main-58bx/SomeUI.xcresult "-only-testing:PackagingUITests/PackagingInteractionTests" "-only-testing:PackagingUITests/PackagingTypographyTests"
+
+== the whole sample scheme, part 3
+simulator <device>, iPhone 18 Pro, iOS 27.0 (24A434)
+from 2026-12-25T17:12:14Z to 2026-12-25T17:36:15Z: Passed, 45 passed, 0 failed, 1 skipped
+command: xcodebuild test-without-building -xctestrun cobra-ui-sample-suite/main-58bx/derived/Build/Products/PackagingApp_iphonesimulator27.3-arm64.xctestrun -destination "platform=iOS Simulator,id=<device>" -parallel-testing-enabled NO -resultBundlePath cobra-ui-sample-suite/main-58bx/OtherUI.xcresult "-only-testing:PackagingUITests" "-skip-testing:PackagingUITests/PackagingInteractionTests" "-skip-testing:PackagingUITests/PackagingTypographyTests"

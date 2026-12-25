@@ -1,0 +1,300 @@
+The root tree of commit f9fef68f9f8ed74240f270957937737d49457b90 is ed4b72bccff818085183261175d0dfd1e1f19800, as in head-commit.raw. A folder inside it has a tree id of its own.
+
+How the two builds of the comparison, and then the build of the whole scheme, were made. The framework is a static library: its code is linked into PackagingApp.debug.dylib, which the tests load. A file that says "tested build" is in the build folder that xcodebuild test-without-building ran.
+
+The build with the library code before this change
+cobra-ui/src/iosMain in the build folder has the same files, by git blob id, as commit 0acc9d976504d939fbe56ccf231347619a2da51f, git tree fd1cf57f46e0e42bc0ef83a45d638b9d44212c66:
+e943fe92076df0ac4a18e5436555182bb0b4f44b cobra-ui/src/iosMain/kotlin/cobra/ui/CobraTheme.ios.kt
+2f1f5e8e2fd04a14aafdbdafa10d52987db5a147 cobra-ui/src/iosMain/kotlin/cobra/ui/CobraTypography.ios.kt
+eb03cdf07abc7907141ea25a9564892731228efa cobra-ui/src/iosMain/kotlin/cobra/ui/CobraUIContentController.kt
+6008012c66d87fe9bb5660bd6baced5815c1a77b cobra-ui/src/iosMain/kotlin/cobra/ui/IosBackHistoryList.kt
+ca543fa5dc63a530d7b14818349c2ad7c4690142 cobra-ui/src/iosMain/kotlin/cobra/ui/IosContentSizeChangeObserver.kt
+d156f9c30128e77bec7cf0122c4876fd95f3abea cobra-ui/src/iosMain/kotlin/cobra/ui/IosPresentationHost.kt
+1ac0a1f6b2a30779fddcbeee49d9870fb9314c71 cobra-ui/src/iosMain/kotlin/cobra/ui/IosStepSheetPresenter.kt
+17f2fe0c5dad3076c69057742daccb55decf2776 cobra-ui/src/iosMain/kotlin/cobra/ui/NativeAlertDialog.ios.kt
+4648922e4bbbb5389e1289aabc43fcd99f455d0b cobra-ui/src/iosMain/kotlin/cobra/ui/NativeButton.ios.kt
+d53849f0637e26fdb4964233c4a06c015ba1509f cobra-ui/src/iosMain/kotlin/cobra/ui/NativeClockFormat.ios.kt
+f32b9fbbce4ca04021da88f7ecc28816150d5472 cobra-ui/src/iosMain/kotlin/cobra/ui/NativeOverflowMenu.ios.kt
+cbf180096ce6ad4380371240be5e4cafcec8ff34 cobra-ui/src/iosMain/kotlin/cobra/ui/NativePickerAccessibility.ios.kt
+71d230899d0dffaa9a1bb3160bfa498a61a6ea0e cobra-ui/src/iosMain/kotlin/cobra/ui/NativePickerSheets.ios.kt
+00f4bfae20b8b64d6ebc1e93cd430b49cafd3865 cobra-ui/src/iosMain/kotlin/cobra/ui/NativeSheet.ios.kt
+1651e4626589b73bc373e7127a7c386dd8119fe4 cobra-ui/src/iosMain/kotlin/cobra/ui/NativeStepSheet.ios.kt
+dc41ff173f8362a3e30e10896e63c825a1a7f937 cobra-ui/src/iosMain/kotlin/cobra/ui/SheetClearance.ios.kt
+samples/packaging/shared/src in the build folder, by git blob id, the same as in commit f9fef68f9f8ed74240f270957937737d49457b90:
+e28a7139c07fe91a749fc50a514a158c9b7466e4 samples/packaging/shared/src/androidHostTest/AndroidManifest.xml
+9fae6e39509e96d9131ddce461c033babf73206c samples/packaging/shared/src/androidHostTest/kotlin/cobra/sample/ActionGroupDemonstrationTest.kt
+7e6b88980949fc26c294af3923d3ecaec5832778 samples/packaging/shared/src/androidHostTest/kotlin/cobra/sample/AdaptiveThemeJourneyTest.kt
+7d32809ef2d996fccf42003658e0c09afbcd1ed5 samples/packaging/shared/src/androidHostTest/kotlin/cobra/sample/ButtonDemonstrationTest.kt
+1aea4a625d9f9266c2fd970e6907e27332400534 samples/packaging/shared/src/androidHostTest/kotlin/cobra/sample/GalleryJourneyTest.kt
+e030c38f65577df2641940964b016f3eb2cda831 samples/packaging/shared/src/androidHostTest/kotlin/cobra/sample/GalleryPickerJourneyTest.kt
+9bcf2a86d26510d32b6bcd6d0c871f2fa1098abe samples/packaging/shared/src/androidHostTest/kotlin/cobra/sample/GlassButtonTrialTest.kt
+429e4f62632a233c7d0210307b33497eae46d0c4 samples/packaging/shared/src/androidHostTest/kotlin/cobra/sample/PackagingJourneyTest.kt
+64203ec9c3b685023b65bcc9f3d70c9f83ce8a52 samples/packaging/shared/src/androidHostTest/kotlin/cobra/sample/PackagingMenuJourneyTest.kt
+c13cf913de83e016e90e2d57f257356a8dbb62e3 samples/packaging/shared/src/androidHostTest/kotlin/cobra/sample/PackagingNavigationJourneyTest.kt
+081b8b34bfcd69a233b586502d80d1746a5adbdc samples/packaging/shared/src/androidHostTest/kotlin/cobra/sample/PackagingPickerJourneyTest.kt
+826013808e6af47ebb29d939e09e94b1f644d501 samples/packaging/shared/src/androidHostTest/kotlin/cobra/sample/StepFlowJourneyTest.kt
+aff16364d8e58a3d8158ec131e2cb8080ba89111 samples/packaging/shared/src/androidHostTest/kotlin/cobra/sample/TypographyDemonstrationTest.kt
+a36db673cd6f8f9bc2b7cdfc4bb10b106654fd75 samples/packaging/shared/src/androidMain/kotlin/cobra/sample/AdaptiveThemeDemonstration.android.kt
+c510a88263466b257473ad4316fa53308b9d4e31 samples/packaging/shared/src/androidMain/kotlin/cobra/sample/GlassButtonTrial.android.kt
+746bff1af3b868d5bd02f3f606a9eee35841242b samples/packaging/shared/src/androidMain/kotlin/cobra/sample/MenuDemonstration.android.kt
+7f88f9c05a86cdc26471417f27efdbe0db684929 samples/packaging/shared/src/androidMain/kotlin/cobra/sample/PackagingView.kt
+352d4416fb3c3472b870519311b7a1ae2bad8755 samples/packaging/shared/src/androidMain/kotlin/cobra/sample/StepFlowDemonstration.android.kt
+0e79a9e27362ff88099e7243a5c6403c3371a8ba samples/packaging/shared/src/commonMain/kotlin/cobra/sample/ActionGroupDemonstration.kt
+daf1ec4a7b2bb1a78c56b3f56c4aafe5389b4d6d samples/packaging/shared/src/commonMain/kotlin/cobra/sample/AdaptiveThemeDemonstration.kt
+a807b93d2b6b5adcc1260774bf4853a51dcba61a samples/packaging/shared/src/commonMain/kotlin/cobra/sample/ButtonDemonstration.kt
+1544053af780519c2acf233a2ba0ac2f8e0af9b3 samples/packaging/shared/src/commonMain/kotlin/cobra/sample/ConfirmationDemonstration.kt
+49dfa4e5469dadbb8501b34e12facba5bfbc604b samples/packaging/shared/src/commonMain/kotlin/cobra/sample/GalleryContent.kt
+a78174c7816eee5841f845e6e59ef3b7ed7c5b86 samples/packaging/shared/src/commonMain/kotlin/cobra/sample/GlassButtonTrial.kt
+1b389ea11aad2a069085d64dbdd35d951074d19d samples/packaging/shared/src/commonMain/kotlin/cobra/sample/MenuDemonstration.kt
+0897420b8f6957bc956ed05dfc30870b7cd3c905 samples/packaging/shared/src/commonMain/kotlin/cobra/sample/PackagingPresentationTheme.kt
+63e5ed1c2714912f6cc85b950f104808dbea020f samples/packaging/shared/src/commonMain/kotlin/cobra/sample/PackagingTaskState.kt
+77e829814a06b47e6c911ce12eef2f8ab7bc0066 samples/packaging/shared/src/commonMain/kotlin/cobra/sample/PickerDemonstration.kt
+acf87f377311a96928594fd15d3c8aa64849193f samples/packaging/shared/src/commonMain/kotlin/cobra/sample/SheetDemonstration.kt
+6ff451ddf4c25523473000916903b180d9097af1 samples/packaging/shared/src/commonMain/kotlin/cobra/sample/StepFlowDemonstration.kt
+836b8205915922e6afcc5077e8e8d5af28bb3e47 samples/packaging/shared/src/commonMain/kotlin/cobra/sample/TaskNavigationContent.kt
+f3f20cb1503bb254d39e07e2e9c722fd529a24f1 samples/packaging/shared/src/commonMain/kotlin/cobra/sample/TypographyDemonstration.kt
+887209035fa7281a9e0696df71cad2f6e5d84850 samples/packaging/shared/src/commonTest/kotlin/cobra/sample/PackagingTaskStateTest.kt
+7ab3ecb78cc9336e3126ba5ed85b4c59e54995f1 samples/packaging/shared/src/iosMain/kotlin/cobra/sample/AccentProbe.kt
+374017ae7126c5d634a680197f5b763cf2eac5f1 samples/packaging/shared/src/iosMain/kotlin/cobra/sample/AdaptiveThemeDemonstration.ios.kt
+0b6e9348d87fd33254c00cbd3540b6339cfceaf4 samples/packaging/shared/src/iosMain/kotlin/cobra/sample/GlassButtonTrial.ios.kt
+bf10fae447b8e54f0fdec2a531d0e35e7bb9296d samples/packaging/shared/src/iosMain/kotlin/cobra/sample/KeyboardForms.kt
+6239324a501993ab6b1f1c3a4b4bf9d4c87a0d76 samples/packaging/shared/src/iosMain/kotlin/cobra/sample/MenuControllerProbe.kt
+ece4b79a800209a91b8aa9336dcc88a5f4f3f051 samples/packaging/shared/src/iosMain/kotlin/cobra/sample/MenuDemonstration.ios.kt
+c8af6937e559fbccfb102e5a1cb7d852cdb72a90 samples/packaging/shared/src/iosMain/kotlin/cobra/sample/PackagingControllers.kt
+232baa0d5ff2932b4aad4cbadaeff71a67a70cbd samples/packaging/shared/src/iosMain/kotlin/cobra/sample/SampleRuntimeProbe.kt
+da2321be88d87d8843f3915cf00223a190d30183 samples/packaging/shared/src/iosMain/kotlin/cobra/sample/SheetControllerProbe.kt
+323e23f68a4a769fec05e6532ebae9dbffad1516 samples/packaging/shared/src/iosMain/kotlin/cobra/sample/ShellTrial.kt
+66477b95716523173ac0fb7a862a796e0460d0ed samples/packaging/shared/src/iosMain/kotlin/cobra/sample/ShellTrialPages.kt
+951c556d42236ecd707ded6b4779cdf89a6189bf samples/packaging/shared/src/iosMain/kotlin/cobra/sample/StackedDismissalProbe.kt
+524b95f514ee618afe84b0d72b4761923ad0a5b5 samples/packaging/shared/src/iosMain/kotlin/cobra/sample/StepFlowDemonstration.ios.kt
+samples/packaging/ios/App in the build folder, by git blob id, the same as in commit f9fef68f9f8ed74240f270957937737d49457b90:
+846055ca89ddfcb137fbab227c7360e3b597aa4b samples/packaging/ios/App/GuardedBack.swift
+b7f6aa39749c00ce654f1e59e2c9b0304b9a204a samples/packaging/ios/App/Info.plist
+03632cabbe90a5a52a61b09102cd289400d191a7 samples/packaging/ios/App/PackagingApp.swift
+64566e53d0bcc90413d9bcd5d39620c27b816e6e samples/packaging/ios/App/PackagingScene.swift
+05cad862468ac082633df41e003a522021897ed3 samples/packaging/ios/App/ShellTrial.swift
+af62958773579491a83b83febb43951075218ac8 samples/packaging/ios/App/StackedAlerts.swift
+samples/packaging/ios/Tests in the build folder, by git blob id, the same as in commit f9fef68f9f8ed74240f270957937737d49457b90:
+c81dd346ac8aa0c446fe58595f2e62cd60aabc8f samples/packaging/ios/Tests/PackagingConsumerTests/AccentTests.swift
+2d9f9bb22cb91a6d13099d390cab317e054c0023 samples/packaging/ios/Tests/PackagingConsumerTests/PackagingJourneyTests.swift
+58914c8cca3092b5fc78859c11ee464d57df54f2 samples/packaging/ios/Tests/PackagingConsumerTests/ShellTrialTests.swift
+6caa694f793dd82df0dee5c2b02c0725ea4457b9 samples/packaging/ios/Tests/PackagingConsumerTests/StackedDismissalTests.swift
+samples/packaging/ios/UITests in the build folder, by git blob id, the same as in commit f9fef68f9f8ed74240f270957937737d49457b90:
+bbc18a4024d8ffa16e5d4e1087067e243d32fb1b samples/packaging/ios/UITests/GuardedBackUITests.swift
+9d63fb27b1e6dd903c8e35e11150ce7b3e4747a5 samples/packaging/ios/UITests/KeyboardFormUITests.swift
+64d75845aa3014d2b1951f1859f4f34ce0ecfa87 samples/packaging/ios/UITests/PackagingActionGroupTests.swift
+4cf136357629d719415b112ae630fa57ae284689 samples/packaging/ios/UITests/PackagingGlassTrialTests.swift
+4a03965fc206d1e11febc5227ba2b1979c9236f0 samples/packaging/ios/UITests/PackagingInteractionTests.swift
+79f25e1f234eaaacb45f637498993228f67b31e6 samples/packaging/ios/UITests/PackagingNativeButtonTests.swift
+705b6f0d8501fe3dbaaafe65f96f45d05cf12dd5 samples/packaging/ios/UITests/PackagingStepSheetTests.swift
+55b6607f7ac68675c05feb9a8587aceb2f9da156 samples/packaging/ios/UITests/PackagingTypographyTests.swift
+3f94c0bfb7c8682483d0b5a45a3db3fade09e82c samples/packaging/ios/UITests/ShellTrialUITests.swift
+94863174ef2f909409d806fb393a1c92b826776e samples/packaging/ios/UITests/StackedAlertsUITests.swift
+All other sources in the build folder have the blob ids of commit f9fef68f9f8ed74240f270957937737d49457b90.
+Made from that folder, in this order (sha256):
+b810490b0219c88a4d2e7a6bfd6d7ecfcb9233d6967e9ebccb712c2c544d7ab1 library: cobra-ui-iossimulatorarm64-0.2.2.klib
+5fe26998b6e5b763f6786cdeb6bf251dcb41921864ac1a2bd7311f53b630c639 framework of the sample, linked with that library: PackagingSample
+d7d608ba139163a5fc6ec67877997d219ea82a78d2578d898298eb4215577067 in the tested build: Debug-iphonesimulator/PackagingApp.app/Frameworks/PackagingSample.framework/PackagingSample
+5c8425558dc1feb66ec6a60443353106210aeb80593cc689cfecafc334a1cd78 in the tested build: Debug-iphonesimulator/PackagingApp.app/PackagingApp
+367e7505ed5d86fca9a587e34c65b40195230047fce121ef597ae1f19522d52c in the tested build: Debug-iphonesimulator/PackagingApp.app/PackagingApp.debug.dylib
+dc58f9894209e263d80ec1082f5b575a954afa318e191d83ea8e364dd854d9dc in the tested build: Debug-iphonesimulator/PackagingApp.app/PlugIns/PackagingConsumerTests.xctest/PackagingConsumerTests
+5fe26998b6e5b763f6786cdeb6bf251dcb41921864ac1a2bd7311f53b630c639 in the tested build: Debug-iphonesimulator/PackagingSample.framework/PackagingSample
+9cc303723709fe6662a50fc5716c9f3724d2163317e1d8bc20f6acefdc1357eb in the tested build: Debug-iphonesimulator/PackagingUITests-Runner.app/PlugIns/PackagingUITests.xctest/PackagingUITests
+
+The build with this change's library code
+cobra-ui/src/iosMain in the build folder has the same files, by git blob id, as commit f9fef68f9f8ed74240f270957937737d49457b90, git tree 88c3b8c7a23a4e41fb881f10017798284c50b9bb:
+e943fe92076df0ac4a18e5436555182bb0b4f44b cobra-ui/src/iosMain/kotlin/cobra/ui/CobraTheme.ios.kt
+2f1f5e8e2fd04a14aafdbdafa10d52987db5a147 cobra-ui/src/iosMain/kotlin/cobra/ui/CobraTypography.ios.kt
+eb03cdf07abc7907141ea25a9564892731228efa cobra-ui/src/iosMain/kotlin/cobra/ui/CobraUIContentController.kt
+6008012c66d87fe9bb5660bd6baced5815c1a77b cobra-ui/src/iosMain/kotlin/cobra/ui/IosBackHistoryList.kt
+ca543fa5dc63a530d7b14818349c2ad7c4690142 cobra-ui/src/iosMain/kotlin/cobra/ui/IosContentSizeChangeObserver.kt
+632cae375b4571acde9056feb6ef273353e9745c cobra-ui/src/iosMain/kotlin/cobra/ui/IosPresentationHost.kt
+762d4cfbdc9df388dd7473a9fddd2c1d9967d97b cobra-ui/src/iosMain/kotlin/cobra/ui/IosStepSheetPresenter.kt
+d4aa8f1912c149f39d359e8e683aa872fb3f4164 cobra-ui/src/iosMain/kotlin/cobra/ui/NativeAlertDialog.ios.kt
+4648922e4bbbb5389e1289aabc43fcd99f455d0b cobra-ui/src/iosMain/kotlin/cobra/ui/NativeButton.ios.kt
+d53849f0637e26fdb4964233c4a06c015ba1509f cobra-ui/src/iosMain/kotlin/cobra/ui/NativeClockFormat.ios.kt
+f32b9fbbce4ca04021da88f7ecc28816150d5472 cobra-ui/src/iosMain/kotlin/cobra/ui/NativeOverflowMenu.ios.kt
+cbf180096ce6ad4380371240be5e4cafcec8ff34 cobra-ui/src/iosMain/kotlin/cobra/ui/NativePickerAccessibility.ios.kt
+71d230899d0dffaa9a1bb3160bfa498a61a6ea0e cobra-ui/src/iosMain/kotlin/cobra/ui/NativePickerSheets.ios.kt
+5f23f797ff3d23cc2c5e5ec218998549e8dc96c6 cobra-ui/src/iosMain/kotlin/cobra/ui/NativeSheet.ios.kt
+bb521e9b785cd4c46900d74cbcd1a4812f77bb0f cobra-ui/src/iosMain/kotlin/cobra/ui/NativeStepSheet.ios.kt
+dc41ff173f8362a3e30e10896e63c825a1a7f937 cobra-ui/src/iosMain/kotlin/cobra/ui/SheetClearance.ios.kt
+samples/packaging/shared/src in the build folder, by git blob id, the same as in commit f9fef68f9f8ed74240f270957937737d49457b90:
+e28a7139c07fe91a749fc50a514a158c9b7466e4 samples/packaging/shared/src/androidHostTest/AndroidManifest.xml
+9fae6e39509e96d9131ddce461c033babf73206c samples/packaging/shared/src/androidHostTest/kotlin/cobra/sample/ActionGroupDemonstrationTest.kt
+7e6b88980949fc26c294af3923d3ecaec5832778 samples/packaging/shared/src/androidHostTest/kotlin/cobra/sample/AdaptiveThemeJourneyTest.kt
+7d32809ef2d996fccf42003658e0c09afbcd1ed5 samples/packaging/shared/src/androidHostTest/kotlin/cobra/sample/ButtonDemonstrationTest.kt
+1aea4a625d9f9266c2fd970e6907e27332400534 samples/packaging/shared/src/androidHostTest/kotlin/cobra/sample/GalleryJourneyTest.kt
+e030c38f65577df2641940964b016f3eb2cda831 samples/packaging/shared/src/androidHostTest/kotlin/cobra/sample/GalleryPickerJourneyTest.kt
+9bcf2a86d26510d32b6bcd6d0c871f2fa1098abe samples/packaging/shared/src/androidHostTest/kotlin/cobra/sample/GlassButtonTrialTest.kt
+429e4f62632a233c7d0210307b33497eae46d0c4 samples/packaging/shared/src/androidHostTest/kotlin/cobra/sample/PackagingJourneyTest.kt
+64203ec9c3b685023b65bcc9f3d70c9f83ce8a52 samples/packaging/shared/src/androidHostTest/kotlin/cobra/sample/PackagingMenuJourneyTest.kt
+c13cf913de83e016e90e2d57f257356a8dbb62e3 samples/packaging/shared/src/androidHostTest/kotlin/cobra/sample/PackagingNavigationJourneyTest.kt
+081b8b34bfcd69a233b586502d80d1746a5adbdc samples/packaging/shared/src/androidHostTest/kotlin/cobra/sample/PackagingPickerJourneyTest.kt
+826013808e6af47ebb29d939e09e94b1f644d501 samples/packaging/shared/src/androidHostTest/kotlin/cobra/sample/StepFlowJourneyTest.kt
+aff16364d8e58a3d8158ec131e2cb8080ba89111 samples/packaging/shared/src/androidHostTest/kotlin/cobra/sample/TypographyDemonstrationTest.kt
+a36db673cd6f8f9bc2b7cdfc4bb10b106654fd75 samples/packaging/shared/src/androidMain/kotlin/cobra/sample/AdaptiveThemeDemonstration.android.kt
+c510a88263466b257473ad4316fa53308b9d4e31 samples/packaging/shared/src/androidMain/kotlin/cobra/sample/GlassButtonTrial.android.kt
+746bff1af3b868d5bd02f3f606a9eee35841242b samples/packaging/shared/src/androidMain/kotlin/cobra/sample/MenuDemonstration.android.kt
+7f88f9c05a86cdc26471417f27efdbe0db684929 samples/packaging/shared/src/androidMain/kotlin/cobra/sample/PackagingView.kt
+352d4416fb3c3472b870519311b7a1ae2bad8755 samples/packaging/shared/src/androidMain/kotlin/cobra/sample/StepFlowDemonstration.android.kt
+0e79a9e27362ff88099e7243a5c6403c3371a8ba samples/packaging/shared/src/commonMain/kotlin/cobra/sample/ActionGroupDemonstration.kt
+daf1ec4a7b2bb1a78c56b3f56c4aafe5389b4d6d samples/packaging/shared/src/commonMain/kotlin/cobra/sample/AdaptiveThemeDemonstration.kt
+a807b93d2b6b5adcc1260774bf4853a51dcba61a samples/packaging/shared/src/commonMain/kotlin/cobra/sample/ButtonDemonstration.kt
+1544053af780519c2acf233a2ba0ac2f8e0af9b3 samples/packaging/shared/src/commonMain/kotlin/cobra/sample/ConfirmationDemonstration.kt
+49dfa4e5469dadbb8501b34e12facba5bfbc604b samples/packaging/shared/src/commonMain/kotlin/cobra/sample/GalleryContent.kt
+a78174c7816eee5841f845e6e59ef3b7ed7c5b86 samples/packaging/shared/src/commonMain/kotlin/cobra/sample/GlassButtonTrial.kt
+1b389ea11aad2a069085d64dbdd35d951074d19d samples/packaging/shared/src/commonMain/kotlin/cobra/sample/MenuDemonstration.kt
+0897420b8f6957bc956ed05dfc30870b7cd3c905 samples/packaging/shared/src/commonMain/kotlin/cobra/sample/PackagingPresentationTheme.kt
+63e5ed1c2714912f6cc85b950f104808dbea020f samples/packaging/shared/src/commonMain/kotlin/cobra/sample/PackagingTaskState.kt
+77e829814a06b47e6c911ce12eef2f8ab7bc0066 samples/packaging/shared/src/commonMain/kotlin/cobra/sample/PickerDemonstration.kt
+acf87f377311a96928594fd15d3c8aa64849193f samples/packaging/shared/src/commonMain/kotlin/cobra/sample/SheetDemonstration.kt
+6ff451ddf4c25523473000916903b180d9097af1 samples/packaging/shared/src/commonMain/kotlin/cobra/sample/StepFlowDemonstration.kt
+836b8205915922e6afcc5077e8e8d5af28bb3e47 samples/packaging/shared/src/commonMain/kotlin/cobra/sample/TaskNavigationContent.kt
+f3f20cb1503bb254d39e07e2e9c722fd529a24f1 samples/packaging/shared/src/commonMain/kotlin/cobra/sample/TypographyDemonstration.kt
+887209035fa7281a9e0696df71cad2f6e5d84850 samples/packaging/shared/src/commonTest/kotlin/cobra/sample/PackagingTaskStateTest.kt
+7ab3ecb78cc9336e3126ba5ed85b4c59e54995f1 samples/packaging/shared/src/iosMain/kotlin/cobra/sample/AccentProbe.kt
+374017ae7126c5d634a680197f5b763cf2eac5f1 samples/packaging/shared/src/iosMain/kotlin/cobra/sample/AdaptiveThemeDemonstration.ios.kt
+0b6e9348d87fd33254c00cbd3540b6339cfceaf4 samples/packaging/shared/src/iosMain/kotlin/cobra/sample/GlassButtonTrial.ios.kt
+bf10fae447b8e54f0fdec2a531d0e35e7bb9296d samples/packaging/shared/src/iosMain/kotlin/cobra/sample/KeyboardForms.kt
+6239324a501993ab6b1f1c3a4b4bf9d4c87a0d76 samples/packaging/shared/src/iosMain/kotlin/cobra/sample/MenuControllerProbe.kt
+ece4b79a800209a91b8aa9336dcc88a5f4f3f051 samples/packaging/shared/src/iosMain/kotlin/cobra/sample/MenuDemonstration.ios.kt
+c8af6937e559fbccfb102e5a1cb7d852cdb72a90 samples/packaging/shared/src/iosMain/kotlin/cobra/sample/PackagingControllers.kt
+232baa0d5ff2932b4aad4cbadaeff71a67a70cbd samples/packaging/shared/src/iosMain/kotlin/cobra/sample/SampleRuntimeProbe.kt
+da2321be88d87d8843f3915cf00223a190d30183 samples/packaging/shared/src/iosMain/kotlin/cobra/sample/SheetControllerProbe.kt
+323e23f68a4a769fec05e6532ebae9dbffad1516 samples/packaging/shared/src/iosMain/kotlin/cobra/sample/ShellTrial.kt
+66477b95716523173ac0fb7a862a796e0460d0ed samples/packaging/shared/src/iosMain/kotlin/cobra/sample/ShellTrialPages.kt
+951c556d42236ecd707ded6b4779cdf89a6189bf samples/packaging/shared/src/iosMain/kotlin/cobra/sample/StackedDismissalProbe.kt
+524b95f514ee618afe84b0d72b4761923ad0a5b5 samples/packaging/shared/src/iosMain/kotlin/cobra/sample/StepFlowDemonstration.ios.kt
+samples/packaging/ios/App in the build folder, by git blob id, the same as in commit f9fef68f9f8ed74240f270957937737d49457b90:
+846055ca89ddfcb137fbab227c7360e3b597aa4b samples/packaging/ios/App/GuardedBack.swift
+b7f6aa39749c00ce654f1e59e2c9b0304b9a204a samples/packaging/ios/App/Info.plist
+03632cabbe90a5a52a61b09102cd289400d191a7 samples/packaging/ios/App/PackagingApp.swift
+64566e53d0bcc90413d9bcd5d39620c27b816e6e samples/packaging/ios/App/PackagingScene.swift
+05cad862468ac082633df41e003a522021897ed3 samples/packaging/ios/App/ShellTrial.swift
+af62958773579491a83b83febb43951075218ac8 samples/packaging/ios/App/StackedAlerts.swift
+samples/packaging/ios/Tests in the build folder, by git blob id, the same as in commit f9fef68f9f8ed74240f270957937737d49457b90:
+c81dd346ac8aa0c446fe58595f2e62cd60aabc8f samples/packaging/ios/Tests/PackagingConsumerTests/AccentTests.swift
+2d9f9bb22cb91a6d13099d390cab317e054c0023 samples/packaging/ios/Tests/PackagingConsumerTests/PackagingJourneyTests.swift
+58914c8cca3092b5fc78859c11ee464d57df54f2 samples/packaging/ios/Tests/PackagingConsumerTests/ShellTrialTests.swift
+6caa694f793dd82df0dee5c2b02c0725ea4457b9 samples/packaging/ios/Tests/PackagingConsumerTests/StackedDismissalTests.swift
+samples/packaging/ios/UITests in the build folder, by git blob id, the same as in commit f9fef68f9f8ed74240f270957937737d49457b90:
+bbc18a4024d8ffa16e5d4e1087067e243d32fb1b samples/packaging/ios/UITests/GuardedBackUITests.swift
+9d63fb27b1e6dd903c8e35e11150ce7b3e4747a5 samples/packaging/ios/UITests/KeyboardFormUITests.swift
+64d75845aa3014d2b1951f1859f4f34ce0ecfa87 samples/packaging/ios/UITests/PackagingActionGroupTests.swift
+4cf136357629d719415b112ae630fa57ae284689 samples/packaging/ios/UITests/PackagingGlassTrialTests.swift
+4a03965fc206d1e11febc5227ba2b1979c9236f0 samples/packaging/ios/UITests/PackagingInteractionTests.swift
+79f25e1f234eaaacb45f637498993228f67b31e6 samples/packaging/ios/UITests/PackagingNativeButtonTests.swift
+705b6f0d8501fe3dbaaafe65f96f45d05cf12dd5 samples/packaging/ios/UITests/PackagingStepSheetTests.swift
+55b6607f7ac68675c05feb9a8587aceb2f9da156 samples/packaging/ios/UITests/PackagingTypographyTests.swift
+3f94c0bfb7c8682483d0b5a45a3db3fade09e82c samples/packaging/ios/UITests/ShellTrialUITests.swift
+94863174ef2f909409d806fb393a1c92b826776e samples/packaging/ios/UITests/StackedAlertsUITests.swift
+All other sources in the build folder have the blob ids of commit f9fef68f9f8ed74240f270957937737d49457b90.
+Made from that folder, in this order (sha256):
+ad0ff83de4075b25654983e0cd01555fd91195fbc159af3516b19d59dd790abd library: cobra-ui-iossimulatorarm64-0.2.2.klib
+cc2fcc8bdd2a3d6eaf9da023df57f5bd37cd14396f5b910a3c45b28a8d333807 framework of the sample, linked with that library: PackagingSample
+d7d608ba139163a5fc6ec67877997d219ea82a78d2578d898298eb4215577067 in the tested build: Debug-iphonesimulator/PackagingApp.app/Frameworks/PackagingSample.framework/PackagingSample
+cc9452640dc2ca531bc62b9f9c2a96e765db01e752d6beafba3f4dc06aa0d8d2 in the tested build: Debug-iphonesimulator/PackagingApp.app/PackagingApp
+a8850ab4d4cde4c3c2cae231150a44625db0972dfc13ed98a0730f20208b08ac in the tested build: Debug-iphonesimulator/PackagingApp.app/PackagingApp.debug.dylib
+e2727885dd8740871d5646ad01749f59530fe2ff6f794f7d4b0c33e082c1b761 in the tested build: Debug-iphonesimulator/PackagingApp.app/PlugIns/PackagingConsumerTests.xctest/PackagingConsumerTests
+cc2fcc8bdd2a3d6eaf9da023df57f5bd37cd14396f5b910a3c45b28a8d333807 in the tested build: Debug-iphonesimulator/PackagingSample.framework/PackagingSample
+c1eb9fc1a3aacf9de2e41e11772a70e9a99f99cdf65190e86e9d47fd3438bcf1 in the tested build: Debug-iphonesimulator/PackagingUITests-Runner.app/PlugIns/PackagingUITests.xctest/PackagingUITests
+
+The build of the whole scheme
+cobra-ui/src/iosMain in the build folder has the same files, by git blob id, as commit f9fef68f9f8ed74240f270957937737d49457b90, git tree 88c3b8c7a23a4e41fb881f10017798284c50b9bb:
+e943fe92076df0ac4a18e5436555182bb0b4f44b cobra-ui/src/iosMain/kotlin/cobra/ui/CobraTheme.ios.kt
+2f1f5e8e2fd04a14aafdbdafa10d52987db5a147 cobra-ui/src/iosMain/kotlin/cobra/ui/CobraTypography.ios.kt
+eb03cdf07abc7907141ea25a9564892731228efa cobra-ui/src/iosMain/kotlin/cobra/ui/CobraUIContentController.kt
+6008012c66d87fe9bb5660bd6baced5815c1a77b cobra-ui/src/iosMain/kotlin/cobra/ui/IosBackHistoryList.kt
+ca543fa5dc63a530d7b14818349c2ad7c4690142 cobra-ui/src/iosMain/kotlin/cobra/ui/IosContentSizeChangeObserver.kt
+632cae375b4571acde9056feb6ef273353e9745c cobra-ui/src/iosMain/kotlin/cobra/ui/IosPresentationHost.kt
+762d4cfbdc9df388dd7473a9fddd2c1d9967d97b cobra-ui/src/iosMain/kotlin/cobra/ui/IosStepSheetPresenter.kt
+d4aa8f1912c149f39d359e8e683aa872fb3f4164 cobra-ui/src/iosMain/kotlin/cobra/ui/NativeAlertDialog.ios.kt
+4648922e4bbbb5389e1289aabc43fcd99f455d0b cobra-ui/src/iosMain/kotlin/cobra/ui/NativeButton.ios.kt
+d53849f0637e26fdb4964233c4a06c015ba1509f cobra-ui/src/iosMain/kotlin/cobra/ui/NativeClockFormat.ios.kt
+f32b9fbbce4ca04021da88f7ecc28816150d5472 cobra-ui/src/iosMain/kotlin/cobra/ui/NativeOverflowMenu.ios.kt
+cbf180096ce6ad4380371240be5e4cafcec8ff34 cobra-ui/src/iosMain/kotlin/cobra/ui/NativePickerAccessibility.ios.kt
+71d230899d0dffaa9a1bb3160bfa498a61a6ea0e cobra-ui/src/iosMain/kotlin/cobra/ui/NativePickerSheets.ios.kt
+5f23f797ff3d23cc2c5e5ec218998549e8dc96c6 cobra-ui/src/iosMain/kotlin/cobra/ui/NativeSheet.ios.kt
+bb521e9b785cd4c46900d74cbcd1a4812f77bb0f cobra-ui/src/iosMain/kotlin/cobra/ui/NativeStepSheet.ios.kt
+dc41ff173f8362a3e30e10896e63c825a1a7f937 cobra-ui/src/iosMain/kotlin/cobra/ui/SheetClearance.ios.kt
+samples/packaging/shared/src in the build folder, by git blob id, the same as in commit f9fef68f9f8ed74240f270957937737d49457b90:
+e28a7139c07fe91a749fc50a514a158c9b7466e4 samples/packaging/shared/src/androidHostTest/AndroidManifest.xml
+9fae6e39509e96d9131ddce461c033babf73206c samples/packaging/shared/src/androidHostTest/kotlin/cobra/sample/ActionGroupDemonstrationTest.kt
+7e6b88980949fc26c294af3923d3ecaec5832778 samples/packaging/shared/src/androidHostTest/kotlin/cobra/sample/AdaptiveThemeJourneyTest.kt
+7d32809ef2d996fccf42003658e0c09afbcd1ed5 samples/packaging/shared/src/androidHostTest/kotlin/cobra/sample/ButtonDemonstrationTest.kt
+1aea4a625d9f9266c2fd970e6907e27332400534 samples/packaging/shared/src/androidHostTest/kotlin/cobra/sample/GalleryJourneyTest.kt
+e030c38f65577df2641940964b016f3eb2cda831 samples/packaging/shared/src/androidHostTest/kotlin/cobra/sample/GalleryPickerJourneyTest.kt
+9bcf2a86d26510d32b6bcd6d0c871f2fa1098abe samples/packaging/shared/src/androidHostTest/kotlin/cobra/sample/GlassButtonTrialTest.kt
+429e4f62632a233c7d0210307b33497eae46d0c4 samples/packaging/shared/src/androidHostTest/kotlin/cobra/sample/PackagingJourneyTest.kt
+64203ec9c3b685023b65bcc9f3d70c9f83ce8a52 samples/packaging/shared/src/androidHostTest/kotlin/cobra/sample/PackagingMenuJourneyTest.kt
+c13cf913de83e016e90e2d57f257356a8dbb62e3 samples/packaging/shared/src/androidHostTest/kotlin/cobra/sample/PackagingNavigationJourneyTest.kt
+081b8b34bfcd69a233b586502d80d1746a5adbdc samples/packaging/shared/src/androidHostTest/kotlin/cobra/sample/PackagingPickerJourneyTest.kt
+826013808e6af47ebb29d939e09e94b1f644d501 samples/packaging/shared/src/androidHostTest/kotlin/cobra/sample/StepFlowJourneyTest.kt
+aff16364d8e58a3d8158ec131e2cb8080ba89111 samples/packaging/shared/src/androidHostTest/kotlin/cobra/sample/TypographyDemonstrationTest.kt
+a36db673cd6f8f9bc2b7cdfc4bb10b106654fd75 samples/packaging/shared/src/androidMain/kotlin/cobra/sample/AdaptiveThemeDemonstration.android.kt
+c510a88263466b257473ad4316fa53308b9d4e31 samples/packaging/shared/src/androidMain/kotlin/cobra/sample/GlassButtonTrial.android.kt
+746bff1af3b868d5bd02f3f606a9eee35841242b samples/packaging/shared/src/androidMain/kotlin/cobra/sample/MenuDemonstration.android.kt
+7f88f9c05a86cdc26471417f27efdbe0db684929 samples/packaging/shared/src/androidMain/kotlin/cobra/sample/PackagingView.kt
+352d4416fb3c3472b870519311b7a1ae2bad8755 samples/packaging/shared/src/androidMain/kotlin/cobra/sample/StepFlowDemonstration.android.kt
+0e79a9e27362ff88099e7243a5c6403c3371a8ba samples/packaging/shared/src/commonMain/kotlin/cobra/sample/ActionGroupDemonstration.kt
+daf1ec4a7b2bb1a78c56b3f56c4aafe5389b4d6d samples/packaging/shared/src/commonMain/kotlin/cobra/sample/AdaptiveThemeDemonstration.kt
+a807b93d2b6b5adcc1260774bf4853a51dcba61a samples/packaging/shared/src/commonMain/kotlin/cobra/sample/ButtonDemonstration.kt
+1544053af780519c2acf233a2ba0ac2f8e0af9b3 samples/packaging/shared/src/commonMain/kotlin/cobra/sample/ConfirmationDemonstration.kt
+49dfa4e5469dadbb8501b34e12facba5bfbc604b samples/packaging/shared/src/commonMain/kotlin/cobra/sample/GalleryContent.kt
+a78174c7816eee5841f845e6e59ef3b7ed7c5b86 samples/packaging/shared/src/commonMain/kotlin/cobra/sample/GlassButtonTrial.kt
+1b389ea11aad2a069085d64dbdd35d951074d19d samples/packaging/shared/src/commonMain/kotlin/cobra/sample/MenuDemonstration.kt
+0897420b8f6957bc956ed05dfc30870b7cd3c905 samples/packaging/shared/src/commonMain/kotlin/cobra/sample/PackagingPresentationTheme.kt
+63e5ed1c2714912f6cc85b950f104808dbea020f samples/packaging/shared/src/commonMain/kotlin/cobra/sample/PackagingTaskState.kt
+77e829814a06b47e6c911ce12eef2f8ab7bc0066 samples/packaging/shared/src/commonMain/kotlin/cobra/sample/PickerDemonstration.kt
+acf87f377311a96928594fd15d3c8aa64849193f samples/packaging/shared/src/commonMain/kotlin/cobra/sample/SheetDemonstration.kt
+6ff451ddf4c25523473000916903b180d9097af1 samples/packaging/shared/src/commonMain/kotlin/cobra/sample/StepFlowDemonstration.kt
+836b8205915922e6afcc5077e8e8d5af28bb3e47 samples/packaging/shared/src/commonMain/kotlin/cobra/sample/TaskNavigationContent.kt
+f3f20cb1503bb254d39e07e2e9c722fd529a24f1 samples/packaging/shared/src/commonMain/kotlin/cobra/sample/TypographyDemonstration.kt
+887209035fa7281a9e0696df71cad2f6e5d84850 samples/packaging/shared/src/commonTest/kotlin/cobra/sample/PackagingTaskStateTest.kt
+7ab3ecb78cc9336e3126ba5ed85b4c59e54995f1 samples/packaging/shared/src/iosMain/kotlin/cobra/sample/AccentProbe.kt
+374017ae7126c5d634a680197f5b763cf2eac5f1 samples/packaging/shared/src/iosMain/kotlin/cobra/sample/AdaptiveThemeDemonstration.ios.kt
+0b6e9348d87fd33254c00cbd3540b6339cfceaf4 samples/packaging/shared/src/iosMain/kotlin/cobra/sample/GlassButtonTrial.ios.kt
+bf10fae447b8e54f0fdec2a531d0e35e7bb9296d samples/packaging/shared/src/iosMain/kotlin/cobra/sample/KeyboardForms.kt
+6239324a501993ab6b1f1c3a4b4bf9d4c87a0d76 samples/packaging/shared/src/iosMain/kotlin/cobra/sample/MenuControllerProbe.kt
+ece4b79a800209a91b8aa9336dcc88a5f4f3f051 samples/packaging/shared/src/iosMain/kotlin/cobra/sample/MenuDemonstration.ios.kt
+c8af6937e559fbccfb102e5a1cb7d852cdb72a90 samples/packaging/shared/src/iosMain/kotlin/cobra/sample/PackagingControllers.kt
+232baa0d5ff2932b4aad4cbadaeff71a67a70cbd samples/packaging/shared/src/iosMain/kotlin/cobra/sample/SampleRuntimeProbe.kt
+da2321be88d87d8843f3915cf00223a190d30183 samples/packaging/shared/src/iosMain/kotlin/cobra/sample/SheetControllerProbe.kt
+323e23f68a4a769fec05e6532ebae9dbffad1516 samples/packaging/shared/src/iosMain/kotlin/cobra/sample/ShellTrial.kt
+66477b95716523173ac0fb7a862a796e0460d0ed samples/packaging/shared/src/iosMain/kotlin/cobra/sample/ShellTrialPages.kt
+951c556d42236ecd707ded6b4779cdf89a6189bf samples/packaging/shared/src/iosMain/kotlin/cobra/sample/StackedDismissalProbe.kt
+524b95f514ee618afe84b0d72b4761923ad0a5b5 samples/packaging/shared/src/iosMain/kotlin/cobra/sample/StepFlowDemonstration.ios.kt
+samples/packaging/ios/App in the build folder, by git blob id, the same as in commit f9fef68f9f8ed74240f270957937737d49457b90:
+846055ca89ddfcb137fbab227c7360e3b597aa4b samples/packaging/ios/App/GuardedBack.swift
+b7f6aa39749c00ce654f1e59e2c9b0304b9a204a samples/packaging/ios/App/Info.plist
+03632cabbe90a5a52a61b09102cd289400d191a7 samples/packaging/ios/App/PackagingApp.swift
+64566e53d0bcc90413d9bcd5d39620c27b816e6e samples/packaging/ios/App/PackagingScene.swift
+05cad862468ac082633df41e003a522021897ed3 samples/packaging/ios/App/ShellTrial.swift
+af62958773579491a83b83febb43951075218ac8 samples/packaging/ios/App/StackedAlerts.swift
+samples/packaging/ios/Tests in the build folder, by git blob id, the same as in commit f9fef68f9f8ed74240f270957937737d49457b90:
+c81dd346ac8aa0c446fe58595f2e62cd60aabc8f samples/packaging/ios/Tests/PackagingConsumerTests/AccentTests.swift
+2d9f9bb22cb91a6d13099d390cab317e054c0023 samples/packaging/ios/Tests/PackagingConsumerTests/PackagingJourneyTests.swift
+58914c8cca3092b5fc78859c11ee464d57df54f2 samples/packaging/ios/Tests/PackagingConsumerTests/ShellTrialTests.swift
+6caa694f793dd82df0dee5c2b02c0725ea4457b9 samples/packaging/ios/Tests/PackagingConsumerTests/StackedDismissalTests.swift
+samples/packaging/ios/UITests in the build folder, by git blob id, the same as in commit f9fef68f9f8ed74240f270957937737d49457b90:
+bbc18a4024d8ffa16e5d4e1087067e243d32fb1b samples/packaging/ios/UITests/GuardedBackUITests.swift
+9d63fb27b1e6dd903c8e35e11150ce7b3e4747a5 samples/packaging/ios/UITests/KeyboardFormUITests.swift
+64d75845aa3014d2b1951f1859f4f34ce0ecfa87 samples/packaging/ios/UITests/PackagingActionGroupTests.swift
+4cf136357629d719415b112ae630fa57ae284689 samples/packaging/ios/UITests/PackagingGlassTrialTests.swift
+4a03965fc206d1e11febc5227ba2b1979c9236f0 samples/packaging/ios/UITests/PackagingInteractionTests.swift
+79f25e1f234eaaacb45f637498993228f67b31e6 samples/packaging/ios/UITests/PackagingNativeButtonTests.swift
+705b6f0d8501fe3dbaaafe65f96f45d05cf12dd5 samples/packaging/ios/UITests/PackagingStepSheetTests.swift
+55b6607f7ac68675c05feb9a8587aceb2f9da156 samples/packaging/ios/UITests/PackagingTypographyTests.swift
+3f94c0bfb7c8682483d0b5a45a3db3fade09e82c samples/packaging/ios/UITests/ShellTrialUITests.swift
+94863174ef2f909409d806fb393a1c92b826776e samples/packaging/ios/UITests/StackedAlertsUITests.swift
+All other sources in the build folder have the blob ids of commit f9fef68f9f8ed74240f270957937737d49457b90.
+Made from that folder, in this order (sha256):
+72248357b5e05b7a67926be00e35ffb87f3eef1dce73dc32d0f6de64a1d0dcce library: cobra-ui-iossimulatorarm64-0.2.2.klib
+68481f3a8aff45370e99dd64e07758949fd0279416b37a6499a2c14d08ec516b framework of the sample, linked with that library: PackagingSample
+d7d608ba139163a5fc6ec67877997d219ea82a78d2578d898298eb4215577067 in the tested build: Debug-iphonesimulator/PackagingApp.app/Frameworks/PackagingSample.framework/PackagingSample
+9e81434c757d0ce02305fb48fa6e8c2798bc0c309d12270803a3067758272fb1 in the tested build: Debug-iphonesimulator/PackagingApp.app/PackagingApp
+d1e023f5146e448acd2e0cdf5c411bb37ec0da1e3336976acdcb06b7f991096d in the tested build: Debug-iphonesimulator/PackagingApp.app/PackagingApp.debug.dylib
+fd2c85cd1d37fb511cf3644517764714dafb100ee5921f427851a381231eb059 in the tested build: Debug-iphonesimulator/PackagingApp.app/PlugIns/PackagingConsumerTests.xctest/PackagingConsumerTests
+68481f3a8aff45370e99dd64e07758949fd0279416b37a6499a2c14d08ec516b in the tested build: Debug-iphonesimulator/PackagingSample.framework/PackagingSample
+8bc647e724caf449aebac4227d7a152a8f6c8475c1e8ec5914fa9adcd1d9e46f in the tested build: Debug-iphonesimulator/PackagingUITests-Runner.app/PlugIns/PackagingUITests.xctest/PackagingUITests

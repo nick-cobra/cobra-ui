@@ -1,0 +1,15 @@
+testAnOpenMenuGoesAwayWhenItsListBecomesEmpty failed once, in the first run of the whole PackagingApp scheme on an earlier commit of this change, 849be40eb77949b38471b584d6a3d43601f4d1a8, on the iOS 27.0 simulator while builds and other simulators were running. The complete run was then made again on that commit and passed.
+
+The failed run:
+PackagingJourneyTests.swift:677: error: -[PackagingConsumerTests.PackagingJourneyTests testAnOpenMenuGoesAwayWhenItsListBecomesEmpty] : XCTAssertTrue failed - The real presented composition did not publish the expected state
+Test Case '-[PackagingConsumerTests.PackagingJourneyTests testAnOpenMenuGoesAwayWhenItsListBecomesEmpty]' failed (10.253 seconds).
+
+The menu opened, and the check of the reported events, ["opened", "closed"], passed. The menu or its button was still there after 8 seconds. The cause is not known. This change alters neither the menu (NativeOverflowMenu.ios.kt), nor this test, nor its probe (MenuControllerProbe.kt), and the menu calls none of the code that is changed.
+
+The test repeated, alone or after the two tests before it, on the builds of that commit and of main:
+40 in a row, iOS 27.2: with this change 40 passed, 0 failed; before 40 passed, 0 failed
+60 in a row, iOS 27.0: with this change 60 passed, 0 failed; before 60 passed, 0 failed
+25 starts of the app, after the two tests before it, iOS 27.0: with this change 25 passed, 0 failed; before 25 passed, 0 failed
+the same beside 24 busy processes: with this change 25 passed, 0 failed; before 25 passed, 0 failed
+Together: with this change 150 passed, 0 failed; before 150 passed, 0 failed.
+With a temporary copy of the test that empties the list 0 to 0.7 seconds after the menu appears, instead of 1 second, before this change, iOS 27.0: 140 passed, 0 failed.

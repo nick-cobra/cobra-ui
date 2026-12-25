@@ -1,0 +1,65 @@
+Tests of AC1 to AC3 while UIKit is asked 3 seconds late to detach a sheet from the controller below it, which has left. The delay was put into a temporary copy of the library only.
+
+Before: returning sheets were kept only after UIKit had detached them (local commit 78e708e), iOS 27.2:
+0 ms later: the sheet belongs to a window true
+500 ms later: the sheet belongs to a window false
+1500 ms later: the sheet belongs to a window false
+2500 ms later: the sheet belongs to a window false
+StackedDismissalTests.swift:207: error: -[PackagingConsumerTests.StackedDismissalTests testChangingTheAlertBelowKeepsTheSheetAndItsText] : XCTAssertEqual failed: ("Optional("")") is not equal to ("Optional("Kept")") - Over
+StackedDismissalTests.swift:207: error: -[PackagingConsumerTests.StackedDismissalTests testChangingTheAlertBelowKeepsTheSheetAndItsText] : XCTAssertEqual failed: ("Optional("")") is not equal to ("Optional("Kept")") - Flow
+Test Case '-[PackagingConsumerTests.StackedDismissalTests testChangingTheAlertBelowKeepsTheSheetAndItsText]' failed (13.602 seconds).
+StackedDismissalTests.swift:592: error: -[PackagingConsumerTests.StackedDismissalTests testClosingTheAlertBelowKeepsTheSheetAndItsText] : XCTAssertEqual failed: ("Optional("")") is not equal to ("Optional("Kept")")
+StackedDismissalTests.swift:595: error: -[PackagingConsumerTests.StackedDismissalTests testClosingTheAlertBelowKeepsTheSheetAndItsText] : XCTAssertEqual failed: ("Optional("")") is not equal to ("Optional("Kept")")
+Test Case '-[PackagingConsumerTests.StackedDismissalTests testClosingTheAlertBelowKeepsTheSheetAndItsText]' failed (9.194 seconds).
+StackedDismissalTests.swift:592: error: -[PackagingConsumerTests.StackedDismissalTests testClosingTheLowerSheetKeepsTheStepSheetAndItsStep] : XCTAssertEqual failed: ("Optional("")") is not equal to ("Optional("Kept")")
+StackedDismissalTests.swift:595: error: -[PackagingConsumerTests.StackedDismissalTests testClosingTheLowerSheetKeepsTheStepSheetAndItsStep] : XCTAssertEqual failed: ("Optional("")") is not equal to ("Optional("Kept")")
+Test Case '-[PackagingConsumerTests.StackedDismissalTests testClosingTheLowerSheetKeepsTheStepSheetAndItsStep]' failed (21.980 seconds).
+Test Case '-[PackagingConsumerTests.StackedDismissalTests testClosingTheLowerSheetKeepsTheUpperSheetAndItsText]' passed (6.377 seconds).
+
+Before: returning sheets were kept only after UIKit had detached them (local commit 78e708e), iOS 26.5:
+0 ms later: the sheet belongs to a window true
+500 ms later: the sheet belongs to a window false
+1500 ms later: the sheet belongs to a window false
+2500 ms later: the sheet belongs to a window false
+StackedDismissalTests.swift:207: error: -[PackagingConsumerTests.StackedDismissalTests testChangingTheAlertBelowKeepsTheSheetAndItsText] : XCTAssertEqual failed: ("Optional("")") is not equal to ("Optional("Kept")") - Over
+StackedDismissalTests.swift:207: error: -[PackagingConsumerTests.StackedDismissalTests testChangingTheAlertBelowKeepsTheSheetAndItsText] : XCTAssertEqual failed: ("Optional("")") is not equal to ("Optional("Kept")") - Flow
+Test Case '-[PackagingConsumerTests.StackedDismissalTests testChangingTheAlertBelowKeepsTheSheetAndItsText]' failed (13.634 seconds).
+StackedDismissalTests.swift:592: error: -[PackagingConsumerTests.StackedDismissalTests testClosingTheAlertBelowKeepsTheSheetAndItsText] : XCTAssertEqual failed: ("Optional("")") is not equal to ("Optional("Kept")")
+StackedDismissalTests.swift:595: error: -[PackagingConsumerTests.StackedDismissalTests testClosingTheAlertBelowKeepsTheSheetAndItsText] : XCTAssertEqual failed: ("Optional("")") is not equal to ("Optional("Kept")")
+Test Case '-[PackagingConsumerTests.StackedDismissalTests testClosingTheAlertBelowKeepsTheSheetAndItsText]' failed (9.159 seconds).
+StackedDismissalTests.swift:592: error: -[PackagingConsumerTests.StackedDismissalTests testClosingTheLowerSheetKeepsTheStepSheetAndItsStep] : XCTAssertEqual failed: ("Optional("")") is not equal to ("Optional("Kept")")
+StackedDismissalTests.swift:595: error: -[PackagingConsumerTests.StackedDismissalTests testClosingTheLowerSheetKeepsTheStepSheetAndItsStep] : XCTAssertEqual failed: ("Optional("")") is not equal to ("Optional("Kept")")
+Test Case '-[PackagingConsumerTests.StackedDismissalTests testClosingTheLowerSheetKeepsTheStepSheetAndItsStep]' failed (22.074 seconds).
+Test Case '-[PackagingConsumerTests.StackedDismissalTests testClosingTheLowerSheetKeepsTheUpperSheetAndItsText]' passed (6.375 seconds).
+
+After: they are kept first (local commit 9e40a3d), iOS 27.2:
+0 ms later: the sheet belongs to a window true
+500 ms later: the sheet belongs to a window false
+1500 ms later: the sheet belongs to a window false
+2500 ms later: the sheet belongs to a window false
+Test Case '-[PackagingConsumerTests.StackedDismissalTests testChangingTheAlertBelowKeepsTheSheetAndItsText]' passed (13.593 seconds).
+Test Case '-[PackagingConsumerTests.StackedDismissalTests testClosingTheAlertBelowKeepsTheSheetAndItsText]' passed (9.249 seconds).
+Test Case '-[PackagingConsumerTests.StackedDismissalTests testClosingTheLowerSheetKeepsTheStepSheetAndItsStep]' passed (22.080 seconds).
+Test Case '-[PackagingConsumerTests.StackedDismissalTests testClosingTheLowerSheetKeepsTheUpperSheetAndItsText]' passed (6.348 seconds).
+
+After: they are kept first (local commit 9e40a3d), iOS 26.5:
+0 ms later: the sheet belongs to a window true
+500 ms later: the sheet belongs to a window false
+1500 ms later: the sheet belongs to a window false
+2500 ms later: the sheet belongs to a window false
+Test Case '-[PackagingConsumerTests.StackedDismissalTests testChangingTheAlertBelowKeepsTheSheetAndItsText]' passed (13.584 seconds).
+Test Case '-[PackagingConsumerTests.StackedDismissalTests testClosingTheAlertBelowKeepsTheSheetAndItsText]' passed (9.220 seconds).
+Test Case '-[PackagingConsumerTests.StackedDismissalTests testClosingTheLowerSheetKeepsTheStepSheetAndItsStep]' passed (22.364 seconds).
+Test Case '-[PackagingConsumerTests.StackedDismissalTests testClosingTheLowerSheetKeepsTheUpperSheetAndItsText]' passed (6.344 seconds).
+
+What the copy changes:
+    fun look(ms: Long) = dispatch_after(dispatch_time(DISPATCH_TIME_NOW, ms * 1000000), dispatch_get_main_queue()) {
+        println("DIAG $ms ms later: the sheet belongs to a window ${upper.viewIfLoaded?.window != null}")
+    }
+    listOf(0L, 500L, 1500L, 2500L).forEach(::look)
+    dispatch_after(dispatch_time(DISPATCH_TIME_NOW, 3000000000L), dispatch_get_main_queue()) {
+        lower.dismissViewControllerAnimated(false) {
+            detachingWindows -= window
+            next()
+        }
+    }

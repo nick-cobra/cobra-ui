@@ -1,0 +1,338 @@
+Slow transitions on iPhone simulators with iOS 18.6. No device was tested, and other simulators were running at the same time.
+A transition counts when it takes over 3 seconds. Each line that starts with DIAG is the output of one run of a temporary test, which is not part of the change. Its source is at the end.
+
+CLOSING TWO SHEETS IN ONE STATE CHANGE. Each run opens "Sheet" and "Flow" over it, and closes both, 24 times. No opening was slow.
+
+== Main before this change: 8 slow of 1800
+DIAG stacks transitions 72 slow []
+DIAG stacks transitions 72 slow []
+DIAG stacks transitions 72 slow []
+DIAG stacks transitions 72 slow []
+DIAG stacks transitions 72 slow ["close both 9.457984625 seconds"]
+DIAG stacks transitions 72 slow []
+DIAG stacks transitions 72 slow ["close both 7.936869832999999 seconds"]
+DIAG stacks transitions 72 slow []
+DIAG stacks transitions 72 slow []
+DIAG stacks transitions 72 slow []
+DIAG stacks transitions 72 slow []
+DIAG stacks transitions 72 slow []
+DIAG stacks transitions 72 slow ["close both 4.204387542 seconds"]
+DIAG stacks transitions 72 slow []
+DIAG stacks transitions 72 slow []
+DIAG stacks transitions 72 slow []
+DIAG stacks transitions 72 slow []
+DIAG stacks transitions 72 slow ["close both 8.163113291 seconds"]
+DIAG stacks transitions 72 slow []
+DIAG stacks transitions 72 slow []
+DIAG stacks transitions 72 slow []
+DIAG stacks transitions 72 slow []
+DIAG stacks transitions 72 slow ["close both 10.04393875 seconds"]
+DIAG stacks transitions 72 slow []
+DIAG stacks transitions 72 slow []
+DIAG stacks transitions 72 slow []
+DIAG stacks transitions 72 slow []
+DIAG stacks transitions 72 slow []
+DIAG stacks transitions 72 slow []
+DIAG stacks transitions 72 slow []
+DIAG stacks transitions 72 slow []
+DIAG stacks transitions 72 slow []
+DIAG stacks transitions 72 slow []
+DIAG stacks transitions 72 slow []
+DIAG stacks transitions 72 slow []
+DIAG stacks transitions 72 slow []
+DIAG stacks transitions 72 slow []
+DIAG stacks transitions 72 slow []
+DIAG stacks transitions 72 slow []
+DIAG stacks transitions 72 slow []
+DIAG stacks transitions 72 slow []
+DIAG stacks transitions 72 slow []
+DIAG stacks transitions 72 slow []
+DIAG stacks transitions 72 slow ["close both 8.675473042 seconds"]
+DIAG stacks transitions 72 slow []
+DIAG stacks transitions 72 slow []
+DIAG stacks transitions 72 slow []
+DIAG stacks transitions 72 slow []
+DIAG stacks transitions 72 slow []
+DIAG stacks transitions 72 slow ["close both 3.597220792 seconds"]
+DIAG stacks transitions 72 slow []
+DIAG stacks transitions 72 slow []
+DIAG stacks transitions 72 slow []
+DIAG stacks transitions 72 slow []
+DIAG stacks transitions 72 slow []
+DIAG stacks transitions 72 slow []
+DIAG stacks transitions 72 slow []
+DIAG stacks transitions 72 slow ["close both 6.852154916999999 seconds"]
+DIAG stacks transitions 72 slow []
+DIAG stacks transitions 72 slow []
+DIAG stacks transitions 72 slow []
+DIAG stacks transitions 72 slow []
+DIAG stacks transitions 72 slow []
+DIAG stacks transitions 72 slow []
+DIAG stacks transitions 72 slow []
+DIAG stacks transitions 72 slow []
+DIAG stacks transitions 72 slow []
+DIAG stacks transitions 72 slow []
+DIAG stacks transitions 72 slow []
+DIAG stacks transitions 72 slow []
+DIAG stacks transitions 72 slow []
+DIAG stacks transitions 72 slow []
+DIAG stacks transitions 72 slow []
+DIAG stacks transitions 72 slow []
+DIAG stacks transitions 72 slow []
+
+== Commit c14b15f, an earlier version of this change: 47 slow of 1200
+DIAG stacks transitions 72 slow ["close both 9.49473775 seconds"]
+DIAG stacks transitions 72 slow ["close both 4.251065166 seconds"]
+DIAG stacks transitions 72 slow ["close both 9.000457334 seconds"]
+DIAG stacks transitions 72 slow []
+DIAG stacks transitions 72 slow ["close both 8.99834725 seconds"]
+DIAG stacks transitions 72 slow ["close both 6.539482791 seconds", "close both 5.297119917 seconds"]
+DIAG stacks transitions 72 slow ["close both 8.88124825 seconds"]
+DIAG stacks transitions 72 slow ["close both 9.458009041999999 seconds"]
+DIAG stacks transitions 72 slow []
+DIAG stacks transitions 72 slow []
+DIAG stacks transitions 72 slow ["close both 6.892691833 seconds", "close both 6.326504667000001 seconds"]
+DIAG stacks transitions 72 slow ["close both 6.740644458 seconds", "close both 3.954746833 seconds"]
+DIAG stacks transitions 72 slow ["close both 7.83308 seconds"]
+DIAG stacks transitions 72 slow ["close both 3.6447285 seconds"]
+DIAG stacks transitions 72 slow []
+DIAG stacks transitions 72 slow ["close both 10.032851291 seconds"]
+DIAG stacks transitions 72 slow ["close both 9.511244332999999 seconds"]
+DIAG stacks transitions 72 slow ["close both 8.247497208999999 seconds"]
+DIAG stacks transitions 72 slow ["close both 5.417350208 seconds"]
+DIAG stacks transitions 72 slow []
+DIAG stacks transitions 72 slow []
+DIAG stacks transitions 72 slow ["close both 6.8167173750000005 seconds", "close both 10.027137457999999 seconds", "close both 10.041585084 seconds"]
+DIAG stacks transitions 72 slow ["close both 9.481384166000002 seconds", "close both 8.234729042 seconds"]
+DIAG stacks transitions 72 slow []
+DIAG stacks transitions 72 slow ["close both 8.298760875000001 seconds"]
+DIAG stacks transitions 72 slow []
+DIAG stacks transitions 72 slow []
+DIAG stacks transitions 72 slow []
+DIAG stacks transitions 72 slow []
+DIAG stacks transitions 72 slow []
+DIAG stacks transitions 72 slow []
+DIAG stacks transitions 72 slow ["close both 7.906788292 seconds", "close both 3.154762292 seconds", "close both 3.81869375 seconds", "close both 7.806217416999999 seconds"]
+DIAG stacks transitions 72 slow ["close both 8.932360584 seconds", "close both 5.93172175 seconds"]
+DIAG stacks transitions 72 slow ["close both 6.937207166 seconds", "close both 5.605037332999999 seconds", "close both 5.421361040999999 seconds"]
+DIAG stacks transitions 72 slow ["close both 10.029982458 seconds"]
+DIAG stacks transitions 72 slow ["close both 9.354359583 seconds"]
+DIAG stacks transitions 72 slow ["close both 9.472514083 seconds"]
+DIAG stacks transitions 72 slow ["close both 9.4647015 seconds", "close both 9.351957917 seconds"]
+DIAG stacks transitions 72 slow ["close both 8.691961292 seconds"]
+DIAG stacks transitions 72 slow ["close both 9.517258667 seconds"]
+DIAG stacks transitions 72 slow ["close both 10.028940375000001 seconds", "close both 10.056768084 seconds"]
+DIAG stacks transitions 72 slow ["close both 9.561453166000002 seconds"]
+DIAG stacks transitions 72 slow ["close both 6.567275208999999 seconds"]
+DIAG stacks transitions 72 slow ["close both 9.479301541 seconds", "close both 6.805766792 seconds"]
+DIAG stacks transitions 72 slow ["close both 4.715082166 seconds"]
+DIAG stacks transitions 72 slow []
+DIAG stacks transitions 72 slow []
+DIAG stacks transitions 72 slow []
+DIAG stacks transitions 72 slow []
+DIAG stacks transitions 72 slow []
+
+== The repair of c14b15f for sheets only, a working copy: 7 slow of 480
+DIAG stacks transitions 72 slow []
+DIAG stacks transitions 72 slow []
+DIAG stacks transitions 72 slow ["close both 5.065128 seconds"]
+DIAG stacks transitions 72 slow []
+DIAG stacks transitions 72 slow []
+DIAG stacks transitions 72 slow []
+DIAG stacks transitions 72 slow []
+DIAG stacks transitions 72 slow []
+DIAG stacks transitions 72 slow ["close both 3.983558875 seconds"]
+DIAG stacks transitions 72 slow ["close both 5.090347917 seconds", "close both 4.290033042 seconds"]
+DIAG stacks transitions 72 slow ["close both 8.96296775 seconds"]
+DIAG stacks transitions 72 slow []
+DIAG stacks transitions 72 slow ["close both 10.042392792 seconds"]
+DIAG stacks transitions 72 slow []
+DIAG stacks transitions 72 slow ["close both 7.595960208999999 seconds"]
+DIAG stacks transitions 72 slow []
+DIAG stacks transitions 72 slow []
+DIAG stacks transitions 72 slow []
+DIAG stacks transitions 72 slow []
+DIAG stacks transitions 72 slow []
+
+== Commit 12a3759, the repair for sheets and alerts: 1 slow of 360
+DIAG stacks transitions 72 slow []
+DIAG stacks transitions 72 slow []
+DIAG stacks transitions 72 slow []
+DIAG stacks transitions 72 slow []
+DIAG stacks transitions 72 slow []
+DIAG stacks transitions 72 slow []
+DIAG stacks transitions 72 slow []
+DIAG stacks transitions 72 slow []
+DIAG stacks transitions 72 slow []
+DIAG stacks transitions 72 slow []
+DIAG stacks transitions 72 slow []
+DIAG stacks transitions 72 slow ["close both 10.031448541 seconds"]
+DIAG stacks transitions 72 slow []
+DIAG stacks transitions 72 slow []
+DIAG stacks transitions 72 slow []
+
+== Commit 221c680, an earlier version of this change: 8 slow of 697
+DIAG stacks transitions 72 slow ["close both 8.492077 seconds"]
+DIAG stacks transitions 72 slow []
+DIAG stacks transitions 72 slow []
+DIAG stacks transitions 72 slow []
+DIAG stacks transitions 72 slow ["close both 3.81688 seconds"]
+DIAG stacks transitions 72 slow []
+DIAG stacks transitions 72 slow []
+DIAG stacks transitions 72 slow []
+DIAG stacks transitions 72 slow []
+DIAG stacks transitions 72 slow []
+DIAG stacks transitions 72 slow []
+DIAG stacks transitions 72 slow []
+DIAG stacks transitions 72 slow ["close both 5.795128958 seconds"]
+DIAG stacks transitions 72 slow ["close both 7.2680225 seconds"]
+DIAG stacks transitions 72 slow []
+DIAG stacks never close both after 3 slow []
+DIAG stacks transitions 72 slow []
+DIAG stacks transitions 72 slow []
+DIAG stacks transitions 72 slow ["close both 3.792405792 seconds"]
+DIAG stacks transitions 72 slow []
+DIAG stacks transitions 72 slow []
+DIAG stacks transitions 72 slow []
+DIAG stacks transitions 72 slow []
+DIAG stacks transitions 72 slow []
+DIAG stacks transitions 72 slow ["close both 9.811522834 seconds"]
+DIAG stacks transitions 72 slow []
+DIAG stacks transitions 72 slow ["close both 4.875919875 seconds"]
+DIAG stacks transitions 72 slow []
+DIAG stacks transitions 72 slow []
+DIAG stacks transitions 72 slow []
+
+== Main before this change (3269484), again, at the same time as the next one: 7 slow of 720
+DIAG stacks transitions 72 slow []
+DIAG stacks transitions 72 slow []
+DIAG stacks transitions 72 slow ["close both 4.294628167 seconds"]
+DIAG stacks transitions 72 slow []
+DIAG stacks transitions 72 slow ["close both 3.967938875 seconds"]
+DIAG stacks transitions 72 slow []
+DIAG stacks transitions 72 slow []
+DIAG stacks transitions 72 slow []
+DIAG stacks transitions 72 slow []
+DIAG stacks transitions 72 slow []
+DIAG stacks transitions 72 slow []
+DIAG stacks transitions 72 slow []
+DIAG stacks transitions 72 slow []
+DIAG stacks transitions 72 slow []
+DIAG stacks transitions 72 slow ["close both 10.046384457999999 seconds"]
+DIAG stacks transitions 72 slow ["close both 4.07090325 seconds"]
+DIAG stacks transitions 72 slow []
+DIAG stacks transitions 72 slow ["close both 5.675457584 seconds"]
+DIAG stacks transitions 72 slow []
+DIAG stacks transitions 72 slow []
+DIAG stacks transitions 72 slow []
+DIAG stacks transitions 72 slow ["close both 9.282063333 seconds", "close both 7.139055624999999 seconds"]
+DIAG stacks transitions 72 slow []
+DIAG stacks transitions 72 slow []
+DIAG stacks transitions 72 slow []
+DIAG stacks transitions 72 slow []
+DIAG stacks transitions 72 slow []
+DIAG stacks transitions 72 slow []
+DIAG stacks transitions 72 slow []
+DIAG stacks transitions 72 slow []
+
+== Commit 69b1ae7, this change: 6 slow of 720
+DIAG stacks transitions 72 slow []
+DIAG stacks transitions 72 slow []
+DIAG stacks transitions 72 slow []
+DIAG stacks transitions 72 slow []
+DIAG stacks transitions 72 slow []
+DIAG stacks transitions 72 slow []
+DIAG stacks transitions 72 slow ["close both 3.075016625 seconds"]
+DIAG stacks transitions 72 slow []
+DIAG stacks transitions 72 slow []
+DIAG stacks transitions 72 slow ["close both 9.443697457999999 seconds", "close both 9.460505916999999 seconds", "close both 10.048649 seconds"]
+DIAG stacks transitions 72 slow []
+DIAG stacks transitions 72 slow []
+DIAG stacks transitions 72 slow []
+DIAG stacks transitions 72 slow []
+DIAG stacks transitions 72 slow []
+DIAG stacks transitions 72 slow []
+DIAG stacks transitions 72 slow ["close both 7.2076713329999995 seconds"]
+DIAG stacks transitions 72 slow []
+DIAG stacks transitions 72 slow []
+DIAG stacks transitions 72 slow []
+DIAG stacks transitions 72 slow []
+DIAG stacks transitions 72 slow []
+DIAG stacks transitions 72 slow []
+DIAG stacks transitions 72 slow []
+DIAG stacks transitions 72 slow []
+DIAG stacks transitions 72 slow []
+DIAG stacks transitions 72 slow []
+DIAG stacks transitions 72 slow ["close both 5.070812125 seconds"]
+DIAG stacks transitions 72 slow []
+DIAG stacks transitions 72 slow []
+
+== Plain UIKit sheets, without Compose and this library: 0 slow of 240
+DIAG stacks transitions 72 slow []
+DIAG stacks transitions 72 slow []
+DIAG stacks transitions 72 slow []
+DIAG stacks transitions 72 slow []
+DIAG stacks transitions 72 slow []
+DIAG stacks transitions 72 slow []
+DIAG stacks transitions 72 slow []
+DIAG stacks transitions 72 slow []
+DIAG stacks transitions 72 slow []
+DIAG stacks transitions 72 slow []
+
+One more run of main is not counted: the test had no time limit yet, and its first round had not ended after an hour. A picture showed no sheet on the screen.
+
+OPENING is measured in second-sheet-ios-18-6.txt.
+
+THE TESTS OF THIS CHANGE IN StackedDismissalTests on iOS 18.6, commit 69b1ae7: 49 passed, 1 failed
+Test Case '-[PackagingConsumerTests.StackedDismissalTests testAChangedAlertWaitsWhileUIKitIsSlowToDetachTheSheetOverIt]' passed (15.232 seconds).
+Test Case '-[PackagingConsumerTests.StackedDismissalTests testAFlowThatChangesToFullScreenKeepsItsPlace]' passed (43.970 seconds).
+Test Case '-[PackagingConsumerTests.StackedDismissalTests testAFullScreenFlowOpenedWhenTheLowerSheetClosesGoesOverTheSheetThatReturns]' passed (4.855 seconds).
+Test Case '-[PackagingConsumerTests.StackedDismissalTests testAlertsAndSheetsStillOpenAfterSeveralHaveReturned]' passed (30.623 seconds).
+Test Case '-[PackagingConsumerTests.StackedDismissalTests testASheetKeepsItsTextWhileUIKitIsSlowToDetachIt]' passed (23.224 seconds).
+Test Case '-[PackagingConsumerTests.StackedDismissalTests testASheetReturnsHoweverLongTheDismissalTakes]' passed (28.834 seconds).
+Test Case '-[PackagingConsumerTests.StackedDismissalTests testASheetReturnsHoweverLongTheOneBelowItTakesToArrive]' passed (33.888 seconds).
+Test Case '-[PackagingConsumerTests.StackedDismissalTests testASheetThatCannotReturnIsReportedAndHoldsNothingUp]' passed (28.339 seconds).
+Test Case '-[PackagingConsumerTests.StackedDismissalTests testAStepAddedWhileTheStepSheetIsAwayIsThereWhenItReturns]' passed (4.316 seconds).
+Test Case '-[PackagingConsumerTests.StackedDismissalTests testChangingAnAlertThatHasJustReturnedKeepsItsPlace]' passed (24.810 seconds).
+Test Case '-[PackagingConsumerTests.StackedDismissalTests testChangingASheetKeepsItsPlaceBelowWhatIsOverIt]' passed (65.276 seconds).
+Test Case '-[PackagingConsumerTests.StackedDismissalTests testChangingASheetTwiceWhileAnotherArrivesKeepsItsPlace]' passed (8.979 seconds).
+Test Case '-[PackagingConsumerTests.StackedDismissalTests testChangingTheAlertBelowKeepsTheSheetAndItsText]' passed (9.151 seconds).
+Test Case '-[PackagingConsumerTests.StackedDismissalTests testChangingTheLowerAlertKeepsBoth]' passed (8.117 seconds).
+Test Case '-[PackagingConsumerTests.StackedDismissalTests testClosingAnAlertBelowAnotherAlertKeepsTheSheetOverBoth]' passed (30.480 seconds).
+Test Case '-[PackagingConsumerTests.StackedDismissalTests testClosingASheetDoesNotPresentASheetInsideItAgain]' passed (34.522 seconds).
+Test Case '-[PackagingConsumerTests.StackedDismissalTests testClosingASheetWithItsAlertKeepsTheSheetOverThatAlert]' passed (10.595 seconds).
+Test Case '-[PackagingConsumerTests.StackedDismissalTests testClosingAStepSheetThatIsAwayKeepsTheOrderOfTheOthers]' passed (8.986 seconds).
+Test Case '-[PackagingConsumerTests.StackedDismissalTests testClosingBelowAnAlertAndAFullScreenFlowKeepsBothInTheirOrder]' passed (5.766 seconds).
+Test Case '-[PackagingConsumerTests.StackedDismissalTests testClosingBelowAnAlertBetweenTwoSheetsKeepsAll]' passed (7.869 seconds).
+Test Case '-[PackagingConsumerTests.StackedDismissalTests testClosingBelowAnAlertKeepsTheSheetOverIt]' passed (11.864 seconds).
+Test Case '-[PackagingConsumerTests.StackedDismissalTests testClosingBelowASheetAndAFullScreenFlowKeepsBothInTheirOrder]' passed (11.938 seconds).
+Test Case '-[PackagingConsumerTests.StackedDismissalTests testClosingBothAlertsLeavesNone]' passed (12.519 seconds).
+Test Case '-[PackagingConsumerTests.StackedDismissalTests testClosingBothSheetsLeavesNeither]' passed (87.611 seconds).
+Test Case '-[PackagingConsumerTests.StackedDismissalTests testClosingTheAlertBelowKeepsTheSheetAndItsText]' passed (6.219 seconds).
+Test Case '-[PackagingConsumerTests.StackedDismissalTests testClosingTheAlertBelowTwoSheetsKeepsBoth]' passed (5.827 seconds).
+Test Case '-[PackagingConsumerTests.StackedDismissalTests testClosingTheLowerAlertOfAnotherScreenPresentsTheUpperOneAgainOnce]' passed (3.801 seconds).
+Test Case '-[PackagingConsumerTests.StackedDismissalTests testClosingTheLowerAlertPresentsTheUpperOneAgainOnce]' passed (4.298 seconds).
+Test Case '-[PackagingConsumerTests.StackedDismissalTests testClosingTheLowerAlertWhileTheUpperOneIsAppearingKeepsTheUpperOne]' passed (3.257 seconds).
+Test Case '-[PackagingConsumerTests.StackedDismissalTests testClosingTheLowerAlertWhileTheUpperOneIsLeavingLeavesNone]' passed (3.301 seconds).
+Test Case '-[PackagingConsumerTests.StackedDismissalTests testClosingTheLowerSheetKeepsTheStepSheetAndItsStep]' passed (19.205 seconds).
+Test Case '-[PackagingConsumerTests.StackedDismissalTests testClosingTheLowerSheetKeepsTheUpperSheetAndItsText]' passed (6.383 seconds).
+Test Case '-[PackagingConsumerTests.StackedDismissalTests testClosingTheLowerTwoOfThreeKeepsTheSheetOverBoth]' passed (65.423 seconds).
+Test Case '-[PackagingConsumerTests.StackedDismissalTests testClosingTheLowestOfThreeKeepsBothOthers]' passed (18.068 seconds).
+Test Case '-[PackagingConsumerTests.StackedDismissalTests testClosingTheMiddleOfThreeKeepsTheLowestAndTheUppermost]' passed (5.383 seconds).
+Test Case '-[PackagingConsumerTests.StackedDismissalTests testClosingTheUpperAlertLeavesTheLowerOneWhereItIs]' passed (3.313 seconds).
+Test Case '-[PackagingConsumerTests.StackedDismissalTests testClosingTheUpperSheetWhileItIsAwayLeavesNone]' passed (12.467 seconds).
+Test Case '-[PackagingConsumerTests.StackedDismissalTests testClosingTheUpperSheetWhileItReturnsLeavesNone]' passed (16.999 seconds).
+Test Case '-[PackagingConsumerTests.StackedDismissalTests testDismissingAStepSheetPresentsAnAlertOfTheScreenBelowAgainOnce]' passed (3.983 seconds).
+Test Case '-[PackagingConsumerTests.StackedDismissalTests testDismissingAStepSheetWithItsAlertLeavesNeither]' passed (3.099 seconds).
+Test Case '-[PackagingConsumerTests.StackedDismissalTests testRemovingASheetDoesNotPresentAnAlertInsideItAgain]' passed (3.104 seconds).
+Test Case '-[PackagingConsumerTests.StackedDismissalTests testRemovingASheetPresentsAnAlertOfTheScreenBelowAgainOnce]' passed (3.981 seconds).
+Test Case '-[PackagingConsumerTests.StackedDismissalTests testRemovingASheetWhileItsAlertIsAppearingLeavesNeither]' passed (3.025 seconds).
+Test Case '-[PackagingConsumerTests.StackedDismissalTests testRemovingASheetWhileItsAlertIsLeavingLeavesNeither]' passed (7.078 seconds).
+Test Case '-[PackagingConsumerTests.StackedDismissalTests testRemovingASheetWithItsAlertLeavesNeither]' passed (3.128 seconds).
+Test Case '-[PackagingConsumerTests.StackedDismissalTests testRemovingOnlyTheAlertLeavesItsSheet]' passed (3.545 seconds).
+Test Case '-[PackagingConsumerTests.StackedDismissalTests testSheetsOfATabThatWasLeftReturnBeforeWhatOpensInTheNextTab]' passed (6.400 seconds).
+Test Case '-[PackagingConsumerTests.StackedDismissalTests testWhatOpensFromAScreenUnderAFullScreenFlowGoesOverIt]' passed (7.309 seconds).
+Test Case '-[PackagingConsumerTests.StackedDismissalTests testWhatOpensWhileAFlowArrivesGoesOverIt]' passed (102.885 seconds).
+StackedDismissalTests.swift:778: error: -[PackagingConsumerTests.StackedDismissalTests testWhatOpensWhileAFullScreenFlowReturnsGoesOverItInTurn] : failed - On screen: ["Sheet arriving"], received: [], as expected after 10.043807124999999 seconds, longest pause 0.034415541 seconds
+<unknown>:0: error: -[PackagingConsumerTests.StackedDismissalTests testWhatOpensWhileAFullScreenFlowReturnsGoesOverItInTurn] : failed: caught error: "CancellationError()"
+Test Case '-[PackagingConsumerTests.StackedDismissalTests testWhatOpensWhileAFullScreenFlowReturnsGoesOverItInTurn]' failed (15.874 seconds).

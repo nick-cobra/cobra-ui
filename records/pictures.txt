@@ -1,0 +1,9 @@
+Where the two pictures come from.
+
+before.png, sha256 360977a6e0afd228d42c1220d3f646d52c0e0896ff952035e3e9cccd8b1d4236
+The app of the build with the library code before this change (builds.txt, Debug-iphonesimulator/PackagingApp.app/PackagingApp.debug.dylib, sha256 367e7505ed5d86fca9a587e34c65b40195230047fce121ef597ae1f19522d52c), installed on the iOS 27.2 simulator <device>, the one of the runs before the change, and started with --stacked-alerts. Two screenshots of that simulator (xcrun simctl io screenshot), finished 2026-12-25T17:46:36Z: after the notifications cobra.sample.open.Sheet and cobra.sample.open.Over, and three seconds after cobra.sample.close.Sheet. Nothing was typed.
+sha256 of the installed file, read again now: 367e7505ed5d86fca9a587e34c65b40195230047fce121ef597ae1f19522d52c
+
+returned-sheets.png, sha256 11e9777d72e8caf368a426e9ccba34215bd3da47a1dbbc9bbb9551c5f4626d48
+Three attachments of testTheUpperSheetKeepsItsTextAndClosesOnceAfterTheLowerOneHasClosed in the result bundle of the run "with this change" on iOS 27.2 (app-runs.txt): "Over after Sheet closed", "Over after Lower closed" and "Flow after Sheet closed".
+Both pictures are made smaller and put side by side, and not changed otherwise.

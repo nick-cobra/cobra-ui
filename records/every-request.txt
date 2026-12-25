@@ -1,0 +1,15 @@
+The two tests of AC5 on commit c15b2fe, iOS 27.2 simulator, with a stricter end in a temporary copy: every call of UIKit's present from the closing until the alert "Upper" has opened and closed again must be that of "Upper".
+
+Test Case '-[PackagingConsumerTests.StackedDismissalTests testClosingASheetDoesNotPresentASheetInsideItAgain]' passed (8.672 seconds).
+Test Case '-[PackagingConsumerTests.StackedDismissalTests testClosingBothSheetsLeavesNeither]' passed (87.747 seconds).
+every request from the closing to the end: ["Upper"]
+every request from the closing to the end: ["Upper"]
+every request from the closing to the end: ["Upper"]
+every request from the closing to the end: ["Upper"]
+every request from the closing to the end: ["Upper"]
+every request from the closing to the end: ["Upper"]
+every request from the closing to the end: ["Upper"]
+every request from the closing to the end: ["Upper"]
+every request from the closing to the end: ["Upper"]
+every request from the closing to the end: ["Upper"]
+every request from the closing to the end: ["Upper"]

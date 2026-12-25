@@ -1,0 +1,76 @@
+Two Compose screens in one window, on commit c15b2fe, iOS 27.2 simulator. The view of one is taken out of the window while its parent stays there. Temporary tests, not part of the change.
+
+1. The view is out before anything is asked. The hidden screen never asks, and the visible one opens within 0.7 seconds.
+hidden Over detached 0 ms before, asks first Over: up ["Upper": 0.690446583 seconds], chain ["Upper"], received []
+hidden Over detached 0 ms before, asks first Upper: up ["Upper": 0.428270958 seconds], chain ["Upper"], received []
+hidden Over detached 1500 ms before, asks first Over: up ["Upper": 0.556266666 seconds], chain ["Upper"], received []
+hidden Over detached 1500 ms before, asks first Upper: up ["Upper": 0.473240375 seconds], chain ["Upper"], received []
+hidden Lower detached 0 ms before, asks first Lower: up ["Upper": 0.622616833 seconds], chain ["Upper"], received []
+hidden Lower detached 0 ms before, asks first Upper: up ["Upper": 0.475170708 seconds], chain ["Upper"], received []
+hidden Lower detached 1500 ms before, asks first Lower: up ["Upper": 0.568803583 seconds], chain ["Upper"], received []
+hidden Lower detached 1500 ms before, asks first Upper: up ["Upper": 0.473429416 seconds], chain ["Upper"], received []
+hidden Flow detached 0 ms before, asks first Flow: up ["Upper": 0.564908917 seconds], chain ["Upper"], received []
+hidden Flow detached 0 ms before, asks first Upper: up ["Upper": 0.472889292 seconds], chain ["Upper"], received []
+hidden Flow detached 1500 ms before, asks first Flow: up ["Upper": 0.553261041 seconds], chain ["Upper"], received []
+hidden Flow detached 1500 ms before, asks first Upper: up ["Upper": 0.470741125 seconds], chain ["Upper"], received []
+
+2. The hidden screen already waits for its turn when its view leaves. With its parent kept, UIKit presents what it asked for, so it has a valid target. With its parent removed too, it gives up its turn. "Upper" of the visible screen always opens, at most 1.5 seconds after it was asked for, three presentations included.
+Over waits (first still arriving true), then its view leaves, parent kept true, after 60 ms: up ["Lower": 0.363057375 seconds, "Over": 1.004444458 seconds, "Upper": 1.464951916 seconds], chain ["Lower", "Over", "Upper"], received []
+Over waits (first still arriving true), then its view leaves, parent kept true, after 200 ms: up ["Over": 0.798402958 seconds, "Upper": 1.249056958 seconds, "Lower": 0.215126 seconds], chain ["Lower", "Over", "Upper"], received []
+Over waits (first still arriving true), then its view leaves, parent kept false, after 60 ms: up ["Lower": 0.361542416 seconds, "Upper": 0.824116 seconds], chain ["Lower", "Upper"], received []
+Over waits (first still arriving true), then its view leaves, parent kept false, after 200 ms: up ["Lower": 0.228814 seconds, "Upper": 0.669281875 seconds], chain ["Lower", "Upper"], received []
+Flow waits (first still arriving true), then its view leaves, parent kept true, after 60 ms: up ["Flow": 0.949256333 seconds, "Upper": 1.415432916 seconds, "Lower": 0.370352625 seconds], chain ["Lower", "Flow", "Upper"], received []
+Flow waits (first still arriving true), then its view leaves, parent kept true, after 200 ms: up ["Lower": 0.231149875 seconds, "Flow": 0.803689833 seconds, "Upper": 1.264426 seconds], chain ["Lower", "Flow", "Upper"], received []
+Flow waits (first still arriving true), then its view leaves, parent kept false, after 60 ms: up ["Lower": 0.364536083 seconds, "Upper": 0.815100292 seconds], chain ["Lower", "Upper"], received []
+Flow waits (first still arriving true), then its view leaves, parent kept false, after 200 ms: up ["Lower": 0.216939334 seconds, "Upper": 0.6865365 seconds], chain ["Lower", "Upper"], received []
+Steps waits (first still arriving true), then its view leaves, parent kept true, after 60 ms: up ["Steps": 0.917303041 seconds, "Upper": 1.383278458 seconds, "Lower": 0.3711625 seconds], chain ["Lower", "Steps", "Upper"], received []
+Steps waits (first still arriving true), then its view leaves, parent kept true, after 200 ms: up ["Upper": 1.244754833 seconds, "Lower": 0.2170185 seconds, "Steps": 0.785104042 seconds], chain ["Lower", "Steps", "Upper"], received []
+Steps waits (first still arriving true), then its view leaves, parent kept false, after 60 ms: up ["Lower": 0.369807459 seconds, "Upper": 0.813672292 seconds], chain ["Lower", "Upper"], received []
+Steps waits (first still arriving true), then its view leaves, parent kept false, after 200 ms: up ["Upper": 0.664027208 seconds, "Lower": 0.211403 seconds], chain ["Lower", "Upper"], received []
+More waits (first still arriving true), then its view leaves, parent kept true, after 60 ms: up ["More": 0.846331958 seconds, "Upper": 1.283894958 seconds, "Lower": 0.367943416 seconds], chain ["Lower", "More", "Upper"], received []
+More waits (first still arriving true), then its view leaves, parent kept true, after 200 ms: up ["Upper": 1.124166291 seconds, "Lower": 0.2146555 seconds, "More": 0.680894916 seconds], chain ["Lower", "More", "Upper"], received []
+More waits (first still arriving true), then its view leaves, parent kept false, after 60 ms: up ["Upper": 0.795414667 seconds, "Lower": 0.363178084 seconds], chain ["Lower", "Upper"], received []
+More waits (first still arriving true), then its view leaves, parent kept false, after 200 ms: up ["Lower": 0.23791325 seconds, "Upper": 0.686570166 seconds], chain ["Lower", "Upper"], received []
+
+The tests:
+    func testDiagDetachedSibling() async throws {
+        for hidden in ["Over", "Lower", "Flow"] { for pause in [0, 1500] { for first in [hidden, "Upper"] {
+            try await mount([[hidden], ["Upper"]])
+            let child = root.children[0]
+            child.view.removeFromSuperview()
+            try await Task.sleep(for: .milliseconds(pause))
+            let start = ContinuousClock.now
+            probe.open.insert(first)
+            try await Task.sleep(for: .milliseconds(100))
+            probe.open = [hidden, "Upper"]
+            var up: [String: Duration] = [:]
+            while ContinuousClock.now - start < .seconds(5) {
+                for c in presented where up[name(c)] == nil && c.viewIfLoaded?.window != nil && !c.isBeingPresented { up[name(c)] = ContinuousClock.now - start }
+                try await Task.sleep(for: .milliseconds(20))
+            }
+            print("DIAG hidden \(hidden) detached \(pause) ms before, asks first \(first): up \(up), chain \(presented.map(name)), received \(probe.received)")
+        } } }
+    }
+
+    func testDiagDetachedWhileWaiting() async throws {
+        for hidden in ["Over", "Flow", "Steps", "More"] { for keep in [true, false] { for wait in [60, 200] {
+            try await mount([[hidden], ["Lower", "Upper"]])
+            let child = root.children[0]
+            probe.open = ["Lower"]
+            let begun = ContinuousClock.now
+            while presented.isEmpty, ContinuousClock.now - begun < .seconds(3) { try await Task.sleep(for: .milliseconds(5)) }
+            probe.open.insert(hidden) // It waits: "Lower" is still arriving.
+            try await Task.sleep(for: .milliseconds(wait))
+            let arriving = presented.first?.isBeingPresented ?? false
+            child.view.removeFromSuperview()
+            if !keep { child.willMove(toParent: nil); child.removeFromParent() }
+            let start = ContinuousClock.now
+            probe.open.insert("Upper")
+            var up: [String: Duration] = [:]
+            while ContinuousClock.now - start < .seconds(8) {
+                for c in presented where up[name(c)] == nil && c.viewIfLoaded?.window != nil && !c.isBeingPresented { up[name(c)] = ContinuousClock.now - start }
+                try await Task.sleep(for: .milliseconds(20))
+            }
+            print("DIAG \(hidden) waits (first still arriving \(arriving)), then its view leaves, parent kept \(keep), after \(wait) ms: up \(up), chain \(presented.map(name)), received \(probe.received)")
+        } } }
+    }

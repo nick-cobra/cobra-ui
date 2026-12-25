@@ -1,0 +1,7 @@
+The time limit with the cap it had before: commit f9fef68, with coerceIn(0, NANOS_PER_FRAME) in place of coerceIn(0, LONGEST_FRAME_NANOS) in IosPresentationHost.awaitRetryFrame, and nothing else changed.
+command: ./gradlew :cobra-ui:iosSimulatorArm64Test --device <iOS 27.0 simulator> --tests '*Ios*Sheet*' --tests '*IosStacked*' --tests '*IosPresentation*' --tests '*Alert*'
+
+FAIL cobra.ui.IosStackedDismissalTest theLimitIsATimeAndNotANumberOfFrames: kotlin.AssertionError: 15 frames a second
+203 run, 1 failed, 0 skipped
+
+The test stops at the first rate that fails. On f9fef68 itself it passes at all four rates (ios-27-suite.txt and ios-26-suite.txt).

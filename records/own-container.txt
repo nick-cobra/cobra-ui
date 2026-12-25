@@ -1,0 +1,339 @@
+Two Compose screens in one window, in a container of the app itself. The view of one is taken out of the window while its sheet or alert waits, or just before it asks, with its parent kept or removed as well. Then the visible one asks for the alert "Upper".
+Measured on a temporary copy of commit f9fef68f9f8ed74240f270957937737d49457b90. That is the head under review. The complete difference of the copy is at the end.
+
+In 68 of the 100 cases something was waiting when the view left. In the other 32 the screen was about to ask: the test opens its sheet or alert and takes the view out at once, before the library is asked. In 40 cases nothing is presented when the view leaves, so the chain is empty. In all 100 cases "Upper" opens, at most 4.6 seconds after it was asked for, and no caller is told that something closed.
+With its parent kept, the hidden screen does have a valid target: UIKit accepts a presentation from a controller whose own view is in no window, and shows it. So the 12 sheets that were to return with an empty chain do return, and "Upper" opens over them. With its parent removed too, the hidden screen has no window, so it holds up nothing.
+"slow" makes UIKit attach the sheet to the alert that has left for 3 seconds more. That setting stays on in the later cases with "returning", so they take as long.
+The second line of each case has (a sheet that is to return joins without a line of its own, so its number is taken from the next line) the numbers of the hosts that waited when the view left, and what joined or left the list from then on, with the seconds since then.
+"up" has the time at which each was first seen at rest. "Lower" and what was over it when the view left are there from the start.
+
+== iOS 27.2
+returning, leaving Over, chain when hidden ["Lower", "Over"], parent kept true: up ["Over": 6.05e-05 seconds, "Lower": 4.7375e-05 seconds, "Upper": 1.529284667 seconds], chain ["Over", "Upper"], received []
+    waiting when the view leaves: [1]; then 0.02 s host 2 joins, waiting [1, 2]; 0.53 s host 1 leaves, waiting [2]; 1.10 s host 2 leaves, waiting []
+returning, leaving Over, chain when hidden ["Lower", "Over"], parent kept false: up ["Upper": 0.965736125 seconds, "Lower": 2.5625e-05 seconds, "Over": 3.2083e-05 seconds], chain ["Upper"], received []
+    waiting when the view leaves: [4]; then 0.02 s host 5 joins, waiting [4, 5]; 0.49 s host 4 sheet presenter disposed, waiting [4, 5]; 0.49 s host 4 leaves, waiting [5]; 0.55 s host 5 leaves, waiting []
+returning, empty Over, chain when hidden [], parent kept true: up ["Upper": 1.079185875 seconds, "Over": 0.672042875 seconds], chain ["Over", "Upper"], received []
+    waiting when the view leaves: [7]; then 0.03 s host 8 joins, waiting [7, 8]; 0.10 s host 7 leaves, waiting [8]; 0.67 s host 8 leaves, waiting []
+returning, empty Over, chain when hidden [], parent kept false: up ["Upper": 0.552155125 seconds], chain ["Upper"], received []
+    waiting when the view leaves: [10]; then 0.03 s host 11 joins, waiting [10, 11]; 0.05 s host 10 sheet presenter disposed, waiting [10, 11]; 0.05 s host 10 leaves, waiting [11]; 0.14 s host 11 leaves, waiting []
+returning, slow Over, chain when hidden [], parent kept true: up ["Over": 3.352797333 seconds, "Upper": 3.789247875 seconds], chain ["Over", "Upper"], received []
+    waiting when the view leaves: [13]; then 0.02 s host 14 joins, waiting [13, 14]; 2.80 s host 13 leaves, waiting [14]; 3.38 s host 14 leaves, waiting []
+returning, slow Over, chain when hidden [], parent kept false: up ["Upper": 3.244963417 seconds], chain ["Upper"], received []
+    waiting when the view leaves: [16]; then 0.03 s host 17 joins, waiting [16, 17]; 0.23 s host 16 sheet presenter disposed, waiting [16, 17]; 0.23 s host 16 leaves, waiting [17]; 2.85 s host 17 leaves, waiting []
+returning, leaving Flow, chain when hidden ["Lower", "Flow"], parent kept true: up ["Lower": 2.925e-05 seconds, "Flow": 3.5667e-05 seconds, "Upper": 4.535617209 seconds], chain ["Flow", "Upper"], received []
+    waiting when the view leaves: [19]; then 0.02 s host 20 joins, waiting [19, 20]; 3.52 s host 19 leaves, waiting [20]; 4.10 s host 20 leaves, waiting []
+returning, leaving Flow, chain when hidden ["Lower", "Flow"], parent kept false: up ["Lower": 2.6666e-05 seconds, "Upper": 3.978241166 seconds, "Flow": 3.3416e-05 seconds], chain ["Upper"], received []
+    waiting when the view leaves: [22]; then 0.02 s host 23 joins, waiting [22, 23]; 0.46 s host 22 step sheet presenter disposed, waiting [22, 23]; 0.46 s host 22 leaves, waiting [23]; 3.56 s host 23 leaves, waiting []
+returning, empty Flow, chain when hidden [], parent kept true: up ["Flow": 3.676839292 seconds, "Upper": 4.105138625 seconds], chain ["Flow", "Upper"], received []
+    waiting when the view leaves: [25]; then 0.02 s host 26 joins, waiting [25, 26]; 3.12 s host 25 leaves, waiting [26]; 3.70 s host 26 leaves, waiting []
+returning, empty Flow, chain when hidden [], parent kept false: up ["Upper": 3.550293375 seconds], chain ["Upper"], received []
+    waiting when the view leaves: [28]; then 0.02 s host 29 joins, waiting [28, 29]; 0.05 s host 28 step sheet presenter disposed, waiting [28, 29]; 0.05 s host 28 leaves, waiting [29]; 3.13 s host 29 leaves, waiting []
+returning, slow Flow, chain when hidden [], parent kept true: up ["Flow": 3.375689958 seconds, "Upper": 3.805235083 seconds], chain ["Flow", "Upper"], received []
+    waiting when the view leaves: [31]; then 0.02 s host 32 joins, waiting [31, 32]; 2.83 s host 31 leaves, waiting [32]; 3.40 s host 32 leaves, waiting []
+returning, slow Flow, chain when hidden [], parent kept false: up ["Upper": 3.242587375 seconds], chain ["Upper"], received []
+    waiting when the view leaves: [34]; then 0.02 s host 35 joins, waiting [34, 35]; 0.26 s host 34 step sheet presenter disposed, waiting [34, 35]; 0.26 s host 34 leaves, waiting [35]; 2.83 s host 35 leaves, waiting []
+returning, leaving Steps, chain when hidden ["Lower", "Steps"], parent kept true: up ["Upper": 4.513069709 seconds, "Steps": 4.7459e-05 seconds, "Lower": 3.9209e-05 seconds], chain ["Steps", "Upper"], received []
+    waiting when the view leaves: [37]; then 0.02 s host 38 joins, waiting [37, 38]; 3.53 s host 37 leaves, waiting [38]; 4.10 s host 38 leaves, waiting []
+returning, leaving Steps, chain when hidden ["Lower", "Steps"], parent kept false: up ["Lower": 8.1042e-05 seconds, "Steps": 8.5667e-05 seconds, "Upper": 3.968175625 seconds], chain ["Upper"], received []
+    waiting when the view leaves: [40]; then 0.03 s host 41 joins, waiting [40, 41]; 0.48 s host 40 step sheet presenter disposed, waiting [40, 41]; 0.48 s host 40 leaves, waiting [41]; 0.96 s host 42 step sheet presenter disposed, waiting [41]; 3.57 s host 41 leaves, waiting []
+returning, empty Steps, chain when hidden [], parent kept true: up ["Upper": 4.118248875 seconds, "Steps": 3.691424042 seconds], chain ["Steps", "Upper"], received []
+    waiting when the view leaves: [44]; then 0.03 s host 45 joins, waiting [44, 45]; 3.13 s host 44 leaves, waiting [45]; 3.71 s host 45 leaves, waiting []
+returning, empty Steps, chain when hidden [], parent kept false: up ["Upper": 3.540946875 seconds], chain ["Upper"], received []
+    waiting when the view leaves: [47]; then 0.03 s host 48 joins, waiting [47, 48]; 0.04 s host 47 step sheet presenter disposed, waiting [47, 48]; 0.04 s host 47 leaves, waiting [48]; 0.51 s host 49 step sheet presenter disposed, waiting [48]; 3.12 s host 48 leaves, waiting []
+returning, slow Steps, chain when hidden [], parent kept true: up ["Steps": 3.370080209 seconds, "Upper": 3.774463292 seconds], chain ["Steps", "Upper"], received []
+    waiting when the view leaves: [51]; then 0.03 s host 52 joins, waiting [51, 52]; 2.80 s host 51 leaves, waiting [52]; 3.38 s host 52 leaves, waiting []
+returning, slow Steps, chain when hidden [], parent kept false: up ["Upper": 3.255649167 seconds], chain ["Upper"], received []
+    waiting when the view leaves: [54]; then 0.04 s host 55 joins, waiting [54, 55]; 0.21 s host 54 step sheet presenter disposed, waiting [54, 55]; 0.21 s host 54 leaves, waiting [55]; 0.23 s host 56 step sheet presenter disposed, waiting [55]; 2.84 s host 55 leaves, waiting []
+new, 0 ms Over, chain when hidden ["Lower"], parent kept true: up ["Over": 1.418951625 seconds, "Lower": 0.000118042 seconds, "Upper": 0.857564042 seconds], chain ["Upper", "Over"], received []
+    waiting when the view leaves: []; then 0.03 s host 58 joins, waiting [58]; 0.03 s host 59 joins, waiting [58, 59]; 0.45 s host 58 leaves, waiting [59]; 0.89 s host 59 leaves, waiting []
+new, 0 ms Over, chain when hidden ["Lower"], parent kept false: up ["Lower": 0.000130958 seconds, "Upper": 0.855211 seconds], chain ["Upper"], received []
+    waiting when the view leaves: []; then 0.02 s host 61 joins, waiting [61]; 0.02 s host 62 joins, waiting [61, 62]; 0.03 s host 62 sheet presenter disposed, waiting [61, 62]; 0.03 s host 62 leaves, waiting [61]; 0.45 s host 61 leaves, waiting []
+new, 100 ms Over, chain when hidden ["Lower"], parent kept true: up ["Lower": 0.000138042 seconds, "Over": 0.880913292 seconds, "Upper": 1.315116292 seconds], chain ["Over", "Upper"], received []
+    waiting when the view leaves: [64]; then 0.00 s host 65 joins, waiting [64, 65]; 0.32 s host 64 leaves, waiting [65]; 0.90 s host 65 leaves, waiting []
+new, 100 ms Over, chain when hidden ["Lower"], parent kept false: up ["Upper": 0.771613041 seconds, "Lower": 0.000177416 seconds], chain ["Upper"], received []
+    waiting when the view leaves: [67]; then 0.01 s host 68 joins, waiting [67, 68]; 0.35 s host 68 leaves, waiting [67]; 0.43 s host 67 sheet presenter disposed, waiting [67]; 0.43 s host 67 leaves, waiting []
+new, 350 ms Over, chain when hidden ["Lower"], parent kept true: up ["Over": 0.6316895 seconds, "Upper": 1.058968 seconds, "Lower": 0.000150458 seconds], chain ["Over", "Upper"], received []
+    waiting when the view leaves: [70]; then 0.01 s host 71 joins, waiting [70, 71]; 0.08 s host 70 leaves, waiting [71]; 0.65 s host 71 leaves, waiting []
+new, 350 ms Over, chain when hidden ["Lower"], parent kept false: up ["Lower": 0.000157875 seconds, "Upper": 0.508465333 seconds], chain ["Upper"], received []
+    waiting when the view leaves: [73]; then 0.01 s host 74 joins, waiting [73, 74]; 0.10 s host 74 leaves, waiting [73]; 0.16 s host 73 sheet presenter disposed, waiting [73]; 0.16 s host 73 leaves, waiting []
+new, 0 ms Flow, chain when hidden ["Lower"], parent kept true: up ["Flow": 1.428175833 seconds, "Upper": 0.909141833 seconds, "Lower": 0.00022 seconds], chain ["Upper", "Flow"], received []
+    waiting when the view leaves: []; then 0.02 s host 76 joins, waiting [76]; 0.04 s host 77 joins, waiting [76, 77]; 0.45 s host 76 leaves, waiting [77]; 0.89 s host 77 leaves, waiting []
+new, 0 ms Flow, chain when hidden ["Lower"], parent kept false: up ["Lower": 0.000148958 seconds, "Upper": 0.861953375 seconds], chain ["Upper"], received []
+    waiting when the view leaves: []; then 0.02 s host 79 joins, waiting [79]; 0.03 s host 80 step sheet presenter disposed, waiting [79]; 0.45 s host 79 leaves, waiting []
+new, 100 ms Flow, chain when hidden ["Lower"], parent kept true: up ["Flow": 0.877184625 seconds, "Lower": 0.0001625 seconds, "Upper": 1.312512292 seconds], chain ["Flow", "Upper"], received []
+    waiting when the view leaves: [82]; then 0.01 s host 83 joins, waiting [82, 83]; 0.32 s host 82 leaves, waiting [83]; 0.90 s host 83 leaves, waiting []
+new, 100 ms Flow, chain when hidden ["Lower"], parent kept false: up ["Upper": 0.747895166 seconds, "Lower": 0.000231208 seconds], chain ["Upper"], received []
+    waiting when the view leaves: [85]; then 0.01 s host 86 joins, waiting [85, 86]; 0.35 s host 86 leaves, waiting [85]; 0.41 s host 85 step sheet presenter disposed, waiting [85]; 0.41 s host 85 leaves, waiting []
+new, 350 ms Flow, chain when hidden ["Lower"], parent kept true: up ["Lower": 0.000160125 seconds, "Flow": 0.626686833 seconds, "Upper": 1.053553042 seconds], chain ["Flow", "Upper"], received []
+    waiting when the view leaves: [88]; then 0.01 s host 89 joins, waiting [88, 89]; 0.07 s host 88 leaves, waiting [89]; 0.65 s host 89 leaves, waiting []
+new, 350 ms Flow, chain when hidden ["Lower"], parent kept false: up ["Upper": 0.501267083 seconds, "Lower": 0.000168 seconds], chain ["Upper"], received []
+    waiting when the view leaves: [91]; then 0.02 s host 92 joins, waiting [91, 92]; 0.09 s host 92 leaves, waiting [91]; 0.15 s host 91 step sheet presenter disposed, waiting [91]; 0.15 s host 91 leaves, waiting []
+new, 0 ms Steps, chain when hidden ["Lower"], parent kept true: up ["Lower": 0.000142292 seconds, "Upper": 0.896189208 seconds, "Steps": 1.410599958 seconds], chain ["Upper", "Steps"], received []
+    waiting when the view leaves: []; then 0.02 s host 94 joins, waiting [94]; 0.04 s host 95 joins, waiting [94, 95]; 0.45 s host 94 leaves, waiting [95]; 0.89 s host 95 leaves, waiting []
+new, 0 ms Steps, chain when hidden ["Lower"], parent kept false: up ["Lower": 0.000145583 seconds, "Upper": 0.851798958 seconds], chain ["Upper"], received []
+    waiting when the view leaves: []; then 0.02 s host 97 joins, waiting [97]; 0.02 s host 98 step sheet presenter disposed, waiting [97]; 0.45 s host 97 leaves, waiting []
+new, 100 ms Steps, chain when hidden ["Lower"], parent kept true: up ["Steps": 0.874233125 seconds, "Upper": 1.325673875 seconds, "Lower": 0.000196458 seconds], chain ["Steps", "Upper"], received []
+    waiting when the view leaves: [100]; then 0.01 s host 101 joins, waiting [100, 101]; 0.33 s host 100 leaves, waiting [101]; 0.90 s host 101 leaves, waiting []
+new, 100 ms Steps, chain when hidden ["Lower"], parent kept false: up ["Upper": 0.753558708 seconds, "Lower": 0.000192708 seconds], chain ["Upper"], received []
+    waiting when the view leaves: [103]; then 0.01 s host 104 joins, waiting [103, 104]; 0.35 s host 104 leaves, waiting [103]; 0.43 s host 103 step sheet presenter disposed, waiting [103]; 0.43 s host 103 leaves, waiting []
+new, 350 ms Steps, chain when hidden ["Lower"], parent kept true: up ["Lower": 0.000220791 seconds, "Upper": 1.058866708 seconds, "Steps": 0.628318416 seconds], chain ["Steps", "Upper"], received []
+    waiting when the view leaves: [106]; then 0.01 s host 107 joins, waiting [106, 107]; 0.07 s host 106 leaves, waiting [107]; 0.65 s host 107 leaves, waiting []
+new, 350 ms Steps, chain when hidden ["Lower"], parent kept false: up ["Lower": 0.000193416 seconds, "Upper": 0.516627541 seconds], chain ["Upper"], received []
+    waiting when the view leaves: [109]; then 0.01 s host 110 joins, waiting [109, 110]; 0.10 s host 110 leaves, waiting [109]; 0.18 s host 109 step sheet presenter disposed, waiting [109]; 0.18 s host 109 leaves, waiting []
+new, 0 ms More, chain when hidden ["Lower"], parent kept true: up ["Lower": 0.000180458 seconds, "More": 1.314306666 seconds, "Upper": 0.87889825 seconds], chain ["Upper", "More"], received []
+    waiting when the view leaves: []; then 0.03 s host 112 joins, waiting [112]; 0.03 s host 113 joins, waiting [112, 113]; 0.45 s host 112 leaves, waiting [113]; 0.91 s host 113 leaves, waiting []
+new, 0 ms More, chain when hidden ["Lower"], parent kept false: up ["Upper": 0.867544584 seconds, "Lower": 0.000328334 seconds], chain ["Upper"], received []
+    waiting when the view leaves: []; then 0.02 s host 115 joins, waiting [115]; 0.02 s host 116 joins, waiting [115, 116]; 0.02 s host 116 leaves, waiting [115]; 0.46 s host 115 leaves, waiting []
+new, 100 ms More, chain when hidden ["Lower"], parent kept true: up ["Lower": 0.000222125 seconds, "More": 0.755029334 seconds, "Upper": 1.204637959 seconds], chain ["More", "Upper"], received []
+    waiting when the view leaves: [118]; then 0.01 s host 119 joins, waiting [118, 119]; 0.35 s host 118 leaves, waiting [119]; 0.78 s host 119 leaves, waiting []
+new, 100 ms More, chain when hidden ["Lower"], parent kept false: up ["Lower": 0.0003475 seconds, "Upper": 0.755198834 seconds], chain ["Upper"], received []
+    waiting when the view leaves: [121]; then 0.01 s host 122 joins, waiting [121, 122]; 0.35 s host 122 leaves, waiting [121]; 0.41 s host 121 leaves, waiting []
+new, 350 ms More, chain when hidden ["Lower"], parent kept true: up ["More": 0.527390791 seconds, "Upper": 0.967510958 seconds, "Lower": 0.000318208 seconds], chain ["More", "Upper"], received []
+    waiting when the view leaves: [124]; then 0.01 s host 125 joins, waiting [124, 125]; 0.10 s host 124 leaves, waiting [125]; 0.56 s host 125 leaves, waiting []
+new, 350 ms More, chain when hidden ["Lower"], parent kept false: up ["Lower": 0.000246959 seconds, "Upper": 0.498999292 seconds], chain ["Upper"], received []
+    waiting when the view leaves: [127]; then 0.01 s host 128 joins, waiting [127, 128]; 0.09 s host 128 leaves, waiting [127]; 0.15 s host 127 leaves, waiting []
+new, at once Over, chain when hidden [], parent kept true: up ["Upper": 0.498123958 seconds], chain ["Upper"], received []
+    waiting when the view leaves: []; then 0.01 s host 129 joins, waiting [129]; 0.09 s host 129 leaves, waiting []
+new, at once Over, chain when hidden [], parent kept false: up ["Upper": 0.501688625 seconds], chain ["Upper"], received []
+    waiting when the view leaves: []; then 0.01 s host 130 joins, waiting [130]; 0.09 s host 130 leaves, waiting []
+new, at once Flow, chain when hidden [], parent kept true: up ["Upper": 0.525027208 seconds], chain ["Upper"], received []
+    waiting when the view leaves: []; then 0.01 s host 131 joins, waiting [131]; 0.12 s host 131 leaves, waiting []
+new, at once Flow, chain when hidden [], parent kept false: up ["Upper": 0.445382541 seconds], chain ["Upper"], received []
+    waiting when the view leaves: []; then 0.01 s host 132 joins, waiting [132]; 0.04 s host 132 leaves, waiting []
+new, at once Steps, chain when hidden [], parent kept true: up ["Upper": 0.522598208 seconds], chain ["Upper"], received []
+    waiting when the view leaves: []; then 0.01 s host 133 joins, waiting [133]; 0.11 s host 133 leaves, waiting []
+new, at once Steps, chain when hidden [], parent kept false: up ["Upper": 0.542314834 seconds], chain ["Upper"], received []
+    waiting when the view leaves: []; then 0.01 s host 134 joins, waiting [134]; 0.11 s host 134 leaves, waiting []
+new, at once More, chain when hidden [], parent kept true: up ["Upper": 0.430439875 seconds], chain ["Upper"], received []
+    waiting when the view leaves: []; then 0.01 s host 135 joins, waiting [135]; 0.03 s host 135 leaves, waiting []
+new, at once More, chain when hidden [], parent kept false: up ["Upper": 0.436657375 seconds], chain ["Upper"], received []
+    waiting when the view leaves: []; then 0.01 s host 136 joins, waiting [136]; 0.03 s host 136 leaves, waiting []
+
+== iOS 26.5
+returning, leaving Over, chain when hidden ["Lower", "Over"], parent kept true: up ["Lower": 4.025e-05 seconds, "Upper": 1.544599917 seconds, "Over": 5.6708e-05 seconds], chain ["Over", "Upper"], received []
+    waiting when the view leaves: [1]; then 0.02 s host 2 joins, waiting [1, 2]; 0.54 s host 1 leaves, waiting [2]; 1.12 s host 2 leaves, waiting []
+returning, leaving Over, chain when hidden ["Lower", "Over"], parent kept false: up ["Over": 4.7208e-05 seconds, "Lower": 4.1792e-05 seconds, "Upper": 0.97918 seconds], chain ["Upper"], received []
+    waiting when the view leaves: [4]; then 0.02 s host 5 joins, waiting [4, 5]; 0.48 s host 4 sheet presenter disposed, waiting [4, 5]; 0.48 s host 4 leaves, waiting [5]; 0.55 s host 5 leaves, waiting []
+returning, empty Over, chain when hidden [], parent kept true: up ["Upper": 1.091581458 seconds, "Over": 0.666395291 seconds], chain ["Over", "Upper"], received []
+    waiting when the view leaves: [7]; then 0.01 s host 8 joins, waiting [7, 8]; 0.11 s host 7 leaves, waiting [8]; 0.69 s host 8 leaves, waiting []
+returning, empty Over, chain when hidden [], parent kept false: up ["Upper": 0.559397875 seconds], chain ["Upper"], received []
+    waiting when the view leaves: [10]; then 0.01 s host 11 joins, waiting [10, 11]; 0.07 s host 10 sheet presenter disposed, waiting [10, 11]; 0.07 s host 10 leaves, waiting [11]; 0.13 s host 11 leaves, waiting []
+returning, slow Over, chain when hidden [], parent kept true: up ["Over": 3.358764041 seconds, "Upper": 3.795846083 seconds], chain ["Over", "Upper"], received []
+    waiting when the view leaves: [13]; then 0.00 s host 14 joins, waiting [13, 14]; 2.79 s host 13 leaves, waiting [14]; 3.38 s host 14 leaves, waiting []
+returning, slow Over, chain when hidden [], parent kept false: up ["Upper": 3.254241708 seconds], chain ["Upper"], received []
+    waiting when the view leaves: [16]; then 0.01 s host 17 joins, waiting [16, 17]; 0.26 s host 16 sheet presenter disposed, waiting [16, 17]; 0.26 s host 16 leaves, waiting [17]; 2.85 s host 17 leaves, waiting []
+returning, leaving Flow, chain when hidden ["Lower", "Flow"], parent kept true: up ["Flow": 2.8708e-05 seconds, "Upper": 4.541426708 seconds, "Lower": 2.425e-05 seconds], chain ["Flow", "Upper"], received []
+    waiting when the view leaves: [19]; then 0.02 s host 20 joins, waiting [19, 20]; 3.52 s host 19 leaves, waiting [20]; 4.12 s host 20 leaves, waiting []
+returning, leaving Flow, chain when hidden ["Lower", "Flow"], parent kept false: up ["Upper": 3.998079583 seconds, "Flow": 2.6125e-05 seconds, "Lower": 2.175e-05 seconds], chain ["Upper"], received []
+    waiting when the view leaves: [22]; then 0.02 s host 23 joins, waiting [22, 23]; 0.44 s host 22 step sheet presenter disposed, waiting [22, 23]; 0.44 s host 22 leaves, waiting [23]; 3.57 s host 23 leaves, waiting []
+returning, empty Flow, chain when hidden [], parent kept true: up ["Flow": 3.6718535 seconds, "Upper": 4.10847875 seconds], chain ["Flow", "Upper"], received []
+    waiting when the view leaves: [25]; then 0.03 s host 26 joins, waiting [25, 26]; 3.10 s host 25 leaves, waiting [26]; 3.70 s host 26 leaves, waiting []
+returning, empty Flow, chain when hidden [], parent kept false: up ["Upper": 3.532968791 seconds], chain ["Upper"], received []
+    waiting when the view leaves: [28]; then 0.03 s host 29 joins, waiting [28, 29]; 0.04 s host 28 step sheet presenter disposed, waiting [28, 29]; 0.04 s host 28 leaves, waiting [29]; 3.13 s host 29 leaves, waiting []
+returning, slow Flow, chain when hidden [], parent kept true: up ["Upper": 3.836092375 seconds, "Flow": 3.411248042 seconds], chain ["Flow", "Upper"], received []
+    waiting when the view leaves: [31]; then 0.02 s host 32 joins, waiting [31, 32]; 2.82 s host 31 leaves, waiting [32]; 3.41 s host 32 leaves, waiting []
+returning, slow Flow, chain when hidden [], parent kept false: up ["Upper": 3.240474542 seconds], chain ["Upper"], received []
+    waiting when the view leaves: [34]; then 0.00 s host 35 joins, waiting [34, 35]; 0.23 s host 34 step sheet presenter disposed, waiting [34, 35]; 0.23 s host 34 leaves, waiting [35]; 2.83 s host 35 leaves, waiting []
+returning, leaving Steps, chain when hidden ["Lower", "Steps"], parent kept true: up ["Upper": 4.563334792 seconds, "Lower": 9.625e-05 seconds, "Steps": 0.000100833 seconds], chain ["Steps", "Upper"], received []
+    waiting when the view leaves: [37]; then 0.02 s host 38 joins, waiting [37, 38]; 3.54 s host 37 leaves, waiting [38]; 4.16 s host 38 leaves, waiting []
+returning, leaving Steps, chain when hidden ["Lower", "Steps"], parent kept false: up ["Lower": 6.5917e-05 seconds, "Steps": 6.9125e-05 seconds, "Upper": 3.979520042 seconds], chain ["Upper"], received []
+    waiting when the view leaves: [40]; then 0.02 s host 41 joins, waiting [40, 41]; 0.48 s host 40 step sheet presenter disposed, waiting [40, 41]; 0.48 s host 40 leaves, waiting [41]; 0.98 s host 42 step sheet presenter disposed, waiting [41]; 3.57 s host 41 leaves, waiting []
+returning, empty Steps, chain when hidden [], parent kept true: up ["Upper": 4.122564625 seconds, "Steps": 3.712687667 seconds], chain ["Steps", "Upper"], received []
+    waiting when the view leaves: [44]; then 0.02 s host 45 joins, waiting [44, 45]; 3.12 s host 44 leaves, waiting [45]; 3.71 s host 45 leaves, waiting []
+returning, empty Steps, chain when hidden [], parent kept false: up ["Upper": 3.554046542 seconds], chain ["Upper"], received []
+    waiting when the view leaves: [47]; then 0.02 s host 48 joins, waiting [47, 48]; 0.04 s host 47 step sheet presenter disposed, waiting [47, 48]; 0.04 s host 47 leaves, waiting [48]; 0.56 s host 49 step sheet presenter disposed, waiting [48]; 3.15 s host 48 leaves, waiting []
+returning, slow Steps, chain when hidden [], parent kept true: up ["Upper": 3.8092865 seconds, "Steps": 3.376773958 seconds], chain ["Steps", "Upper"], received []
+    waiting when the view leaves: [51]; then 0.01 s host 52 joins, waiting [51, 52]; 2.80 s host 51 leaves, waiting [52]; 3.39 s host 52 leaves, waiting []
+returning, slow Steps, chain when hidden [], parent kept false: up ["Upper": 3.259801166 seconds], chain ["Upper"], received []
+    waiting when the view leaves: [54]; then 0.00 s host 55 joins, waiting [54, 55]; 0.18 s host 54 step sheet presenter disposed, waiting [54, 55]; 0.18 s host 54 leaves, waiting [55]; 0.20 s host 56 step sheet presenter disposed, waiting [55]; 2.83 s host 55 leaves, waiting []
+new, 0 ms Over, chain when hidden ["Lower"], parent kept true: up ["Lower": 0.00016 seconds, "Upper": 0.859957375 seconds, "Over": 1.437922083 seconds], chain ["Upper", "Over"], received []
+    waiting when the view leaves: []; then 0.03 s host 58 joins, waiting [58]; 0.03 s host 59 joins, waiting [58, 59]; 0.45 s host 58 leaves, waiting [59]; 0.89 s host 59 leaves, waiting []
+new, 0 ms Over, chain when hidden ["Lower"], parent kept false: up ["Upper": 0.858443875 seconds, "Lower": 0.000104917 seconds], chain ["Upper"], received []
+    waiting when the view leaves: []; then 0.01 s host 61 joins, waiting [61]; 0.01 s host 62 joins, waiting [61, 62]; 0.03 s host 62 sheet presenter disposed, waiting [61, 62]; 0.03 s host 62 leaves, waiting [61]; 0.45 s host 61 leaves, waiting []
+new, 100 ms Over, chain when hidden ["Lower"], parent kept true: up ["Lower": 0.000115458 seconds, "Upper": 1.319483083 seconds, "Over": 0.908186417 seconds], chain ["Over", "Upper"], received []
+    waiting when the view leaves: [64]; then 0.02 s host 65 joins, waiting [64, 65]; 0.32 s host 64 leaves, waiting [65]; 0.91 s host 65 leaves, waiting []
+new, 100 ms Over, chain when hidden ["Lower"], parent kept false: up ["Lower": 0.000165 seconds, "Upper": 0.782518041 seconds], chain ["Upper"], received []
+    waiting when the view leaves: [67]; then 0.03 s host 68 joins, waiting [67, 68]; 0.35 s host 68 leaves, waiting [67]; 0.43 s host 67 sheet presenter disposed, waiting [67]; 0.43 s host 67 leaves, waiting []
+new, 350 ms Over, chain when hidden ["Lower"], parent kept true: up ["Upper": 1.097385208 seconds, "Over": 0.671711791 seconds, "Lower": 0.000162125 seconds], chain ["Over", "Upper"], received []
+    waiting when the view leaves: [70]; then 0.01 s host 71 joins, waiting [70, 71]; 0.08 s host 70 leaves, waiting [71]; 0.67 s host 71 leaves, waiting []
+new, 350 ms Over, chain when hidden ["Lower"], parent kept false: up ["Lower": 0.000147667 seconds, "Upper": 0.502585209 seconds], chain ["Upper"], received []
+    waiting when the view leaves: [73]; then 0.02 s host 74 joins, waiting [73, 74]; 0.10 s host 74 leaves, waiting [73]; 0.15 s host 73 sheet presenter disposed, waiting [73]; 0.15 s host 73 leaves, waiting []
+new, 0 ms Flow, chain when hidden ["Lower"], parent kept true: up ["Flow": 1.420731042 seconds, "Upper": 0.861851125 seconds, "Lower": 0.00012925 seconds], chain ["Upper", "Flow"], received []
+    waiting when the view leaves: []; then 0.03 s host 76 joins, waiting [76]; 0.04 s host 77 joins, waiting [76, 77]; 0.45 s host 76 leaves, waiting [77]; 0.90 s host 77 leaves, waiting []
+new, 0 ms Flow, chain when hidden ["Lower"], parent kept false: up ["Lower": 0.000168708 seconds, "Upper": 0.874135166 seconds], chain ["Upper"], received []
+    waiting when the view leaves: []; then 0.02 s host 79 joins, waiting [79]; 0.02 s host 80 step sheet presenter disposed, waiting [79]; 0.45 s host 79 leaves, waiting []
+new, 100 ms Flow, chain when hidden ["Lower"], parent kept true: up ["Lower": 0.000153834 seconds, "Flow": 0.888488625 seconds, "Upper": 1.320678125 seconds], chain ["Flow", "Upper"], received []
+    waiting when the view leaves: [82]; then 0.02 s host 83 joins, waiting [82, 83]; 0.33 s host 82 leaves, waiting [83]; 0.90 s host 83 leaves, waiting []
+new, 100 ms Flow, chain when hidden ["Lower"], parent kept false: up ["Upper": 0.776496625 seconds, "Lower": 0.0001485 seconds], chain ["Upper"], received []
+    waiting when the view leaves: [85]; then 0.02 s host 86 joins, waiting [85, 86]; 0.35 s host 86 leaves, waiting [85]; 0.43 s host 85 step sheet presenter disposed, waiting [85]; 0.43 s host 85 leaves, waiting []
+new, 350 ms Flow, chain when hidden ["Lower"], parent kept true: up ["Lower": 0.000137959 seconds, "Flow": 0.639337417 seconds, "Upper": 1.072860167 seconds], chain ["Flow", "Upper"], received []
+    waiting when the view leaves: [88]; then 0.02 s host 89 joins, waiting [88, 89]; 0.07 s host 88 leaves, waiting [89]; 0.67 s host 89 leaves, waiting []
+new, 350 ms Flow, chain when hidden ["Lower"], parent kept false: up ["Lower": 0.000167 seconds, "Upper": 0.511134292 seconds], chain ["Upper"], received []
+    waiting when the view leaves: [91]; then 0.03 s host 92 joins, waiting [91, 92]; 0.10 s host 92 leaves, waiting [91]; 0.18 s host 91 step sheet presenter disposed, waiting [91]; 0.18 s host 91 leaves, waiting []
+new, 0 ms Steps, chain when hidden ["Lower"], parent kept true: up ["Steps": 1.420430166 seconds, "Upper": 0.904911916 seconds, "Lower": 0.000156833 seconds], chain ["Upper", "Steps"], received []
+    waiting when the view leaves: []; then 0.02 s host 94 joins, waiting [94]; 0.04 s host 95 joins, waiting [94, 95]; 0.45 s host 94 leaves, waiting [95]; 0.89 s host 95 leaves, waiting []
+new, 0 ms Steps, chain when hidden ["Lower"], parent kept false: up ["Lower": 0.000147208 seconds, "Upper": 0.859490625 seconds], chain ["Upper"], received []
+    waiting when the view leaves: []; then 0.03 s host 97 joins, waiting [97]; 0.04 s host 98 joins, waiting [97, 98]; 0.05 s host 98 step sheet presenter disposed, waiting [97, 98]; 0.05 s host 98 leaves, waiting [97]; 0.45 s host 97 leaves, waiting []
+new, 100 ms Steps, chain when hidden ["Lower"], parent kept true: up ["Steps": 0.873380125 seconds, "Upper": 1.304821416 seconds, "Lower": 0.000174875 seconds], chain ["Steps", "Upper"], received []
+    waiting when the view leaves: [100]; then 0.02 s host 101 joins, waiting [100, 101]; 0.32 s host 100 leaves, waiting [101]; 0.90 s host 101 leaves, waiting []
+new, 100 ms Steps, chain when hidden ["Lower"], parent kept false: up ["Upper": 0.766753166 seconds, "Lower": 0.000195583 seconds], chain ["Upper"], received []
+    waiting when the view leaves: [103]; then 0.02 s host 104 joins, waiting [103, 104]; 0.35 s host 104 leaves, waiting [103]; 0.41 s host 103 step sheet presenter disposed, waiting [103]; 0.41 s host 103 leaves, waiting []
+new, 350 ms Steps, chain when hidden ["Lower"], parent kept true: up ["Lower": 0.000167833 seconds, "Steps": 0.645627458 seconds, "Upper": 1.069166875 seconds], chain ["Steps", "Upper"], received []
+    waiting when the view leaves: [106]; then 0.02 s host 107 joins, waiting [106, 107]; 0.07 s host 106 leaves, waiting [107]; 0.65 s host 107 leaves, waiting []
+new, 350 ms Steps, chain when hidden ["Lower"], parent kept false: up ["Lower": 0.000181542 seconds, "Upper": 0.516207459 seconds], chain ["Upper"], received []
+    waiting when the view leaves: [109]; then 0.02 s host 110 joins, waiting [109, 110]; 0.10 s host 110 leaves, waiting [109]; 0.16 s host 109 step sheet presenter disposed, waiting [109]; 0.16 s host 109 leaves, waiting []
+new, 0 ms More, chain when hidden ["Lower"], parent kept true: up ["Lower": 0.00016525 seconds, "More": 1.301750458 seconds, "Upper": 0.867830833 seconds], chain ["Upper", "More"], received []
+    waiting when the view leaves: []; then 0.03 s host 112 joins, waiting [112]; 0.03 s host 113 joins, waiting [112, 113]; 0.45 s host 112 leaves, waiting [113]; 0.89 s host 113 leaves, waiting []
+new, 0 ms More, chain when hidden ["Lower"], parent kept false: up ["Upper": 0.857679375 seconds, "Lower": 0.0001665 seconds], chain ["Upper"], received []
+    waiting when the view leaves: []; then 0.02 s host 115 joins, waiting [115]; 0.02 s host 116 joins, waiting [115, 116]; 0.03 s host 116 leaves, waiting [115]; 0.45 s host 115 leaves, waiting []
+new, 100 ms More, chain when hidden ["Lower"], parent kept true: up ["More": 0.774486375 seconds, "Lower": 0.000292459 seconds, "Upper": 1.209480209 seconds], chain ["More", "Upper"], received []
+    waiting when the view leaves: [118]; then 0.02 s host 119 joins, waiting [118, 119]; 0.35 s host 118 leaves, waiting [119]; 0.80 s host 119 leaves, waiting []
+new, 100 ms More, chain when hidden ["Lower"], parent kept false: up ["Lower": 0.000321417 seconds, "Upper": 0.758005709 seconds], chain ["Upper"], received []
+    waiting when the view leaves: [121]; then 0.02 s host 122 joins, waiting [121, 122]; 0.35 s host 122 leaves, waiting [121]; 0.44 s host 121 leaves, waiting []
+new, 350 ms More, chain when hidden ["Lower"], parent kept true: up ["Upper": 0.957737291 seconds, "Lower": 0.000274583 seconds, "More": 0.52109725 seconds], chain ["More", "Upper"], received []
+    waiting when the view leaves: [124]; then 0.02 s host 125 joins, waiting [124, 125]; 0.10 s host 124 leaves, waiting [125]; 0.55 s host 125 leaves, waiting []
+new, 350 ms More, chain when hidden ["Lower"], parent kept false: up ["Lower": 0.000309875 seconds, "Upper": 0.53555275 seconds], chain ["Upper"], received []
+    waiting when the view leaves: [127]; then 0.01 s host 128 joins, waiting [127, 128]; 0.10 s host 128 leaves, waiting [127]; 0.18 s host 127 leaves, waiting []
+new, at once Over, chain when hidden [], parent kept true: up ["Upper": 0.440261792 seconds], chain ["Upper"], received []
+    waiting when the view leaves: []; then 0.01 s host 129 joins, waiting [129]; 0.03 s host 129 leaves, waiting []
+new, at once Over, chain when hidden [], parent kept false: up ["Upper": 0.442565375 seconds], chain ["Upper"], received []
+    waiting when the view leaves: []; then 0.01 s host 130 joins, waiting [130]; 0.04 s host 130 leaves, waiting []
+new, at once Flow, chain when hidden [], parent kept true: up ["Upper": 0.437453792 seconds], chain ["Upper"], received []
+    waiting when the view leaves: []; then 0.01 s host 131 joins, waiting [131]; 0.04 s host 131 leaves, waiting []
+new, at once Flow, chain when hidden [], parent kept false: up ["Upper": 0.445770083 seconds], chain ["Upper"], received []
+    waiting when the view leaves: []; then 0.01 s host 132 joins, waiting [132]; 0.04 s host 132 leaves, waiting []
+new, at once Steps, chain when hidden [], parent kept true: up ["Upper": 0.444241291 seconds], chain ["Upper"], received []
+    waiting when the view leaves: []; then 0.01 s host 133 joins, waiting [133]; 0.04 s host 133 leaves, waiting []
+new, at once Steps, chain when hidden [], parent kept false: up ["Upper": 0.449624625 seconds], chain ["Upper"], received []
+    waiting when the view leaves: []; then 0.01 s host 134 joins, waiting [134]; 0.04 s host 134 leaves, waiting []
+new, at once More, chain when hidden [], parent kept true: up ["Upper": 0.445805375 seconds], chain ["Upper"], received []
+    waiting when the view leaves: []; then 0.01 s host 135 joins, waiting [135]; 0.04 s host 135 leaves, waiting []
+new, at once More, chain when hidden [], parent kept false: up ["Upper": 0.453531875 seconds], chain ["Upper"], received []
+    waiting when the view leaves: []; then 0.01 s host 136 joins, waiting [136]; 0.04 s host 136 leaves, waiting []
+
+The complete difference of the copy:
+diff -ru -x *.orig r134-new/cobra-ui/src/iosMain/kotlin/cobra/ui/IosPresentationHost.kt r135-diag/cobra-ui/src/iosMain/kotlin/cobra/ui/IosPresentationHost.kt
+--- r134-new/cobra-ui/src/iosMain/kotlin/cobra/ui/IosPresentationHost.kt	2026-12-26 03:52:20
++++ r135-diag/cobra-ui/src/iosMain/kotlin/cobra/ui/IosPresentationHost.kt	2026-12-26 03:52:37
+@@ -349,7 +349,7 @@
+ 
+     /** Joins [waitingHosts], unless it is there. */
+     internal fun awaitTurn() {
+-        if (this !in waitingHosts) waitingHosts += this
++        if (this !in waitingHosts) { waitingHosts += this; queueLog("joins", this) }
+     }
+ 
+     /** True while a [Detachment] is to give this its turn, or to tell its caller that nothing returns. */
+@@ -357,7 +357,7 @@
+ 
+     /** Leaves [waitingHosts]: what this host presents is up, or no longer wanted. */
+     internal fun endTurn() {
+-        waitingHosts.remove(this)
++        if (waitingHosts.remove(this)) queueLog("leaves", this)
+         returnsAfter = null
+         returningSheet = null
+         isHeldUp = false
+@@ -490,4 +490,14 @@
+         }
+         return false
+     }
++}
++
++private val queueNumbers = mutableListOf<IosPresentationHost>()
++
++/** Only in this copy. */
++@OptIn(kotlinx.cinterop.ExperimentalForeignApi::class)
++internal fun queueLog(what: String, host: IosPresentationHost) {
++    if (host !in queueNumbers) queueNumbers += host
++    println("QUEUE ${platform.Foundation.NSDate().timeIntervalSinceReferenceDate} host ${queueNumbers.indexOf(host)} $what, waiting ${waitingHosts.map { queueNumbers.indexOf(it) }}")
++    platform.posix.fflush(null)
+ }
+diff -ru -x *.orig r134-new/cobra-ui/src/iosMain/kotlin/cobra/ui/IosStepSheetPresenter.kt r135-diag/cobra-ui/src/iosMain/kotlin/cobra/ui/IosStepSheetPresenter.kt
+--- r134-new/cobra-ui/src/iosMain/kotlin/cobra/ui/IosStepSheetPresenter.kt	2026-12-26 03:52:20
++++ r135-diag/cobra-ui/src/iosMain/kotlin/cobra/ui/IosStepSheetPresenter.kt	2026-12-26 03:52:37
+@@ -324,6 +324,7 @@
+     fun dispose() {
+         if (disposed) return
+         disposed = true
++        queueLog("step sheet presenter disposed", presentationHost)
+         presentationHost.endTurn()
+         sheetPresenters.removeObject(this)
+         requested = false
+diff -ru -x *.orig r134-new/cobra-ui/src/iosMain/kotlin/cobra/ui/NativeSheet.ios.kt r135-diag/cobra-ui/src/iosMain/kotlin/cobra/ui/NativeSheet.ios.kt
+--- r134-new/cobra-ui/src/iosMain/kotlin/cobra/ui/NativeSheet.ios.kt	2026-12-26 03:52:20
++++ r135-diag/cobra-ui/src/iosMain/kotlin/cobra/ui/NativeSheet.ios.kt	2026-12-26 03:52:37
+@@ -443,6 +443,7 @@
+     }
+ 
+     fun dispose() {
++        queueLog("sheet presenter disposed", presentationHost)
+         // The sheet leaving composition must take the presented controller with it; otherwise a
+         // navigation away leaves an orphaned sheet the host no longer believes is open.
+         dismiss()
+diff -ru -x *.orig r134-new/samples/packaging/ios/Tests/PackagingConsumerTests/StackedDismissalTests.swift r135-diag/samples/packaging/ios/Tests/PackagingConsumerTests/StackedDismissalTests.swift
+--- r134-new/samples/packaging/ios/Tests/PackagingConsumerTests/StackedDismissalTests.swift	2026-12-26 03:52:20
++++ r135-diag/samples/packaging/ios/Tests/PackagingConsumerTests/StackedDismissalTests.swift	2026-12-26 03:52:37
+@@ -303,6 +303,47 @@
+         }
+     }
+ 
++    func testDiagOwnContainer() async throws {
++        func hideAndWatch(_ label: String, _ waiting: String, keep: Bool) async throws {
++            let child = root.children[0], chain = presented.map(name)
++            print("QUEUE \(Date().timeIntervalSinceReferenceDate) TEST hides, keep \(keep)"); fflush(nil)
++            child.view.removeFromSuperview()
++            if !keep { child.willMove(toParent: nil); child.removeFromParent() }
++            let start = ContinuousClock.now
++            probe.open.insert("Upper")
++            var up: [String: Duration] = [:]
++            while ContinuousClock.now - start < .seconds(26) {
++                for c in presented where up[name(c)] == nil && c.viewIfLoaded?.window != nil && !c.isBeingPresented { up[name(c)] = ContinuousClock.now - start }
++                if let at = up["Upper"], ContinuousClock.now - start > at + .seconds(1) { break }
++                try await Task.sleep(for: .milliseconds(20))
++            }
++            print("DIAG \(label) \(waiting), chain when hidden \(chain), parent kept \(keep): up \(up), chain \(presented.map(name)), received \(probe.received)")
++        }
++        for name in ["Over", "Flow", "Steps"] { for moment in ["leaving", "empty", "slow"] { for keep in [true, false] {
++            try await mount([["Lower", name], ["Upper"]])
++            try await openInTurn("Lower", name)
++            if moment == "slow" { SlowDetachment.shared.start(.seconds(3)) }
++            probe.open.remove("Lower")
++            if moment == "leaving" { try await eventually { self.presented.first?.isBeingDismissed == true } } else { try await eventually { self.presented.isEmpty } }
++            if moment == "slow" { try await Task.sleep(for: .milliseconds(300)) }
++            try await hideAndWatch("returning, \(moment)", name, keep: keep)
++        } } }
++        for name in ["Over", "Flow", "Steps", "More"] { for wait in [0, 100, 350] { for keep in [true, false] {
++            try await mount([[name], ["Lower", "Upper"]])
++            try await openInTurn("Lower")
++            probe.open.remove("Lower")
++            try await eventually { self.presented.first?.isBeingDismissed == true }
++            probe.open.insert(name)
++            try await Task.sleep(for: .milliseconds(wait))
++            try await hideAndWatch("new, \(wait) ms", name, keep: keep)
++        } } }
++        for name in ["Over", "Flow", "Steps", "More"] { for keep in [true, false] {
++            try await mount([[name], ["Upper"]])
++            probe.open.insert(name)
++            try await hideAndWatch("new, at once", name, keep: keep)
++        } }
++    }
++
+     private func showSecondPage(of container: UIViewController) {
+         (container as? UITabBarController)?.selectedIndex = 1
+         (container as? UINavigationController)?.pushViewController(second, animated: false)
+@@ -906,12 +947,15 @@
+     /// show it for what is inside a sheet that has gone, since nothing waits for a screen that is in no window.
+     /// The library test of a sheet inside one that closes checks that it is not left waiting.
+     private func nothingReturns(file: StaticString = #filePath, line: UInt = #line) async throws {
++        print("QUEUE \(Date().timeIntervalSinceReferenceDate) TEST closed, \(probe.open.sorted())"); fflush(nil)
+         try await settles([], for: .seconds(4), file: file, line: line)
++        print("QUEUE \(Date().timeIntervalSinceReferenceDate) TEST four seconds are over"); fflush(nil)
+         probe.open.insert("Upper")
+         try await settles(["Upper"], file: file, line: line)
+         probe.open.remove("Upper")
+         try await settles([], file: file, line: line)
+         let asked = PresentationRequests.shared.asked.map(name)
++        print("QUEUE \(Date().timeIntervalSinceReferenceDate) TEST end of the check, teardown follows"); fflush(nil)
+         XCTAssertEqual(asked, ["Upper"], "UIKit was not even asked to present anything else", file: file, line: line)
+     }
+ 

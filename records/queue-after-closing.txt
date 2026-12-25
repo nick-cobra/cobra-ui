@@ -1,0 +1,338 @@
+What is still waiting when a sheet has closed with another inside it, or both have closed.
+Measured with a temporary copy of commit f9fef68f9f8ed74240f270957937737d49457b90 that only writes a line when a host joins or leaves waitingHosts, when a presenter is disposed, and at three points of the test. That is the head under review. The complete difference is in ev/own-container.txt. Each line shows the whole list after the event. Seconds count from the moment that the test begins its wait of four seconds.
+
+In all 28 cases, the first line of a host after "four seconds are over" is the alert "Upper" joining, and it is alone in the list. So nothing else was waiting then, in any window or in none.
+In all 8 cases of testClosingASheetDoesNotPresentASheetInsideItAgain, no host joins during the four seconds, and the presenter of the inner sheet is disposed less than 1 second after they begin. That happens while the test runs, not in its teardown: Compose ends the content of the sheet that closed, and the inner sheet with it.
+A host can also join or leave in other lines of the library, for a replaced alert or sheet, or when a dismissal gives up. Those write no line, but the list in the next line would show it.
+
+== iOS 27.2
+testClosingASheetDoesNotPresentASheetInsideItAgain started
+   0.000 s  host 0 joins, waiting [0]
+   0.000 s  host 0 leaves, waiting []
+   0.000 s  host 1 joins, waiting [1]
+   0.000 s  host 1 leaves, waiting []
+   0.000 s  TEST closed, ["Child"] (case 1)
+   0.012 s  host 0 sheet presenter disposed, waiting []
+   0.930 s  host 2 step sheet presenter disposed, waiting []
+   0.930 s  host 1 sheet presenter disposed, waiting []
+   4.525 s  TEST four seconds are over
+   4.530 s  host 3 joins, waiting [3]
+   4.619 s  host 3 leaves, waiting []
+   6.476 s  TEST end of the check, teardown follows
+   6.513 s  host 4 joins, waiting [4]
+   6.516 s  host 4 leaves, waiting []
+   7.578 s  host 5 joins, waiting [5]
+   7.580 s  host 5 leaves, waiting []
+   0.000 s  TEST closed, ["Child steps"] (case 2)
+   0.002 s  host 4 sheet presenter disposed, waiting []
+   0.914 s  host 5 step sheet presenter disposed, waiting []
+   4.549 s  TEST four seconds are over
+   4.553 s  host 6 joins, waiting [6]
+   4.588 s  host 6 leaves, waiting []
+   6.445 s  TEST end of the check, teardown follows
+   6.487 s  host 7 joins, waiting [7]
+   6.493 s  host 7 leaves, waiting []
+   7.554 s  host 8 joins, waiting [8]
+   7.555 s  host 8 leaves, waiting []
+   0.000 s  TEST closed, ["Child"] (case 3)
+   0.952 s  host 9 step sheet presenter disposed, waiting []
+   0.952 s  host 8 sheet presenter disposed, waiting []
+   4.527 s  TEST four seconds are over
+   4.538 s  host 10 joins, waiting [10]
+   4.574 s  host 10 leaves, waiting []
+   6.429 s  TEST end of the check, teardown follows
+   6.473 s  host 11 joins, waiting [11]
+   6.478 s  host 11 leaves, waiting []
+   7.554 s  host 12 joins, waiting [12]
+   7.556 s  host 12 leaves, waiting []
+   0.000 s  TEST closed, ["Child steps"] (case 4)
+   0.950 s  host 12 step sheet presenter disposed, waiting []
+   4.962 s  TEST four seconds are over
+   4.966 s  host 13 joins, waiting [13]
+   5.019 s  host 13 leaves, waiting []
+   6.886 s  TEST end of the check, teardown follows
+testClosingASheetDoesNotPresentASheetInsideItAgain passed
+testClosingBothSheetsLeavesNeither started
+   6.985 s  host 14 joins, waiting [14]
+   6.987 s  host 14 leaves, waiting []
+   7.107 s  host 11 step sheet presenter disposed, waiting []
+   7.108 s  host 7 step sheet presenter disposed, waiting []
+   8.033 s  host 15 joins, waiting [15]
+   8.053 s  host 15 leaves, waiting []
+   0.000 s  TEST closed, [] (case 5)
+   0.015 s  host 15 sheet presenter disposed, waiting []
+   0.015 s  host 14 sheet presenter disposed, waiting []
+   1.381 s  host 16 step sheet presenter disposed, waiting []
+   5.067 s  TEST four seconds are over
+   5.081 s  host 17 joins, waiting [17]
+   5.115 s  host 17 leaves, waiting []
+   6.986 s  TEST end of the check, teardown follows
+   7.014 s  host 18 joins, waiting [18]
+   7.016 s  host 18 leaves, waiting []
+   8.064 s  host 19 joins, waiting [19]
+   8.066 s  host 19 leaves, waiting []
+   0.000 s  TEST closed, [] (case 6)
+   0.012 s  host 18 sheet presenter disposed, waiting []
+   0.018 s  host 19 sheet presenter disposed, waiting [19]
+   0.018 s  host 19 leaves, waiting []
+   0.932 s  host 20 step sheet presenter disposed, waiting []
+   4.539 s  TEST four seconds are over
+   4.544 s  host 21 joins, waiting [21]
+   4.579 s  host 21 leaves, waiting []
+   6.421 s  TEST end of the check, teardown follows
+   6.461 s  host 22 joins, waiting [22]
+   6.464 s  host 22 leaves, waiting []
+   7.544 s  host 23 joins, waiting [23]
+   7.546 s  host 23 leaves, waiting []
+   0.000 s  TEST closed, [] (case 7)
+   0.006 s  host 22 sheet presenter disposed, waiting []
+   0.013 s  host 23 leaves, waiting []
+   0.920 s  host 24 step sheet presenter disposed, waiting []
+   4.545 s  TEST four seconds are over
+   4.555 s  host 25 joins, waiting [25]
+   4.591 s  host 25 leaves, waiting []
+   6.466 s  TEST end of the check, teardown follows
+   6.507 s  host 26 joins, waiting [26]
+   6.510 s  host 26 leaves, waiting []
+   7.574 s  host 27 joins, waiting [27]
+   7.575 s  host 27 leaves, waiting []
+   0.000 s  TEST closed, [] (case 8)
+   0.002 s  host 26 sheet presenter disposed, waiting []
+   0.006 s  host 27 leaves, waiting []
+   0.916 s  host 28 step sheet presenter disposed, waiting []
+   4.549 s  TEST four seconds are over
+   4.552 s  host 29 joins, waiting [29]
+   4.587 s  host 29 leaves, waiting []
+   6.468 s  TEST end of the check, teardown follows
+   6.503 s  host 30 joins, waiting [30]
+   6.545 s  host 30 leaves, waiting []
+   7.470 s  host 31 joins, waiting [31]
+   7.472 s  host 31 leaves, waiting []
+   0.000 s  TEST closed, [] (case 9)
+   0.005 s  host 31 sheet presenter disposed, waiting []
+   4.952 s  TEST four seconds are over
+   4.955 s  host 32 joins, waiting [32]
+   4.990 s  host 32 leaves, waiting []
+   6.891 s  TEST end of the check, teardown follows
+   6.923 s  host 33 joins, waiting [33]
+   6.956 s  host 33 leaves, waiting []
+   7.889 s  host 34 joins, waiting [34]
+   7.892 s  host 34 leaves, waiting []
+   0.000 s  TEST closed, [] (case 10)
+   0.010 s  host 34 sheet presenter disposed, waiting [34]
+   0.010 s  host 34 leaves, waiting []
+   4.463 s  TEST four seconds are over
+   4.471 s  host 35 joins, waiting [35]
+   4.505 s  host 35 leaves, waiting []
+   6.362 s  TEST end of the check, teardown follows
+   6.404 s  host 36 joins, waiting [36]
+   6.435 s  host 36 leaves, waiting []
+   7.387 s  host 37 joins, waiting [37]
+   7.389 s  host 37 leaves, waiting []
+   0.000 s  TEST closed, [] (case 11)
+   0.014 s  host 37 leaves, waiting []
+   4.447 s  TEST four seconds are over
+   4.458 s  host 38 joins, waiting [38]
+   4.496 s  host 38 leaves, waiting []
+   6.367 s  TEST end of the check, teardown follows
+   6.393 s  host 39 joins, waiting [39]
+   6.458 s  host 39 leaves, waiting []
+   7.391 s  host 40 joins, waiting [40]
+   7.393 s  host 40 leaves, waiting []
+   0.000 s  TEST closed, [] (case 12)
+   0.014 s  host 40 leaves, waiting []
+   4.473 s  TEST four seconds are over
+   4.491 s  host 41 joins, waiting [41]
+   4.525 s  host 41 leaves, waiting []
+   6.391 s  TEST end of the check, teardown follows
+   6.425 s  host 42 joins, waiting [42]
+   6.428 s  host 42 leaves, waiting []
+   7.491 s  host 43 joins, waiting [43]
+   7.493 s  host 43 leaves, waiting []
+   0.000 s  TEST closed, [] (case 13)
+   0.012 s  host 43 sheet presenter disposed, waiting []
+   1.417 s  host 44 step sheet presenter disposed, waiting []
+   5.071 s  TEST four seconds are over
+   5.081 s  host 45 joins, waiting [45]
+   5.114 s  host 45 leaves, waiting []
+   6.971 s  TEST end of the check, teardown follows
+   7.014 s  host 46 joins, waiting [46]
+   7.017 s  host 46 leaves, waiting []
+   8.080 s  host 47 joins, waiting [47]
+   8.083 s  host 47 leaves, waiting []
+   0.000 s  TEST closed, [] (case 14)
+   0.019 s  host 47 sheet presenter disposed, waiting []
+   1.442 s  host 48 step sheet presenter disposed, waiting []
+   5.088 s  TEST four seconds are over
+   5.102 s  host 49 joins, waiting [49]
+   5.137 s  host 49 leaves, waiting []
+   6.982 s  TEST end of the check, teardown follows
+   6.993 s  host 46 step sheet presenter disposed, waiting []
+   7.038 s  host 23 step sheet presenter disposed, waiting []
+   7.039 s  host 27 step sheet presenter disposed, waiting []
+   7.039 s  host 40 step sheet presenter disposed, waiting []
+testClosingBothSheetsLeavesNeither passed
+
+== iOS 26.5
+testClosingASheetDoesNotPresentASheetInsideItAgain started
+   0.000 s  host 0 joins, waiting [0]
+   0.000 s  host 0 leaves, waiting []
+   0.000 s  host 1 joins, waiting [1]
+   0.000 s  host 1 leaves, waiting []
+   0.000 s  TEST closed, ["Child"] (case 1)
+   0.015 s  host 0 sheet presenter disposed, waiting []
+   0.932 s  host 2 step sheet presenter disposed, waiting []
+   0.932 s  host 1 sheet presenter disposed, waiting []
+   4.542 s  TEST four seconds are over
+   4.549 s  host 3 joins, waiting [3]
+   4.598 s  host 3 leaves, waiting []
+   6.445 s  TEST end of the check, teardown follows
+   6.483 s  host 4 joins, waiting [4]
+   6.484 s  host 4 leaves, waiting []
+   7.550 s  host 5 joins, waiting [5]
+   7.553 s  host 5 leaves, waiting []
+   0.000 s  TEST closed, ["Child steps"] (case 2)
+   0.005 s  host 4 sheet presenter disposed, waiting []
+   0.899 s  host 5 step sheet presenter disposed, waiting []
+   4.521 s  TEST four seconds are over
+   4.540 s  host 6 joins, waiting [6]
+   4.571 s  host 6 leaves, waiting []
+   6.429 s  TEST end of the check, teardown follows
+   6.456 s  host 7 joins, waiting [7]
+   6.459 s  host 7 leaves, waiting []
+   7.539 s  host 8 joins, waiting [8]
+   7.540 s  host 8 leaves, waiting []
+   0.000 s  TEST closed, ["Child"] (case 3)
+   0.944 s  host 9 step sheet presenter disposed, waiting []
+   0.944 s  host 8 sheet presenter disposed, waiting []
+   4.533 s  TEST four seconds are over
+   4.551 s  host 10 joins, waiting [10]
+   4.584 s  host 10 leaves, waiting []
+   6.450 s  TEST end of the check, teardown follows
+   6.486 s  host 11 joins, waiting [11]
+   6.488 s  host 11 leaves, waiting []
+   7.584 s  host 12 joins, waiting [12]
+   7.586 s  host 12 leaves, waiting []
+   0.000 s  TEST closed, ["Child steps"] (case 4)
+   0.902 s  host 12 step sheet presenter disposed, waiting []
+   4.526 s  TEST four seconds are over
+   4.539 s  host 13 joins, waiting [13]
+   4.572 s  host 13 leaves, waiting []
+   6.455 s  TEST end of the check, teardown follows
+testClosingASheetDoesNotPresentASheetInsideItAgain passed
+testClosingBothSheetsLeavesNeither started
+   6.489 s  host 7 step sheet presenter disposed, waiting []
+   6.489 s  host 11 step sheet presenter disposed, waiting []
+   6.507 s  host 14 joins, waiting [14]
+   6.508 s  host 14 leaves, waiting []
+   7.555 s  host 15 joins, waiting [15]
+   7.557 s  host 15 leaves, waiting []
+   0.000 s  TEST closed, [] (case 5)
+   0.018 s  host 15 sheet presenter disposed, waiting []
+   0.019 s  host 14 sheet presenter disposed, waiting []
+   1.422 s  host 16 step sheet presenter disposed, waiting []
+   5.082 s  TEST four seconds are over
+   5.085 s  host 17 joins, waiting [17]
+   5.118 s  host 17 leaves, waiting []
+   6.986 s  TEST end of the check, teardown follows
+   7.021 s  host 18 joins, waiting [18]
+   7.022 s  host 18 leaves, waiting []
+   8.086 s  host 19 joins, waiting [19]
+   8.089 s  host 19 leaves, waiting []
+   0.000 s  TEST closed, [] (case 6)
+   0.007 s  host 18 sheet presenter disposed, waiting []
+   0.009 s  host 19 sheet presenter disposed, waiting [19]
+   0.009 s  host 19 leaves, waiting []
+   0.891 s  host 20 step sheet presenter disposed, waiting []
+   4.539 s  TEST four seconds are over
+   4.559 s  host 21 joins, waiting [21]
+   4.590 s  host 21 leaves, waiting []
+   6.471 s  TEST end of the check, teardown follows
+   6.510 s  host 22 joins, waiting [22]
+   6.511 s  host 22 leaves, waiting []
+   7.574 s  host 23 joins, waiting [23]
+   7.578 s  host 23 leaves, waiting []
+   0.000 s  TEST closed, [] (case 7)
+   0.014 s  host 22 sheet presenter disposed, waiting []
+   0.017 s  host 23 leaves, waiting []
+   0.880 s  host 24 step sheet presenter disposed, waiting []
+   4.545 s  TEST four seconds are over
+   4.547 s  host 25 joins, waiting [25]
+   4.580 s  host 25 leaves, waiting []
+   6.464 s  TEST end of the check, teardown follows
+   6.498 s  host 26 joins, waiting [26]
+   6.499 s  host 26 leaves, waiting []
+   7.564 s  host 27 joins, waiting [27]
+   7.565 s  host 27 leaves, waiting []
+   0.000 s  TEST closed, [] (case 8)
+   0.008 s  host 26 sheet presenter disposed, waiting []
+   0.009 s  host 27 leaves, waiting []
+   0.925 s  host 28 step sheet presenter disposed, waiting []
+   4.520 s  TEST four seconds are over
+   4.525 s  host 29 joins, waiting [29]
+   4.557 s  host 29 leaves, waiting []
+   6.421 s  TEST end of the check, teardown follows
+   6.460 s  host 30 joins, waiting [30]
+   6.508 s  host 30 leaves, waiting []
+   7.425 s  host 31 joins, waiting [31]
+   7.428 s  host 31 leaves, waiting []
+   0.000 s  TEST closed, [] (case 9)
+   0.014 s  host 31 sheet presenter disposed, waiting []
+   4.979 s  TEST four seconds are over
+   4.998 s  host 32 joins, waiting [32]
+   5.030 s  host 32 leaves, waiting []
+   6.911 s  TEST end of the check, teardown follows
+   6.948 s  host 33 joins, waiting [33]
+   6.998 s  host 33 leaves, waiting []
+   7.948 s  host 34 joins, waiting [34]
+   7.957 s  host 34 leaves, waiting []
+   0.000 s  TEST closed, [] (case 10)
+   0.012 s  host 34 sheet presenter disposed, waiting [34]
+   0.013 s  host 34 leaves, waiting []
+   4.465 s  TEST four seconds are over
+   4.474 s  host 35 joins, waiting [35]
+   4.506 s  host 35 leaves, waiting []
+   6.351 s  TEST end of the check, teardown follows
+   6.375 s  host 36 joins, waiting [36]
+   6.407 s  host 36 leaves, waiting []
+   7.340 s  host 37 joins, waiting [37]
+   7.343 s  host 37 leaves, waiting []
+   0.000 s  TEST closed, [] (case 11)
+   0.021 s  host 37 leaves, waiting []
+   4.451 s  TEST four seconds are over
+   4.468 s  host 38 joins, waiting [38]
+   4.499 s  host 38 leaves, waiting []
+   6.353 s  TEST end of the check, teardown follows
+   6.385 s  host 39 joins, waiting [39]
+   6.416 s  host 39 leaves, waiting []
+   7.366 s  host 40 joins, waiting [40]
+   7.369 s  host 40 leaves, waiting []
+   0.000 s  TEST closed, [] (case 12)
+   0.009 s  host 40 leaves, waiting []
+   4.446 s  TEST four seconds are over
+   4.458 s  host 41 joins, waiting [41]
+   4.491 s  host 41 leaves, waiting []
+   6.341 s  TEST end of the check, teardown follows
+   6.375 s  host 42 joins, waiting [42]
+   6.377 s  host 42 leaves, waiting []
+   7.458 s  host 43 joins, waiting [43]
+   7.459 s  host 43 leaves, waiting []
+   0.000 s  TEST closed, [] (case 13)
+   0.011 s  host 43 sheet presenter disposed, waiting []
+   1.430 s  host 44 step sheet presenter disposed, waiting []
+   5.070 s  TEST four seconds are over
+   5.079 s  host 45 joins, waiting [45]
+   5.111 s  host 45 leaves, waiting []
+   6.960 s  TEST end of the check, teardown follows
+   6.997 s  host 46 joins, waiting [46]
+   6.999 s  host 46 leaves, waiting []
+   8.062 s  host 47 joins, waiting [47]
+   8.064 s  host 47 leaves, waiting []
+   0.000 s  TEST closed, [] (case 14)
+   0.011 s  host 47 sheet presenter disposed, waiting []
+   1.408 s  host 48 step sheet presenter disposed, waiting []
+   5.085 s  TEST four seconds are over
+   5.096 s  host 49 joins, waiting [49]
+   5.128 s  host 49 leaves, waiting []
+   7.015 s  TEST end of the check, teardown follows
+testClosingBothSheetsLeavesNeither passed

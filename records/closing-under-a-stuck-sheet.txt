@@ -1,0 +1,20 @@
+What happens when a sheet is closed while the one over it has still not arrived.
+The layer of the window runs at 0.0005 of its speed, so the opening of "Over" does not end. Then "Sheet" under it is closed. After 50 seconds the speed is normal again.
+A temporary copy of commit b6689536f884b58e8b8ba83b53e5c9ed95d30183 that writes a line when the library asks UIKit, when it gives up, and when UIKit has completed. The head under review differs from it in that the time UIKit needs to detach the sheets counts as well, that a dismissal with nothing over it is also watched, and in what is cleared at the limit. None of that changes the requests recorded here. "frames left 0" is the request made at the limit, although "Over" is still arriving.
+UIKit does not ignore the request. The library waits up to 1,200 frames for the arrival and then up to 1,200 frames for the dismissal. After both, about 43 seconds here, the caller of "Over" hears once that it has closed. UIKit dismisses both as soon as the opening ends, and "Over" does not come back.
+
+== iOS 27.2
+2026-12-25 16:35:26.074984+1100 PackagingApp DIAG asks UIKit to dismiss, frames left 0
+2026-12-25 16:35:47.828778+1100 PackagingApp DIAG the library gives up
+2026-12-25 16:35:54.817183+1100 PackagingApp DIAG dismissal ended
+DIAG close below Over: 3.9208e-05 seconds ["Sheet there", "Steps arriving"] callbacks []; 0.051888333 seconds ["Sheet there", "Over arriving"] callbacks []; 43.56843541600001 seconds ["Sheet there", "Over arriving"] callbacks ["request Over"]; normal speed +0.026320417 seconds ["Sheet leaving", "Over leaving"] callbacks ["request Over"]; normal speed +0.547849042 seconds [] callbacks ["request Over"]
+== iOS 26.5
+2026-12-25 16:35:26.343364+1100 PackagingApp DIAG asks UIKit to dismiss, frames left 0
+2026-12-25 16:35:48.104154+1100 PackagingApp DIAG the library gives up
+2026-12-25 16:35:55.067918+1100 PackagingApp DIAG dismissal ended
+DIAG close below Over: 9.8792e-05 seconds ["Sheet there", "Steps arriving"] callbacks []; 0.06954825 seconds ["Sheet there", "Over arriving"] callbacks []; 43.591401709 seconds ["Sheet there", "Over arriving"] callbacks ["request Over"]; normal speed +0.0219905 seconds ["Sheet leaving", "Over leaving"] callbacks ["request Over"]; normal speed +0.524850083 seconds [] callbacks ["request Over"]
+== iOS 18.6
+2026-12-25 16:18:56.683516+1100 PackagingApp DIAG asks UIKit to dismiss, frames left 0
+2026-12-25 16:19:18.264979+1100 PackagingApp DIAG the library gives up
+2026-12-25 16:19:25.491567+1100 PackagingApp DIAG dismissal ended
+DIAG close below Over: 4.3917e-05 seconds ["Sheet there", "Steps arriving"] callbacks []; 0.052590709 seconds ["Sheet there", "Over arriving"] callbacks []; 43.3148955 seconds ["Sheet there", "Over arriving"] callbacks ["request Over"]; normal speed +0.020398125 seconds ["Sheet leaving", "Over leaving"] callbacks ["request Over"]; normal speed +0.531887083 seconds [] callbacks ["request Over"]

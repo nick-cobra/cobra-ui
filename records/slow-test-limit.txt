@@ -1,0 +1,33 @@
+testASheetKeepsItsTextWhileUIKitIsSlowToDetachIt failed once, in the run of the whole PackagingApp scheme on commit 50f94c2, an earlier one of this change, on the iOS 27.0 simulator while two other simulators ran the comparison.
+
+The failed run:
+StackedDismissalTests.swift:331: error: -[PackagingConsumerTests.StackedDismissalTests testASheetKeepsItsTextWhileUIKitIsSlowToDetachIt] : failed - On screen: ["Nested arriving", "Over"], received: [], as expected after 8.887090667 seconds, longest pause 0.730219833 seconds
+StackedDismissalTests.swift:929: error: -[PackagingConsumerTests.StackedDismissalTests testASheetKeepsItsTextWhileUIKitIsSlowToDetachIt] : failed: caught error: "CancellationError()"
+Test Case '-[PackagingConsumerTests.StackedDismissalTests testASheetKeepsItsTextWhileUIKitIsSlowToDetachIt]' failed (37.757 seconds).
+
+"As expected after 8.88" is the test looking on after it has failed: both sheets came back in the right order and no caller was told anything. The limit was 8 seconds. In the last case "Nested" is over "Over". The test makes UIKit name the old presenter for 3 seconds more, first for the one and then for the other, so 6 of the 8 seconds are its own. The main thread also paused once for 0.73 seconds.
+
+How long each case takes, on a copy of that commit that only allows 30 seconds in this test and prints the time until the sheets are as expected. 10 runs in a row on each, with nothing else running but the other of the two:
+iOS 27.2 ["Lower", "Over"]: 4.11 to 4.15 seconds
+iOS 27.2 ["Lower", "Flow"]: 4.11 to 4.16 seconds
+iOS 27.2 ["Flow", "Lower", "Over"]: 4.10 to 4.16 seconds
+iOS 27.2 ["Lower", "Over", "Nested"]: 7.67 to 7.73 seconds
+iOS 26.5 ["Lower", "Over"]: 4.10 to 4.16 seconds
+iOS 26.5 ["Lower", "Flow"]: 4.12 to 4.15 seconds
+iOS 26.5 ["Flow", "Lower", "Over"]: 4.10 to 4.14 seconds
+iOS 26.5 ["Lower", "Over", "Nested"]: 7.66 to 7.74 seconds
+
+The repair, the only difference between commit 50f94c2 and this head in StackedDismissalTests.swift:
+@@ -328,8 +328,10 @@
+             let first = try XCTUnwrap(presented.last)
+             SlowDetachment.shared.start(.seconds(3))
+             probe.open.remove("Lower")
+-            try await settles(names.filter { $0 != "Lower" })
+-            XCTAssertEqual(SlowDetachment.shared.count, upper == "Nested" ? 2 : 1, "\(names)")
++            // "Nested" returns after "Over", so UIKit is held back for 3 seconds twice. That is on top of the usual limit.
++            let late = upper == "Nested" ? 2 : 1
++            try await settles(names.filter { $0 != "Lower" }, within: .seconds(8 + 3 * late))
++            XCTAssertEqual(SlowDetachment.shared.count, late, "\(names)")
+             XCTAssertTrue(presented.last === first, "\(names)")
+             XCTAssertEqual(probe.draft(page: page), "Kept", "\(names)")
+             XCTAssertEqual(probe.received, [], "\(names)")
