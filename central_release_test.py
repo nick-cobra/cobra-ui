@@ -321,6 +321,17 @@ class RefusalTest(ReleaseTestCase):
         self.fake.deployments[deployment_id(1)] = dropped
         self.assert_stops(self.prepare, "Central still has")
 
+    def test_an_error_does_not_mean_that_the_deployment_is_gone(self):
+        self.prepare()
+        self.upload()
+        for error in (401, 403, 429, 500, "lost after"):
+            self.fake.answers["status"] = error
+            self.answers = ["none"]
+            with self.subTest(error):
+                self.assert_stops(self.prepare, "Central", Unclear)
+                self.assert_stops(self.upload, "Central", Unclear)
+        self.assertEqual(self.builds, 1)
+
     def test_prepare_refuses_after_a_publish_request(self):
         self.prepare()
         self.upload()
@@ -594,7 +605,8 @@ class GuardTest(ReleaseTestCase):
             for secret in ("secret", Central(TOKEN).authorization.split()[1]):
                 self.assertNotIn(secret, str(caught.exception))
         self.assertEqual(self.fake.redirected, [])
-        self.assertNotIn("secret", Central(TOKEN).hide(json.dumps({"a": ["secret-password"]}).replace("s", "\\u0073")))
+        escaped = json.dumps({"a": ["secret-password"]}).replace("s", "\\u0073")
+        self.assertEqual(json.loads(Central(TOKEN).hide(escaped)), {"a": ["[hidden]"]})
 
     def test_a_refused_token_changes_nothing(self):
         self.prepare()
