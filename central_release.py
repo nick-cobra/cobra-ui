@@ -23,6 +23,7 @@ import central_files
 
 API = "https://central.sonatype.com/api/v1/publisher"
 PUBLIC = "https://repo1.maven.org/maven2"
+SOURCE = "https://github.com/nick-cobra/cobra-ui.git"
 FIRST_VERSION = (0, 3, 0)
 # Answers to an upload with which Central documents that it created no deployment.
 UPLOAD_REFUSED = (400, 401, 403, 413)
@@ -219,11 +220,18 @@ class Attempt:
         self.record = json.loads((directory / "record.json").read_text())
         # What Central last said about each live deployment: its state and the whole answer.
         self.seen = {}
+        # Deployments of the version in Central's list that no record names.
+        self.others = []
 
     def save(self, **changes):
         record = {**self.record, **changes}
         write_record(self.directory, record)
         self.record = record
+
+    def states(self):
+        """The last description, in a form that can be compared with a later one."""
+        return ({identifier: state for identifier, (state, _) in self.seen.items()},
+                sorted(item["deploymentId"] for item in self.others))
 
     def deployment(self, identifier):
         return next((item for item in self.record["deployments"] if item["id"] == identifier), None)
@@ -322,10 +330,23 @@ class Release:
         """The attempt's state. What stays true whatever Central answers later is saved."""
         record = attempt.record
         attempt.seen = {}
+        attempt.others = []
         if self.published_since() is not None:
             return "PUBLISHED"
-        for item in attempt.live():
+        listed = self.listed()
+        if self.published_since() is not None:
+            return "PUBLISHED"
+        attempt.others = [item for identifier, item in listed.items() if not attempt.deployment(identifier)]
+        for item in record["deployments"]:
+            if item["gone"] and item["id"] not in listed:
+                continue
             state, answer = self.look_up(item["id"], attempt)
+            if item["id"] in listed:
+                if state == GONE:
+                    raise Unclear(f"Central lists deployment {item['id']}, but does not describe it. Ask again later")
+                # The two answers can differ for a moment. The one that allows less counts.
+                state = min(state, listed[item["id"]]["deploymentState"], key=ORDER.index)
+                attempt.mark(item["id"], gone=False)
             state = self.observe(attempt, item["id"], state)
             if state != GONE:
                 attempt.seen[item["id"]] = (state, answer)
@@ -400,23 +421,23 @@ class Release:
         if self.is_published():
             raise Stop(f"{self.version} is already on Maven Central. Next: finish")
 
-    def stop_at_other_deployments(self, attempt=None):
-        """Central's own list also shows an upload whose ID was never recorded, and may know a newer state."""
-        known = [item["id"] for item in attempt.live()] if attempt else []
-        items = self.central.deployments(self.prefix)
-        if any(item["deploymentState"] == "PUBLISHED" for item in items):
+    def listed(self):
+        """Central's own list of the version's deployments. It also shows an upload whose ID was never recorded."""
+        items = {item["deploymentId"]: item for item in self.central.deployments(self.prefix)}
+        if any(item["deploymentState"] == "PUBLISHED" for item in items.values()):
             self.save_publication()
+        return items
+
+    def stop_at_other_deployments(self, attempt=None):
+        """With ATTEMPT, its last description counts. Without one, Central is asked and may have no deployment."""
+        others = attempt.others if attempt else list(self.listed().values())
+        if self.published_since() is not None:
             self.stop_if_published()
-        for item in items:
-            identifier, state = item["deploymentId"], item["deploymentState"]
-            if identifier in known and state != attempt.seen.get(identifier, (state,))[0]:
-                self.observe(attempt, identifier, state)
-                raise Stop(f"Deployment {identifier} is {state} by now. Nothing was sent. Next: status")
-            if identifier not in known:
-                raise Stop(f"Central has another deployment of this version: {item['deploymentName']}, "
-                           f"ID {identifier}, {state}. "
-                           "If an upload of this attempt was interrupted or lost, run: resolve --found ID. "
-                           "Otherwise drop it in the Central Portal")
+        for item in others:
+            raise Stop(f"Central has another deployment of this version: {item['deploymentName']}, "
+                       f"ID {item['deploymentId']}, {item['deploymentState']}. "
+                       "If an upload of this attempt was interrupted or lost, run: resolve --found ID. "
+                       "Otherwise drop it in the Central Portal")
 
     def make_room_for_key(self, attempt, state):
         """A new signing key replaces the attempt: wait for Central's check, then drop what it has."""
@@ -493,6 +514,7 @@ class Release:
     def resolve(self, found=None):
         self.stop_if_published()
         attempt = self.current()
+        self.describe(attempt)
         interrupted, lost = attempt.record["uploadRequested"], attempt.record["lostUploads"]
         if not interrupted and not (found and lost):
             raise Stop("No upload was interrupted. Next: status")
@@ -525,9 +547,8 @@ class Release:
         if self.is_published():
             self.say(f"{self.version}: PUBLISHED\n{NEXT_STEP['PUBLISHED']}")
             return "PUBLISHED"
+        self.stop_at_other_deployments(attempt)
         attempt = attempt or self.current()
-        if state in (GONE, LOST):
-            self.stop_at_other_deployments()
         self.say(f"Attempt {attempt.record['attempt']} of {self.version}: {state}\nName {attempt.name}")
         self.show_deployments(attempt)
         self.say(self.next_step(attempt, state))
@@ -595,7 +616,7 @@ class Release:
                            "Next: status")
             identifier = max(reversed(possible), key=lambda item: (
                 attempt.deployment(item)["dropRequested"], attempt.seen[item][0] == "FAILED"))
-            seen = attempt.seen
+            before = attempt.states()
             self.show_deployments(attempt)
             if attempt.record["lostUploads"]:
                 self.say(NEXT_STEP[LOST])
@@ -604,7 +625,7 @@ class Release:
                 raise Stop("Not confirmed. Nothing was sent")
             self.stop_if_published()
             self.describe(attempt)
-            if attempt.seen != seen:
+            if attempt.states() != before:
                 raise Stop("Central's answer changed in the meantime. Nothing was sent. Next: status")
             attempt.mark(identifier, dropRequested=True)
             self.central.request("DELETE", f"deployment/{identifier}", expect=204)
@@ -657,9 +678,11 @@ def reviewed_commit(source):
 
     if git("status", "--porcelain"):
         raise Stop("The source tree has changes. Use a clean checkout of the release commit")
-    git("fetch", "--quiet", "https://github.com/nick-cobra/cobra-ui.git", "main")
+    # By its ID, because another git command could replace FETCH_HEAD in the meantime.
+    main_commit = git("ls-remote", SOURCE, "refs/heads/main").split()[0]
+    git("fetch", "--quiet", SOURCE, main_commit)
     commit = git("rev-parse", "HEAD")
-    if subprocess.run(["git", "-C", str(source), "merge-base", "--is-ancestor", commit, "FETCH_HEAD"]).returncode:
+    if subprocess.run(["git", "-C", str(source), "merge-base", "--is-ancestor", commit, main_commit]).returncode:
         raise Stop(f"{commit} is not on main. Only a reviewed commit can be published")
     return commit
 

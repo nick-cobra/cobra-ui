@@ -6,6 +6,7 @@ import json
 import os
 from pathlib import Path
 import re
+import subprocess
 import tempfile
 import threading
 import time
@@ -16,7 +17,7 @@ import zipfile
 
 import central_files
 import central_release
-from central_release import Central, Refused, Release, Stop, Unclear
+from central_release import Attempt, Central, Refused, Release, Stop, Unclear
 
 VERSION = "0.3.0"
 KEY, NEW_KEY = "A" * 40, "B" * 40
@@ -340,7 +341,7 @@ class StateTableTest(ReleaseTestCase):
         self.uploaded("PENDING")
         with mock.patch("time.sleep") as sleep:
             self.release().wait()
-        self.assertEqual([request for request in self.fake.requests if request != "published"], ["status"] * 3)
+        self.assertEqual([request for request in self.fake.requests if request == "status"], ["status"] * 3)
         self.assertEqual(sleep.call_count, 2)
         self.assertIn("VALIDATED", self.said[-2])
 
@@ -869,7 +870,7 @@ class GuardTest(ReleaseTestCase):
             next(iter(self.fake.deployments.values()))["state"] = "PUBLISHING"
 
         for action, answer, events in (("publish", VERSION, (becomes_public, second_deployment, changes)),
-                                       ("drop", "attempt 1", (becomes_public, changes))):
+                                       ("drop", "attempt 1", (becomes_public, second_deployment, changes))):
             for event in events:
                 with self.subTest(action=action, event=event.__name__):
                     self.start()
@@ -938,10 +939,69 @@ class GuardTest(ReleaseTestCase):
                     self.answers = [VERSION]
                     with mock.patch.object(Central, "deployments", return_value=listed):
                         self.assert_stops(self.release().publish, "Next: finish" if state == "PUBLISHED" else
-                                          f"is {state} by now" if recorded else "another deployment")
+                                          f"{state}: nothing was sent" if recorded else "another deployment")
                     self.assertEqual(self.release().published_since() is not None, state == "PUBLISHED")
                     self.assertEqual(self.record()["deployments"][0]["publishRequested"],
                                      recorded and state == "PUBLISHING")
+
+    def test_deployment_that_is_listed_but_not_described_is_not_gone(self):
+        self.uploaded("VALIDATED")
+        for action in (self.release().status, self.prepare, self.release().drop):
+            with mock.patch.object(Central, "status", return_value=None), self.assertRaisesRegex(Unclear, "lists"):
+                action()
+        self.assertFalse(self.record()["deployments"][0]["gone"])
+        self.assertEqual(self.release().status(), "VALIDATED")
+
+    def test_deployment_that_appears_again_is_not_gone_any_more(self):
+        self.uploaded("VALIDATED")
+        gone = dict(self.fake.deployments)
+        self.fake.deployments.clear()
+        self.assertEqual(self.release().status(), central_release.GONE)
+        self.assertTrue(self.record()["deployments"][0]["gone"])
+        self.fake.deployments.update(gone)
+        self.assertEqual(self.release().status(), "VALIDATED")
+        self.assert_stops(self.prepare, "not retired")
+        with mock.patch.object(Central, "deployments", return_value=[]):
+            self.assertEqual(self.release().status(), "VALIDATED")
+
+    def test_publication_counts_before_the_list_shows_it(self):
+        for recorded in (True, False):
+            with self.subTest(recorded):
+                self.start()
+                self.fake.first_state = "PUBLISHED"
+                with mock.patch.object(Central, "deployments", return_value=[]):
+                    if recorded:
+                        self.prepare()
+                        self.release().upload()
+                        self.release().status()
+                    else:
+                        self.prepare()
+                        self.fake.answers["upload"] = "delayed"
+                        with self.assertRaises(Unclear):
+                            self.release().upload()
+                        late = self.fake.late_upload()
+                        with mock.patch.object(Attempt, "add", side_effect=KeyboardInterrupt):
+                            with self.assertRaises(KeyboardInterrupt):
+                                self.release().resolve(found=late)
+                    self.assertIsNotNone(self.release().published_since())
+
+    def test_publication_in_the_list_counts_before_the_files_are_public(self):
+        for recorded in (True, False):
+            with self.subTest(recorded):
+                self.start()
+                self.uploaded("VALIDATED")
+                listed = [{"deploymentId": deployment_id(1 if recorded else 5),
+                           "deploymentName": self.record()["name"], "deploymentState": "PUBLISHED"}]
+                with mock.patch.object(Central, "deployments", return_value=listed):
+                    self.assert_stops(self.release().finish, "not public yet")
+                self.release().status()
+                self.assertIn("Next: finish", self.said[-1])
+
+    def test_status_names_a_late_copy_beside_the_recorded_deployment(self):
+        self.fake.first_state = "VALIDATED"
+        self.lose_two_uploads()
+        late = self.fake.late_upload()
+        self.assert_stops(self.release().status, f"ID {late}.*resolve --found ID")
 
     def test_status_names_a_lost_upload_that_has_appeared(self):
         self.prepare()
@@ -1204,6 +1264,39 @@ class GuardTest(ReleaseTestCase):
         self.assert_stops(lambda: self.release().resolve(found=deployment_id(8)), "has no deployment")
         self.assertEqual(self.record()["deployments"], [])
         self.fake.deployments.clear()
+
+    def test_only_a_clean_commit_on_the_public_main_branch_is_accepted(self):
+        def git(directory, *arguments):
+            return subprocess.check_output(
+                ["git", "-C", str(directory), "-c", "user.name=Test", "-c", "user.email=test@example.invalid",
+                 "-c", "commit.gpgsign=false", *arguments], text=True, stderr=subprocess.DEVNULL).strip()
+
+        public, checkout = self.root / "public", self.root / "checkout"
+        public.mkdir()
+        git(public, "init", "--quiet", "--initial-branch=main")
+        git(public, "commit", "--quiet", "--allow-empty", "-m", "first")
+        git(self.root, "clone", "--quiet", str(public), str(checkout))
+        first = git(checkout, "rev-parse", "HEAD")
+        git(public, "commit", "--quiet", "--allow-empty", "-m", "second")
+        with mock.patch.object(central_release, "SOURCE", str(public)):
+            self.assertEqual(central_release.reviewed_commit(checkout), first)
+            git(checkout, "commit", "--quiet", "--allow-empty", "-m", "not reviewed")
+            local = git(checkout, "rev-parse", "HEAD")
+            check_output = subprocess.check_output
+
+            def other_fetch(command, **options):
+                """Another git command that replaces FETCH_HEAD right after each fetch."""
+                result = check_output(command, **options)
+                if "fetch" in command:
+                    (checkout / ".git" / "FETCH_HEAD").write_text(f"{local}\t\tbranch 'other' of elsewhere\n")
+                return result
+
+            with mock.patch.object(subprocess, "check_output", other_fetch):
+                with self.assertRaisesRegex(Stop, "is not on main"):
+                    central_release.reviewed_commit(checkout)
+            (checkout / "file").write_text("change")
+            with self.assertRaisesRegex(Stop, "has changes"):
+                central_release.reviewed_commit(checkout)
 
     def test_two_commands_cannot_work_on_one_version(self):
         with self.release().lock():
