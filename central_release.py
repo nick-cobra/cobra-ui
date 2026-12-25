@@ -45,6 +45,7 @@ class Missing(Unclear):
     """Central answered 404."""
 
 
+PUBLISHED_THERE = "If one is PUBLISHING or PUBLISHED there, do not drop it, but run finish."
 # What can end a request, or the saving of its answer, half way.
 INTERRUPTIONS = (Unclear, OSError, KeyboardInterrupt)
 
@@ -186,10 +187,12 @@ class Central:
         if (str(answer.get("deploymentId")).lower(), answer.get("deploymentName")) != (deployment, name) \
                 or answer.get("deploymentState") not in STATES \
                 or not isinstance(answer.get("errors"), (dict, type(None))):
-            raise Unclear(f"Central's answer does not describe deployment {deployment}. If this does not change, drop "
-                          f"{name} in the Central Portal if it is there, and use a new version")
+            raise Unclear(f"Central's answer does not describe deployment {deployment}. If this does not change, look "
+                          f"in the Central Portal for {name}. {PUBLISHED_THERE} Otherwise drop it if it is there, and "
+                          "use a new version")
         if answer["deploymentState"] == "VALIDATED" and answer.get("errors"):
-            raise Unclear(f"Central says that deployment {deployment} is VALIDATED, and also that it has errors")
+            raise Unclear(f"Central says that deployment {deployment} is VALIDATED, and also that it has "
+                          "errors. If this does not change, drop it in the Central Portal. Next: prepare")
         return answer
 
     def is_published(self, module, version):
@@ -325,7 +328,7 @@ class Release:
         """What the maintainer does about a deployment that is not VALIDATED."""
         if not answer:
             return ("Central does not know this deployment. Look in the Central Portal, and drop every deployment of "
-                    "this version that is there. Next: prepare")
+                    f"this version that is there. {PUBLISHED_THERE} Otherwise the next step is prepare")
         if answer["deploymentState"] == "FAILED":
             return "Central refused the bundle. Drop it in the Central Portal. Next: prepare a corrected bundle"
         if answer["deploymentState"] in ("PUBLISHING", "PUBLISHED"):
@@ -334,7 +337,8 @@ class Release:
 
     def interrupted_upload(self, record):
         return ("The upload was started, and no deployment ID was saved. The bundle is never sent again. "
-                f"Look in the Central Portal for {record['name']} and drop it if it is there. Next: prepare")
+                f"Look in the Central Portal for {record['name']} and drop it if it is there. "
+                f"{PUBLISHED_THERE} Otherwise the next step is prepare")
 
     def prepare(self, key, build):
         records = self.records()
@@ -350,7 +354,7 @@ class Release:
                            "Drop it in the Central Portal. Next: prepare")
         if any(record["uploadStarted"] for record in records):
             self.say(f"An earlier upload of {self.version} was started. Look in the Central Portal and drop every "
-                     f"deployment of {self.version}")
+                     f"deployment of {self.version}. {PUBLISHED_THERE}")
             if self.confirm("Type 'none' when the Central Portal shows none: ").strip() != "none":
                 raise Stop("Not confirmed. Nothing was prepared")
         number = len(records) + 1
@@ -488,10 +492,9 @@ def export_reviewed(source, directory):
     with tempfile.TemporaryDirectory() as repository:
         git(repository, "init", "--quiet", "--bare", "--template=")
         git(repository, "fetch", "--quiet", SOURCE, "refs/heads/main:refs/heads/main")
-        try:
-            git(repository, "merge-base", "--is-ancestor", commit, "refs/heads/main", stderr=subprocess.DEVNULL)
-        except subprocess.CalledProcessError:
-            raise Stop(f"{commit} is not on main. Only a reviewed commit can be published") from None
+        # Only what main itself once was, and no commit from inside a merged branch.
+        if commit not in git(repository, "rev-list", "--first-parent", "refs/heads/main", text=True).split():
+            raise Stop(f"{commit} was never the state of main. Only a reviewed commit can be published")
         archive = git(repository, "archive", commit)
     directory.mkdir()
     subprocess.run(["tar", "-x", "-C", str(directory)], input=archive, check=True)

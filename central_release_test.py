@@ -395,7 +395,7 @@ class RefusalTest(ReleaseTestCase):
             self.fake.deployments[deployment_id(1)]["states"] = [state]
             self.assert_stops(self.publish, f"(?s)Nothing was sent. The deployment is {state}.*{step}")
         self.fake.deployments.clear()
-        self.assert_stops(self.publish, "The deployment is not there\nCentral does not know .* Next: prepare")
+        self.assert_stops(self.publish, "The deployment is not there\nCentral does not know .*next step is prepare")
 
     def test_publish_needs_the_version_typed(self):
         self.prepare()
@@ -492,13 +492,13 @@ class ProblemTest(ReleaseTestCase):
         """Ctrl-C during a request, and a full disk before and after each record is replaced."""
         self.prepare()
         with mock.patch.object(Central, "upload", side_effect=KeyboardInterrupt):
-            with self.assertRaisesRegex(Stop, "Stopped\nThe upload was started(?s:.*)Next: prepare"):
+            with self.assertRaisesRegex(Stop, "Stopped\nThe upload was started(?s:.*)the next step is prepare"):
                 self.upload()
         write = central_release.write_record
         for field, replaced, advice in (
                 ("uploadStarted", False, "Nothing was sent. Next: upload"),
-                ("uploadStarted", True, "The upload was started.* Next: prepare"),
-                ("deployment", False, "The upload was started.* Next: prepare"),
+                ("uploadStarted", True, "The upload was started.* the next step is prepare"),
+                ("deployment", False, "The upload was started.* the next step is prepare"),
                 ("deployment", True, "ID is saved. Next: upload"),
                 ("publishRequested", False, "Nothing was sent. Next: publish"),
                 ("publishRequested", True, "VALIDATED: publish it there")):
@@ -556,7 +556,7 @@ class ProblemTest(ReleaseTestCase):
         self.prepare()
         self.upload()
         self.fake.deployments.clear()
-        self.assert_stops(self.upload, "Look in the Central Portal, and drop every .* Next: prepare")
+        self.assert_stops(self.upload, "and drop every .* run finish. .*next step is prepare")
         self.answers = ["none"]
         self.prepare(NEW_KEY)
         self.upload()
@@ -713,7 +713,7 @@ class GuardTest(ReleaseTestCase):
             self.fake.answers["status"] = wrong
             for action in (self.upload, self.publish):
                 with self.subTest(wrong, action=action.__name__):
-                    self.assert_stops(action, f"does not describe.*drop {right['deploymentName']} in|not a JSON object",
+                    self.assert_stops(action, f"does not describe.*for {right['deploymentName']}. If|not a JSON object",
                                       Unclear)
         self.fake.answers["status"] = {**right, "errors": {"pkg": 42}}
         for action in (self.upload, self.publish):
@@ -912,11 +912,25 @@ class ReviewedCommitTest(unittest.TestCase):
 
     def test_changes_and_unreviewed_commits_are_refused(self):
         self.commit(self.checkout, "not reviewed")
-        with self.assertRaisesRegex(Stop, "is not on main"):
+        with self.assertRaisesRegex(Stop, "was never the state of main"):
             self.export()
         (self.checkout / "other").touch()
         with self.assertRaisesRegex(Stop, "has changes"):
             self.export()
+
+    def test_a_commit_inside_a_merged_branch_is_refused(self):
+        self.git(self.public, "checkout", "--quiet", "-b", "branch")
+        inside = self.commit(self.public, "half done")
+        self.commit(self.public, "done")
+        self.git(self.public, "checkout", "--quiet", "main")
+        self.git(self.public, "merge", "--quiet", "--no-ff", "-m", "merge", "branch")
+        merged = self.git(self.public, "rev-parse", "HEAD")
+        self.git(self.checkout, "fetch", "--quiet", "origin")
+        self.git(self.checkout, "checkout", "--quiet", inside)
+        with self.assertRaisesRegex(Stop, "was never the state of main"):
+            self.export()
+        self.git(self.checkout, "checkout", "--quiet", merged)
+        self.assertEqual(self.export(), (merged, "done"))
 
     def test_git_settings_cannot_replace_the_commit_or_its_files(self):
         fork = self.root / "fork"
@@ -939,7 +953,7 @@ class ReviewedCommitTest(unittest.TestCase):
             self.git(self.checkout, "replace", "-d", self.reviewed)
             self.assertEqual(self.export(), (self.reviewed, "reviewed"))
             self.git(self.checkout, "checkout", "--quiet", local)
-            with self.assertRaisesRegex(Stop, "is not on main"):
+            with self.assertRaisesRegex(Stop, "was never the state of main"):
                 self.export()
 
     def test_the_maintainers_git_variables_are_not_passed_on(self):
