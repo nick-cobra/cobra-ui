@@ -11,8 +11,14 @@ subprojects {
     version = "0.2.2"
 
     plugins.withId("maven-publish") {
+        // Maven Central asks for documentation beside every published jar. This one holds the README and the guide.
+        val documentationJar = tasks.register<Jar>("documentationJar") {
+            archiveClassifier.set("javadoc")
+            from(rootProject.files("README.md", "LICENSE", "docs/components-and-navigation.md"))
+        }
         extensions.configure<PublishingExtension> {
             publications.withType<MavenPublication>().configureEach {
+                artifact(documentationJar)
                 pom {
                     name.set(project.name)
                     description.set("A mobile UI and navigation toolkit for Compose Multiplatform")
@@ -23,9 +29,17 @@ subprojects {
                             url.set("https://opensource.org/license/mit")
                         }
                     }
+                    developers {
+                        developer {
+                            id.set("nick-cobra")
+                            name.set("CobraHQ")
+                            url.set("https://github.com/nick-cobra")
+                        }
+                    }
                     scm {
                         url.set("https://github.com/nick-cobra/cobra-ui")
                         connection.set("scm:git:https://github.com/nick-cobra/cobra-ui.git")
+                        developerConnection.set("scm:git:ssh://git@github.com/nick-cobra/cobra-ui.git")
                     }
                 }
             }

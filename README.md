@@ -25,7 +25,14 @@ Cobra UI 0.2.2 supports Android API 26+ and iOS 16+. The sample uses Kotlin 2.4.
 
 ### Kotlin
 
-Get the `mavenRepository` value from the [v0.2.2 release manifest](https://github.com/nick-cobra/cobra-ui/releases/tag/v0.2.2). Set it as `cobraUiMavenRepository` in your Gradle properties. Add the following inside the existing `dependencyResolutionManagement.repositories` block in `settings.gradle.kts`.
+**From 0.3.0:** add either or both dependencies to your shared module's `commonMain.dependencies`. The packages are on Maven Central, so the usual `google()` and `mavenCentral()` repositories are enough.
+
+```kotlin
+implementation("io.github.nick-cobra:cobra-ui:0.3.0")
+implementation("io.github.nick-cobra:cobra-navigation:0.3.0")
+```
+
+**0.2.2, the current release,** is not on Maven Central. Get the `mavenRepository` value from the [v0.2.2 release manifest](https://github.com/nick-cobra/cobra-ui/releases/tag/v0.2.2). Set it as `cobraUiMavenRepository` in your Gradle properties. Add the following inside the existing `dependencyResolutionManagement.repositories` block in `settings.gradle.kts`.
 
 ```kotlin
 exclusiveContent {

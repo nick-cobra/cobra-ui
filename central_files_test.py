@@ -1,0 +1,143 @@
+"""Check the rules for a Maven Central bundle against generated files, without Gradle or a real signing key."""
+import hashlib
+from pathlib import Path
+import tempfile
+import unittest
+import zipfile
+
+import central_files
+
+VERSION = "0.3.0"
+KEY = "A" * 40
+POM = """<project xmlns="http://maven.apache.org/POM/4.0.0">
+  <groupId>io.github.nick-cobra</groupId><artifactId>{module}</artifactId><version>{version}</version>
+  <name>{module}</name><description>A toolkit</description><url>https://example.invalid</url>
+  <licenses><license><name>MIT</name><url>https://example.invalid/mit</url></license></licenses>
+  <developers><developer><name>CobraHQ</name><url>https://example.invalid/dev</url></developer></developers>
+  <scm><connection>scm:git:a</connection><developerConnection>scm:git:b</developerConnection><url>https://example.invalid/scm</url></scm>
+</project>
+"""
+
+
+def write(path, content):
+    path.write_bytes(content)
+    for algorithm in ("md5", "sha1"):
+        path.with_name(f"{path.name}.{algorithm}").write_text(hashlib.new(algorithm, content).hexdigest())
+
+
+def write_repository(root, version=VERSION):
+    for module in central_files.modules():
+        directory = root / central_files.GROUP_PATH / module / version
+        directory.mkdir(parents=True)
+        write(directory / f"{module}-{version}.pom", POM.format(module=module, version=version).encode())
+        write(directory / f"{module}-{version}.module", b"{}")
+        for kind in ("sources", "javadoc"):
+            archive = root / "archive.jar"
+            with zipfile.ZipFile(archive, "w") as file:
+                file.writestr("README.md", kind)
+            write(directory / f"{module}-{version}-{kind}.jar", archive.read_bytes())
+            archive.unlink()
+        (directory.parent / "maven-metadata.xml").write_text("<metadata/>")
+
+
+def fake_sign(path, key):
+    path.with_name(path.name + ".asc").write_text(f"{key} {central_files.digest(path)}")
+
+
+def fake_verify(path, key):
+    signature = path.with_name(path.name + ".asc")
+    return signature.is_file() and signature.read_text() == f"{key} {central_files.digest(path)}"
+
+
+class CentralFilesTest(unittest.TestCase):
+    def setUp(self):
+        directory = tempfile.TemporaryDirectory()
+        self.addCleanup(directory.cleanup)
+        self.root = Path(directory.name)
+        self.repository = self.root / "maven"
+        self.repository.mkdir()
+        write_repository(self.repository)
+
+    def file(self, name, module="cobra-ui"):
+        return self.repository / central_files.GROUP_PATH / module / VERSION / f"{module}-{VERSION}{name}"
+
+    def check(self):
+        central_files.check_files(self.repository, VERSION)
+
+    def bundle(self, signer=fake_sign):
+        output = self.root / "output"
+        output.mkdir()
+        return central_files.create_bundle(self.repository, VERSION, KEY, output, signer=signer, verify=fake_verify)
+
+    def test_complete_files_are_accepted(self):
+        self.check()
+
+    def test_each_missing_pom_element_is_refused(self):
+        elements = {
+            "<name>cobra-ui</name>": "name", "<description>A toolkit</description>": "description",
+            "<url>https://example.invalid</url>": "url", "<name>MIT</name>": "licenses/license/name",
+            "<url>https://example.invalid/mit</url>": "licenses/license/url",
+            "<name>CobraHQ</name>": "developers/developer/name",
+            "<url>https://example.invalid/dev</url>": "developers/developer/url",
+            "<connection>scm:git:a</connection>": "scm/connection",
+            "<developerConnection>scm:git:b</developerConnection>": "scm/developerConnection",
+            "<url>https://example.invalid/scm</url>": "scm/url",
+        }
+        complete = self.file(".pom").read_text()
+        for element, name in elements.items():
+            with self.subTest(name):
+                self.assertIn(element, complete)
+                write(self.file(".pom"), complete.replace(element, "").encode())
+                with self.assertRaisesRegex(ValueError, f"no {name}$"):
+                    self.check()
+
+    def test_pom_of_another_version_is_refused(self):
+        write(self.file(".pom"), POM.format(module="cobra-ui", version="0.2.2").encode())
+        with self.assertRaisesRegex(ValueError, "version is 0.2.2"):
+            self.check()
+
+    def test_missing_sources_or_documentation_is_refused_for_every_module(self):
+        for module in central_files.modules():
+            for kind in ("sources", "javadoc"):
+                with self.subTest(module=module, kind=kind):
+                    path = self.file(f"-{kind}.jar", module)
+                    content = path.read_bytes()
+                    path.unlink()
+                    with self.assertRaisesRegex(ValueError, f"Missing {module}-{VERSION}-{kind}.jar"):
+                        self.check()
+                    path.write_bytes(content)
+
+    def test_empty_documentation_is_refused(self):
+        with zipfile.ZipFile(self.file("-javadoc.jar"), "w") as archive:
+            archive.writestr("META-INF/MANIFEST.MF", "Manifest-Version: 1.0")
+        with self.assertRaisesRegex(ValueError, "is empty"):
+            self.check()
+
+    def test_wrong_or_missing_checksum_is_refused(self):
+        self.file(".module.md5").write_text("0" * 32)
+        with self.assertRaisesRegex(ValueError, "md5 checksum"):
+            self.check()
+        self.file(".module.md5").unlink()
+        with self.assertRaisesRegex(ValueError, "md5 checksum"):
+            self.check()
+
+    def test_bundle_has_every_module_signed_and_no_repository_metadata(self):
+        files = self.bundle()
+        self.assertEqual({path.split("/")[3] for path in files}, set(central_files.modules()))
+        self.assertFalse([path for path in files if "maven-metadata" in path])
+        for path in files:
+            if not path.endswith((".asc", ".md5", ".sha1")):
+                self.assertIn(path + ".asc", files)
+        self.assertEqual(files, central_files.bundle_files(self.root / "output/bundle.zip"))
+
+    def test_bundle_with_an_unsigned_file_is_refused(self):
+        with self.assertRaisesRegex(ValueError, "no valid signature"):
+            self.bundle(signer=lambda path, key: None if path.suffix == ".module" else fake_sign(path, key))
+
+    def test_bundle_signed_by_another_key_is_refused(self):
+        with self.assertRaisesRegex(ValueError, "no valid signature"):
+            self.bundle(signer=lambda path, key: fake_sign(path, "B" * 40))
+
+
+if __name__ == "__main__":
+    unittest.main()

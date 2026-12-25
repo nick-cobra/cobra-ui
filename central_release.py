@@ -1,0 +1,474 @@
+#!/usr/bin/env python3
+"""Publish one version of Cobra UI to Maven Central. docs/releasing.md explains the steps and the states."""
+
+import argparse
+import base64
+import contextlib
+import fcntl
+import hashlib
+import json
+import os
+from pathlib import Path
+import re
+import shutil
+import subprocess
+import sys
+import time
+import urllib.error
+import urllib.parse
+import urllib.request
+
+import central_files
+
+API = "https://central.sonatype.com/api/v1/publisher"
+PUBLIC = "https://repo1.maven.org/maven2"
+FIRST_VERSION = (0, 3, 0)
+# Answers to an upload with which Central documents that it created no deployment.
+UPLOAD_REFUSED = (400, 401, 403, 413)
+
+NOT_UPLOADED = "NOT_UPLOADED"
+INTERRUPTED = "UPLOAD_INTERRUPTED"
+GONE = "GONE"
+NEXT_STEP = {
+    NOT_UPLOADED: "Nothing is uploaded. Next: upload.",
+    INTERRUPTED: "An upload was interrupted before Central returned its deployment ID. Look in the Central Portal for "
+                 "a deployment with this attempt's name. If it is there, run: resolve --found ID. "
+                 "If it is not, run: resolve --not-found",
+    "PENDING": "Central has not checked the bundle yet. Ask again later: status.",
+    "VALIDATING": "Central is checking the bundle. Ask again later: status.",
+    "VALIDATED": "Central accepted the bundle. Next: publish, or drop.",
+    "FAILED": "Central refused the bundle. Next: drop. After that, a corrected bundle can be a new attempt.",
+    "PUBLISHING": "Central is publishing the version. Ask again later: status.",
+    "PUBLISHED": "The version is published and final. Next: finish.",
+    GONE: "Central has no such deployment. Next: prepare a new attempt.",
+}
+
+
+class Stop(Exception):
+    """The command may not go on. The message says why, and what is allowed."""
+
+
+class Refused(Exception):
+    def __init__(self, status, message):
+        super().__init__(f"Central answered {status}: {message}")
+        self.status = status
+
+
+class Unclear(Exception):
+    """The request may or may not have reached Central."""
+
+
+class NoRedirect(urllib.request.HTTPRedirectHandler):
+    # A redirect would take the token to another address.
+    def redirect_request(self, *_):
+        return None
+
+
+def read_token(path):
+    path = Path(path)
+    if not path.is_file():
+        raise Stop(f"No publishing token: write its username and password on two lines in {path}, with mode 600")
+    if path.stat().st_mode & 0o077:
+        raise Stop(f"Other users can read {path}. Set its mode to 600")
+    lines = path.read_text().split()
+    if len(lines) != 2:
+        raise Stop(f"{path} must hold the token's username and password on two lines")
+    return ":".join(lines)
+
+
+class Central:
+    def __init__(self, token, api=API, public=PUBLIC):
+        self.api = api
+        self.public = public
+        self.authorization = "Bearer " + base64.b64encode(token.encode()).decode()
+        self.opener = urllib.request.build_opener(NoRedirect)
+
+    def request(self, method, path, query=None, body=None, content_type=None):
+        url = f"{self.api}/{path}" + (f"?{urllib.parse.urlencode(query)}" if query else "")
+        headers = {"Authorization": self.authorization}
+        if content_type:
+            headers["Content-Type"] = content_type
+        try:
+            with self.opener.open(urllib.request.Request(url, body, headers, method=method), timeout=600) as answer:
+                return answer.read().decode()
+        except urllib.error.HTTPError as error:
+            with error:
+                message = error.read(2000).decode(errors="replace")
+            if 400 <= error.code < 500:
+                raise Refused(error.code, message) from None
+            raise Unclear(f"Central answered {error.code}: {message}") from None
+        except (OSError, ValueError) as error:
+            raise Unclear(f"No answer from Central: {error}") from None
+
+    def json(self, *arguments, **options):
+        answer = self.request(*arguments, **options)
+        try:
+            data = json.loads(answer)
+        except ValueError:
+            data = None
+        if not isinstance(data, dict):
+            raise Unclear("Central's answer is not a JSON object")
+        return data
+
+    def upload(self, name, bundle):
+        boundary = hashlib.sha256(name.encode()).hexdigest()
+        body = b"".join((
+            f'--{boundary}\r\nContent-Disposition: form-data; name="bundle"; filename="bundle.zip"\r\n'
+            "Content-Type: application/octet-stream\r\n\r\n".encode(),
+            bundle, f"\r\n--{boundary}--\r\n".encode(),
+        ))
+        return self.request("POST", "upload", {"name": name, "publishingType": "USER_MANAGED"}, body,
+                            f"multipart/form-data; boundary={boundary}").strip()
+
+    def status(self, deployment):
+        """The deployment's description, or None when Central has no such deployment."""
+        try:
+            return self.json("POST", "status", {"id": deployment})
+        except Refused as error:
+            if error.status == 404:
+                return None
+            raise
+
+    def deployments(self, prefix):
+        found, page = [], 0
+        while True:
+            answer = self.json("GET", "deployments", {"deploymentName": prefix, "page": page, "size": 100})
+            if not isinstance(answer.get("deployments"), list) or not isinstance(answer.get("pageCount"), int):
+                raise Unclear("Central's list of deployments has an unknown form")
+            found += [item for item in answer["deployments"] if item.get("deploymentName", "").startswith(prefix)]
+            page += 1
+            if page >= answer["pageCount"]:
+                return found
+
+    def is_published(self, module, version):
+        answer = self.json("GET", "published", {"namespace": central_files.GROUP, "name": module, "version": version})
+        if not isinstance(answer.get("published"), bool):
+            raise Unclear("Central did not say whether the version is published")
+        return answer["published"]
+
+    def public_file(self, path):
+        """The public bytes of PATH, read without the token, or None when it is not there."""
+        try:
+            with urllib.request.urlopen(f"{self.public}/{path}", timeout=120) as answer:
+                return answer.read()
+        except urllib.error.HTTPError as error:
+            with error:
+                if error.code == 404:
+                    return None
+            raise Unclear(f"{path}: the public repository answered {error.code}") from None
+        except OSError as error:
+            raise Unclear(f"{path}: {error}") from None
+
+
+class Attempt:
+    """One recorded bundle and what was asked of Central for it."""
+
+    def __init__(self, directory):
+        self.directory = directory
+        self.record = json.loads((directory / "record.json").read_text())
+
+    def save(self, **changes):
+        record = {**self.record, **changes}
+        write_record(self.directory, record)
+        self.record = record
+
+    @property
+    def name(self):
+        return self.record["name"]
+
+    def bundle(self):
+        """The recorded bytes. Anything else is never sent."""
+        content = (self.directory / "bundle.zip").read_bytes()
+        if hashlib.sha256(content).hexdigest() != self.record["sha256"]:
+            raise Stop(f"{self.directory / 'bundle.zip'} is not the recorded bundle. Nothing was sent")
+        return content
+
+
+def write_record(directory, record):
+    temporary = directory / "record.json.new"
+    with temporary.open("w") as file:
+        json.dump(record, file, indent=2)
+        file.write("\n")
+        file.flush()
+        os.fsync(file.fileno())
+    os.replace(temporary, directory / "record.json")
+
+
+class Release:
+    def __init__(self, version, state, central, confirm=input, say=print):
+        if not re.fullmatch(r"\d+\.\d+\.\d+", version):
+            raise Stop("Use a released version, such as 0.3.0")
+        if tuple(map(int, version.split("."))) < FIRST_VERSION:
+            raise Stop("0.3.0 is the first version on Maven Central")
+        self.version = version
+        self.directory = Path(state) / version
+        self.central = central
+        self.confirm = confirm
+        self.say = say
+
+    @contextlib.contextmanager
+    def lock(self):
+        self.directory.mkdir(parents=True, exist_ok=True, mode=0o700)
+        with (self.directory / "lock").open("w") as file:
+            try:
+                fcntl.flock(file, fcntl.LOCK_EX | fcntl.LOCK_NB)
+            except BlockingIOError:
+                raise Stop("Another command is working on this version") from None
+            yield
+
+    @property
+    def prefix(self):
+        return f"cobra-ui-{self.version}-attempt-"
+
+    def attempts(self):
+        paths = self.directory.glob("attempt-*/record.json")
+        return sorted((Attempt(path.parent) for path in paths), key=lambda attempt: attempt.record["attempt"])
+
+    def current(self):
+        attempts = self.attempts()
+        if not attempts:
+            raise Stop("There is no attempt yet. Next: prepare")
+        if attempts[-1].record["retired"]:
+            raise Stop("The last attempt is retired. Next: prepare a new attempt")
+        return attempts[-1]
+
+    def describe(self, attempt):
+        """The attempt's state, and Central's description of its deployment."""
+        deployment = attempt.record["deployment"]
+        if deployment is None:
+            return (INTERRUPTED if attempt.record["uploadRequested"] else NOT_UPLOADED), None
+        answer = self.central.status(deployment)
+        if answer is None:
+            return GONE, None
+        if answer.get("deploymentName") != attempt.name or answer.get("deploymentState") not in NEXT_STEP:
+            raise Unclear(f"Central's description of deployment {deployment} does not fit this attempt")
+        return answer["deploymentState"], answer
+
+    def stop_if_published(self):
+        published = [module for module in central_files.modules() if self.central.is_published(module, self.version)]
+        if published:
+            raise Stop(f"{self.version} is already on Maven Central ({', '.join(published)}). Next: finish")
+
+    def stop_at_other_deployments(self, allowed=None):
+        """Central's own list also shows an upload whose ID was never recorded."""
+        for item in self.central.deployments(self.prefix):
+            if item.get("deploymentId") != allowed:
+                raise Stop(f"Central has another deployment of this version: {item.get('deploymentName')}, "
+                           f"ID {item.get('deploymentId')}, {item.get('deploymentState')}. "
+                           "Drop it in the Central Portal first, or record it with resolve --found if an "
+                           "interrupted upload of this attempt made it")
+
+    def prepare(self, commit, key, build):
+        self.stop_if_published()
+        attempts = self.attempts()
+        waiting = [attempt for attempt in attempts if not attempt.record["retired"]]
+        for attempt in waiting:
+            state, _ = self.describe(attempt)
+            if state not in (NOT_UPLOADED, GONE):
+                raise Stop(f"Attempt {attempt.record['attempt']} is not retired ({state}). {NEXT_STEP[state]}")
+        self.stop_at_other_deployments()
+        for attempt in waiting:
+            attempt.save(retired=True)
+        number = len(attempts) + 1
+        # Until the rename below, an interrupted build is no attempt.
+        workspace = self.directory / "preparing"
+        shutil.rmtree(workspace, ignore_errors=True)
+        workspace.mkdir()
+        files = build(workspace)
+        sha256 = central_files.digest(workspace / "bundle.zip")
+        write_record(workspace, {
+            "version": self.version, "attempt": number, "name": f"{self.prefix}{number}-{sha256}",
+            "commit": commit, "key": key, "sha256": sha256, "files": files,
+            "uploadRequested": False, "deployment": None, "dropRequested": False,
+            "retired": False, "finished": False,
+        })
+        os.rename(workspace, self.directory / f"attempt-{number}")
+        self.say(f"Attempt {number} of {self.version} is recorded, and nothing is uploaded.\n"
+                 f"Commit {commit}\nBundle SHA-256 {sha256}\nNext: upload")
+
+    def upload(self):
+        attempt = self.current()
+        state, _ = self.describe(attempt)
+        if state != NOT_UPLOADED:
+            raise Stop(f"{state}: nothing was sent. {NEXT_STEP[state]}")
+        bundle = attempt.bundle()
+        self.stop_if_published()
+        self.stop_at_other_deployments()
+        attempt.save(uploadRequested=True)
+        try:
+            deployment = self.central.upload(attempt.name, bundle)
+        except Refused as error:
+            if error.status not in UPLOAD_REFUSED:
+                raise
+            attempt.save(uploadRequested=False)
+            raise Stop(f"Central refused the upload and made no deployment. {error}") from None
+        if not re.fullmatch(r"[0-9A-Za-z-]+", deployment):
+            raise Unclear("Central's answer to the upload is not a deployment ID")
+        attempt.save(deployment=deployment)
+        self.say(f"Uploaded as deployment {deployment}. It is only checked, not published. Next: status")
+
+    def resolve(self, found=None):
+        attempt = self.current()
+        state, _ = self.describe(attempt)
+        if state != INTERRUPTED:
+            raise Stop(f"No upload was interrupted ({state}). {NEXT_STEP[state]}")
+        if found:
+            answer = self.central.status(found)
+            if answer is None or answer.get("deploymentName") != attempt.name:
+                raise Stop(f"Deployment {found} is not named {attempt.name}")
+            attempt.save(deployment=found)
+        else:
+            self.stop_at_other_deployments()
+            attempt.save(uploadRequested=False)
+        self.status()
+
+    def status(self):
+        attempt = self.current()
+        state, answer = self.describe(attempt)
+        self.say(f"Attempt {attempt.record['attempt']} of {self.version}: {state}\nName {attempt.name}")
+        if state == "FAILED":
+            self.say(json.dumps(answer.get("errors"), indent=2))
+        if attempt.record["dropRequested"] and state in ("VALIDATED", "FAILED"):
+            self.say("A drop was requested and Central has not confirmed it. Next: drop")
+        else:
+            self.say(NEXT_STEP[state])
+        return state
+
+    def wait(self, seconds=15):
+        while self.status() in ("PENDING", "VALIDATING", "PUBLISHING"):
+            time.sleep(seconds)
+
+    def publish(self):
+        attempt = self.current()
+        state, _ = self.describe(attempt)
+        if state != "VALIDATED":
+            raise Stop(f"{state}: nothing was sent. {NEXT_STEP[state]}")
+        if attempt.record["dropRequested"]:
+            raise Stop("A drop of this attempt was requested. Next: drop")
+        self.stop_if_published()
+        self.stop_at_other_deployments(allowed=attempt.record["deployment"])
+        self.say(f"Commit {attempt.record['commit']}\nBundle SHA-256 {attempt.record['sha256']}\n"
+                 "A published version can never be changed or removed.")
+        if self.confirm(f"Type {self.version} to publish it: ").strip() != self.version:
+            raise Stop("Not confirmed. Nothing was sent")
+        self.central.request("POST", f"deployment/{attempt.record['deployment']}")
+        self.say("Central is publishing the version. Next: status, and finish once it is PUBLISHED")
+
+    def drop(self):
+        attempt = self.current()
+        state, _ = self.describe(attempt)
+        if state in ("VALIDATED", "FAILED"):
+            number = f"attempt {attempt.record['attempt']}"
+            if self.confirm(f"Type '{number}' to drop it: ").strip() != number:
+                raise Stop("Not confirmed. Nothing was sent")
+            attempt.save(dropRequested=True)
+            self.central.request("DELETE", f"deployment/{attempt.record['deployment']}")
+            state, _ = self.describe(attempt)
+            if state != GONE:
+                raise Stop(f"Central has not confirmed the drop yet ({state}). Run drop again")
+        elif state != GONE:
+            raise Stop(f"{state}: nothing was sent. {NEXT_STEP[state]}")
+        self.stop_if_published()
+        attempt.save(retired=True)
+        self.say("Central confirmed that the deployment is gone. The attempt is retired. Next: prepare a new attempt")
+
+    def finish(self):
+        attempts = self.attempts()
+        if not attempts:
+            raise Stop("There is no recorded bundle to compare with")
+        attempt = attempts[-1]
+        if not any(self.central.is_published(module, self.version) for module in central_files.modules()):
+            state, _ = self.describe(attempt)
+            if state != "PUBLISHED":
+                raise Stop(f"{self.version} is not published. {NEXT_STEP[state]}")
+        missing, different = [], []
+        for path, sha256 in attempt.record["files"].items():
+            content = self.central.public_file(path)
+            if content is None:
+                missing.append(path)
+            elif hashlib.sha256(content).hexdigest() != sha256:
+                different.append(path)
+        if different:
+            raise Stop("These public files are not the recorded ones. Do not repair this version, use a new one:\n"
+                       + "\n".join(different))
+        if missing:
+            raise Stop("These files are not public yet. Run finish again later:\n" + "\n".join(missing))
+        attempt.save(finished=True)
+        self.say(f"All {len(attempt.record['files'])} public files of {self.version} match the recorded bundle")
+
+
+def reviewed_commit(source):
+    """HEAD, when the tree is clean and the commit is on the public main branch."""
+    def git(*arguments):
+        return subprocess.check_output(["git", "-C", str(source), *arguments], text=True).strip()
+
+    if git("status", "--porcelain"):
+        raise Stop("The source tree has changes. Use a clean checkout of the release commit")
+    git("fetch", "--quiet", "https://github.com/nick-cobra/cobra-ui.git", "main")
+    commit = git("rev-parse", "HEAD")
+    if subprocess.run(["git", "-C", str(source), "merge-base", "--is-ancestor", commit, "FETCH_HEAD"]).returncode:
+        raise Stop(f"{commit} is not on main. Only a reviewed commit can be published")
+    return commit
+
+
+def build_bundle(source, commit, version, key, gradle, workspace):
+    """Build COMMIT, not the working directory, and pack it."""
+    exported = workspace / "source"
+    exported.mkdir()
+    archive = subprocess.run(["git", "-C", str(source), "archive", commit], stdout=subprocess.PIPE, check=True)
+    subprocess.run(["tar", "-x", "-C", str(exported)], input=archive.stdout, check=True)
+    verified = workspace / "verified"
+    subprocess.run([sys.executable, str(exported / "verify_packaging.py"), "--check-contracts", "--version", version,
+                    "--gradle", gradle, "--output", str(verified)], check=True)
+    files = central_files.create_bundle(verified / "maven", version, key, workspace)
+    for directory in (exported, verified, workspace / "repository"):
+        shutil.rmtree(directory)
+    return files
+
+
+def main():
+    home = Path.home() / ".cobra-ui"
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--version", required=True)
+    parser.add_argument("--state", type=Path, default=home / "central", help="Where bundles and records are kept")
+    parser.add_argument("--token", type=Path, default=home / "central-token",
+                        help="A file with the token's username and password on two lines, readable only by you")
+    commands = parser.add_subparsers(dest="command", required=True)
+    prepare = commands.add_parser("prepare", help="Build, sign and record a new attempt. Uploads nothing")
+    prepare.add_argument("--key", required=True, help="The full fingerprint of the signing key, in GnuPG's keyring")
+    prepare.add_argument("--gradle", default="gradle", help="Gradle 9.7.0")
+    commands.add_parser("upload", help="Send the recorded bundle to be checked. Publishes nothing")
+    status = commands.add_parser("status", help="Ask Central for the state and show the next step")
+    status.add_argument("--wait", action="store_true", help="Ask again until Central has finished")
+    resolve = commands.add_parser("resolve", help="Record what the Central Portal shows after an interrupted upload")
+    answer = resolve.add_mutually_exclusive_group(required=True)
+    answer.add_argument("--found", metavar="ID", help="The deployment with this attempt's name")
+    answer.add_argument("--not-found", action="store_true", help="The portal has no deployment with that name")
+    commands.add_parser("publish", help="Publish the checked bundle, after you confirm. This is final")
+    commands.add_parser("drop", help="Drop a checked or refused bundle, after you confirm")
+    commands.add_parser("finish", help="Compare the public files with the recorded bundle")
+    args = parser.parse_args()
+    try:
+        release = Release(args.version, args.state, Central(read_token(args.token)))
+        with release.lock():
+            if args.command == "prepare":
+                if not re.fullmatch(r"[0-9A-F]{40}", args.key):
+                    raise Stop("Pass the key's full fingerprint: 40 characters, without spaces")
+                source = Path(__file__).resolve().parent
+                commit = reviewed_commit(source)
+                release.prepare(commit, args.key, lambda workspace: build_bundle(
+                    source, commit, args.version, args.key, args.gradle, workspace))
+            elif args.command == "status" and args.wait:
+                release.wait()
+            elif args.command == "resolve":
+                release.resolve(args.found)
+            else:
+                getattr(release, args.command)()
+    except (Refused, Unclear) as error:
+        sys.exit(f"{error}\nNext: status")
+    except (Stop, ValueError) as error:
+        sys.exit(str(error))
+
+
+if __name__ == "__main__":
+    main()

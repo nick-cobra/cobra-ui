@@ -40,8 +40,10 @@ default branch.
 ## Development
 
 Run the tests with `python3 -m unittest verify_packaging_test release_ref_test` before pushing. CI runs the same command.
+After a change to the publishing tools, also run `python3 -m unittest central_files_test central_release_test check_install_test`.
 
 ## Releases
 
 Releases are tagged and recorded in `CHANGELOG.md`. Nothing is published to a
-package registry automatically.
+package registry automatically. Never run `central_release.py upload`, `publish` or `drop` without the owner's
+explicit yes for that version.
