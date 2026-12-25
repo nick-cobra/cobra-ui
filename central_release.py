@@ -125,10 +125,12 @@ def are_packages_of(name, purls):
     """Whether every package that Central found in this deployment is ours and has the version in its name."""
     version = name[len("cobra-ui-"):name.index("-attempt-")]
     modules = "|".join(central_files.modules())
+    qualifier = r"[a-z][\w.-]*=([\w.~:/-]|%[0-9a-fA-F]{2})+"
     package = (rf"pkg:maven/{re.escape(central_files.GROUP)}/({modules})@{re.escape(version)}"
-               r"(\?[a-z][\w.-]*=[\w.~:/%-]+(&[a-z][\w.-]*=[\w.~:/%-]+)*)?")
+               rf"(\?{qualifier}(&{qualifier})*)?")
+    repeated = r"[?&]([^=]+)=.*&\1="
     return purls is None or isinstance(purls, list) and all(
-        isinstance(purl, str) and re.fullmatch(package, purl) for purl in purls)
+        isinstance(purl, str) and re.fullmatch(package, purl) and not re.search(repeated, purl) for purl in purls)
 
 
 def is_reasons(errors):
@@ -267,8 +269,9 @@ class Central:
                 or answer.get("deploymentState") not in STATES \
                 or not is_reasons(answer.get("errors")) or not are_packages_of(name, answer.get("purls")):
             raise Unusable(f"Central's answer does not describe deployment {deployment}")
-        if answer["deploymentState"] == "VALIDATED" and answer.get("errors"):
-            raise Unusable(f"Central says that deployment {deployment} is VALIDATED, and also that it has errors")
+        if answer["deploymentState"] != "FAILED" and answer.get("errors"):
+            raise Unusable(f"Central says that deployment {deployment} is {answer['deploymentState']}, and also that "
+                           "it has errors")
         return answer
 
     def is_published(self, module, version):
@@ -558,13 +561,15 @@ class Release:
             return isinstance(public[path], str) and public[path] != sha256
 
         # An earlier bundle can have been published in the Central Portal.
-        for record in reversed(records):
-            if not any([differs(path, sha256) for path, sha256 in record["files"].items()]):
-                break
-        else:
+        fitting = [record for record in reversed(records)
+                   if not any([differs(path, sha256) for path, sha256 in record["files"].items()])]
+        if not fitting:
             record = self.current()
             raise Stop("These public files are not the recorded ones. Do not repair this version, use a new one:\n"
                        + "\n".join(path for path, sha256 in record["files"].items() if differs(path, sha256)))
+        # Two bundles can share files, so the one that is completely public comes first, and then the newest.
+        record = next((record for record in fitting if all(isinstance(public[path], str) for path in record["files"])),
+                      fitting[0])
         missing = [path for path in record["files"] if public[path] is None]
         unreadable = [str(public[path]) for path in record["files"] if isinstance(public[path], Unclear)]
         if missing or unreadable:

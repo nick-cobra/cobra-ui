@@ -593,6 +593,25 @@ class RefusalTest(ReleaseTestCase):
         self.finish()
         self.assertIn("the recorded bundle of attempt 1", self.said[-1])
 
+    def test_finish_prefers_the_bundle_that_is_completely_public(self):
+        self.prepare()
+        self.upload()
+        earlier = self.fake.deployments.pop(deployment_id(1))["content"]
+
+        def build(workspace):
+            # The same files, and one more.
+            (workspace / "bundle.zip").write_bytes(earlier)
+            with zipfile.ZipFile(workspace / "bundle.zip", "a") as archive:
+                archive.writestr("another", "file")
+            return COMMIT
+
+        self.answers = ["none"]
+        self.release().prepare(KEY, build)
+        self.assert_stops(self.finish, "(?s)not public:.*another\n")
+        self.fake.publish(earlier)
+        self.finish()
+        self.assertIn("the recorded bundle of attempt 1", self.said[-1])
+
 
 class ProblemTest(ReleaseTestCase):
     """Each row of the ticket's second table."""
@@ -879,7 +898,8 @@ class GuardTest(ReleaseTestCase):
                       {**right, "purls": [f"pkg:maven/com.example/cobra-ui@{VERSION}"]},
                       {**right, "purls": [f"pkg:maven/io.github.nick-cobra/other@{VERSION}"]},
                       *({**right, "purls": [f"pkg:maven/io.github.nick-cobra/cobra-ui@{VERSION}{end}"]}
-                        for end in ("?", "?type", "?type=", "?type=aar&", "#", "-rc1")),
+                        for end in ("?a=%ZZ", "?a=1&b=2&a=3", "?a=1?b=2", "&a=1", "?", "?type",
+                                    "?type=", "?type=aar&", "#", "-rc1")),
                       {**right, "errors": "none"}, {**right, "errors": {"pkg": 42}},
                       {**right, "deploymentState": "FAILED", "errors": {"pkg": 42}},
                       {**right, "deploymentState": "FAILED", "errors": {"pkg": ["a reason", 42]}},
@@ -890,9 +910,11 @@ class GuardTest(ReleaseTestCase):
                     self.assert_stops(action,
                                       f"does not describe.*for {right['deploymentName']}, and|not a JSON object",
                                       Unclear)
-        self.fake.answers["status"] = {**right, "errors": {"pkg": ["a reason"]}}
-        for action in (self.upload, self.publish):
-            self.assert_stops(action, "also that it has errors.*follow docs/releasing.md", Unclear)
+        for state in ("PUBLISHING", "PUBLISHED", "VALIDATED", "PENDING", "VALIDATING"):
+            self.fake.answers["status"] = {**right, "deploymentState": state, "errors": {"pkg": ["a reason"]}}
+            for action in (self.upload, self.publish):
+                with self.subTest(state, action=action.__name__):
+                    self.assert_stops(action, "also that it has errors.*follow docs/releasing.md", Unclear)
         for wrong in ({"published": "no"}, {"published": False, "version": "0.2.2"},
                       {"published": False, "namespace": "com.example"}, {"published": False, "name": "other"}):
             self.fake.answers = {"published": wrong}
