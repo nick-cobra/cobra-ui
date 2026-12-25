@@ -81,7 +81,9 @@ class NewProjectTest(unittest.TestCase):
     def test_a_target_that_was_skipped_is_found(self):
         for skipped in (None, *check_install.RESULTS):
             with self.subTest(skipped), tempfile.TemporaryDirectory() as directory:
-                def build(command, **_):
+                def build(command, env, **_):
+                    self.assertNotIn("GRADLE_RO_DEP_CACHE", env)
+                    self.assertIn("PATH", env)
                     for target, path in check_install.RESULTS.items():
                         if target != skipped:
                             result = Path(directory) / "project/build" / path
@@ -89,7 +91,8 @@ class NewProjectTest(unittest.TestCase):
                             result.touch()
 
                 expected = self.assertRaisesRegex(ValueError, skipped) if skipped else contextlib.nullcontext()
-                with mock.patch("subprocess.run", build), mock.patch("builtins.print"), expected:
+                with mock.patch.dict("os.environ", GRADLE_RO_DEP_CACHE="/shared"), \
+                        mock.patch("subprocess.run", build), mock.patch("builtins.print"), expected:
                     check_install.build_project("gradle", Path(directory), "0.3.0")
 
 

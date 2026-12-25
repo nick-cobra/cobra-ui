@@ -99,9 +99,13 @@ class Central:
 
     def hide(self, text):
         """Central's answers are shown to the maintainer, so none of them may repeat the token."""
-        with contextlib.suppress(ValueError, RecursionError):
+        try:
             # JSON can write any character as an escape, which would hide the token from the search.
             text = json.dumps(self.hide_in(json.loads(text)), ensure_ascii=False)
+        except ValueError:
+            pass
+        except RecursionError:
+            return "an answer that cannot be shown"
         text = self.hide_in(text)
         # Control characters could change what the terminal shows.
         return "".join(character if character.isprintable() or character == "\n" else "?" for character in text)
@@ -196,7 +200,7 @@ class Central:
                 if error.code == 404:
                     return None
             raise Unclear(f"{path}: the public repository answered {error.code}") from None
-        except (OSError, http.client.HTTPException) as error:
+        except (OSError, ValueError, http.client.HTTPException) as error:
             raise Unclear(f"{path}: {error}") from None
 
 
@@ -276,6 +280,14 @@ class Release:
             raise Stop("Nothing is prepared. Next: prepare")
         return records[-1]
 
+    def unblocked(self):
+        """The current record, unless it shows an interruption. Its advice does not need an answer from Central."""
+        record = self.current()
+        self.stop_if_requested(record)
+        if record["uploadStarted"] and not record["deployment"]:
+            raise Stop(self.interrupted_upload(record))
+        return record
+
     def path(self, record):
         return self.directory / f"attempt-{record['attempt']}"
 
@@ -348,11 +360,8 @@ class Release:
 
     def upload(self):
         """Send the bundle, once. Then wait until Central has checked it."""
+        record = self.unblocked()
         self.stop_if_public()
-        record = self.current()
-        self.stop_if_requested(record)
-        if record["uploadStarted"] and not record["deployment"]:
-            raise Stop(self.interrupted_upload(record))
         if not record["uploadStarted"]:
             bundle = (self.path(record) / "bundle.zip").read_bytes()
             if hashlib.sha256(bundle).hexdigest() != record["sha256"]:
@@ -387,13 +396,10 @@ class Release:
         self.say("Next: publish")
 
     def publishable(self):
+        record = self.unblocked()
         self.stop_if_public()
-        record = self.current()
-        self.stop_if_requested(record)
         if not record["uploadStarted"]:
             raise Stop("Central has not checked this bundle. Next: upload")
-        if not record["deployment"]:
-            raise Stop(self.interrupted_upload(record))
         answer = self.central.status(record["deployment"], record["name"])
         if not answer or answer["deploymentState"] != "VALIDATED":
             raise Stop(f"Nothing was sent. The deployment is {explain(answer)}\n{self.next_step(answer)}")
@@ -444,7 +450,8 @@ class Release:
                 advice = self.interrupted_upload(record) + "."
             else:
                 advice = ("This command has not requested publication. If you did not publish it in the Central Portal "
-                          "either, the next step is upload, and then publish.")
+                          "either, the next step is upload. It sends a new bundle, or shows the state of one that was "
+                          "sent, and then names the next step.")
             listed = "\n".join(missing + problems)
             raise Stop(f"These files are not public:\n{listed}\n{advice} If Central is publishing it, run finish again "
                        "later. If a published version still misses files after a day, use a new version")

@@ -109,14 +109,14 @@ class Handler(http.server.BaseHTTPRequestHandler):
         kind = {"deployment": "publish"}.get(part[2], part[2])
         if self.command != ("GET" if kind == "published" else "POST"):
             fake.problems.append(f"{self.command} for {kind}")
-        if self.headers.get("Authorization") != Central(TOKEN).authorization:
-            return self.answer(401, b"Authentication required")
         # Everything that arrives counts, also when its answer or the request itself is then lost.
         if kind == "upload":
             fake.uploads.append(query["name"])
             fake.bundles.append(body.split(b"\r\n\r\n", 1)[1].rsplit(b"\r\n--", 1)[0])
         if kind == "publish":
             fake.publish_requests.append(part[3])
+        if self.headers.get("Authorization") != Central(TOKEN).authorization:
+            return self.answer(401, b"Authentication required")
         planned = fake.answers.get(kind)
         if planned != "lost before":
             reply = getattr(self, kind)(fake, query, body, part)
@@ -422,7 +422,7 @@ class RefusalTest(ReleaseTestCase):
         self.prepare()
         for step in (lambda: None, self.upload):
             step()
-            self.assert_stops(self.finish, "not requested publication. .*the next step is upload, and then publish")
+            self.assert_stops(self.finish, "the next step is upload. .*names the next step")
         self.publish()
         path, content = sorted(self.fake.public.items())[0]
         del self.fake.public[path]
@@ -443,6 +443,8 @@ class RefusalTest(ReleaseTestCase):
 
             with mock.patch.object(Central, "public_file", broken):
                 self.assert_stops(self.finish, message)
+        with mock.patch("urllib.request.urlopen", side_effect=ValueError("bad redirect")):
+            self.assert_stops(self.finish, "bad redirect", Unclear)
         # A part of a file is not a different file.
         for status in (204, 206, 500):
             self.fake.answers["public"] = status
@@ -461,11 +463,13 @@ class ProblemTest(ReleaseTestCase):
                 with self.assertRaisesRegex(Stop, f"Look in the Central Portal for {self.record()['name']} and drop"):
                     self.upload()
                 sent = len(self.fake.uploads)
-                self.fake.answers.clear()
+                # The advice does not need Central.
+                self.fake.answers = {"published": 503}
                 self.assert_stops(self.upload, f"Look in the Central Portal for {self.record()['name']} and drop it")
                 for action in (self.publish, self.finish):
                     self.assert_stops(action, f"Look in the Central Portal for {self.record()['name']} and drop it")
                 self.assertEqual(len(self.fake.uploads), sent)
+                self.fake.answers.clear()
                 # The maintainer drops what the portal shows.
                 self.fake.deployments.clear()
                 self.answers = ["none"]
@@ -557,9 +561,10 @@ class ProblemTest(ReleaseTestCase):
                 self.fake.answers["publish"] = interruption
                 with self.assertRaisesRegex(Stop, "as VALIDATED, publish it there"):
                     self.publish()
-                self.fake.answers.clear()
+                self.fake.answers = {"published": 503}
                 for action in (self.publish, self.upload):
-                    self.assert_stops(action, "already")
+                    self.assert_stops(action, "already requested")
+                self.fake.answers.clear()
                 # The maintainer publishes it in the portal, unless the request arrived after all.
                 self.fake.publish(self.fake.deployments[deployment_id(1)]["content"])
                 self.finish()
@@ -723,7 +728,7 @@ class GuardTest(ReleaseTestCase):
             self.fake.answers["published"] = planned
             with self.assertRaises(Unclear):
                 self.upload()
-        self.assertEqual(Central(TOKEN).hide("[" * 100_000), "[" * 100_000)
+        self.assertEqual(Central(TOKEN).hide("[" * 100_000), "an answer that cannot be shown")
         # The same in a broken first line.
         self.fake.line = escaped
         self.fake.answers["published"] = "malformed"

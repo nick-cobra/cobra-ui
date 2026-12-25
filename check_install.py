@@ -5,6 +5,7 @@ import argparse
 import concurrent.futures
 import hashlib
 import json
+import os
 from pathlib import Path
 import shutil
 import subprocess
@@ -104,8 +105,10 @@ def build_project(gradle, output, version, repository=None):
                "--no-daemon", "--no-build-cache", "--console=plain", *TASKS]
     log = output / "build.log"
     print(f"Building a new project with {version} from {repository or 'Maven Central'}; log: {log}", flush=True)
+    # Gradle would also read this shared cache of downloaded files.
+    environment = {name: value for name, value in os.environ.items() if name != "GRADLE_RO_DEP_CACHE"}
     with log.open("w") as file:
-        subprocess.run(command, stdout=file, stderr=subprocess.STDOUT, check=True)
+        subprocess.run(command, stdout=file, stderr=subprocess.STDOUT, check=True, env=environment)
     missing = [target for target, path in RESULTS.items() if not (project / "build" / path).is_file()]
     if missing:
         raise ValueError(f"The build made nothing for {', '.join(missing)}. See {log}")
