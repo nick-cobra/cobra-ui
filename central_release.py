@@ -170,7 +170,7 @@ class Central:
             answer = self.json("POST", "status", {"id": deployment})
         except Missing:
             return None
-        if (answer.get("deploymentId"), answer.get("deploymentName")) != (deployment, name) \
+        if (str(answer.get("deploymentId")).lower(), answer.get("deploymentName")) != (deployment, name) \
                 or answer.get("deploymentState") not in STATES \
                 or not isinstance(answer.get("errors"), (dict, type(None))):
             raise Unclear(f"Central's answer does not describe deployment {deployment}")
@@ -359,7 +359,8 @@ class Release:
                 raise Stop("The file bundle.zip is not the recorded bundle. Nothing was sent. Next: prepare")
             try:
                 self.save(record, uploadStarted=True)
-                deployment = self.central.upload(record["name"], bundle)
+                # The case of a UUID's letters means nothing.
+                deployment = self.central.upload(record["name"], bundle).lower()
                 if not re.fullmatch(r"[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}", deployment):
                     raise Unclear("Central's answer to the upload is not a deployment ID")
                 self.say(f"Uploaded as deployment {deployment}. Central checks it and publishes nothing")

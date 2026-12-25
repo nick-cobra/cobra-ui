@@ -275,6 +275,15 @@ class NormalPathTest(ReleaseTestCase):
         self.finish()
         self.assertIn(f"All {len(record['files'])} public files", self.said[-1])
 
+    def test_the_case_of_an_id_means_nothing(self):
+        self.prepare()
+        identifier = "ABCDEF00-0000-4000-8000-000000000001"
+        self.fake.answers["upload"] = identifier.encode()
+        self.fake.answers["status"] = {"deploymentId": identifier, "deploymentName": self.record()["name"],
+                                       "deploymentState": "VALIDATED", "errors": None}
+        self.upload()
+        self.assertEqual((self.record()["deployment"], self.said[-1]), (identifier.lower(), "Next: publish"))
+
     def test_a_second_upload_only_asks(self):
         self.prepare()
         self.upload()
