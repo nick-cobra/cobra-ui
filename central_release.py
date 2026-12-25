@@ -323,10 +323,11 @@ class Release:
                 f"Look in the Central Portal for {record['name']} and drop it if it is there. Next: prepare")
 
     def prepare(self, key, build):
-        self.stop_if_public()
         records = self.records()
         for record in records:
             self.stop_if_requested(record)
+        self.stop_if_public()
+        for record in records:
             answer = record["deployment"] and self.central.status(record["deployment"], record["name"])
             if answer and answer["deploymentState"] in ("PUBLISHING", "PUBLISHED"):
                 raise Stop(f"Central is publishing {record['name']}. Next: finish")
@@ -429,12 +430,12 @@ class Release:
             raise Stop(f"This account has no record of {self.version}. Run finish on the Mac and account that "
                        "prepared it")
         record = self.current()
-        missing, different, problems = [], [], []
+        missing, different = [], []
         for path, sha256 in record["files"].items():
             try:
                 content = self.central.public_file(path)
             except Unclear as error:
-                problems.append(str(error))
+                missing.append(str(error))
                 continue
             if content is None:
                 missing.append(path)
@@ -452,11 +453,9 @@ class Release:
                 advice = ("This command has not requested publication. If you did not publish it in the Central Portal "
                           "either, the next step is upload. It sends a new bundle, or shows the state of one that was "
                           "sent, and then names the next step.")
-            listed = "\n".join(missing + problems)
-            raise Stop(f"These files are not public:\n{listed}\n{advice} If Central is publishing it, run finish again "
-                       "later. If a published version still misses files after a day, use a new version")
-        if problems:
-            raise Unclear("\n".join(problems))
+            listed = "\n".join(missing)
+            raise Stop(f"These files are not public, or could not be read:\n{listed}\n{advice} If "
+                       "Central is publishing it, run finish again later. If a published version still misses files after a day, use a new version")
         self.say(f"All {len(record['files'])} public files of {self.version} match the recorded bundle")
 
 

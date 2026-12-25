@@ -426,7 +426,7 @@ class RefusalTest(ReleaseTestCase):
         self.publish()
         path, content = sorted(self.fake.public.items())[0]
         del self.fake.public[path]
-        self.assert_stops(self.finish, f"(?s)not public:\n{path}\n.*publish it there. .*after a day, use a new version")
+        self.assert_stops(self.finish, f"(?s)could not be read:\n{path}\n.*publish it there. .*after a day, use a new version")
         self.fake.public[path] = content + b"changed"
         self.assert_stops(self.finish, f"use a new one:\n{path}")
         self.fake.public[path] = content
@@ -435,7 +435,7 @@ class RefusalTest(ReleaseTestCase):
         (first, *_, last), download = self.record()["files"], Central.public_file
 
         for found, message in ((b"other", f"use a new one:\n{first}"),
-                               (None, f"(?s)not public:\n{first}\nno answer\n.*after a day, use a new version")):
+                               (None, f"(?s)could not be read:\n{first}\nno answer\n.*after a day, use a new version")):
             def broken(central, name):
                 if name == last:
                     raise Unclear("no answer")
@@ -444,11 +444,11 @@ class RefusalTest(ReleaseTestCase):
             with mock.patch.object(Central, "public_file", broken):
                 self.assert_stops(self.finish, message)
         with mock.patch("urllib.request.urlopen", side_effect=ValueError("bad redirect")):
-            self.assert_stops(self.finish, "bad redirect", Unclear)
+            self.assert_stops(self.finish, "bad redirect")
         # A part of a file is not a different file.
         for status in (204, 206, 500):
             self.fake.answers["public"] = status
-            self.assert_stops(self.finish, f"answered {status}", Unclear)
+            self.assert_stops(self.finish, f"answered {status}")
 
 
 class ProblemTest(ReleaseTestCase):
@@ -464,7 +464,7 @@ class ProblemTest(ReleaseTestCase):
                     self.upload()
                 sent = len(self.fake.uploads)
                 # The advice does not need Central.
-                self.fake.answers = {"published": 503}
+                self.fake.answers = {"published": 503, "public": 503}
                 self.assert_stops(self.upload, f"Look in the Central Portal for {self.record()['name']} and drop it")
                 for action in (self.publish, self.finish):
                     self.assert_stops(action, f"Look in the Central Portal for {self.record()['name']} and drop it")
@@ -562,7 +562,7 @@ class ProblemTest(ReleaseTestCase):
                 with self.assertRaisesRegex(Stop, "as VALIDATED, publish it there"):
                     self.publish()
                 self.fake.answers = {"published": 503}
-                for action in (self.publish, self.upload):
+                for action in (self.publish, self.upload, self.prepare):
                     self.assert_stops(action, "already requested")
                 self.fake.answers.clear()
                 # The maintainer publishes it in the portal, unless the request arrived after all.
