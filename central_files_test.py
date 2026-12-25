@@ -112,7 +112,7 @@ class CentralFilesTest(unittest.TestCase):
 
     def test_version_comes_from_the_repository(self):
         self.assertEqual(central_files.only_version(self.repository), VERSION)
-        (self.repository / central_files.GROUP_PATH / "cobra-ui" / "0.1.0").mkdir()
+        (self.repository / central_files.GROUP_PATH / "cobra-navigation" / "0.1.0").mkdir()
         with self.assertRaisesRegex(ValueError, f"The repository has: 0.1.0, {VERSION}"):
             central_files.only_version(self.repository)
 

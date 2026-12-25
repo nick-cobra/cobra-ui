@@ -340,8 +340,6 @@ class StateTableTest(ReleaseTestCase):
         with mock.patch("time.sleep") as sleep:
             self.release().wait()
         self.assertEqual([request for request in self.fake.requests if request != "published"], ["status"] * 3)
-        # Whether the version is public is asked once, when Central has finished its check.
-        self.assertEqual(len(self.fake.requests), 3 + len(central_files.modules()))
         self.assertEqual(sleep.call_count, 2)
         self.assertIn("VALIDATED", self.said[-2])
 
@@ -735,7 +733,8 @@ class GuardTest(ReleaseTestCase):
                 self.assertEqual(len(writes), 1)
                 self.fake.deployments.clear()
                 self.fake.published = False
-                self.assert_stops(self.prepare, "may still be published|already on Maven Central")
+                self.assert_stops(self.prepare, "may still be published" if state == "PUBLISHING"
+                                  else "already on Maven Central")
 
     def test_unrecorded_copy_keeps_a_dropped_attempt_from_being_retired(self):
         self.uploaded("VALIDATED")
@@ -916,6 +915,28 @@ class GuardTest(ReleaseTestCase):
                 self.release().status()
                 for said in self.said[-2:]:
                     self.assertIn("Next: finish", said)
+
+    def test_status_of_a_public_version_names_finish_while_central_works_on_a_copy(self):
+        for state in central_release.WORKING:
+            with self.subTest(state):
+                self.start()
+                self.uploaded(state)
+                self.fake.published = True
+                self.release().wait()
+                self.assertIn("Next: finish", self.said[-1])
+
+    def test_status_does_not_name_prepare_while_something_blocks_it(self):
+        self.uploaded("VALIDATED")
+        (item,) = self.fake.deployments.values()
+        self.fake.deployments.clear()
+        self.fake.add(item["name"], item["content"])
+        self.assert_stops(self.release().status, "another deployment of this version")
+        self.start()
+        self.fake.first_state = "FAILED"
+        self.lose_two_uploads()
+        self.release().status()
+        self.assertIn("there can be no new attempt", self.said[-1])
+        self.assertNotIn("corrected bundle", self.said[-1])
 
     def test_first_sign_of_publication_is_saved_before_the_next_question(self):
         self.prepare()

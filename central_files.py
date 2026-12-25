@@ -152,9 +152,9 @@ def gnupg_home(directory):
 
 
 def only_version(repository):
-    versions = [path.name for path in (Path(repository) / GROUP_PATH / "cobra-ui").iterdir() if path.is_dir()]
+    versions = sorted({path.name for path in (Path(repository) / GROUP_PATH).glob("*/*") if path.is_dir()})
     if len(versions) != 1:
-        raise ValueError(f"Pass --version. The repository has: {', '.join(sorted(versions)) or 'none'}")
+        raise ValueError(f"Pass --version. The repository has: {', '.join(versions) or 'none'}")
     return versions[0]
 
 

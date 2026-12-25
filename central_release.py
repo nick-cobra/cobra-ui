@@ -371,6 +371,8 @@ class Release:
             return "A drop was requested and Central has not confirmed it. Next: drop"
         if state in ("VALIDATED", "FAILED") and len(items) > 1:
             return "Central has more than one deployment of this bundle. Next: drop, until one is left"
+        if state == "FAILED" and attempt.record["lostUploads"]:
+            return f"Central refused the bundle. Next: drop. {NEXT_STEP[LOST]}"
         if state == "VALIDATED" and items[0]["publishRequested"]:
             return ("Publication was requested, and Central has not started it. Ask again: status. "
                     "If this does not change, publish repeats the request for the same deployment")
@@ -492,9 +494,11 @@ class Release:
             state, _ = self.look_up(found, attempt)
             if state == GONE:
                 raise Stop(f"Central has no deployment {found}")
+            if state == "PUBLISHED":
+                # Saved first, because it is final whatever happens to the rest.
+                self.save_publication()
             # The ID accounts for one upload. Any other lost one may still appear.
             attempt.add(found, state, uploadRequested=False, lostUploads=lost if interrupted else lost - 1)
-            self.observe(attempt, found, state)
         else:
             self.stop_at_other_deployments(attempt)
             attempt.save(uploadRequested=False, lostUploads=lost + 1)
@@ -510,11 +514,12 @@ class Release:
             if not self.is_published():
                 raise
             state = "PUBLISHED"
-        # While Central works on a deployment, its state says enough.
-        if state not in WORKING and self.is_published():
+        if self.is_published():
             self.say(f"{self.version}: PUBLISHED\n{NEXT_STEP['PUBLISHED']}")
             return "PUBLISHED"
         attempt = attempt or self.current()
+        if state == GONE:
+            self.stop_at_other_deployments()
         self.say(f"Attempt {attempt.record['attempt']} of {self.version}: {state}\nName {attempt.name}")
         self.show_deployments(attempt)
         self.say(self.next_step(attempt, state))
