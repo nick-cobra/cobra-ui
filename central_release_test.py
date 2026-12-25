@@ -141,6 +141,8 @@ class Handler(http.server.BaseHTTPRequestHandler):
         if planned == "204 with content":
             self.wfile.write(b"HTTP/1.1 204 No Content\r\nTransfer-Encoding: chunked\r\n\r\n5\r\nerror\r\n0\r\n\r\n")
             return self.close()
+        if planned == "two lengths":
+            return self.answer(*reply, headers=[("Content-Length", str(len(reply[1])))])
         if planned == "204 with length":
             return self.answer(204, b"error")
         if planned == "redirect":
@@ -579,7 +581,8 @@ class ProblemTest(ReleaseTestCase):
         self.assertEqual(self.record(2)["key"], NEW_KEY)
 
     def test_an_interrupted_publish_request_is_never_repeated(self):
-        for interruption in ("lost before", "lost after", "204 with content", "204 with length", 400, 500):
+        for interruption in ("lost before", "lost after", "204 with content", "204 with length", "two lengths",
+                             400, 500):
             with self.subTest(interruption):
                 self.start()
                 self.prepare()
@@ -737,6 +740,9 @@ class GuardTest(ReleaseTestCase):
                 with self.subTest(wrong, action=action.__name__):
                     self.assert_stops(action, f"does not describe.*for {right['deploymentName']}. If|not a JSON object",
                                       Unclear)
+        self.fake.answers["status"] = "two lengths"
+        for action in (self.upload, self.publish):
+            self.assert_stops(action, "two lengths", Unclear)
         self.fake.answers["status"] = {**right, "errors": {"pkg": ["a reason"]}}
         for action in (self.upload, self.publish):
             self.assert_stops(action, "also that it has errors.* run finish.* use a new version", Unclear)

@@ -188,6 +188,8 @@ class Central:
                 content = answer.read().decode()
                 if answer.status != expect:
                     raise Unclear(f"Central answered {answer.status}, expected {expect}")
+                if len(answer.headers.get_all("Content-Length", [])) > 1:
+                    raise Unclear("Central's answer has two lengths")
                 # Python does not read the content of a 204 whose length is given.
                 if expect == 204 and (content or answer.headers.get("Content-Length", "0") != "0"):
                     raise Unclear("Central answered 204, which means no content, and sent content")
