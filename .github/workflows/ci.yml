@@ -26,10 +26,24 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
-        with:
-          distribution: temurin
-          java-version: "21"
+      # Part of the runner image, so no other service has to deliver it. See #112.
+      - name: Use the runner's own Java 21
+        shell: bash
+        run: |
+          home="${JAVA_HOME_21_arm64:-${JAVA_HOME_21_X64:-}}"
+          if [ ! -x "$home/bin/java" ]; then
+            echo "::error::This runner image has no Java 21: JAVA_HOME_21_arm64 or JAVA_HOME_21_X64 must name one"
+            exit 1
+          fi
+          version="$("$home/bin/java" -version 2>&1)"
+          echo "$home"
+          echo "$version"
+          if [[ "$version" != *'version "21.'* ]]; then
+            echo "::error::The Java in $home is not Java 21"
+            exit 1
+          fi
+          echo "JAVA_HOME=$home" >> "$GITHUB_ENV"
+          echo "$home/bin" >> "$GITHUB_PATH"
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: "3.13"
