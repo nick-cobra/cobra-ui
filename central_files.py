@@ -95,8 +95,11 @@ def check_files(repository, version, android_only=False, key=None, verify=signed
         for path in sorted(directory.iterdir()):
             if is_checksum(path) or path.suffix == ".asc":
                 continue
-            for algorithm in ("md5", "sha1"):
+            for algorithm in ("md5", "sha1", "sha256", "sha512"):
                 checksum = path.with_name(f"{path.name}.{algorithm}")
+                # Central needs the first two.
+                if not checksum.is_file() and algorithm in ("sha256", "sha512"):
+                    continue
                 if not checksum.is_file() or checksum.read_text().strip() != digest(path, algorithm):
                     raise ValueError(f"{path.name}: the {algorithm} checksum is missing or wrong")
             if key and not verify(path, key):

@@ -67,6 +67,10 @@ class Stop(Exception):
     """The command may not go on. The message says why, and what is allowed."""
 
 
+class Publishing(Stop):
+    """Another deployment of the version is being published."""
+
+
 class Refused(Exception):
     def __init__(self, status, message):
         super().__init__(f"Central answered {status}: {message}")
@@ -190,7 +194,8 @@ class Central:
                                                           for key in ("deploymentId", "deploymentName"))
                         or prefix not in item["deploymentName"] or item.get("deploymentState") not in STATES):
                     raise Unclear("Central's list has a deployment without an ID, name or state that fits")
-                yield item
+                if item["deploymentName"].startswith(prefix):
+                    yield item
             page += 1
             if page >= pages:
                 return
@@ -342,36 +347,38 @@ class Release:
             return "PUBLISHED"
         for item in record["deployments"]:
             # Also asked about one that was gone, because Central's answers can lag.
-            state, answer = self.look_up(item["id"], attempt)
+            state, answer = self.look_up(item["id"], attempt.listed, attempt.name)
             state = self.observe(attempt, item["id"], state)
             if state != GONE:
                 attempt.mark(item["id"], gone=False)
                 attempt.seen[item["id"]] = (state, answer)
         states = [state for state, _ in attempt.seen.values()]
+        if record["uploadRequested"] and not {"PUBLISHED", "PUBLISHING", UNRESOLVED}.intersection(states):
+            # Resolved first, because there may be one more deployment.
+            return INTERRUPTED
         for state in ORDER:
             if state in states:
                 return state
-        if record["uploadRequested"]:
-            return INTERRUPTED
         if record["lostUploads"]:
             return LOST
         return GONE if record["deployments"] else NOT_UPLOADED
 
-    def look_up(self, identifier, attempt):
+    def look_up(self, identifier, listed, name=None):
         """What Central says about one deployment. Its list and its description can differ for a moment."""
-        listed = attempt.listed.get(identifier)
+        listed = listed.get(identifier)
         answer = self.central.status(identifier)
         if answer is None:
             if listed:
                 raise Unclear(f"Central lists deployment {identifier}, but does not describe it. Ask again later")
             return GONE, None
-        if (answer.get("deploymentId") != identifier or answer.get("deploymentName") != attempt.name
+        its_name = str(answer.get("deploymentName"))
+        if (answer.get("deploymentId") != identifier or not its_name.startswith(name or self.prefix)
                 or answer.get("deploymentState") not in STATES):
             raise Unclear(f"Central's description of deployment {identifier} does not fit this attempt")
         # The one that allows less counts.
         state = min((item["deploymentState"] for item in (answer, listed) if item), key=ORDER.index)
-        if state == "FAILED" and answer["deploymentState"] != state:
-            raise Unclear(f"Central lists deployment {identifier} as FAILED, but does not show its errors yet. "
+        if state == "FAILED" and not (answer["deploymentState"] == state and answer.get("errors")):
+            raise Unclear(f"Central says that deployment {identifier} is FAILED, but does not show its errors yet. "
                           "Ask again later")
         self.note(identifier, state)
         return state, answer
@@ -452,18 +459,21 @@ class Release:
 
     def stop_at_other_deployments(self, attempt=None):
         """With ATTEMPT, its last description counts. Without one, Central is asked and may have no deployment."""
-        others = attempt.others() if attempt else list(self.listed().values())
+        listed = attempt.listed if attempt else self.listed()
+        others = attempt.others() if attempt else list(listed.values())
         if self.published_since() is not None:
             self.stop_if_published()
         # An answer can lag, so the earlier deployments are asked about one by one too.
         earlier = [item["id"] for other in self.attempts() for item in other.record["deployments"]]
         for identifier in {*earlier, *self.publishing()} - set(attempt.seen if attempt else ()):
-            answer = self.central.status(identifier)
-            if answer:
-                self.note(identifier, answer.get("deploymentState"))
+            state, _ = self.look_up(identifier, listed)
+            if state != GONE:
                 self.stop_if_published()
-                raise Stop(f"Central still has deployment {identifier} of this version, "
-                           f"{answer.get('deploymentState')}. If an upload of this attempt was interrupted or lost, "
+                if state == "PUBLISHING":
+                    raise Publishing(f"Central is publishing deployment {identifier} of this version. "
+                                     "Nothing was sent. Ask again later: status")
+                raise Stop(f"Central still has deployment {identifier} of this version, {state}. "
+                           "If an upload of this attempt was interrupted or lost, "
                            "run: resolve --found ID. Otherwise drop it in the Central Portal")
             if identifier in self.publishing():
                 raise Stop(f"{UNRESOLVED}: deployment {identifier}. {NEXT_STEP[UNRESOLVED]}")
@@ -555,7 +565,7 @@ class Release:
         if found:
             if attempt.deployment(found):
                 raise Stop(f"Deployment {found} is already recorded. Next: status")
-            state, _ = self.look_up(found, attempt)
+            state, _ = self.look_up(found, attempt.listed, attempt.name)
             if state == GONE:
                 raise Stop(f"Central has no deployment {found}")
             # The ID accounts for one upload. Any other lost one may still appear.
@@ -594,7 +604,11 @@ class Release:
     def wait(self, seconds=15):
         unchanged = 0
         while True:
-            state = self.status()
+            try:
+                state = self.status()
+            except Publishing as error:
+                self.say(str(error))
+                state = "PUBLISHING"
             if state in ("VALIDATED", UNRESOLVED) and unchanged < 20 and any(
                     item["id"] in self.publishing() for item in self.current().live()):
                 # Central needs a moment to start a publication. One that never arrived does not start at all.
@@ -684,14 +698,15 @@ class Release:
             state = self.describe(attempts[-1])
             if state != "PUBLISHED":
                 raise Stop(f"{self.version} is not published. {self.next_step(attempts[-1], state)}")
-        attempt = attempts[-1]
-        missing, different = [], []
-        for path, sha256 in attempt.record["files"].items():
+        public = {}
+        for path in sorted({path for attempt in attempts for path in attempt.record["files"]}):
             content = self.central.public_file(path)
-            if content is None:
-                missing.append(path)
-            elif hashlib.sha256(content).hexdigest() != sha256:
-                different.append(path)
+            public[path] = None if content is None else hashlib.sha256(content).hexdigest()
+        # Usually the newest. Central could also have published an earlier bundle late.
+        differences = [[path for path, sha256 in attempt.record["files"].items() if public[path] not in (None, sha256)]
+                       for attempt in attempts]
+        attempt, different = min(zip(reversed(attempts), reversed(differences)), key=lambda pair: len(pair[1]))
+        missing = [path for path in attempt.record["files"] if public[path] is None]
         if different:
             raise Stop("These public files are not the recorded ones. Do not repair this version, use a new one:\n"
                        + "\n".join(different))

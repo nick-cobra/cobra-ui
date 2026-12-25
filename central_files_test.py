@@ -110,6 +110,17 @@ class CentralFilesTest(unittest.TestCase):
                         self.check()
                     path.write_bytes(content)
 
+    def test_optional_checksums_are_checked_when_they_exist(self):
+        path = next(self.repository.rglob("*.pom"))
+        for algorithm in ("sha256", "sha512"):
+            checksum = path.with_name(f"{path.name}.{algorithm}")
+            checksum.write_text(central_files.digest(path, algorithm))
+            central_files.check_files(self.repository, VERSION)
+            checksum.write_text("0")
+            with self.assertRaisesRegex(ValueError, f"the {algorithm} checksum is missing or wrong"):
+                central_files.check_files(self.repository, VERSION)
+            checksum.unlink()
+
     def test_version_comes_from_the_repository(self):
         self.assertEqual(central_files.only_version(self.repository), VERSION)
         (self.repository / central_files.GROUP_PATH / "cobra-navigation" / "0.1.0").mkdir()

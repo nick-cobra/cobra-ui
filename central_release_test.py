@@ -931,7 +931,7 @@ class GuardTest(ReleaseTestCase):
 
     def test_newer_state_in_the_list_stops_the_publication(self):
         for recorded in (True, False):
-            for state in ("PUBLISHING", "PUBLISHED", *([] if recorded else ["FAILED"])):
+            for state in ("PUBLISHING", "PUBLISHED") if recorded else ("VALIDATED", "PUBLISHED"):
                 with self.subTest(recorded=recorded, state=state):
                     self.start()
                     self.uploaded("VALIDATED")
@@ -942,7 +942,7 @@ class GuardTest(ReleaseTestCase):
                     with mock.patch.object(Central, "deployments", return_value=listed):
                         self.assert_stops(self.release().publish, "Next: finish" if state == "PUBLISHED" else
                                           f"{state}: nothing was sent" if recorded else
-                                          "may still be published" if state == "PUBLISHING" else "another deployment")
+                                          "another deployment")
                     self.assertEqual(self.release().published_since() is not None, state == "PUBLISHED")
                     self.assertEqual(bool(self.release().publishing()),
                                      state == "PUBLISHING")
@@ -1015,6 +1015,22 @@ class GuardTest(ReleaseTestCase):
         self.assert_stops(self.release().drop, "Central still has|another deployment")
         self.assertEqual(len(self.fake.deployments), 2)
 
+    def test_copy_that_appears_during_the_drop_keeps_the_attempt(self):
+        self.uploaded("VALIDATED")
+        (item,) = self.fake.deployments.values()
+        self.answers = ["attempt 1"]
+        request = Central.request
+
+        def late_copy(central, method, *arguments, **options):
+            if method == "DELETE":
+                self.fake.add(item["name"], item["content"])
+            return request(central, method, *arguments, **options)
+
+        with mock.patch.object(Central, "request", late_copy), \
+                self.assertRaisesRegex(Stop, "another deployment of this version"):
+            self.release().drop()
+        self.assertFalse(self.record()["retired"])
+
     def test_retired_deployment_that_comes_back_blocks_the_next_attempt(self):
         self.uploaded("VALIDATED")
         known = dict(self.fake.deployments)
@@ -1036,17 +1052,68 @@ class GuardTest(ReleaseTestCase):
         self.fake.answers["upload"] = "delayed"
         with self.assertRaises(Unclear):
             self.release().upload()
-        with self.listed("PUBLISHING", 5):
-            with self.assertRaises(Stop):
-                self.release().status()
+        with self.listed("PUBLISHING", 5), self.assertRaises(Unclear):
+            self.release().status()
         for action in (self.release().resolve, self.release().status):
             self.assert_stops(action, "may still be published")
         failed = {"deploymentId": deployment_id(5), "deploymentName": self.record()["name"],
-                  "deploymentState": "FAILED"}
+                  "deploymentState": "FAILED", "errors": {"pkg": ["refused"]}}
+        for answer in ({**failed, "deploymentId": deployment_id(6)}, {**failed, "deploymentName": "other"},
+                       {**failed, "errors": {}}):
+            with mock.patch.object(Central, "status", return_value=answer), self.assertRaises(Unclear):
+                self.release().status()
+            self.assertEqual(self.release().publishing(), [deployment_id(5)])
         with mock.patch.object(Central, "status", return_value=failed):
             self.assert_stops(self.release().status, "Central still has deployment")
         self.release().resolve()
         self.assertIn("Next: upload", self.said[-1])
+
+    def test_interrupted_upload_is_resolved_before_an_older_copy_is_used(self):
+        self.uploaded("VALIDATED")
+        known = dict(self.fake.deployments)
+        self.fake.deployments.clear()
+        self.release().status()
+        attempt = self.release().current()
+        attempt.save(uploadRequested=True)
+        self.fake.deployments.update(known)
+        self.assertEqual(self.release().status(), central_release.INTERRUPTED)
+        for action in (self.release().publish, self.release().drop):
+            self.assert_stops(action, "UPLOAD_INTERRUPTED: nothing was sent")
+
+    def test_waiting_follows_an_unrecorded_publication(self):
+        self.uploaded("VALIDATED")
+        self.fake.after_publish = "PUBLISHING"
+        (item,) = self.fake.deployments.values()
+        other = self.fake.add(item["name"], item["content"], "PUBLISHING")
+
+        def sleep(_):
+            self.fake.published = True
+
+        with mock.patch("time.sleep", sleep):
+            self.release().wait()
+        self.assertIn(f"Central is publishing deployment {other}", "\n".join(self.said))
+        self.assertIn("Next: finish", self.said[-1])
+
+    def test_publication_of_another_name_does_not_count(self):
+        self.prepare()
+        listed = {"deployments": [{"deploymentId": deployment_id(5), "deploymentState": "PUBLISHED",
+                                   "deploymentName": "canary-" + self.record()["name"]}], "pageCount": 1}
+        with mock.patch.object(Central, "json", return_value=listed):
+            self.assertEqual(self.release().listed(), {})
+        self.assertIsNone(self.release().published_since())
+
+    def test_finish_accepts_an_earlier_bundle_that_was_published_late(self):
+        self.prepare()
+        earlier = self.record()
+        self.release().current().save(retired=True)
+        self.prepare()
+        self.fake.published = True
+        contents = {path: b"earlier " + path.encode() for path in earlier["files"]}
+        attempts = self.release().attempts()
+        attempts[0].save(files={path: hashlib.sha256(content).hexdigest() for path, content in contents.items()})
+        self.fake.public = contents
+        self.release().finish()
+        self.assertEqual([attempt.record["finished"] for attempt in self.release().attempts()], [True, False])
 
     def test_failure_that_only_the_list_shows_waits_for_the_errors(self):
         self.uploaded("VALIDATED")
