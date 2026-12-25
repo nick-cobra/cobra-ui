@@ -432,7 +432,7 @@ class RefusalTest(ReleaseTestCase):
         self.prepare()
         for step in (lambda: None, self.upload):
             step()
-            self.assert_stops(self.finish, "the next step is upload. .*names the next step")
+            self.assert_stops(self.finish, "is upload. .*names the next step. .*do nothing else and run finish")
         self.publish()
         path, content = sorted(self.fake.public.items())[0]
         del self.fake.public[path]

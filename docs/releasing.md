@@ -67,11 +67,11 @@ The command sends an upload and a publish request only once. It saves that it is
 | --- | --- |
 | The upload was interrupted, and the command has no deployment ID | Look in the Central Portal for a deployment with the bundle's name, which the command shows. Drop it if it is there. Then `prepare` again |
 | Central refused the bundle (`FAILED`) | The command shows the errors. Drop the deployment in the Central Portal, then `prepare` a corrected bundle |
-| A checked bundle should not be published, or the signing key changed | Drop the deployment in the Central Portal, then `prepare` again |
-| The publish request was interrupted, or Central never starts publishing | Look in the Central Portal. If the deployment is still `VALIDATED`, publish it there. Then `finish` |
+| A checked bundle should not be published, or the signing key changed, and `publish` has not sent its request | Drop the deployment in the Central Portal, then `prepare` again |
+| The publish request was interrupted, or Central never starts publishing | Look in the Central Portal. If the deployment is still `VALIDATED`, publish it there. Then `finish`. If you do not want to publish it any more, drop it and use a new version |
 | A public file differs, or is still missing after a day | Do not repair this version. Use a new one |
 
-After an upload was started, `prepare` asks you to confirm that the Central Portal shows no deployment of this version. Drop every one of them first. Once publication was requested, `prepare` always refuses.
+After an upload was started, `prepare` asks you to confirm that the Central Portal shows no deployment of this version. Drop every one of them first. Once publication was requested, `prepare` always refuses, also after a drop: use a new version then.
 
 The record in `~/.cobra-ui/central/X.Y.Z` is the only one, so run every command for a version on the same Mac and account. A new token changes nothing else: replace the file and continue. If your account has no rights to the namespace, Central refuses the upload, and the command stops.
 

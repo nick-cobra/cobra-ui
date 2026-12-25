@@ -315,7 +315,8 @@ class Release:
 
     def requested(self, record):
         return ("Publication was already requested, and the request is never sent again. Next: finish. If the "
-                f"Central Portal still shows {record['name']} as VALIDATED, publish it there")
+                f"Central Portal still shows {record['name']} as VALIDATED, publish it there. If you do not want to "
+                "publish it any more, drop it there and use a new version")
 
     def next_step(self, answer):
         """What the maintainer does about a deployment that is not VALIDATED."""
@@ -460,12 +461,13 @@ class Release:
             elif record["uploadStarted"] and not record["deployment"]:
                 advice = self.interrupted_upload(record) + "."
             else:
-                advice = ("This command has not requested publication. If you did not publish it in the Central Portal "
-                          "either, the next step is upload. It sends a new bundle, or shows the state of one that was "
-                          "sent, and then names the next step.")
+                advice = ("This command has not requested publication. If the version was not published in the Central "
+                          "Portal either, the next step is upload. It sends a new bundle, or shows the state of one "
+                          "that was sent, and then names the next step.")
             listed = "\n".join(missing)
             raise Stop(f"These files are not public, or could not be read:\n{listed}\n{advice} "
-                       "If Central is publishing it, run finish again later. If a published version still misses files "
+                       "If upload or the Central Portal says that Central is publishing it, do nothing else and run "
+                       "finish again later. If a published version still misses files "
                        "after a day, use a new version")
         self.say(f"All {len(record['files'])} public files of {self.version} match the recorded bundle")
 
