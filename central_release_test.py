@@ -700,6 +700,53 @@ class GuardTest(ReleaseTestCase):
         self.assert_stops(lambda: self.release().resolve(found=deployment_id(8)), "has no deployment")
         self.assertEqual(self.record()["lostUploads"], 1)
 
+    def test_found_deployment_and_its_publication_are_saved_together(self):
+        for state in ("PUBLISHING", "PUBLISHED"):
+            with self.subTest(state):
+                self.start()
+                self.prepare()
+                self.fake.first_state = "VALIDATED"
+                self.fake.answers["upload"] = "lost after"
+                with self.assertRaises(Unclear):
+                    self.release().upload()
+                self.set_state(state)
+                self.fake.after_publish = state
+                write, writes = central_release.write_record, []
+
+                def crash_after_first(*arguments):
+                    write(*arguments)
+                    writes.append(arguments)
+                    raise Crash
+
+                with mock.patch.object(central_release, "write_record", crash_after_first), \
+                        self.assertRaises(Crash):
+                    self.release().resolve(found=deployment_id(1))
+                self.assertEqual(len(writes), 1)
+                self.fake.deployments.clear()
+                self.fake.published = False
+                self.assert_stops(self.prepare, "may still be published|already on Maven Central")
+
+    def test_repeated_drop_finishes_the_first_one(self):
+        self.fake.first_state = "VALIDATED"
+        self.lose_two_uploads()
+        self.fake.drops_work = False
+        self.answers = ["attempt 1"]
+        with self.assertRaisesRegex(Stop, "not confirmed the drop"):
+            self.release().drop()
+        late = self.fake.late_upload()
+        self.release().resolve(found=late)
+        self.fake.drops_work = True
+        self.answers = ["attempt 1"]
+        self.release().drop()
+        self.assertEqual(list(self.fake.deployments), [late])
+
+    def test_finish_does_not_need_an_answer_about_the_deployment(self):
+        self.uploaded("VALIDATED")
+        self.fake.publish_files((self.state / VERSION / "attempt-1/bundle.zip").read_bytes())
+        self.fake.answers["status"] = 500
+        self.release().finish()
+        self.assertTrue(self.record()["finished"])
+
     def test_waiting_goes_on_while_a_requested_publication_has_no_deployment(self):
         self.uploaded("VALIDATED")
         self.fake.answers["publish"] = "lost before"
@@ -723,13 +770,17 @@ class GuardTest(ReleaseTestCase):
         central = Central("abcdef00:4711")
         answer = {"deploymentId": identifier, "deploymentState": "FAILED", "errors": {"abcdef00": [4711, "4711"]}}
         self.prepare()
-        release = Release(VERSION, self.state, central, None, self.said.append)
+        release = Release(VERSION, self.state, central, lambda question: self.said.append(question) or "",
+                          self.said.append)
         with mock.patch.object(central, "is_published", return_value=False), \
                 mock.patch.object(central, "deployments", return_value=[]), \
                 mock.patch.object(central, "upload", return_value=identifier), \
                 mock.patch.object(central, "status", return_value={**answer, "deploymentName": self.record()["name"]}):
             release.upload()
             release.status()
+            with self.assertRaisesRegex(Stop, "Not confirmed"):
+                release.drop()
+        self.assertIn("to drop deployment [hidden]", self.said[-1])
         self.assertEqual(self.record()["deployments"][0]["id"], identifier)
         home = self.root / "home"
         (home / ".cobra-ui").mkdir(parents=True)
@@ -894,7 +945,8 @@ class GuardTest(ReleaseTestCase):
                     if path == "deployments" else request(central, method, path, *rest)):
                 with self.assertRaisesRegex(Unclear, "unknown form"):
                     self.release().upload()
-        for entry in ({"deploymentId": deployment_id(5), "deploymentName": [name]}, {"deploymentName": name}, {"deploymentId": "", "deploymentName": name}, "text",
+        for entry in ({"deploymentId": deployment_id(5), "deploymentName": [name]}, {"deploymentName": name},
+                      {"deploymentId": "", "deploymentName": name}, "text",
                       {"deploymentId": deployment_id(5)}, {"deploymentId": deployment_id(5), "deploymentName": ""}):
             answer = {"deployments": [entry], "pageCount": 1}
             with self.subTest(entry), mock.patch.object(

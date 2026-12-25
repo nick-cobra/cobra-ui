@@ -238,9 +238,13 @@ class Attempt:
         if deployments != self.record["deployments"]:
             self.save(deployments=deployments)
 
-    def add(self, identifier, **changes):
+    def add(self, identifier, state=None, **changes):
+        """Record a deployment, together with what its STATE says, so that no crash can separate the two."""
+        if state == "PUBLISHED":
+            changes["publishedSeen"] = time.time()
         self.save(deployments=self.record["deployments"] + [
-            {"id": identifier, "publishRequested": False, "dropRequested": False, "gone": False}], **changes)
+            {"id": identifier, "publishRequested": state in ("PUBLISHING", "PUBLISHED"), "dropRequested": False,
+             "gone": False}], **changes)
 
     @property
     def name(self):
@@ -283,9 +287,9 @@ class Release:
         self.version = version
         self.directory = Path(state) / version
         self.central = central
-        self.confirm = confirm
         # An answer from Central can hold anything, so nothing is shown without this.
         self.say = lambda text: say(central.hide_in(text))
+        self.confirm = lambda question: confirm(central.hide_in(question))
 
     @contextlib.contextmanager
     def lock(self):
@@ -482,8 +486,7 @@ class Release:
             if state == GONE:
                 raise Stop(f"Central has no deployment {found}")
             # The ID accounts for one upload. Any other lost one may still appear.
-            attempt.add(found, uploadRequested=False, lostUploads=lost if interrupted else lost - 1)
-            self.observe(attempt, found, state)
+            attempt.add(found, state, uploadRequested=False, lostUploads=lost if interrupted else lost - 1)
         else:
             self.stop_at_other_deployments(attempt)
             attempt.save(uploadRequested=False, lostUploads=lost + 1)
@@ -562,7 +565,9 @@ class Release:
             if not possible:
                 raise Stop("Publication of this deployment was requested and may still start. Nothing was sent. "
                            "Next: status")
-            identifier, seen = possible[-1], attempt.seen
+            # A drop that Central has not confirmed comes first.
+            identifier = max(reversed(possible), key=lambda item: attempt.deployment(item)["dropRequested"])
+            seen = attempt.seen
             self.show_deployments(attempt)
             if attempt.record["lostUploads"]:
                 self.say(NEXT_STEP[LOST])
@@ -591,9 +596,11 @@ class Release:
         attempts = self.attempts()
         if not attempts:
             raise Stop("There is no recorded bundle to compare with")
-        state = self.describe(attempts[-1])
+        # The public files are what counts, so an error about the deployment must not hide them.
         if not self.is_published():
-            raise Stop(f"{self.version} is not published. {self.next_step(attempts[-1], state)}")
+            state = self.describe(attempts[-1])
+            if state != "PUBLISHED":
+                raise Stop(f"{self.version} is not published. {self.next_step(attempts[-1], state)}")
         # Read again, because the first sign of publication may have been saved just now.
         attempt = self.attempts()[-1]
         if attempt.record["publishedSeen"] is None:
