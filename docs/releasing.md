@@ -75,7 +75,7 @@ After an interruption at any point, start with `status`. It asks Central and nam
 | `VALIDATED` | `publish` or `drop`, after you confirm. A confirmed drop retires the attempt, unless another deployment or a lost upload is left |
 | `FAILED` | `status` shows the errors. After `drop`, a corrected bundle can be a new attempt, unless another deployment or a lost upload is left |
 | Drop requested, not confirmed | `status` asks again, and `drop` repeats the request. No new attempt until Central no longer has the deployment |
-| `PUBLISHING`, or an interrupted publish request | `status` asks again. Nothing is uploaded. If Central still reports `VALIDATED`, `publish` repeats the request for the same deployment, and `drop` is refused |
+| `PUBLISHING`, or an interrupted publish request | `status` asks again. Nothing is uploaded. `publish` never repeats the request, and `drop` is refused. If Central keeps reporting `VALIDATED`, publish that deployment in the Central Portal |
 | `PUBLISHED`, or the version is already on Central | `finish` compares the public files. If one differs, or is still missing after a day, stop and use a new version |
 
 A version can have a new attempt only while nothing is published and after the earlier attempt is retired. `prepare` checks both. The record in `~/.cobra-ui/central/X.Y.Z` is the only one, so run every command for a version on the same Mac and account. If the record is lost after an upload was started, do not run `prepare` for that version again: Central may still receive the earlier bundle. Drop what the Central Portal shows for it, and use the next version.

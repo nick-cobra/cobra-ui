@@ -244,10 +244,6 @@ class Attempt:
         """The last description, in a form that can be compared with a later one."""
         return {identifier: state for identifier, (state, _) in self.seen.items()}
 
-    def others(self):
-        """The listed deployments that no record names."""
-        return [item for identifier, item in self.listed.items() if not self.deployment(identifier)]
-
     def deployment(self, identifier):
         return next((item for item in self.record["deployments"] if item["id"] == identifier), None)
 
@@ -415,7 +411,7 @@ class Release:
             return f"Central refused the bundle. Next: drop. {NEXT_STEP[LOST]}"
         if state == "VALIDATED" and items[0]["id"] in self.publishing():
             return ("Publication was requested, and Central has not started it. Ask again: status. "
-                    "If this does not change, publish repeats the request for the same deployment")
+                    "If this does not change, publish this deployment in the Central Portal")
         return NEXT_STEP[state]
 
     def published_since(self):
@@ -465,26 +461,31 @@ class Release:
     def stop_at_other_deployments(self, attempt=None):
         """With ATTEMPT, its last description counts. Without one, Central is asked and may have no deployment."""
         listed = attempt.listed if attempt else self.listed()
-        others = attempt.others() if attempt else list(listed.values())
+        # The list can lag, so the deployments of earlier attempts are asked about one by one too.
+        earlier = [item["id"] for other in self.attempts() for item in other.record["deployments"]]
+        found, error = {}, None
+        for identifier in {*listed, *earlier, *self.publishing()} - set(attempt.seen if attempt else ()):
+            try:
+                state, _ = self.look_up(identifier, listed)
+            except (Refused, Unclear) as problem:
+                # Another one may be public, and that counts first.
+                error = problem
+                continue
+            if state == GONE and identifier in self.publishing():
+                state = UNRESOLVED
+            if state != GONE:
+                found[identifier] = state
         if self.published_since() is not None:
             self.stop_if_published()
-        # An answer can lag, so the earlier deployments are asked about one by one too.
-        earlier = [item["id"] for other in self.attempts() for item in other.record["deployments"]]
-        for identifier in {*earlier, *self.publishing()} - set(attempt.seen if attempt else ()):
-            state, _ = self.look_up(identifier, listed)
-            if state != GONE:
-                self.stop_if_published()
-                if state == "PUBLISHING":
-                    raise Publishing(f"Central is publishing deployment {identifier} of this version. "
-                                     "Nothing was sent. Ask again later: status", state)
-                raise Stop(f"Central still has deployment {identifier} of this version, {state}. "
-                           "If an upload of this attempt was interrupted or lost, "
-                           "run: resolve --found ID. Otherwise drop it in the Central Portal")
-            if identifier in self.publishing():
-                raise Publishing(f"{UNRESOLVED}: deployment {identifier}. {NEXT_STEP[UNRESOLVED]}", UNRESOLVED)
-        for item in others:
-            raise Stop(f"Central has another deployment of this version: {item['deploymentName']}, "
-                       f"ID {item['deploymentId']}, {item['deploymentState']}. "
+        if error:
+            raise error
+        for identifier, state in sorted(found.items(), key=lambda item: ORDER.index(item[1])):
+            if state == "PUBLISHING":
+                raise Publishing(f"Central is publishing deployment {identifier} of this version. Nothing was sent. "
+                                 "Ask again later: status", state)
+            if state == UNRESOLVED:
+                raise Publishing(f"{UNRESOLVED}: deployment {identifier}. {NEXT_STEP[UNRESOLVED]}", state)
+            raise Stop(f"Central has another deployment of this version: ID {identifier}, {state}. "
                        "If an upload of this attempt was interrupted or lost, run: resolve --found ID. "
                        "Otherwise drop it in the Central Portal")
 
@@ -593,10 +594,11 @@ class Release:
         if self.is_published():
             self.say(f"{self.version}: PUBLISHED\n{NEXT_STEP['PUBLISHED']}")
             return "PUBLISHED"
+        if attempt:
+            self.say(f"Attempt {attempt.record['attempt']} of {self.version}: {state}\nName {attempt.name}")
+            self.show_deployments(attempt)
         self.stop_at_other_deployments(attempt)
         attempt = attempt or self.current()
-        self.say(f"Attempt {attempt.record['attempt']} of {self.version}: {state}\nName {attempt.name}")
-        self.show_deployments(attempt)
         self.say(self.next_step(attempt, state))
         return state
 
@@ -626,10 +628,13 @@ class Release:
         self.stop_if_published()
         attempt = self.current()
         state = self.describe(attempt)
-        if state != "VALIDATED" or len(attempt.seen) > 1 or attempt.live()[0]["dropRequested"]:
+        items = attempt.live()
+        # A request is never repeated, because the first one may still be on its way.
+        if (state != "VALIDATED" or len(attempt.seen) > 1 or items[0]["dropRequested"]
+                or items[0]["id"] in self.publishing()):
             raise Stop(f"{state}: nothing was sent. {self.next_step(attempt, state)}")
         self.stop_at_other_deployments(attempt)
-        return attempt, attempt.live()[0]
+        return attempt, items[0]
 
     def publish(self):
         attempt, _ = self.publishable()
@@ -639,13 +644,11 @@ class Release:
             raise Stop("Not confirmed. Nothing was sent")
         # The maintainer may have taken a long time to answer.
         attempt, item = self.publishable()
-        repeated = item["id"] in self.publishing()
         self.save_publishing(item["id"], True)
         try:
             self.central.request("POST", f"deployment/{item['id']}", expect=204)
         except Refused as error:
-            # The refusal of a repeated request says nothing about the first one.
-            if repeated or error.status not in PUBLISH_REFUSED:
+            if error.status not in PUBLISH_REFUSED:
                 raise
             self.save_publishing(item["id"], False)
             raise Stop(f"Central refused to publish. {error}") from None
@@ -659,6 +662,7 @@ class Release:
         if state in ("VALIDATED", "FAILED"):
             # A drop that Central has not confirmed comes first, then a refused copy, then the newest. A requested
             # publication may still start.
+            self.show_deployments(attempt)
             self.stop_at_other_deployments(attempt)
             possible = [identifier for identifier in attempt.seen if identifier not in self.publishing()]
             if not possible:
@@ -667,7 +671,6 @@ class Release:
             identifier = max(reversed(possible), key=lambda item: (
                 attempt.deployment(item)["dropRequested"], attempt.seen[item][0] == "FAILED"))
             before = attempt.states()
-            self.show_deployments(attempt)
             if attempt.record["lostUploads"]:
                 self.say(NEXT_STEP[LOST])
             number = f"attempt {attempt.record['attempt']}"
@@ -700,12 +703,14 @@ class Release:
             raise Stop("There is no recorded bundle to compare with")
         # The public files are what counts, so an error about the deployment must not hide them.
         if not self.is_published():
-            state = self.describe(attempts[-1])
-            # Asks about the deployments of earlier attempts too.
-            with contextlib.suppress(Stop):
+            try:
+                state = self.describe(attempts[-1])
                 self.stop_at_other_deployments(attempts[-1])
-            if self.published_since() is None:
-                raise Stop(f"{self.version} is not published. {self.next_step(attempts[-1], state)}")
+                if self.published_since() is None:
+                    raise Stop(f"{self.version} is not published. {self.next_step(attempts[-1], state)}")
+            except (Stop, Refused, Unclear):
+                if self.published_since() is None:
+                    raise
         public = {}
         for path in sorted({path for attempt in attempts for path in attempt.record["files"]}):
             content = self.central.public_file(path)
