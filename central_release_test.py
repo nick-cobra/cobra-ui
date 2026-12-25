@@ -740,13 +740,17 @@ class GuardTest(ReleaseTestCase):
         self.assert_stops(self.prepare, "Central answered 500", Unclear)
         self.fake.answers["status"] = 404
         for text in (b"<html>Deployment not found</html>", b"Deployment not found", b'"Deployment not found"', b"",
-                     b'{"error": {"message": "Not found"}}', b'{"message": "Namespace not found"}'):
+                     b'{"error": {"message": "Not found"}}', b'{"message": "Namespace not found"}',
+                     b'{"message": "Deployment not found or not allowed"}', b'{"message": 42}', b'{"error": "text"}',
+                     json.dumps({"message": f"Deployment {deployment_id(2)} not found"}).encode(),
+                     b'{"message": "Try again", "message": "Deployment not found"}'):
             self.fake.error = text
             for action in (self.prepare, self.upload):
                 with self.subTest(text, action=action.__name__):
                     self.assert_stops(action, "Central answered 404", Unclear)
         self.assertEqual(len(self.release().records()), 1)
-        for text in (b'{"error": {"message": "Deployment not found"}}', json.dumps(GONE).encode()):
+        for text in (b'{"error": {"message": "Deployment not found"}}', json.dumps(GONE).encode(),
+                     json.dumps({"message": f"Deployment {deployment_id(1)} not found"}).encode()):
             self.fake.error = text
             with self.subTest(text):
                 self.assert_stops(self.upload, "Central does not know this deployment")
