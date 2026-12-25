@@ -45,6 +45,10 @@ class Missing(Unclear):
     """Central answered 404."""
 
 
+# What can end a request, or the saving of its answer, half way.
+INTERRUPTIONS = (Unclear, OSError, KeyboardInterrupt)
+
+
 class NoRedirect(urllib.request.HTTPRedirectHandler):
     # A redirect would take the token to another address.
     def redirect_request(self, *_):
@@ -113,8 +117,11 @@ class Central:
     def request(self, *arguments, **options):
         try:
             return self.send(*arguments, **options)
-        except (OSError, ValueError, http.client.HTTPException) as error:
+        except OSError as error:
             raise Unclear(self.hide(f"No complete answer from Central: {error}")) from None
+        except (ValueError, http.client.HTTPException) as error:
+            # Its text can repeat a part of the answer.
+            raise Unclear(f"No complete answer from Central: {type(error).__name__}") from None
 
     def send(self, method, path, query=None, body=None, content_type=None, expect=200):
         url = f"{self.api}/{path}" + (f"?{urllib.parse.urlencode(query)}" if query else "")
@@ -162,7 +169,8 @@ class Central:
         except Missing:
             return None
         if (answer.get("deploymentId"), answer.get("deploymentName")) != (deployment, name) \
-                or answer.get("deploymentState") not in STATES:
+                or answer.get("deploymentState") not in STATES \
+                or not isinstance(answer.get("errors"), (dict, type(None))):
             raise Unclear(f"Central's answer does not describe deployment {deployment}")
         return answer
 
@@ -348,10 +356,10 @@ class Release:
                 deployment = self.central.upload(record["name"], bundle)
                 if not re.fullmatch(r"[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}", deployment):
                     raise Unclear("Central's answer to the upload is not a deployment ID")
-            except Unclear as error:
-                raise Stop(f"{error}\n{self.interrupted_upload(record)}") from None
-            self.save(record, deployment=deployment)
-            self.say(f"Uploaded as deployment {deployment}. Central checks it and publishes nothing")
+                self.say(f"Uploaded as deployment {deployment}. Central checks it and publishes nothing")
+                self.save(record, deployment=deployment)
+            except INTERRUPTIONS as error:
+                raise Stop(f"{str(error) or 'Stopped'}\n{self.interrupted_upload(record)}") from None
         while True:
             answer = self.central.status(record["deployment"], record["name"])
             self.say(f"{record['name']}: {explain(answer)}")
@@ -388,8 +396,8 @@ class Release:
         self.save(record, publishRequested=True)
         try:
             self.central.request("POST", f"deployment/{record['deployment']}", expect=204)
-        except Unclear as error:
-            raise Stop(f"{error}\n{self.requested(record)}") from None
+        except INTERRUPTIONS as error:
+            raise Stop(f"{str(error) or 'Stopped'}\n{self.requested(record)}") from None
         self.say("Central is publishing the version. Next: finish. New files can take a while to appear")
 
     def finish(self):
@@ -409,8 +417,9 @@ class Release:
             raise Stop("These public files are not the recorded ones. Do not repair this version, use a new one:\n"
                        + "\n".join(different))
         if missing:
-            raise Stop("These files are not public yet. Run finish again later, and look in the Central Portal if this "
-                       "does not change. After a day, use a new version:\n" + "\n".join(missing))
+            raise Stop("These files are not public yet. Run finish again later. If the Central Portal still shows "
+                       f"{record['name']} as VALIDATED, publish it there. If a published version still misses files "
+                       "after a day, use a new version:\n" + "\n".join(missing))
         self.say(f"All {len(record['files'])} public files of {self.version} match the recorded bundle")
 
 
@@ -497,6 +506,8 @@ def main():
         sys.exit(f"{error.cmd[0]} failed with code {error.returncode}. Nothing was recorded")
     except FileNotFoundError as error:
         sys.exit(f"Not found: {error.filename}")
+    except KeyboardInterrupt:
+        sys.exit("Stopped. Run the same command again. It never repeats an upload or a publish request")
 
 
 if __name__ == "__main__":

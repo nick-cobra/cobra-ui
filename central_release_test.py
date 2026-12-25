@@ -53,6 +53,7 @@ class FakeCentral(socketserver.ThreadingMixIn, socketserver.UnixStreamServer):
         self.publish_requests = []
         self.redirected = []
         self.error = None
+        self.line = TOKEN
         self.problems = []
 
     def handle_error(self, *arguments):
@@ -122,7 +123,7 @@ class Handler(http.server.BaseHTTPRequestHandler):
         if planned in ("lost before", "lost after"):
             return self.close()
         if planned == "malformed":
-            self.wfile.write(f"{TOKEN}\r\n\r\n".encode())
+            self.wfile.write(f"{fake.line}\r\n\r\n".encode())
             return self.close()
         if planned == "redirect":
             return self.answer(302, headers=[("Location", "/elsewhere")])
@@ -203,7 +204,7 @@ class ReleaseTestCase(unittest.TestCase):
         """A fresh fake Central and an empty record."""
         self.port += 1
         self.fake = FakeCentral(self.servers / str(self.port))
-        threading.Thread(target=self.fake.serve_forever, kwargs={"poll_interval": 0.01}).start()
+        threading.Thread(target=self.fake.serve_forever, kwargs={"poll_interval": 0.01}, daemon=True).start()
         self.addCleanup(self.check_requests, self.fake)
         self.addCleanup(self.fake.server_close)
         self.addCleanup(self.fake.shutdown)
@@ -415,7 +416,7 @@ class RefusalTest(ReleaseTestCase):
         self.publish()
         path, content = sorted(self.fake.public.items())[0]
         del self.fake.public[path]
-        self.assert_stops(self.finish, f"After a day, use a new version:\n{path}")
+        self.assert_stops(self.finish, f"publish it there. (?s:.*)after a day, use a new version:\n{path}")
         self.fake.public[path] = content + b"changed"
         self.assert_stops(self.finish, f"use a new one:\n{path}")
         self.fake.public[path] = content
@@ -447,6 +448,37 @@ class ProblemTest(ReleaseTestCase):
                 self.upload()
                 self.publish()
                 self.finish()
+
+    def test_a_stopped_command_says_at_once_what_to_do(self):
+        """Ctrl-C during a request, and a full disk after it."""
+        save = Release.save
+
+        def full_disk(release, record, **changes):
+            if "deployment" in changes:
+                raise OSError("No space left on device")
+            save(release, record, **changes)
+
+        for patch, reason in ((mock.patch.object(Central, "upload", side_effect=KeyboardInterrupt), "Stopped"),
+                              (mock.patch.object(Release, "save", full_disk), "No space left")):
+            with self.subTest(reason), patch:
+                self.start()
+                self.prepare()
+                with self.assertRaisesRegex(Stop, f"{reason}.*\nThe upload was started(?s:.*)Next: prepare"):
+                    self.upload()
+        self.assertIn(deployment_id(1), self.said[-1])
+        self.start()
+        self.prepare()
+        self.upload()
+        request = Central.request
+
+        def stopped(central, method, path, *arguments, **options):
+            if path.startswith("deployment/"):
+                raise KeyboardInterrupt
+            return request(central, method, path, *arguments, **options)
+
+        with mock.patch.object(Central, "request", stopped):
+            with self.assertRaisesRegex(Stop, "Stopped\n.*as VALIDATED, publish it there"):
+                self.publish()
 
     def test_a_refused_bundle_shows_its_errors_and_can_be_corrected(self):
         self.prepare()
@@ -622,7 +654,8 @@ class GuardTest(ReleaseTestCase):
         right = {"deploymentId": deployment_id(1), "deploymentName": self.record()["name"],
                  "deploymentState": "VALIDATED"}
         for wrong in ({**right, "deploymentId": deployment_id(2)}, {**right, "deploymentName": "other"},
-                      {**right, "deploymentState": "NEW"}, {}, [], b"text", {**right, "errors": float("nan")},
+                      {**right, "deploymentState": "NEW"}, {}, [], b"text", {**right, "other": float("nan")},
+                      {**right, "errors": "none"},
                       json.dumps(right).replace("{", '{"deploymentState": "FAILED", ', 1).encode()):
             self.fake.answers["status"] = wrong
             for action in (self.upload, self.publish):
@@ -642,6 +675,11 @@ class GuardTest(ReleaseTestCase):
         self.assertEqual(self.fake.redirected, [])
         escaped = json.dumps({"a": ["secret-password"]}).replace("s", "\\u0073")
         self.assertEqual(json.loads(Central(TOKEN).hide(escaped)), {"a": ["[hidden]"]})
+        # The same in a broken first line.
+        self.fake.line = escaped
+        self.fake.answers["published"] = "malformed"
+        with self.assertRaisesRegex(Unclear, "BadStatusLine$"):
+            self.upload()
         # The same in an answer that is no valid JSON.
         self.fake.error = escaped[:-1].encode()
         self.fake.answers["published"] = 500
