@@ -543,6 +543,8 @@ class Release:
                        "prepared it")
         # A bundle that was never sent cannot be public, but the current one still decides the advice.
         records = [record for record in self.records() if record["uploadStarted"] or record == self.current()]
+        # After a publish request only that bundle counts.
+        records = [record for record in records if record["publishRequested"]] or records
         for record in records:
             bundle = self.path(record) / "bundle.zip"
             if not record["files"] or central_files.digest(bundle) != record["sha256"] \

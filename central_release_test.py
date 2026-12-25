@@ -611,6 +611,10 @@ class RefusalTest(ReleaseTestCase):
         self.fake.publish(earlier)
         self.finish()
         self.assertIn("the recorded bundle of attempt 1", self.said[-1])
+        # Not after publication of the newer one was requested.
+        release = self.release()
+        release.save(release.current(), publishRequested=True)
+        self.assert_stops(self.finish, "(?s)not public:.*another\n")
 
 
 class ProblemTest(ReleaseTestCase):
