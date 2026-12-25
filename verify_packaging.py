@@ -9,6 +9,8 @@ import shutil
 import subprocess
 import tempfile
 
+import central_files
+
 
 def check_repository(repository, version, android_only=False):
     """Check the actual root/target metadata and the bytes it advertises."""
@@ -84,7 +86,7 @@ def main():
     parser.add_argument("--android-only", action="store_true", help="Skip Apple compilation on non-macOS hosts")
     parser.add_argument("--coverage", action="store_true", help="Produce module-owned Android XML/HTML coverage")
     parser.add_argument("--version", default="0.2.2", help="Expected coordinates in this development publication")
-    parser.add_argument("--check-contracts", action="store_true", help="Check compiler ABI snapshots and published metadata/payloads")
+    parser.add_argument("--check-contracts", action="store_true", help="Check compiler ABI snapshots, published metadata/payloads and the files that Maven Central requires")
     parser.add_argument("--failure-fixture", action="store_true", help="Add an intentionally failing test only to the isolated copy")
     args = parser.parse_args()
     gradle = shutil.which(args.gradle)
@@ -152,6 +154,8 @@ class ExtractionFailureFixtureTest {
             consumer / "shared" / "build" / "XCFrameworks" / "debug" / "PackagingSample.xcframework",
             artifacts / "PackagingSample.xcframework",
         )
+    if args.check_contracts:
+        central_files.check_files(repository, args.version, args.android_only)
     manifest = {
         "source": str(isolated),
         "consumer": str(consumer),

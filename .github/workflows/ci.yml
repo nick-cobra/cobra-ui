@@ -61,6 +61,8 @@ jobs:
         run: echo y | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-37.1" > /dev/null
       - name: Test the release tooling
         run: python3 -m unittest verify_packaging_test release_ref_test
+      - name: Test the publishing tools
+        run: python3 -m unittest central_files_test central_release_test check_install_test
       - name: Test the iOS test runner
         run: python3 -m unittest run_ios_tests_test
       - name: Verify packaging
@@ -69,6 +71,13 @@ jobs:
           args=(--check-contracts --output "$RUNNER_TEMP/verify")
           if [ "$RUNNER_OS" != "macOS" ]; then args+=(--android-only); fi
           python3 verify_packaging.py "${args[@]}"
+      - name: Check a bundle for Maven Central, signed with a throwaway key
+        # Nothing is uploaded. Only the maintainer publishes, from their own machine.
+        shell: bash
+        run: |
+          args=(--repository "$RUNNER_TEMP/verify/maven" --output "$RUNNER_TEMP/central")
+          if [ "$RUNNER_OS" != "macOS" ]; then args+=(--android-only); fi
+          python3 central_files.py "${args[@]}"
       - name: Run the iOS tests
         # Also after a packaging failure, so that every pull request shows both results.
         if: ${{ !cancelled() && runner.os == 'macOS' }}

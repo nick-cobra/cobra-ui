@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Publish Cobra UI and Cobra Navigation to Maven Central from 0.3.0, so that an app needs only the dependency lines. Versions 0.2.0 to 0.2.2 stay available at the address in their release manifests (#94).
 - Choose black or white text for an accent that the app passes to `CobraTheme`, whichever has more contrast. Accents of medium brightness, such as orange `#FF9500`, change from white to black text. The platform's own colours do not change (#52).
 - Keep the content of `NativeMenuAnchor` on screen when its list of items is empty. The content disappeared together with the menu. An app that relied on this must now hide the content itself (#70).
 - Run the right action on iOS when menu items have equal labels, and none from an old menu once the items or the `menuKey` have changed. A disabled item no longer runs the action of a later item with the same label (#70).
