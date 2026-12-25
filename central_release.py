@@ -6,6 +6,7 @@ import base64
 import contextlib
 import fcntl
 import hashlib
+import http.client
 import json
 import os
 from pathlib import Path
@@ -28,7 +29,7 @@ UPLOAD_REFUSED = (400, 401, 403, 413)
 
 # The answers with which Central documents that it did not start a publication.
 PUBLISH_REFUSED = (400, 401, 403, 404)
-# After a day, a lost upload can no longer appear, and a missing public file is missing for good.
+# A public file that is still missing after a day is missing for good.
 DAY = 24 * 60 * 60
 STATES = ("PENDING", "VALIDATING", "VALIDATED", "PUBLISHING", "PUBLISHED", "FAILED")
 
@@ -48,6 +49,9 @@ NEXT_STEP = {
     "PUBLISHED": "The version is published and final. Next: finish.",
     GONE: "Central has no such deployment. Next: prepare a new attempt.",
 }
+
+LOST = ("An upload of this version was lost and may still appear, so only the same bundle can follow it. "
+        "If Central refuses that bundle, or it was dropped, use the next version")
 
 
 class Stop(Exception):
@@ -100,7 +104,13 @@ class Central:
             text = text.replace(secret, "[hidden]")
         return text
 
-    def request(self, method, path, query=None, body=None, content_type=None, expect=200):
+    def request(self, *arguments, **options):
+        try:
+            return self.send(*arguments, **options)
+        except (OSError, ValueError, http.client.HTTPException) as error:
+            raise Unclear(self.hide(f"No complete answer from Central: {error}")) from None
+
+    def send(self, method, path, query=None, body=None, content_type=None, expect=200):
         url = f"{self.api}/{path}" + (f"?{urllib.parse.urlencode(query)}" if query else "")
         headers = {"Authorization": self.authorization}
         if content_type:
@@ -117,8 +127,6 @@ class Central:
             if 400 <= error.code < 500:
                 raise Refused(error.code, message) from None
             raise Unclear(f"Central answered {error.code}: {message}") from None
-        except (OSError, ValueError) as error:
-            raise Unclear(f"No answer from Central: {error}") from None
 
     def json(self, *arguments, **options):
         answer = self.request(*arguments, **options)
@@ -155,7 +163,11 @@ class Central:
             answer = self.json("GET", "deployments", {"deploymentName": prefix, "page": page, "size": 100})
             if not isinstance(answer.get("deployments"), list) or not isinstance(answer.get("pageCount"), int):
                 raise Unclear("Central's list of deployments has an unknown form")
-            found += [item for item in answer["deployments"] if item.get("deploymentName", "").startswith(prefix)]
+            for item in answer["deployments"]:
+                if not all(isinstance(item.get(key), str) for key in ("deploymentId", "deploymentName")):
+                    raise Unclear("Central's list has a deployment without a name or an ID")
+                if item["deploymentName"].startswith(prefix):
+                    found.append(item)
             page += 1
             if page >= answer["pageCount"]:
                 return found
@@ -176,7 +188,7 @@ class Central:
                 if error.code == 404:
                     return None
             raise Unclear(f"{path}: the public repository answered {error.code}") from None
-        except OSError as error:
+        except (OSError, http.client.HTTPException) as error:
             raise Unclear(f"{path}: {error}") from None
 
 
@@ -239,6 +251,8 @@ class Release:
     @contextlib.contextmanager
     def lock(self):
         self.directory.mkdir(parents=True, exist_ok=True, mode=0o700)
+        for parent in (self.directory.parent, self.directory.parent.parent):
+            sync(parent)
         with (self.directory / "lock").open("w") as file:
             try:
                 fcntl.flock(file, fcntl.LOCK_EX | fcntl.LOCK_NB)
@@ -267,7 +281,31 @@ class Release:
         deployment = attempt.record["deployment"]
         if deployment is None:
             return (INTERRUPTED if attempt.record["uploadRequested"] else NOT_UPLOADED), None
-        return self.look_up(deployment, attempt)
+        state, answer = self.look_up(deployment, attempt)
+        if state == "PUBLISHED":
+            self.remember_publication(attempt)
+        return state, answer
+
+    @staticmethod
+    def remember_publication(attempt):
+        """Publication is final, whatever Central answers later."""
+        if attempt.record["publishedSeen"] is None:
+            attempt.save(publishedSeen=time.time())
+
+    @staticmethod
+    def next_step(attempt, state):
+        record = attempt.record
+        if record["publishRequested"] and state == "VALIDATED":
+            return ("Publication was requested, and Central has not started it. Ask again: status. "
+                    "If this does not change, publish repeats the request for the same deployment")
+        if record["publishRequested"] and state == GONE and not record["dropRequested"]:
+            return ("Publication was requested, and Central does not show the deployment. It may still be published. "
+                    "Ask again: status. If this does not change, use the next version")
+        if record["dropRequested"] and state in ("VALIDATED", "FAILED"):
+            return "A drop was requested and Central has not confirmed it. Next: drop"
+        if record["uploadLost"] and state in ("FAILED", GONE):
+            return LOST
+        return NEXT_STEP[state]
 
     def look_up(self, deployment, attempt):
         answer = self.central.status(deployment)
@@ -279,15 +317,15 @@ class Release:
         return answer["deploymentState"], answer
 
     def stop_unless_replaceable(self, attempt, state):
-        """Whether nothing of this attempt can reach Maven Central any more."""
+        """Go on only when nothing of this attempt can reach Maven Central any more."""
         record = attempt.record
-        if state not in (NOT_UPLOADED, GONE):
-            raise Stop(f"Attempt {record['attempt']} is not retired ({state}). {NEXT_STEP[state]}")
-        if state == GONE and record["publishRequested"] and not record["dropRequested"]:
-            raise Stop("Publication of this attempt was requested, and Central does not show its deployment. It may "
-                       "still be published. Ask again: status. If this does not change, use the next version")
+        if (state not in (NOT_UPLOADED, GONE)
+                or state == GONE and record["publishRequested"] and not record["dropRequested"]):
+            raise Stop(f"Attempt {record['attempt']} is not retired ({state}). {self.next_step(attempt, state)}")
 
     def stop_if_published(self):
+        if any(attempt.record["publishedSeen"] is not None for attempt in self.attempts()):
+            raise Stop(f"{self.version} was published. Next: finish")
         published = [module for module in central_files.modules() if self.central.is_published(module, self.version)]
         if published:
             raise Stop(f"{self.version} is already on Maven Central ({', '.join(published)}). Next: finish")
@@ -298,8 +336,8 @@ class Release:
             if item.get("deploymentId") != allowed:
                 raise Stop(f"Central has another deployment of this version: {item.get('deploymentName')}, "
                            f"ID {item.get('deploymentId')}, {item.get('deploymentState')}. "
-                           "Drop it in the Central Portal first, or record it with resolve --found if an "
-                           "interrupted upload of this attempt made it")
+                           "If status shows no deployment for an attempt with this name, run: resolve --found ID. "
+                           "Otherwise drop it in the Central Portal")
 
     def make_room_for_key(self, attempt, state):
         """A new signing key replaces the attempt: wait for Central's check, then drop the deployment."""
@@ -318,18 +356,14 @@ class Release:
     def prepare(self, commit, key, build):
         self.stop_if_published()
         attempts = self.attempts()
+        if any(attempt.record["uploadLost"] for attempt in attempts):
+            raise Stop(LOST)
         waiting = [attempt for attempt in attempts if not attempt.record["retired"]]
         for attempt in waiting:
             state, _ = self.describe(attempt)
             if key != attempt.record["key"]:
                 state = self.make_room_for_key(attempt, state)
             self.stop_unless_replaceable(attempt, state)
-        for attempt in attempts:
-            # Also a retired one: the drop removed the repeated upload, not the lost one.
-            lost = attempt.record["lostUpload"]
-            if lost is not None and time.time() - lost < DAY:
-                raise Stop(f"An upload of attempt {attempt.record['attempt']} was lost and may still appear. "
-                           "A new attempt has to wait until a day has passed since then")
         self.stop_at_other_deployments()
         for attempt in waiting:
             attempt.save(retired=True)
@@ -343,7 +377,7 @@ class Release:
         write_record(workspace, {
             "version": self.version, "attempt": number, "name": f"{self.prefix}{number}-{sha256}",
             "commit": commit, "key": key, "sha256": sha256, "files": files,
-            "uploadRequested": False, "requestedAt": None, "lostUpload": None, "deployment": None,
+            "uploadRequested": False, "uploadLost": False, "deployment": None,
             "publishRequested": False, "dropRequested": False, "publishedSeen": None,
             "retired": False, "finished": False,
         })
@@ -357,11 +391,11 @@ class Release:
         attempt = self.current()
         state, _ = self.describe(attempt)
         if state != NOT_UPLOADED:
-            raise Stop(f"{state}: nothing was sent. {NEXT_STEP[state]}")
+            raise Stop(f"{state}: nothing was sent. {self.next_step(attempt, state)}")
         bundle = attempt.bundle()
         self.stop_if_published()
         self.stop_at_other_deployments()
-        attempt.save(uploadRequested=True, requestedAt=time.time())
+        attempt.save(uploadRequested=True)
         try:
             deployment = self.central.upload(attempt.name, bundle)
         except Refused as error:
@@ -378,16 +412,16 @@ class Release:
         attempt = self.current()
         state, _ = self.describe(attempt)
         # A lost upload can also appear after "not found".
-        late = found and state == NOT_UPLOADED and attempt.record["lostUpload"] is not None
+        late = found and state == NOT_UPLOADED and attempt.record["uploadLost"]
         if state != INTERRUPTED and not late:
-            raise Stop(f"No upload was interrupted ({state}). {NEXT_STEP[state]}")
+            raise Stop(f"No upload was interrupted ({state}). {self.next_step(attempt, state)}")
         if found:
             if self.look_up(found, attempt)[0] == GONE:
                 raise Stop(f"Central has no deployment {found}")
-            attempt.save(uploadRequested=True, deployment=found)
+            attempt.save(uploadRequested=True, uploadLost=False, deployment=found)
         else:
             self.stop_at_other_deployments()
-            attempt.save(uploadRequested=False, lostUpload=attempt.record["requestedAt"])
+            attempt.save(uploadRequested=False, uploadLost=True)
         self.status()
 
     def status(self):
@@ -395,13 +429,7 @@ class Release:
         state, answer = self.describe(attempt)
         self.say(f"Attempt {attempt.record['attempt']} of {self.version}: {state}\nName {attempt.name}")
         self.show_errors(state, answer)
-        if attempt.record["dropRequested"] and state in ("VALIDATED", "FAILED"):
-            self.say("A drop was requested and Central has not confirmed it. Next: drop")
-        elif attempt.record["publishRequested"] and state == "VALIDATED":
-            self.say("Publication was requested, and Central has not started it. Ask again: status. "
-                     "If this does not change, publish repeats the request for the same deployment")
-        else:
-            self.say(NEXT_STEP[state])
+        self.say(self.next_step(attempt, state))
         return state
 
     def show_errors(self, state, answer):
@@ -423,7 +451,7 @@ class Release:
         attempt = self.current()
         state, _ = self.describe(attempt)
         if state != "VALIDATED":
-            raise Stop(f"{state}: nothing was sent. {NEXT_STEP[state]}")
+            raise Stop(f"{state}: nothing was sent. {self.next_step(attempt, state)}")
         if attempt.record["dropRequested"]:
             raise Stop("A drop of this attempt was requested. Next: drop")
         self.stop_if_published()
@@ -447,6 +475,8 @@ class Release:
     def drop(self):
         attempt = self.current()
         state, answer = self.describe(attempt)
+        if state in ("VALIDATED", "FAILED", GONE):
+            self.stop_if_published()
         if state == "VALIDATED" and attempt.record["publishRequested"]:
             raise Stop("Publication of this deployment was requested and may still start. Nothing was sent. Next: status")
         if state in ("VALIDATED", "FAILED"):
@@ -460,12 +490,13 @@ class Release:
             if state != GONE:
                 raise Stop(f"Central has not confirmed the drop yet ({state}). Run drop again")
         elif state != GONE:
-            raise Stop(f"{state}: nothing was sent. {NEXT_STEP[state]}")
+            raise Stop(f"{state}: nothing was sent. {self.next_step(attempt, state)}")
         elif attempt.record["publishRequested"] and not attempt.record["dropRequested"]:
             self.stop_unless_replaceable(attempt, state)
         self.stop_if_published()
         attempt.save(retired=True)
-        self.say("Central confirmed that the deployment is gone. The attempt is retired. Next: prepare a new attempt")
+        self.say("Central confirmed that the deployment is gone. The attempt is retired.\n"
+                 + (LOST if attempt.record["uploadLost"] else "Next: prepare a new attempt"))
 
     def finish(self):
         attempts = self.attempts()
@@ -475,9 +506,8 @@ class Release:
         if not any(self.central.is_published(module, self.version) for module in central_files.modules()):
             state, _ = self.describe(attempt)
             if state != "PUBLISHED":
-                raise Stop(f"{self.version} is not published. {NEXT_STEP[state]}")
-        if attempt.record["publishedSeen"] is None:
-            attempt.save(publishedSeen=time.time())
+                raise Stop(f"{self.version} is not published. {self.next_step(attempt, state)}")
+        self.remember_publication(attempt)
         missing, different = [], []
         for path, sha256 in attempt.record["files"].items():
             content = self.central.public_file(path)

@@ -68,7 +68,7 @@ After an interruption at any point, start with `status`. It asks Central and nam
 | State found | What the command may do |
 | --- | --- |
 | Nothing uploaded | `upload` sends the recorded bundle |
-| Upload interrupted, no deployment ID saved | It stops. Look in the Central Portal for a deployment with the attempt's name, which `status` shows. If it is there, run `resolve --found ID`. If not, run `resolve --not-found`, and `upload` sends the same bundle again. The command also reads Central's own list and refuses "not found" when the deployment is in it. The lost upload may still appear, so a new attempt also has to wait until a day after the lost upload. Record a deployment that appears late with `resolve --found ID` |
+| Upload interrupted, no deployment ID saved | It stops. Look in the Central Portal for a deployment with the attempt's name, which `status` shows. If it is there, run `resolve --found ID`. If not, run `resolve --not-found`, and `upload` sends the same bundle again. The command also reads Central's own list and refuses "not found" when the deployment is in it. The lost upload may still appear later, so after "not found" only the same bundle can follow it. If Central refuses that bundle, use the next version. If the lost one appears before the bundle was sent again, record it with `resolve --found ID`. If it appears afterwards, drop it in the Central Portal |
 | `PENDING` or `VALIDATING` | `status` asks again |
 | `VALIDATED` | `publish` or `drop`, after you confirm. A confirmed drop retires the attempt |
 | `FAILED` | `status` shows the errors. After `drop`, a corrected bundle can be a new attempt |
@@ -76,7 +76,7 @@ After an interruption at any point, start with `status`. It asks Central and nam
 | `PUBLISHING`, or an interrupted publish request | `status` asks again. Nothing is uploaded. If Central still reports `VALIDATED`, `publish` repeats the request for the same deployment, and `drop` is refused |
 | `PUBLISHED`, or the version is already on Central | `finish` compares the public files. If one differs, or is still missing after a day, stop and use a new version |
 
-A version can have a new attempt only while nothing is published and after the earlier attempt is retired. `prepare` checks both.
+A version can have a new attempt only while nothing is published and after the earlier attempt is retired. `prepare` checks both. After a lost upload that was never found there is no new attempt.
 
 - **New token:** replace the file. The same attempt continues.
 - **New signing key:** it needs a new attempt, so `prepare` with the new key retires the earlier one first. It waits while that is `PENDING` or `VALIDATING`, and drops it when it is `VALIDATED` or `FAILED`, after you confirm. When it is `PUBLISHING` or `PUBLISHED`, use the new key from the next version.

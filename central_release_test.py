@@ -29,6 +29,11 @@ def deployment_id(number):
     return f"00000000-0000-4000-8000-{number:012d}"
 
 
+def bundle_in(body):
+    """The file in a multipart body with one part."""
+    return body.split(b"\r\n\r\n", 1)[1].rsplit(b"\r\n--", 1)[0]
+
+
 class FakeCentral(http.server.ThreadingHTTPServer):
     daemon_threads = True
 
@@ -70,8 +75,7 @@ class FakeCentral(http.server.ThreadingHTTPServer):
     def late_upload(self):
         """The delayed upload reaches Central after all."""
         ((_, query, body, _),) = self.delayed
-        content = body.split(b"\r\n\r\n", 1)[1].rsplit(b"\r\n--", 1)[0]
-        identifier = self.add(query["name"], content)
+        identifier = self.add(query["name"], bundle_in(body))
         self.check()
         return identifier
 
@@ -131,7 +135,12 @@ class Handler(http.server.BaseHTTPRequestHandler):
             return self.answer(405)
         if self.headers.get("Authorization") != fake_authorization():
             return self.answer(401, b"Authentication required")
+        if kind == "upload" and not query["name"].endswith("-" + hashlib.sha256(bundle_in(body)).hexdigest()):
+            fake.problems.append("received other bytes than the recorded bundle")
         planned = fake.answers.pop(kind, None)
+        if planned == "malformed":
+            self.wfile.write(f"{TOKEN}\r\n\r\n".encode())
+            return self.close()
         if planned == "delayed":
             fake.delayed.append((kind, query, body, part))
         if planned in ("lost before", "delayed"):
@@ -398,7 +407,7 @@ class StateTableTest(ReleaseTestCase):
         self.release().status()
         for action in ("upload", "publish", "drop"):
             self.assert_stops(getattr(self.release(), action), "PUBLISHED: nothing was sent")
-        self.assert_stops(self.prepare, "already on Maven Central")
+        self.assert_stops(self.prepare, "already on Maven Central|was published")
         path, content = next(iter(self.fake.public.items()))
         del self.fake.public[path]
         self.assert_stops(self.release().finish, "not public yet")
@@ -415,7 +424,7 @@ class StateTableTest(ReleaseTestCase):
         self.prepare()
         self.fake.published = True
         self.assert_stops(self.release().upload, "already on Maven Central")
-        self.assert_stops(self.prepare, "already on Maven Central")
+        self.assert_stops(self.prepare, "already on Maven Central|was published")
         self.fake.public = {path: b"other" for path in self.record()["files"]}
         self.assert_stops(self.release().finish, "use a new one")
 
@@ -542,7 +551,7 @@ class GuardTest(ReleaseTestCase):
         self.release().resolve(found=late)
         self.assertEqual(self.record()["deployment"], late)
 
-    def test_new_attempt_waits_a_day_although_the_retry_was_dropped(self):
+    def test_no_new_attempt_after_a_lost_upload_although_the_retry_was_dropped(self):
         self.prepare()
         self.fake.answers["upload"] = "delayed"
         with self.assertRaises(Unclear):
@@ -552,12 +561,42 @@ class GuardTest(ReleaseTestCase):
         self.release().upload()
         self.answers = ["attempt 1"]
         self.release().drop()
-        self.assert_stops(self.prepare, "may still appear")
+        self.assertIn("use the next version", self.said[-1])
+        for key in (KEY, NEW_KEY):
+            self.assert_stops(lambda: self.prepare(key), "use the next version")
         self.fake.late_upload()
-        with mock.patch("time.time", return_value=time.time() + 2 * central_release.DAY):
-            self.assert_stops(self.prepare, "another deployment of this version")
-            self.fake.deployments.clear()
-            self.prepare()
+
+    def test_publication_that_was_seen_once_is_final(self):
+        self.uploaded("PUBLISHED")
+        self.release().status()
+        self.fake.deployments.clear()
+        for action in (self.prepare, self.release().drop):
+            self.assert_stops(action, "was published. Next: finish")
+
+    def test_nothing_is_dropped_once_the_version_is_public(self):
+        self.uploaded("VALIDATED")
+        self.fake.published = True
+        self.answers = ["attempt 1"]
+        self.assert_stops(self.release().drop, "already on Maven Central")
+
+    def test_list_entry_without_an_id_is_not_ignored(self):
+        self.prepare()
+        answer = {"deployments": [{"deploymentName": self.record()["name"]}], "pageCount": 1}
+        request = Central.json
+        with mock.patch.object(Central, "json", lambda central, method, path, *rest: answer
+                               if path == "deployments" else request(central, method, path, *rest)):
+            with self.assertRaisesRegex(Unclear, "without a name or an ID"):
+                self.release().upload()
+        self.assertEqual(self.fake.writes(), [])
+
+    def test_malformed_http_answer_is_unclear_and_hides_the_token(self):
+        self.prepare()
+        self.fake.answers["upload"] = "malformed"
+        with self.assertRaises(Unclear) as caught:
+            self.release().upload()
+        self.assertNotIn("secret", str(caught.exception))
+        self.assertIn("[hidden]", str(caught.exception))
+        self.assert_stops(self.release().upload, "Look in the Central Portal")
 
     def test_refused_repetition_does_not_cancel_the_first_publication(self):
         self.uploaded("VALIDATED")
@@ -575,6 +614,8 @@ class GuardTest(ReleaseTestCase):
         with self.assertRaises(Unclear):
             self.release().publish()
         self.fake.deployments.clear()
+        self.release().status()
+        self.assertIn("may still be published", self.said[-1])
         self.assert_stops(self.prepare, "may still be published")
         self.assert_stops(self.release().drop, "may still be published")
         self.assertFalse(self.record()["retired"])
@@ -705,11 +746,11 @@ class InterruptionTest(ReleaseTestCase):
         release = self.release()
         attempts = release.attempts()
         if not attempts or attempts[-1].record["retired"]:
-            try:
-                self.prepare()
-            except Stop as error:
-                self.assertIn("a day has passed", str(error))
-                self.clock += 2 * central_release.DAY
+            if any(attempt.record["uploadLost"] for attempt in attempts):
+                with self.assertRaisesRegex(Stop, "use the next version"):
+                    self.prepare()
+                return False
+            self.prepare()
             return True
         attempt = attempts[-1]
         if attempt.record["finished"]:
@@ -730,10 +771,12 @@ class InterruptionTest(ReleaseTestCase):
             release.finish()
         return True
 
-    def run_release(self, interrupt):
-        """A release whose first bundle Central refuses, interrupted once at step INTERRUPT."""
+    def run_release(self, interrupt, refuse, first_upload):
+        """A release that is interrupted once, at step INTERRUPT."""
         self.start()
-        self.fake.refuse_attempts = (1,)
+        self.fake.refuse_attempts = refuse
+        if first_upload:
+            self.fake.answers["upload"] = first_upload
         step = 0
         write, request = central_release.write_record, Central.request
 
@@ -759,8 +802,7 @@ class InterruptionTest(ReleaseTestCase):
             return answer
 
         crashed = False
-        self.clock = 1_800_000_000
-        with mock.patch("time.time", lambda: self.clock), mock.patch.object(central_release, "write_record", interrupted_write), \
+        with mock.patch.object(central_release, "write_record", interrupted_write), \
                 mock.patch.object(Central, "request", interrupted_request):
             for _ in range(60):
                 try:
@@ -768,21 +810,48 @@ class InterruptionTest(ReleaseTestCase):
                         break
                 except Crash:
                     crashed = True
+                except Unclear:
+                    self.assertTrue(first_upload)
             else:
                 self.fail(f"the release did not finish after an interruption at step {interrupt}")
         self.assertEqual(self.fake.problems, [])
-        finished = [attempt for attempt in self.release().attempts() if attempt.record["finished"]]
-        self.assertEqual(len(finished), 1)
-        self.assertEqual(central_files.bundle_files(finished[0].directory / "bundle.zip"),
-                         {path: hashlib.sha256(content).hexdigest() for path, content in self.fake.public.items()})
+        attempts = self.release().attempts()
+        finished = [attempt for attempt in attempts if attempt.record["finished"]]
+        if finished:
+            (attempt,) = finished
+            self.assertEqual(
+                central_files.bundle_files(attempt.directory / "bundle.zip"),
+                {path: hashlib.sha256(content).hexdigest() for path, content in self.fake.public.items()})
+        else:
+            # Central refused a bundle whose first upload was lost. The version ends without a publication.
+            self.assertTrue(refuse and attempts[-1].record["uploadLost"])
+            self.assertEqual((self.fake.deployments, self.fake.published), ({}, False))
+        self.finished.append(bool(finished))
         return crashed
 
-    def test_release_finishes_after_an_interruption_at_any_step(self):
+    def interrupt_every_step(self, steps, refuse=(), first_upload=None):
+        self.finished = []
         interrupt = 1
-        while self.run_release(interrupt):
+        while self.run_release(interrupt, refuse, first_upload):
             interrupt += 1
-        # 2 attempts, 2 uploads with their IDs, a drop that retires, a publication and a finish.
-        self.assertGreaterEqual(interrupt, 25)
+        self.assertGreaterEqual(interrupt, steps)
+
+    def test_simple_release(self):
+        self.interrupt_every_step(14)
+        self.assertTrue(all(self.finished))
+
+    def test_release_whose_first_bundle_is_refused(self):
+        self.interrupt_every_step(25, refuse=(1,))
+        self.assertIn(True, self.finished)
+        self.assertIn(False, self.finished)
+
+    def test_upload_that_was_lost_before_it_reached_central(self):
+        self.interrupt_every_step(18, first_upload="lost before")
+        self.assertTrue(all(self.finished))
+
+    def test_upload_whose_answer_was_lost(self):
+        self.interrupt_every_step(14, first_upload="lost after")
+        self.assertTrue(all(self.finished))
 
 
 if __name__ == "__main__":
