@@ -635,6 +635,17 @@ class GuardTest(ReleaseTestCase):
         self.answers = [VERSION]
         self.release().publish()
 
+    def test_refused_copy_is_dropped_before_an_accepted_one(self):
+        for refused in (0, 1):
+            with self.subTest(refused):
+                self.start()
+                identifiers = list(self.lose_and_find_two())
+                self.fake.deployments[identifiers[refused]]["state"] = "FAILED"
+                self.answers = ["attempt 1"]
+                self.release().drop()
+                self.assertEqual(list(self.fake.deployments), [identifiers[1 - refused]])
+                self.assertIn("Next: publish, or drop", self.said[-1])
+
     def test_attempt_is_retired_once_every_deployment_is_dropped(self):
         self.lose_and_find_two()
         for retired in (False, True):
@@ -726,13 +737,62 @@ class GuardTest(ReleaseTestCase):
                 self.fake.published = False
                 self.assert_stops(self.prepare, "may still be published|already on Maven Central")
 
+    def test_unrecorded_copy_keeps_a_dropped_attempt_from_being_retired(self):
+        self.uploaded("VALIDATED")
+        (item,) = self.fake.deployments.values()
+        self.fake.add(item["name"], item["content"])
+        self.answers = ["attempt 1"]
+        with self.assertRaisesRegex(Stop, "another deployment of this version"):
+            self.release().drop()
+        self.assertFalse(self.record()["retired"])
+        self.fake.deployments.clear()
+        self.release().drop()
+        self.assertTrue(self.record()["retired"])
+
+    def test_publication_that_failed_is_over(self):
+        self.uploaded("PUBLISHING")
+        self.fake.after_publish = "FAILED"
+        for state in ("PUBLISHING", "FAILED"):
+            self.assertEqual(self.release().status(), state)
+        # The maintainer drops it in the Central Portal.
+        self.fake.deployments.clear()
+        self.prepare()
+
+    def test_error_about_the_deployment_does_not_hide_the_publication(self):
+        for published in (True, False):
+            with self.subTest(published):
+                self.start()
+                self.uploaded("VALIDATED")
+                self.fake.published = published
+                self.fake.answers["status"] = 500
+                if published:
+                    self.release().status()
+                    self.assertIn("Next: finish", self.said[-1])
+                else:
+                    with self.assertRaises(Unclear):
+                        self.release().status()
+
+    def test_publication_is_remembered_without_an_attempt(self):
+        self.release().directory.mkdir()
+        self.fake.published = True
+        self.release().status()
+        self.fake.published = False
+        self.assert_stops(self.prepare, "already on Maven Central")
+
     def test_repeated_drop_finishes_the_first_one(self):
+        for late_state in ("VALIDATED", "FAILED"):
+            with self.subTest(late_state):
+                self.start()
+                self.repeat_drop(late_state)
+
+    def repeat_drop(self, late_state):
         self.fake.first_state = "VALIDATED"
         self.lose_two_uploads()
         self.fake.drops_work = False
         self.answers = ["attempt 1"]
         with self.assertRaisesRegex(Stop, "not confirmed the drop"):
             self.release().drop()
+        self.fake.first_state = late_state
         late = self.fake.late_upload()
         self.release().resolve(found=late)
         self.fake.drops_work = True
@@ -761,8 +821,9 @@ class GuardTest(ReleaseTestCase):
     def test_saved_publication_needs_no_answer_about_the_deployment(self):
         self.uploaded("PUBLISHED")
         self.release().status()
-        self.fake.answers["status"] = 500
+        self.fake.requests.clear()
         self.release().status()
+        self.assertEqual(self.fake.requests, [])
         self.assertIn("Next: finish", self.said[-1])
 
     def test_command_hides_the_token_in_all_it_prints(self):
@@ -861,7 +922,7 @@ class GuardTest(ReleaseTestCase):
         answers = iter((True,))
         with mock.patch.object(Central, "is_published", lambda *_: next(answers)):
             self.release().status()
-        self.assertIsNotNone(self.record()["publishedSeen"])
+        self.assertIsNotNone(self.release().published_since())
 
     def test_token_that_occurs_in_an_answer_does_not_change_it(self):
         for token in ("0000:attempt", "deployment:VALIDATED"):

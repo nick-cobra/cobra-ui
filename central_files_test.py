@@ -110,6 +110,12 @@ class CentralFilesTest(unittest.TestCase):
                         self.check()
                     path.write_bytes(content)
 
+    def test_version_comes_from_the_repository(self):
+        self.assertEqual(central_files.only_version(self.repository), VERSION)
+        (self.repository / central_files.GROUP_PATH / "cobra-ui" / "0.1.0").mkdir()
+        with self.assertRaisesRegex(ValueError, f"The repository has: 0.1.0, {VERSION}"):
+            central_files.only_version(self.repository)
+
     def test_archives_without_the_real_content_are_refused(self):
         for kind, message in (("javadoc", "no LICENSE, components-and-navigation.md"), ("sources", "no .kt")):
             with self.subTest(kind):

@@ -151,14 +151,22 @@ def gnupg_home(directory):
             os.environ["GNUPGHOME"] = previous
 
 
+def only_version(repository):
+    versions = [path.name for path in (Path(repository) / GROUP_PATH / "cobra-ui").iterdir() if path.is_dir()]
+    if len(versions) != 1:
+        raise ValueError(f"Pass --version. The repository has: {', '.join(sorted(versions)) or 'none'}")
+    return versions[0]
+
+
 def main():
     parser = argparse.ArgumentParser(
         description="Build and check a bundle with a throwaway signing key. It is a rehearsal and is never uploaded.")
     parser.add_argument("--repository", type=Path, required=True, help="The maven directory of a verify_packaging.py run")
-    parser.add_argument("--version", default="0.2.2", help="The version in that repository")
+    parser.add_argument("--version", help="The version in that repository, by default the only one there")
     parser.add_argument("--android-only", action="store_true", help="The repository has no iOS modules")
     parser.add_argument("--output", type=Path, required=True, help="A new directory for bundle.zip and its repository")
     args = parser.parse_args()
+    version = args.version or only_version(args.repository)
     args.output.mkdir(parents=True, exist_ok=False)
     # A short path: the agent's socket lies in this directory, and macOS limits the length of a socket's path.
     with tempfile.TemporaryDirectory(prefix="cobra-", dir="/tmp") as home, gnupg_home(home):
@@ -167,7 +175,7 @@ def main():
         listing = subprocess.check_output(["gpg", "--batch", "--with-colons", "--list-secret-keys"], text=True)
         key = next(line.split(":")[9] for line in listing.splitlines() if line.startswith("fpr:"))
         try:
-            files = create_bundle(args.repository, args.version, key, args.output, args.android_only)
+            files = create_bundle(args.repository, version, key, args.output, args.android_only)
         finally:
             subprocess.run(["gpgconf", "--kill", "gpg-agent"], check=False)
     print(f"The rehearsal bundle has {len(files)} files and meets Central's requirements: {args.output / 'bundle.zip'}")

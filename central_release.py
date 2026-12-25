@@ -240,8 +240,6 @@ class Attempt:
 
     def add(self, identifier, state=None, **changes):
         """Record a deployment, together with what its STATE says, so that no crash can separate the two."""
-        if state == "PUBLISHED":
-            changes["publishedSeen"] = time.time()
         self.save(deployments=self.record["deployments"] + [
             {"id": identifier, "publishRequested": state in ("PUBLISHING", "PUBLISHED"), "dropRequested": False,
              "gone": False}], **changes)
@@ -258,15 +256,15 @@ class Attempt:
         return content
 
 
-def write_record(directory, record):
+def write_record(directory, record, name="record.json"):
     """Replace the record so that a crash of the computer leaves either the old or the new one."""
-    temporary = directory / "record.json.new"
+    temporary = directory / f"{name}.new"
     with temporary.open("w") as file:
         json.dump(record, file, indent=2)
         file.write("\n")
         file.flush()
         os.fsync(file.fileno())
-    os.replace(temporary, directory / "record.json")
+    os.replace(temporary, directory / name)
     sync(directory)
 
 
@@ -324,7 +322,7 @@ class Release:
         """The attempt's state. What stays true whatever Central answers later is saved."""
         record = attempt.record
         attempt.seen = {}
-        if record["publishedSeen"] is not None:
+        if self.published_since() is not None:
             return "PUBLISHED"
         for item in attempt.live():
             state, answer = self.look_up(item["id"], attempt)
@@ -350,14 +348,16 @@ class Release:
             raise Unclear(f"Central's description of deployment {identifier} does not fit this attempt")
         return answer["deploymentState"], answer
 
-    @staticmethod
-    def observe(attempt, identifier, state):
+    def observe(self, attempt, identifier, state):
         item = attempt.deployment(identifier)
         if state == "PUBLISHING":
             # Also when it was started in the Central Portal.
             attempt.mark(identifier, publishRequested=True, dropRequested=False)
+        elif state == "FAILED":
+            # Whatever was requested before has ended without a publication.
+            attempt.mark(identifier, publishRequested=False)
         elif state == "PUBLISHED":
-            attempt.save(publishedSeen=time.time())
+            self.save_publication()
         elif state == GONE:
             if item["publishRequested"] and not item["dropRequested"]:
                 return UNRESOLVED
@@ -376,15 +376,22 @@ class Release:
                     "If this does not change, publish repeats the request for the same deployment")
         return NEXT_STEP[state]
 
+    def published_since(self):
+        """When the version was first seen on Maven Central, or None. This is about the version, not an attempt."""
+        path = self.directory / "published.json"
+        return json.loads(path.read_text())["seen"] if path.exists() else None
+
+    def save_publication(self):
+        if self.published_since() is None:
+            write_record(self.directory, {"seen": time.time()}, "published.json")
+
     def is_published(self):
         """Whether the version was ever seen on Maven Central. The first sign is saved at once."""
-        attempts = self.attempts()
-        if any(attempt.record["publishedSeen"] is not None for attempt in attempts):
+        if self.published_since() is not None:
             return True
         if not any(self.central.is_published(module, self.version) for module in central_files.modules()):
             return False
-        if attempts:
-            attempts[-1].save(publishedSeen=time.time())
+        self.save_publication()
         return True
 
     def stop_if_published(self):
@@ -444,7 +451,7 @@ class Release:
             "version": self.version, "attempt": number, "name": f"{self.prefix}{number}-{sha256}",
             "commit": commit, "key": key, "sha256": sha256, "files": files,
             "uploadRequested": False, "lostUploads": 0, "deployments": [],
-            "publishedSeen": None, "retired": False, "finished": False,
+            "retired": False, "finished": False,
         })
         sync(workspace / "bundle.zip")
         os.rename(workspace, self.directory / f"attempt-{number}")
@@ -487,6 +494,7 @@ class Release:
                 raise Stop(f"Central has no deployment {found}")
             # The ID accounts for one upload. Any other lost one may still appear.
             attempt.add(found, state, uploadRequested=False, lostUploads=lost if interrupted else lost - 1)
+            self.observe(attempt, found, state)
         else:
             self.stop_at_other_deployments(attempt)
             attempt.save(uploadRequested=False, lostUploads=lost + 1)
@@ -495,7 +503,13 @@ class Release:
     def status(self):
         attempts = self.attempts()
         attempt = attempts[-1] if attempts and not attempts[-1].record["retired"] else None
-        state = self.describe(attempt) if attempt else None
+        try:
+            state = self.describe(attempt) if attempt else None
+        except (Refused, Unclear):
+            # An error about the deployment must not hide that the version is public.
+            if not self.is_published():
+                raise
+            state = "PUBLISHED"
         # While Central works on a deployment, its state says enough.
         if state not in WORKING and self.is_published():
             self.say(f"{self.version}: PUBLISHED\n{NEXT_STEP['PUBLISHED']}")
@@ -559,14 +573,15 @@ class Release:
         attempt = attempt or self.current()
         state = self.describe(attempt)
         if state in ("VALIDATED", "FAILED"):
-            # A requested publication may still start, unless the deployment failed since.
-            possible = [identifier for identifier, (its_state, _) in attempt.seen.items() if its_state == state
-                        and (state == "FAILED" or not attempt.deployment(identifier)["publishRequested"])]
+            # A drop that Central has not confirmed comes first, then a refused copy, then the newest. A requested
+            # publication may still start.
+            possible = [identifier for identifier in attempt.seen
+                        if not attempt.deployment(identifier)["publishRequested"]]
             if not possible:
                 raise Stop("Publication of this deployment was requested and may still start. Nothing was sent. "
                            "Next: status")
-            # A drop that Central has not confirmed comes first.
-            identifier = max(reversed(possible), key=lambda item: attempt.deployment(item)["dropRequested"])
+            identifier = max(reversed(possible), key=lambda item: (
+                attempt.deployment(item)["dropRequested"], attempt.seen[item][0] == "FAILED"))
             seen = attempt.seen
             self.show_deployments(attempt)
             if attempt.record["lostUploads"]:
@@ -587,6 +602,7 @@ class Release:
             raise Stop(f"{state}: nothing was sent. {self.next_step(attempt, state)}")
         self.stop_if_published()
         if state == GONE:
+            self.stop_at_other_deployments()
             attempt.save(retired=True)
         self.say("Central confirmed that the deployment is gone.\n"
                  + ("The attempt is retired. Next: prepare a new attempt" if state == GONE
@@ -601,10 +617,7 @@ class Release:
             state = self.describe(attempts[-1])
             if state != "PUBLISHED":
                 raise Stop(f"{self.version} is not published. {self.next_step(attempts[-1], state)}")
-        # Read again, because the first sign of publication may have been saved just now.
-        attempt = self.attempts()[-1]
-        if attempt.record["publishedSeen"] is None:
-            attempt.save(publishedSeen=time.time())
+        attempt = attempts[-1]
         missing, different = [], []
         for path, sha256 in attempt.record["files"].items():
             content = self.central.public_file(path)
@@ -615,7 +628,7 @@ class Release:
         if different:
             raise Stop("These public files are not the recorded ones. Do not repair this version, use a new one:\n"
                        + "\n".join(different))
-        if missing and time.time() - attempt.record["publishedSeen"] > DAY:
+        if missing and time.time() - self.published_since() > DAY:
             raise Stop("These files are still missing a day after publication. The version is incomplete and cannot be "
                        "repaired, use a new one:\n" + "\n".join(missing))
         if missing:
