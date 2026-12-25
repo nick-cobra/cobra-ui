@@ -2,7 +2,8 @@ name: CI
 
 # Required checks for the CobraHQ library standard (nick-cobra/cobra#8113):
 # "verify (ubuntu-latest)" runs the Android-only packaging verification and
-# "verify (macos-latest)" the full one, which also links the iOS XCFramework.
+# "verify (macos-latest)" the full one, which also links the iOS XCFramework and
+# runs the iOS simulator suites.
 # GitHub-hosted runners only; no secrets.
 
 on:
@@ -62,6 +63,8 @@ jobs:
         run: python3 -m unittest verify_packaging_test release_ref_test
       - name: Test the publishing tools
         run: python3 -m unittest central_files_test central_release_test check_install_test
+      - name: Test the iOS test runner
+        run: python3 -m unittest run_ios_tests_test
       - name: Verify packaging
         shell: bash
         run: |
@@ -75,11 +78,17 @@ jobs:
           args=(--repository "$RUNNER_TEMP/verify/maven" --output "$RUNNER_TEMP/central")
           if [ "$RUNNER_OS" != "macOS" ]; then args+=(--android-only); fi
           python3 central_files.py "${args[@]}"
-      - name: Show the verifier's logs on failure
+      - name: Run the iOS tests
+        # Also after a packaging failure, so that every pull request shows both results.
+        if: ${{ !cancelled() && runner.os == 'macOS' }}
+        # Known exception (#111): before iOS 27, TabHostTests.testSelectionDescriptor... runs with animations off.
+        # exec: a cancelled run then signals the script itself, so that it can try to delete its simulator.
+        run: exec python3 run_ios_tests.py --output "$RUNNER_TEMP/ios-tests"
+      - name: Show the logs on failure
         if: failure()
         shell: bash
         run: |
-          for log in "$RUNNER_TEMP"/verify/*.log; do
+          for log in "$RUNNER_TEMP"/verify/*.log "$RUNNER_TEMP"/ios-tests/*.log; do
             [ -f "$log" ] || continue
             echo "::group::$log"
             tail -n 200 "$log"
