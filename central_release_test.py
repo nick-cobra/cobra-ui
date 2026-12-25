@@ -494,14 +494,16 @@ class ProblemTest(ReleaseTestCase):
                 self.start()
                 self.prepare()
                 self.fake.answers["upload"] = interruption
-                with self.assertRaisesRegex(Stop, f"Look in the Central Portal for {self.record()['name']} and drop"):
+                look = (f"Look in the Central Portal for {self.record()['name']}. "
+                        "If it is .* run finish. Otherwise drop it")
+                with self.assertRaisesRegex(Stop, look):
                     self.upload()
                 sent = len(self.fake.uploads)
                 # The advice does not need Central.
                 self.fake.answers = {"published": 503, "public": 503}
-                self.assert_stops(self.upload, f"Look in the Central Portal for {self.record()['name']} and drop it")
+                self.assert_stops(self.upload, look)
                 for action in (self.publish, self.finish):
-                    self.assert_stops(action, f"Look in the Central Portal for {self.record()['name']} and drop it")
+                    self.assert_stops(action, look)
                 self.assertEqual(len(self.fake.uploads), sent)
                 self.fake.answers.clear()
                 # The maintainer drops what the portal shows.
@@ -580,7 +582,7 @@ class ProblemTest(ReleaseTestCase):
         self.prepare()
         self.upload()
         self.fake.deployments.clear()
-        self.assert_stops(self.upload, "and drop every .* run finish. .*next step is prepare")
+        self.assert_stops(self.upload, "every deployment of .* run finish. Otherwise drop it .*next step is prepare")
         self.answers = ["none"]
         self.prepare(NEW_KEY)
         self.upload()
@@ -798,7 +800,7 @@ class GuardTest(ReleaseTestCase):
         length, chunks = "Content-Length: ", "Transfer-Encoding: "
         for status, lines, accepted in (
                 (200, [length + "5"], True), (200, [chunks + "chunked"], True), (200, [chunks + "Chunked"], True),
-                (200, [length + "5 \t"], True), (200, [chunks + "chunked "], True), (204, [length + "0 "], True),
+                (200, [length + "5 \t"], True), (200, [chunks + "chunked "], False), (204, [length + "0 "], True),
                 (204, [], True), (204, [length + "0"], True),
                 (200, [], False), (200, [length + "5", length + "5"], False),
                 (200, [length + "5", length + "9"], False),
@@ -825,8 +827,10 @@ class GuardTest(ReleaseTestCase):
             self.fake.answers = {"published": {"published": False, **field}}
             with self.subTest(field):
                 self.assert_stops(self.upload, "a success and an error", Unclear)
-        self.fake.answers = {"published": {"published": False, "errors": {"common": ["Try again"]}}}
-        self.assert_stops(self.upload, "did not say whether", Unclear)
+        for errors in ({"common": ["Try again"]}, 0, False, "", []):
+            self.fake.answers = {"published": {"published": False, "errors": errors}}
+            with self.subTest(errors):
+                self.assert_stops(self.upload, "did not say whether", Unclear)
         self.fake.answers.clear()
         self.upload()
         self.fake.answers["status"] = {"deploymentId": deployment_id(1), "deploymentName": self.record()["name"],

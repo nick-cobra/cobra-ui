@@ -45,7 +45,9 @@ class Missing(Unclear):
     """Central answered 404."""
 
 
-PUBLISHED_THERE = "If one is PUBLISHING or PUBLISHED there, do not drop it, but run finish."
+# The warning comes first, because a maintainer may follow a message sentence by sentence.
+DROP_THERE = ("If it is PUBLISHING or PUBLISHED there, do not drop it, but run finish. "
+              "Otherwise drop it if it is there")
 # What can end a request, or the saving of its answer, half way.
 INTERRUPTIONS = (Unclear, OSError, KeyboardInterrupt)
 
@@ -59,8 +61,9 @@ class NoRedirect(urllib.request.HTTPRedirectHandler):
 class OneLength(urllib.request.BaseHandler):
     """Accepts only answers with one length, or in chunks. Python reads some part of any other one without a word."""
     def http_response(self, _, answer):
-        lengths, chunks = ([value.strip(" \t") for value in answer.headers.get_all(name, [])]
-                           for name in ("Content-Length", "Transfer-Encoding"))
+        lengths = [length.strip(" \t") for length in answer.headers.get_all("Content-Length", [])]
+        # Python reads chunks only when the value is exactly this word.
+        chunks = answer.headers.get_all("Transfer-Encoding", [])
         if answer.status == 204:
             clear = not chunks and lengths in ([], ["0"])
         else:
@@ -256,15 +259,15 @@ class Central:
             problem = f"Central says that deployment {deployment} is VALIDATED, and also that it has errors"
         else:
             return answer
-        raise Unclear(f"{problem}. If this does not change, look in the Central Portal for {name}. {PUBLISHED_THERE} "
-                      "Otherwise drop it if it is there, and use a new version")
+        raise Unclear(f"{problem}. If this does not change, look in the Central Portal for {name}. {DROP_THERE}, "
+                      "and use a new version")
 
     def is_published(self, module, version):
         question = {"namespace": central_files.GROUP, "name": module, "version": version}
         answer = self.json("GET", "published", question)
         # It must not name another module, if it names one.
         if not isinstance(answer.get("published"), bool) or {**question, **answer} != {**answer, **question} \
-                or answer.get("errors"):
+                or answer.get("errors") not in (None, {}):
             raise Unclear("Central did not say whether the version is published")
         return answer["published"]
 
@@ -394,8 +397,8 @@ class Release:
     def next_step(self, answer):
         """What the maintainer does about a deployment that is not VALIDATED."""
         if not answer:
-            return ("Central does not know this deployment. Look in the Central Portal, and drop every deployment of "
-                    f"this version that is there. {PUBLISHED_THERE} Otherwise the next step is prepare")
+            return ("Central does not know this deployment. Look in the Central Portal for every deployment of this "
+                    f"version. {DROP_THERE}. Then the next step is prepare")
         if answer["deploymentState"] == "FAILED":
             return "Central refused the bundle. Drop it in the Central Portal. Next: prepare a corrected bundle"
         if answer["deploymentState"] in ("PUBLISHING", "PUBLISHED"):
@@ -404,8 +407,8 @@ class Release:
 
     def interrupted_upload(self, record):
         return ("The upload was started, and no deployment ID was saved. The bundle is never sent again. "
-                f"Look in the Central Portal for {record['name']} and drop it if it is there. "
-                f"{PUBLISHED_THERE} Otherwise the next step is prepare")
+                f"Look in the Central Portal for {record['name']}. {DROP_THERE}. "
+                "Then the next step is prepare")
 
     def prepare(self, key, build):
         records = self.records()
@@ -421,8 +424,8 @@ class Release:
                            "Drop it in the Central Portal. Next: prepare. If Central still has it after that, use a "
                            "new version")
         if any(record["uploadStarted"] for record in records):
-            self.say(f"An earlier upload of {self.version} was started. Look in the Central Portal and drop every "
-                     f"deployment of {self.version}. {PUBLISHED_THERE}")
+            self.say(f"An earlier upload of {self.version} was started. Look in the Central Portal for every "
+                     f"deployment of {self.version}. {DROP_THERE}")
             if self.confirm("Type 'none' when the Central Portal shows none: ").strip() != "none":
                 raise Stop("Not confirmed. Nothing was prepared")
         number = len(records) + 1
