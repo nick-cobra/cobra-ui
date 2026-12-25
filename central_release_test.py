@@ -3,6 +3,7 @@ import email
 import hashlib
 import http.client
 import http.server
+import io
 import json
 import os
 from pathlib import Path
@@ -45,6 +46,7 @@ class FakeCentral(socketserver.ThreadingMixIn, socketserver.UnixStreamServer):
         self.published = self.public = None
         self.answers = {}
         self.uploads = []
+        self.bundles = []
         self.publish_requests = []
         self.redirected = []
         self.problems = []
@@ -134,6 +136,7 @@ class Handler(http.server.BaseHTTPRequestHandler):
         if not query["name"].endswith("-" + hashlib.sha256(content).hexdigest()):
             fake.problems.append("the bundle has other bytes than its name says")
         fake.uploads.append(query["name"])
+        fake.bundles.append(content)
         return 201, fake.add(query["name"], content).encode()
 
     def status(self, fake, query, *_):
@@ -203,7 +206,7 @@ class ReleaseTestCase(unittest.TestCase):
     def check_requests(self, fake):
         """Holds after every test: no bundle is sent twice, and publication is requested at most once."""
         self.assertEqual(fake.problems, [])
-        self.assertEqual(len(fake.uploads), len(set(fake.uploads)))
+        self.assertEqual(len(fake.bundles), len(set(fake.bundles)))
         self.assertLessEqual(len(fake.publish_requests), 1)
 
     def release(self, token=TOKEN):
@@ -309,7 +312,10 @@ class RefusalTest(ReleaseTestCase):
                 self.upload()
                 self.fake.deployments[deployment_id(1)]["states"] = [state]
                 self.answers = ["none"]
-                self.assert_stops(self.prepare, rf"Central still has {self.record()['name']} \({state}\)")
+                expected = f"(?s)Central still has {self.record()['name']}: {state}.*Drop it"
+                if state == "PUBLISHING":
+                    expected = "Central is publishing .* Next: finish"
+                self.assert_stops(self.prepare, expected)
                 self.assertEqual(self.builds, 1)
 
     def test_prepare_asks_about_every_earlier_deployment(self):
@@ -336,7 +342,7 @@ class RefusalTest(ReleaseTestCase):
         self.prepare()
         self.upload()
         self.fake.answers["publish"] = "lost before"
-        self.assert_stops(self.publish, "No complete answer", Unclear)
+        self.assert_stops(self.publish, "(?s)No complete answer.*as VALIDATED, publish it there")
         self.fake.deployments.clear()
         self.answers = ["none"]
         self.assert_stops(self.prepare, "already requested")
@@ -357,9 +363,9 @@ class RefusalTest(ReleaseTestCase):
         self.upload()
         for state in ("PENDING", "VALIDATING", "FAILED", "PUBLISHING", "PUBLISHED"):
             self.fake.deployments[deployment_id(1)]["states"] = [state]
-            self.assert_stops(self.publish, rf"not accepted this bundle \({state}\)")
+            self.assert_stops(self.publish, f"cannot be published now: {state}")
         self.fake.deployments.clear()
-        self.assert_stops(self.publish, r"not accepted this bundle \(not there\)")
+        self.assert_stops(self.publish, "cannot be published now: not there")
 
     def test_publish_needs_the_version_typed(self):
         self.prepare()
@@ -417,7 +423,7 @@ class ProblemTest(ReleaseTestCase):
                 self.start()
                 self.prepare()
                 self.fake.answers["upload"] = interruption
-                with self.assertRaises(Unclear):
+                with self.assertRaisesRegex(Stop, f"Look in the Central Portal for {self.record()['name']} and drop"):
                     self.upload()
                 sent = len(self.fake.uploads)
                 self.fake.answers.clear()
@@ -435,8 +441,16 @@ class ProblemTest(ReleaseTestCase):
     def test_a_refused_bundle_shows_its_errors_and_can_be_corrected(self):
         self.prepare()
         self.fake.states = ["VALIDATING", "FAILED"]
-        with self.assertRaisesRegex(Stop, "(?s)Sources must be provided.*Drop it in the Central Portal. Next: prepare"):
+        with self.assertRaisesRegex(Stop, "Drop it in the Central Portal. Next: prepare"):
             self.upload()
+        self.assertIn("Sources must be provided", self.said[-1])
+        for action in (self.prepare, self.publish):
+            self.assert_stops(action, "Sources must be provided")
+        self.fake.answers["status"] = {"deploymentId": deployment_id(1), "deploymentName": self.record()["name"],
+                                       "deploymentState": "FAILED"}
+        self.assert_stops(self.upload, "Next: prepare")
+        self.assertIn("gave no reason. Look in the Central Portal", self.said[-1])
+        self.fake.answers.clear()
         self.fake.deployments.clear()
         self.answers = ["none"]
         self.prepare()
@@ -461,7 +475,7 @@ class ProblemTest(ReleaseTestCase):
                 self.prepare()
                 self.upload()
                 self.fake.answers["publish"] = interruption
-                with self.assertRaises(Unclear):
+                with self.assertRaisesRegex(Stop, "as VALIDATED, publish it there"):
                     self.publish()
                 self.fake.answers.clear()
                 for action in (self.publish, self.upload):
@@ -474,7 +488,8 @@ class ProblemTest(ReleaseTestCase):
         self.prepare()
         self.fake.states = ["PUBLISHED"]
         self.upload()
-        self.assertIn("Next: finish", self.said[-1])
+        self.assertEqual(self.said[-1], "Central is publishing it. Next: finish")
+        self.assert_stops(self.prepare, "Central is publishing .* Next: finish")
 
 
 class InterruptionTest(ReleaseTestCase):
@@ -565,6 +580,15 @@ class GuardTest(ReleaseTestCase):
         (self.state / VERSION / "attempt-1/bundle.zip").write_bytes(b"other")
         self.assert_stops(self.upload, "not the recorded bundle")
         self.assertFalse(self.record()["uploadStarted"])
+
+    def test_the_same_bytes_are_never_sent_as_another_attempt(self):
+        self.prepare()
+        self.upload()
+        self.fake.deployments.clear()
+        # The next build makes the same bytes again.
+        self.answers, self.builds = ["none"], 0
+        self.assert_stops(self.prepare, "same bundle as an earlier one")
+        self.assertEqual(len(self.release().records()), 1)
 
     def test_an_interrupted_build_is_no_attempt(self):
         def fail(workspace):
@@ -665,6 +689,23 @@ class GuardTest(ReleaseTestCase):
         for text in (said.call_args[0][0], str(caught.exception)):
             self.assertIn("[hidden]", text)
             self.assertNotIn("secret", text)
+
+
+    def test_only_a_terminal_can_confirm(self):
+        with mock.patch("sys.stdin", io.StringIO(VERSION)), self.assertRaisesRegex(Stop, "Run it in a terminal"):
+            central_release.ask("")
+        terminal = mock.Mock(isatty=lambda: True)
+        with mock.patch("sys.stdin", terminal), mock.patch("builtins.input", return_value=VERSION):
+            self.assertEqual(central_release.ask(""), VERSION)
+
+    def test_the_command_asks_the_terminal_and_finish_needs_no_token(self):
+        used = []
+        home = mock.Mock(pw_dir=str(self.root / "account"))
+        with mock.patch("pwd.getpwuid", return_value=home), \
+                mock.patch.object(Release, "finish", lambda release: used.append(release.confirm)), \
+                mock.patch("sys.argv", ["central_release.py", "--version", VERSION, "finish"]):
+            central_release.main()
+        self.assertEqual(used, [central_release.ask])
 
 
 class ReviewedCommitTest(unittest.TestCase):

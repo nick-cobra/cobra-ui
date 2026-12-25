@@ -164,6 +164,17 @@ class Central:
             raise Unclear(f"{path}: {error}") from None
 
 
+def explain(answer):
+    """The state in Central's answer, with the reasons when Central refused the bundle."""
+    if not answer:
+        return "not there"
+    if answer["deploymentState"] != "FAILED":
+        return answer["deploymentState"]
+    errors = answer.get("errors")
+    reasons = json.dumps(errors, indent=2) if errors else "Central gave no reason. Look in the Central Portal"
+    return f"FAILED\n{reasons}"
+
+
 def write_record(directory, record):
     """Replace the record so that a crash of the computer leaves either the old or the new one."""
     temporary = directory / "record.json.new"
@@ -234,8 +245,15 @@ class Release:
 
     def stop_if_requested(self, record):
         if record["publishRequested"]:
-            raise Stop("Publication was already requested, and the request is never sent again. Next: finish. If the "
-                       f"Central Portal still shows {record['name']} as VALIDATED, publish it there")
+            raise Stop(self.requested(record))
+
+    def requested(self, record):
+        return ("Publication was already requested, and the request is never sent again. Next: finish. If the "
+                f"Central Portal still shows {record['name']} as VALIDATED, publish it there")
+
+    def interrupted_upload(self, record):
+        return ("The upload was started, and no deployment ID was saved. The bundle is never sent again. "
+                f"Look in the Central Portal for {record['name']} and drop it if it is there. Next: prepare")
 
     def prepare(self, key, build):
         self.stop_if_public()
@@ -243,9 +261,11 @@ class Release:
         for record in records:
             self.stop_if_requested(record)
             answer = record["deployment"] and self.central.status(record["deployment"], record["name"])
+            if answer and answer["deploymentState"] in ("PUBLISHING", "PUBLISHED"):
+                raise Stop(f"Central is publishing {record['name']}. Next: finish")
             if answer:
-                raise Stop(f"Central still has {record['name']} ({answer['deploymentState']}). Drop it in the Central "
-                           "Portal. Next: prepare")
+                raise Stop(f"Central still has {record['name']}: {explain(answer)}\n"
+                           "Drop it in the Central Portal. Next: prepare")
         if any(record["uploadStarted"] for record in records):
             self.say(f"An earlier upload of {self.version} was started. Look in the Central Portal and drop every "
                      f"deployment of {self.version}")
@@ -258,6 +278,8 @@ class Release:
         workspace.mkdir()
         commit, files = build(workspace)
         sha256 = central_files.digest(workspace / "bundle.zip")
+        if any(record["uploadStarted"] and record["sha256"] == sha256 for record in records):
+            raise Stop("This is the same bundle as an earlier one, and a bundle is never sent twice")
         sync(workspace / "bundle.zip")
         write_record(workspace, {
             "version": self.version, "attempt": number, "name": f"cobra-ui-{self.version}-attempt-{number}-{sha256}",
@@ -275,32 +297,33 @@ class Release:
         record = self.current()
         self.stop_if_requested(record)
         if record["uploadStarted"] and not record["deployment"]:
-            raise Stop("The upload was started, and Central's answer was not saved. The bundle is never sent again. "
-                       f"Look in the Central Portal for {record['name']} and drop it if it is there. Next: prepare")
+            raise Stop(self.interrupted_upload(record))
         if not record["uploadStarted"]:
             bundle = (self.path(record) / "bundle.zip").read_bytes()
             if hashlib.sha256(bundle).hexdigest() != record["sha256"]:
                 raise Stop("The file bundle.zip is not the recorded bundle. Nothing was sent. Next: prepare")
             self.save(record, uploadStarted=True)
-            deployment = self.central.upload(record["name"], bundle)
-            if not re.fullmatch(r"[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}", deployment):
-                raise Unclear("Central's answer to the upload is not a deployment ID")
+            try:
+                deployment = self.central.upload(record["name"], bundle)
+                if not re.fullmatch(r"[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}", deployment):
+                    raise Unclear("Central's answer to the upload is not a deployment ID")
+            except Unclear as error:
+                raise Stop(f"{error}\n{self.interrupted_upload(record)}") from None
             self.save(record, deployment=deployment)
             self.say(f"Uploaded as deployment {deployment}. Central checks it and publishes nothing")
         while True:
             answer = self.central.status(record["deployment"], record["name"])
-            state = answer["deploymentState"] if answer else "not there"
-            self.say(f"{record['name']}: {state}")
+            self.say(f"{record['name']}: {explain(answer)}")
+            state = answer and answer["deploymentState"]
             if state not in ("PENDING", "VALIDATING"):
                 break
             time.sleep(15)
         if state == "FAILED":
-            raise Stop(f"Central refused the bundle:\n{json.dumps(answer.get('errors'), indent=2)}\n"
-                       "Drop it in the Central Portal. Next: prepare a corrected bundle")
+            raise Stop("Central refused the bundle. Drop it in the Central Portal. Next: prepare a corrected bundle")
         if not answer:
             raise Stop("Central does not show this deployment. If you dropped it, the next step is prepare. If not, "
                        "run upload again: it only asks")
-        self.say("Next: publish" if state == "VALIDATED" else "It was published in the Central Portal. Next: finish")
+        self.say("Next: publish" if state == "VALIDATED" else "Central is publishing it. Next: finish")
 
     def publishable(self):
         self.stop_if_public()
@@ -310,8 +333,7 @@ class Release:
             raise Stop("Central has not checked this bundle. Next: upload")
         answer = self.central.status(record["deployment"], record["name"])
         if not answer or answer["deploymentState"] != "VALIDATED":
-            state = answer["deploymentState"] if answer else "not there"
-            raise Stop(f"Central has not accepted this bundle ({state}). Nothing was sent. "
+            raise Stop(f"This bundle cannot be published now: {explain(answer)}\nNothing was sent. "
                        "Next: upload, which only asks for the state")
         return record
 
@@ -325,7 +347,10 @@ class Release:
         # The maintainer may have taken a long time to answer.
         record = self.publishable()
         self.save(record, publishRequested=True)
-        self.central.request("POST", f"deployment/{record['deployment']}", expect=204)
+        try:
+            self.central.request("POST", f"deployment/{record['deployment']}", expect=204)
+        except Unclear as error:
+            raise Stop(f"{error}\n{self.requested(record)}") from None
         self.say("Central is publishing the version. Next: finish. New files can take a while to appear")
 
     def finish(self):
@@ -382,6 +407,13 @@ def build_bundle(source, version, key, gradle, workspace):
     return commit, files
 
 
+def ask(question):
+    """The maintainer's answer. A pipe or a file cannot confirm anything."""
+    if not sys.stdin.isatty():
+        raise Stop("This step needs an answer from you. Run it in a terminal")
+    return input(question)
+
+
 def main():
     # The account's own directory, because HOME can differ between two shells and would allow two records.
     home = Path(pwd.getpwuid(os.getuid()).pw_dir) / ".cobra-ui"
@@ -399,9 +431,11 @@ def main():
     args = parser.parse_args()
     hide = str
     try:
-        central = Central(read_token(args.token))
+        # finish only reads public files.
+        central = Central("" if args.command == "finish" else read_token(args.token))
         hide = central.hide
-        release = Release(args.version, home / "central", central, say=lambda text: print(hide(text), flush=True))
+        release = Release(args.version, home / "central", central, ask,
+                          say=lambda text: print(hide(text), flush=True))
         with release.lock():
             if args.command == "prepare":
                 if not re.fullmatch(r"[0-9A-F]{40}", args.key):
