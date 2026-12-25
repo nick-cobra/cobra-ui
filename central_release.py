@@ -90,12 +90,20 @@ def refuse(constant):
 
 
 class Central:
-    def __init__(self, token, api=API, public=PUBLIC):
+    def __init__(self, read_token, api=API, public=PUBLIC):
         self.api = api
         self.public = public
-        encoded = base64.b64encode(token.encode()).decode()
-        self.authorization = f"Bearer {encoded}"
-        self.secrets = (encoded, token, *token.split(":"))
+        self.read_token = read_token
+        self.authorization = None
+        self.secrets = ()
+
+    def sign_in(self):
+        """Read the token before the first request that needs it, so that a missing one hides no other advice."""
+        if not self.authorization:
+            token = self.read_token()
+            encoded = base64.b64encode(token.encode()).decode()
+            self.secrets = (encoded, token, *token.split(":"))
+            self.authorization = f"Bearer {encoded}"
 
     def hide(self, text):
         """Central's answers are shown to the maintainer, so none of them may repeat the token."""
@@ -131,6 +139,7 @@ class Central:
 
     def send(self, method, path, query=None, body=None, content_type=None, expect=200):
         url = f"{self.api}/{path}" + (f"?{urllib.parse.urlencode(query)}" if query else "")
+        self.sign_in()
         headers = {"Authorization": self.authorization}
         if content_type:
             headers["Content-Type"] = content_type
@@ -297,7 +306,8 @@ class Release:
 
     def stop_if_public(self):
         if any(self.central.is_published(module, self.version) for module in central_files.modules()):
-            raise Stop(f"{self.version} is already on Maven Central. Next: finish")
+            raise Stop(f"{self.version} is already on Maven Central. "
+                       + ("Next: finish" if self.records() else "This account has no record of it. Use a new version"))
 
     def stop_if_requested(self, record):
         if record["publishRequested"]:
@@ -454,8 +464,9 @@ class Release:
                           "either, the next step is upload. It sends a new bundle, or shows the state of one that was "
                           "sent, and then names the next step.")
             listed = "\n".join(missing)
-            raise Stop(f"These files are not public, or could not be read:\n{listed}\n{advice} If "
-                       "Central is publishing it, run finish again later. If a published version still misses files after a day, use a new version")
+            raise Stop(f"These files are not public, or could not be read:\n{listed}\n{advice} "
+                       "If Central is publishing it, run finish again later. If a published version still misses files "
+                       "after a day, use a new version")
         self.say(f"All {len(record['files'])} public files of {self.version} match the recorded bundle")
 
 
@@ -484,6 +495,11 @@ def export_reviewed(source, directory):
 
 def build_bundle(source, version, key, gradle, workspace):
     """Build the reviewed commit, not the working directory, and pack it."""
+    if not re.fullmatch(r"[0-9A-F]{40}", key):
+        raise Stop("Pass the key's full fingerprint: 40 characters, without spaces")
+    if subprocess.run(["gpg", "--batch", "--list-secret-keys", key], stdout=subprocess.DEVNULL,
+                      stderr=subprocess.DEVNULL).returncode:
+        raise Stop(f"GnuPG has no private key {key}")
     exported, verified = workspace / "source", workspace / "verified"
     commit = export_reviewed(source, exported)
     subprocess.run([sys.executable, str(exported / "verify_packaging.py"), "--check-contracts", "--version", version,
@@ -519,20 +535,13 @@ def main():
     commands.add_parser("publish", help="Publish the checked bundle, after you confirm. This is final")
     commands.add_parser("finish", help="Compare the public files with the recorded bundle")
     args = parser.parse_args()
-    hide = str
+    central = Central(lambda: read_token(args.token))
+    hide = central.hide
     try:
-        # finish only reads public files.
-        central = Central("" if args.command == "finish" else read_token(args.token))
-        hide = central.hide
         release = Release(args.version, home / "central", central, ask,
                           say=lambda text: print(hide(text), flush=True))
         with release.lock():
             if args.command == "prepare":
-                if not re.fullmatch(r"[0-9A-F]{40}", args.key):
-                    raise Stop("Pass the key's full fingerprint: 40 characters, without spaces")
-                if subprocess.run(["gpg", "--batch", "--list-secret-keys", args.key], stdout=subprocess.DEVNULL,
-                                  stderr=subprocess.DEVNULL).returncode:
-                    raise Stop(f"GnuPG has no private key {args.key}")
                 release.prepare(args.key, lambda workspace: build_bundle(
                     Path(__file__).resolve().parent, args.version, args.key, args.gradle, workspace))
             else:

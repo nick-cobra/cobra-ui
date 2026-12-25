@@ -31,6 +31,12 @@ TOKEN = "user:secret-password"
 SYNC_DESCRIPTOR = central_release.sync_descriptor
 
 
+def signed_in():
+    central = Central(lambda: TOKEN)
+    central.sign_in()
+    return central
+
+
 def deployment_id(number):
     return f"00000000-0000-4000-8000-{number:012d}"
 
@@ -115,7 +121,7 @@ class Handler(http.server.BaseHTTPRequestHandler):
             fake.bundles.append(body.split(b"\r\n\r\n", 1)[1].rsplit(b"\r\n--", 1)[0])
         if kind == "publish":
             fake.publish_requests.append(part[3])
-        if self.headers.get("Authorization") != Central(TOKEN).authorization:
+        if self.headers.get("Authorization") != signed_in().authorization:
             return self.answer(401, b"Authentication required")
         planned = fake.answers.get(kind)
         if planned != "lost before":
@@ -219,7 +225,7 @@ class ReleaseTestCase(unittest.TestCase):
 
     def release(self, token=TOKEN):
         address = f"http://127.0.0.1:{self.port}"
-        central = Central(token, f"{address}/api", f"{address}/maven2")
+        central = Central(lambda: token, f"{address}/api", f"{address}/maven2")
         release = Release(VERSION, self.state, central, lambda _: self.answers.pop(0), self.said.append)
         release.directory.mkdir(exist_ok=True)
         return release
@@ -315,6 +321,10 @@ class RefusalTest(ReleaseTestCase):
         self.fake.published = True
         self.assert_stops(self.publish, "already on Maven Central")
         self.assertEqual(self.builds, 1)
+
+    def test_a_public_version_without_a_record_needs_a_new_version(self):
+        self.fake.published = True
+        self.assert_stops(self.prepare, "no record of it. Use a new version")
 
     def test_nothing_happens_before_prepare(self):
         for action in (self.upload, self.publish):
@@ -426,7 +436,7 @@ class RefusalTest(ReleaseTestCase):
         self.publish()
         path, content = sorted(self.fake.public.items())[0]
         del self.fake.public[path]
-        self.assert_stops(self.finish, f"(?s)could not be read:\n{path}\n.*publish it there. .*after a day, use a new version")
+        self.assert_stops(self.finish, f"(?s)could not be read:\n{path}\n.*there. .*after a day, use a new version")
         self.fake.public[path] = content + b"changed"
         self.assert_stops(self.finish, f"use a new one:\n{path}")
         self.fake.public[path] = content
@@ -716,19 +726,19 @@ class GuardTest(ReleaseTestCase):
             self.fake.answers["published"] = planned
             with self.subTest(planned), self.assertRaises(Unclear) as caught:
                 self.upload()
-            for secret in ("secret", Central(TOKEN).authorization.split()[1]):
+            for secret in ("secret", signed_in().authorization.split()[1]):
                 self.assertNotIn(secret, str(caught.exception))
         self.assertEqual(self.fake.redirected, [])
         escaped = json.dumps({"a": ["secret-password"]}).replace("s", "\\u0073")
-        self.assertEqual(json.loads(Central(TOKEN).hide(escaped)), {"a": ["[hidden]"]})
-        self.assertEqual(Central(TOKEN).hide("one\n\x1b[2Jtwo\r"), "one\n?[2Jtwo?")
+        self.assertEqual(json.loads(signed_in().hide(escaped)), {"a": ["[hidden]"]})
+        self.assertEqual(signed_in().hide("one\n\x1b[2Jtwo\r"), "one\n?[2Jtwo?")
         # Deeper than Python reads.
         self.fake.error = b"[" * 100_000
         for planned in (500, b"[" * 100_000):
             self.fake.answers["published"] = planned
             with self.assertRaises(Unclear):
                 self.upload()
-        self.assertEqual(Central(TOKEN).hide("[" * 100_000), "an answer that cannot be shown")
+        self.assertEqual(signed_in().hide("[" * 100_000), "an answer that cannot be shown")
         # The same in a broken first line.
         self.fake.line = escaped
         self.fake.answers["published"] = "malformed"
@@ -793,6 +803,7 @@ class GuardTest(ReleaseTestCase):
         token.chmod(0o600)
 
         def upload(release):
+            release.central.sign_in()
             release.say(f"an answer with {TOKEN}")
             self.assertEqual(release.directory, home / ".cobra-ui/central" / VERSION)
             raise Stop(f"an error with {TOKEN}")
@@ -817,14 +828,50 @@ class GuardTest(ReleaseTestCase):
             with self.assertRaisesRegex(Stop, "Not confirmed. Nothing was sent"):
                 central_release.ask("")
 
-    def test_the_command_asks_the_terminal_and_finish_needs_no_token(self):
-        used = []
-        home = mock.Mock(pw_dir=str(self.root / "account"))
-        with mock.patch("pwd.getpwuid", return_value=home), \
-                mock.patch.object(Release, "finish", lambda release: used.append(release.confirm)), \
-                mock.patch("sys.argv", ["central_release.py", "--version", VERSION, "finish"]):
+    def run_main(self, *arguments):
+        """The whole command, on an account whose record is the one of this test."""
+        account = self.root / f"account-{self.port}"
+        (account / ".cobra-ui").mkdir(parents=True, exist_ok=True)
+        if not (account / ".cobra-ui/central").exists():
+            (account / ".cobra-ui/central").symlink_to(self.state)
+        with mock.patch("pwd.getpwuid", return_value=mock.Mock(pw_dir=str(account))), mock.patch("builtins.print"), \
+                mock.patch("sys.argv", ["central_release.py", "--version", VERSION, *arguments]):
             central_release.main()
+
+    def test_a_missing_token_or_key_does_not_hide_the_advice(self):
+        prepare = "prepare", "--key", "no key"
+        self.prepare()
+        for command in (("upload",), prepare):
+            with self.assertRaisesRegex(SystemExit, "No publishing token"):
+                self.run_main(*command)
+        self.fake.answers["upload"] = "lost before"
+        with self.assertRaises(Stop):
+            self.upload()
+        for command in ("upload", "publish", "finish"):
+            with self.assertRaisesRegex(SystemExit, "Look in the Central Portal"):
+                self.run_main(command)
+        self.start()
+        self.prepare()
+        self.upload()
+        self.fake.answers["publish"] = "lost before"
+        with self.assertRaises(Stop):
+            self.publish()
+        for command in (("upload",), ("publish",), prepare):
+            with self.assertRaisesRegex(SystemExit, "already requested(?s:.*)publish it there"):
+                self.run_main(*command)
+
+    def test_the_command_asks_the_terminal(self):
+        used = []
+        with mock.patch.object(Release, "finish", lambda release: used.append(release.confirm)):
+            self.run_main("finish")
         self.assertEqual(used, [central_release.ask])
+
+    def test_a_key_must_be_complete_and_present(self):
+        with self.assertRaisesRegex(Stop, "full fingerprint"):
+            central_release.build_bundle(self.root, VERSION, "ABCD", "gradle", self.root)
+        with mock.patch("subprocess.run", return_value=mock.Mock(returncode=2)):
+            with self.assertRaisesRegex(Stop, f"no private key {KEY}"):
+                central_release.build_bundle(self.root, VERSION, KEY, "gradle", self.root)
 
 
 class ReviewedCommitTest(unittest.TestCase):
