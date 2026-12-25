@@ -339,8 +339,8 @@ class StateTableTest(ReleaseTestCase):
         self.fake.answers["upload"] = "lost after"
         with self.assertRaises(Unclear):
             self.release().upload()
-        self.assert_stops(self.release().upload, "Look in the Central Portal")
-        self.assert_stops(self.prepare, "not retired")
+        self.assert_stops(self.release().upload, "resolve --found ID")
+        self.assert_stops(self.prepare, "resolve --found ID")
         # Central's list shows it, so the answer "not found" is refused.
         self.assert_stops(self.release().resolve, "ID " + deployment_id(1))
         self.assertEqual((self.record()["uploadRequested"], self.record()["lostUploads"]), (True, 0))
@@ -526,7 +526,7 @@ class ChangedIdentityTest(ReleaseTestCase):
         self.fake.answers["upload"] = "lost after"
         with self.assertRaises(Unclear):
             self.release().upload()
-        self.assert_stops(lambda: self.prepare(NEW_KEY), "not retired")
+        self.assert_stops(lambda: self.prepare(NEW_KEY), "resolve --found ID")
 
     def test_new_key_before_an_upload_or_after_a_confirmed_drop(self):
         self.prepare()
@@ -777,7 +777,8 @@ class GuardTest(ReleaseTestCase):
                 self.assertEqual(len(writes), 1)
                 self.fake.deployments.clear()
                 self.fake.published = False
-                self.assert_stops(self.prepare, "not retired" if state == "PUBLISHING" else "already on Maven Central")
+                self.assert_stops(self.prepare, "may still be published" if state == "PUBLISHING"
+                                  else "already on Maven Central")
                 if state == "PUBLISHING":
                     self.assert_stops(self.release().resolve, "may still be published")
 
@@ -903,6 +904,71 @@ class GuardTest(ReleaseTestCase):
         self.fake.add(item["name"], item["content"], "VALIDATED")
         self.assert_stops(self.release().wait, "another deployment of this version")
 
+    def test_waiting_survives_an_unclear_answer_about_a_request(self):
+        for answers, end, waits in ((3, contextlib.nullcontext(), 4), (100, self.assertRaises(Unclear), 20)):
+            with self.subTest(answers):
+                self.start()
+                self.uploaded("VALIDATED")
+                self.fake.drops_work = False
+                self.answers = ["attempt 1"]
+                with self.assertRaisesRegex(Stop, "not confirmed the drop"):
+                    self.release().drop()
+                status, polls = Central.status, []
+
+                def lagging(central, identifier):
+                    """The list still shows the deployment, and its description is gone."""
+                    if len(polls) < answers:
+                        return None
+                    self.fake.deployments.clear()
+                    return status(central, identifier)
+
+                with mock.patch.object(Central, "status", lagging), mock.patch("time.sleep", polls.append), end:
+                    self.release().wait()
+                self.assertEqual((len(polls), self.record()["deployments"][0]["gone"]), (waits, waits == 4))
+
+    def test_unclear_answer_ends_waiting_for_a_check(self):
+        self.uploaded("PENDING")
+        with mock.patch.object(Central, "status", side_effect=Unclear("no answer")), \
+                mock.patch("time.sleep") as sleep, self.assertRaises(Unclear):
+            self.release().wait()
+        self.assertEqual(sleep.call_count, 0)
+
+    def test_other_deployment_is_named_before_the_next_step(self):
+        self.uploaded("VALIDATED")
+        (item,) = self.fake.deployments.values()
+        other = self.fake.add(item["name"], item["content"], "VALIDATED")
+        self.release().save_publishing(other, True)
+        for action in (self.release().upload, self.release().publish, self.release().drop, self.prepare):
+            self.assert_stops(action, f"Deployment {other} of this version is VALIDATED and may still be published")
+
+    def test_entry_that_does_not_fit_hides_no_publication(self):
+        self.uploaded("VALIDATED")
+        name = self.record()["name"]
+        published = {"deploymentId": deployment_id(5), "deploymentName": name, "deploymentState": "PUBLISHED"}
+        renamed = {"deploymentId": deployment_id(1), "deploymentName": name[:-64] + "0" * 64,
+                   "deploymentState": "VALIDATED"}
+        request = Central.json
+        for unfit in ("text", {"deploymentName": name}, renamed):
+            (self.fake.records / "published.json").unlink(missing_ok=True)
+            answer = {"deployments": [unfit, published], "pageCount": 1}
+            with self.subTest(unfit), mock.patch.object(
+                    Central, "json", lambda central, method, path, *rest: answer
+                    if path == "deployments" else request(central, method, path, *rest)):
+                self.assertEqual(self.release().status(), "PUBLISHED")
+
+    def test_only_the_whole_name_of_an_attempt_counts(self):
+        self.uploaded("VALIDATED")
+        prefix, sha256 = self.release().prefix, "0" * 64
+        for name in (prefix, f"{prefix}1", f"{prefix}1-abc", f"{prefix}x-{sha256}", f"{prefix}0-{sha256}",
+                     f"{prefix}1-{sha256}0", f"{prefix}1-{sha256}\n"):
+            item = {"deploymentId": deployment_id(5), "deploymentName": name, "deploymentState": "PUBLISHED"}
+            with self.subTest(name), mock.patch.object(Central, "json", return_value={
+                    "deployments": [item], "pageCount": 1}):
+                self.assertEqual(list(self.release().central.deployments(prefix)), [])
+        with mock.patch.object(Central, "status", return_value=item), self.assertRaisesRegex(Unclear, "does not fit"):
+            self.release().look_up(deployment_id(5))
+        self.assertIsNone(self.release().published_since())
+
     def test_waiting_for_a_drop_ends(self):
         self.uploaded("VALIDATED")
         self.fake.drops_work = False
@@ -940,7 +1006,7 @@ class GuardTest(ReleaseTestCase):
 
     def test_list_entry_with_another_name_does_not_count(self):
         self.uploaded("VALIDATED")
-        item = {"deploymentId": deployment_id(1), "deploymentName": self.record()["name"] + "0",
+        item = {"deploymentId": deployment_id(1), "deploymentName": self.record()["name"][:-64] + "0" * 64,
                 "deploymentState": "PUBLISHED"}
         with mock.patch.object(Central, "deployments", return_value=[item]), \
                 self.assertRaisesRegex(Unclear, "another name"):
@@ -1355,9 +1421,8 @@ class GuardTest(ReleaseTestCase):
         self.uploaded("VALIDATED")
         self.release().save_publishing(deployment_id(5), True)
         with mock.patch("time.sleep", side_effect=[None] * 50) as sleep:
-            self.release().wait()
+            self.assert_stops(self.release().wait, "may still be published")
         self.assertEqual(sleep.call_count, 20)
-        self.assertIn("may still be published", self.said[-1])
 
     def test_found_deployment_must_have_exactly_the_name_of_the_attempt(self):
         self.prepare()
@@ -1834,6 +1899,43 @@ class GuardTest(ReleaseTestCase):
             (checkout / "file").write_text("change")
             with self.assertRaisesRegex(Stop, "has changes"):
                 central_release.reviewed_commit(checkout)
+
+    def test_git_cannot_show_other_files_for_the_reviewed_commit(self):
+        def git(directory, *arguments):
+            return subprocess.check_output(
+                ["git", "-C", str(directory), "-c", "user.name=Test", "-c", "user.email=test@example.invalid",
+                 "-c", "commit.gpgsign=false", *arguments], text=True, stderr=subprocess.DEVNULL).strip()
+
+        def commit(directory, content):
+            (directory / "file").write_text(content)
+            git(directory, "add", "file")
+            git(directory, "commit", "--quiet", "-m", content)
+            return git(directory, "rev-parse", "HEAD")
+
+        public, checkout, other = (self.root / name for name in ("public", "checkout", "other"))
+        public.mkdir()
+        git(public, "init", "--quiet", "--initial-branch=main")
+        reviewed = commit(public, "reviewed")
+        git(public, "config", "uploadpack.allowAnySHA1InWant", "true")
+        git(self.root, "clone", "--quiet", str(public), str(checkout))
+        # A setting of the account that leaves a file out of every archive.
+        (self.root / "attributes").write_text("file export-ignore\n")
+        (self.root / "gitconfig").write_text(f"[core]\n\tattributesFile = {self.root / 'attributes'}\n")
+        with mock.patch.object(central_release, "SOURCE", str(public)), \
+                mock.patch.dict(central_release.GIT, GIT_CONFIG_GLOBAL=str(self.root / "gitconfig")):
+            central_release.export(reviewed, other)
+            self.assertEqual((other / "file").read_text(), "reviewed")
+            local = commit(checkout, "not reviewed")
+            for replacement in ("replace", "graft"):
+                with self.subTest(replacement):
+                    if replacement == "replace":
+                        # The public commit now seems to be a child of the one that nobody reviewed.
+                        git(checkout, "replace", "--graft", reviewed, local)
+                    else:
+                        git(checkout, "replace", "-d", reviewed)
+                        (checkout / ".git/info/grafts").write_text(f"{reviewed} {local}\n")
+                    with self.assertRaisesRegex(Stop, "is not on main"):
+                        central_release.reviewed_commit(checkout)
 
     def test_two_commands_cannot_work_on_one_version(self):
         with self.release().lock():

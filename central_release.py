@@ -15,6 +15,7 @@ import re
 import shutil
 import subprocess
 import sys
+import tempfile
 import time
 import urllib.error
 import urllib.parse
@@ -26,6 +27,8 @@ API = "https://central.sonatype.com/api/v1/publisher"
 PUBLIC = "https://repo1.maven.org/maven2"
 SOURCE = "https://github.com/nick-cobra/cobra-ui.git"
 FIRST_VERSION = (0, 3, 0)
+# Git can show another commit or file in place of the real one. Here it must not.
+GIT = {**os.environ, "GIT_NO_REPLACE_OBJECTS": "1", "GIT_GRAFT_FILE": os.devnull, "GIT_ATTR_NOSYSTEM": "1"}
 # Answers to an upload with which Central documents that it created no deployment.
 UPLOAD_REFUSED = (400, 401, 403, 413)
 
@@ -178,8 +181,8 @@ class Central:
             raise
 
     def deployments(self, prefix):
-        """Each deployment as soon as its page is read, so that a later page that fails hides nothing."""
-        page = 0
+        """Each deployment as soon as its page is read. What does not fit hides nothing: it is reported at the end."""
+        page, unfit = 0, False
         while True:
             answer = self.json("GET", "deployments", {"deploymentName": prefix, "page": page, "size": 100})
             pages = answer.get("pageCount")
@@ -190,12 +193,14 @@ class Central:
                 if (not isinstance(item, dict) or not all(isinstance(item.get(key), str) and item[key]
                                                           for key in ("deploymentId", "deploymentName"))
                         or prefix not in item["deploymentName"] or item.get("deploymentState") not in STATES):
-                    raise Unclear("Central's list has a deployment without an ID, name or state that fits")
-                if item["deploymentName"].startswith(prefix):
+                    unfit = True
+                elif is_attempt_name(item["deploymentName"], prefix):
                     yield item
             page += 1
             if page >= pages:
-                return
+                break
+        if unfit:
+            raise Unclear("Central's list has a deployment without an ID, name or state that fits")
 
     def is_published(self, module, version):
         answer = self.json("GET", "published", {"namespace": central_files.GROUP, "name": module, "version": version})
@@ -215,6 +220,11 @@ class Central:
             raise Unclear(f"{path}: the public repository answered {error.code}") from None
         except (OSError, http.client.HTTPException) as error:
             raise Unclear(f"{path}: {error}") from None
+
+
+def is_attempt_name(name, prefix):
+    """Whether NAME is the whole name of an attempt: the prefix, its number and the SHA-256 of its bundle."""
+    return re.fullmatch(re.escape(prefix) + "[1-9][0-9]*-[0-9a-f]{64}", name) is not None
 
 
 class Attempt:
@@ -405,7 +415,7 @@ class Release:
                 raise Unclear(f"Central lists deployment {identifier}, but does not describe it. Ask again later")
             return UNRESOLVED if identifier in self.publishing() else GONE, None
         its_name = str(answer.get("deploymentName"))
-        fits = its_name == name if name else its_name.startswith(self.prefix)
+        fits = its_name == name if name else is_attempt_name(its_name, self.prefix)
         if (answer.get("deploymentId") != identifier or not fits
                 or answer.get("deploymentState") not in STATES):
             raise Unclear(f"Central's description of deployment {identifier} does not fit this attempt")
@@ -468,15 +478,20 @@ class Release:
 
     def read_list(self, names):
         """Read Central's own list. It also shows an upload whose ID was never recorded."""
+        renamed = None
         for item in self.central.deployments(self.prefix):
             identifier = item["deploymentId"]
             if item["deploymentName"] != names.get(identifier, item["deploymentName"]):
-                raise Unclear(f"Central's list has another name for deployment {identifier}")
+                # Reported at the end, because the entries after it count too.
+                renamed = identifier
+                continue
             if item["deploymentState"] != "FAILED":
                 self.note(identifier, item["deploymentState"])
             # The pages can change while they are read. Of two entries, the one that allows less counts.
             self.list[identifier] = min(self.list.get(identifier, item), item,
                                         key=lambda entry: ORDER.index(entry["deploymentState"]))
+        if renamed:
+            raise Unclear(f"Central's list has another name for deployment {renamed}")
 
     def stop_at_other_deployments(self, attempt=None):
         """Stop when Central has a deployment of the version that is not one of ATTEMPT's."""
@@ -518,6 +533,7 @@ class Release:
             _, state = self.look(earlier)
             if key != earlier.record["key"]:
                 state = self.make_room_for_key(earlier, state)
+            self.stop_at_other_deployments(earlier)
             if state not in (NOT_UPLOADED, GONE):
                 raise Stop(f"Attempt {earlier.record['attempt']} is not retired ({state}). "
                            f"{self.next_step(earlier, state)}")
@@ -549,10 +565,10 @@ class Release:
 
     def upload(self):
         attempt, state = self.look()
+        self.stop_at_other_deployments(attempt)
         if state not in (NOT_UPLOADED, LOST):
             raise Stop(f"{state}: nothing was sent. {self.next_step(attempt, state)}")
         bundle = attempt.bundle()
-        self.stop_at_other_deployments(attempt)
         # An interrupted prepare may not have saved the attempt's directory itself.
         sync(self.directory)
         attempt.save(uploadRequested=True)
@@ -615,7 +631,7 @@ class Release:
             state = problem = None
             try:
                 state = self.status()
-            except Stop as error:
+            except (Stop, Unclear) as error:
                 problem = error
             asked = self.publishing() or any(
                 item["dropRequested"] for attempt in self.attempts() for item in attempt.live())
@@ -627,9 +643,13 @@ class Release:
                 self.say(str(problem))
             if not asked and state not in WORKING:
                 return
-            if not any(state in WORKING for state, _ in self.found.values()):
+            if any(state in WORKING for state, _ in self.found.values()) and not isinstance(problem, Unclear):
+                unchanged = 0
+            else:
                 # Central needs a moment to start what it was asked. A request that never arrived does not start.
                 unchanged += 1
+                if unchanged > 20 and problem:
+                    raise problem
                 if unchanged > 20:
                     return
             time.sleep(seconds)
@@ -637,11 +657,11 @@ class Release:
     def publishable(self):
         """The attempt and its only deployment, when nothing speaks against publishing it."""
         attempt, state = self.look()
+        self.stop_at_other_deployments(attempt)
         items = attempt.live()
         # A request is never repeated, because the first one may still be on its way.
         if state != "VALIDATED" or len(attempt.seen) > 1 or items[0]["dropRequested"] or self.publishing():
             raise Stop(f"{state}: nothing was sent. {self.next_step(attempt, state)}")
-        self.stop_at_other_deployments(attempt)
         return attempt, items[0]
 
     def publish(self):
@@ -665,9 +685,9 @@ class Release:
     def drop(self, attempt=None):
         """Drop one deployment. The attempt is retired once nothing of it can appear any more."""
         attempt, state = self.look(attempt)
+        self.show_deployments(attempt)
+        self.stop_at_other_deployments(attempt)
         if state in ("VALIDATED", "FAILED"):
-            self.show_deployments(attempt)
-            self.stop_at_other_deployments(attempt)
             # Nothing is dropped beside a possible publication.
             if self.publishing() or any(item["dropRequested"] for item in attempt.live()):
                 raise Stop(f"{state}: nothing was sent. {self.next_step(attempt, state)}")
@@ -737,7 +757,7 @@ class Release:
 def reviewed_commit(source):
     """HEAD, when the tree is clean and the commit is on the public main branch."""
     def git(*arguments):
-        return subprocess.check_output(["git", "-C", str(source), *arguments], text=True).strip()
+        return subprocess.check_output(["git", "-C", str(source), *arguments], text=True, env=GIT).strip()
 
     if git("status", "--porcelain"):
         raise Stop("The source tree has changes. Use a clean checkout of the release commit")
@@ -745,17 +765,30 @@ def reviewed_commit(source):
     main_commit = git("ls-remote", SOURCE, "refs/heads/main").split()[0]
     git("fetch", "--quiet", SOURCE, main_commit)
     commit = git("rev-parse", "HEAD")
-    if subprocess.run(["git", "-C", str(source), "merge-base", "--is-ancestor", commit, main_commit]).returncode:
+    if subprocess.run(["git", "-C", str(source), "merge-base", "--is-ancestor", commit, main_commit],
+                      env=GIT).returncode:
         raise Stop(f"{commit} is not on main. Only a reviewed commit can be published")
     return commit
 
 
-def build_bundle(source, commit, version, key, gradle, workspace):
+def export(commit, directory):
+    """The files of the public COMMIT. A new repository has none of the settings that could change them."""
+    directory.mkdir()
+    with tempfile.TemporaryDirectory() as repository:
+        def git(*arguments, **options):
+            return subprocess.run(["git", "-C", repository, "-c", f"core.attributesFile={os.devnull}", *arguments],
+                                  env=GIT, check=True, **options)
+
+        git("init", "--quiet", "--bare", "--template=")
+        git("fetch", "--quiet", "--depth=1", SOURCE, commit)
+        archive = git("archive", commit, stdout=subprocess.PIPE)
+    subprocess.run(["tar", "-x", "-C", str(directory)], input=archive.stdout, check=True)
+
+
+def build_bundle(commit, version, key, gradle, workspace):
     """Build COMMIT, not the working directory, and pack it."""
     exported = workspace / "source"
-    exported.mkdir()
-    archive = subprocess.run(["git", "-C", str(source), "archive", commit], stdout=subprocess.PIPE, check=True)
-    subprocess.run(["tar", "-x", "-C", str(exported)], input=archive.stdout, check=True)
+    export(commit, exported)
     verified = workspace / "verified"
     subprocess.run([sys.executable, str(exported / "verify_packaging.py"), "--check-contracts", "--version", version,
                     "--gradle", gradle, "--output", str(verified)], check=True)
@@ -802,7 +835,7 @@ def main():
                 source = Path(__file__).resolve().parent
                 commit = reviewed_commit(source)
                 release.prepare(commit, args.key, lambda workspace: build_bundle(
-                    source, commit, args.version, args.key, args.gradle, workspace))
+                    commit, args.version, args.key, args.gradle, workspace))
             elif args.command == "status" and args.wait:
                 release.wait()
             elif args.command == "resolve":
