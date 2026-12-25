@@ -253,8 +253,9 @@ class ReleaseTestCase(unittest.TestCase):
         self.builds += 1
         with zipfile.ZipFile(workspace / "bundle.zip", "w") as archive:
             for module in central_files.modules():
-                archive.writestr(f"{central_files.GROUP_PATH}/{module}/{VERSION}/{module}-{VERSION}.pom",
-                                 f"{module} build {self.builds}")
+                # ZipInfo has a fixed time, so only the build's number changes the bytes.
+                name = f"{central_files.GROUP_PATH}/{module}/{VERSION}/{module}-{VERSION}.pom"
+                archive.writestr(zipfile.ZipInfo(name), f"{module} build {self.builds}")
         return COMMIT, central_files.bundle_files(workspace / "bundle.zip")
 
     def prepare(self, key=KEY):
