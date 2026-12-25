@@ -7,7 +7,7 @@ python3 -m unittest verify_packaging_test release_ref_test central_files_test ce
 python3 verify_packaging.py --check-contracts --output /tmp/cobra-ui-packaging
 ```
 
-Use a new output directory. The verifier builds from a copied source tree with Gradle's build cache off, so outputs cached from another checkout are never reused. It publishes the Kotlin root and target modules into an isolated Maven repository, runs both Android library suites and the sample Android suite, assembles the APK and links an iOS device and simulator XCFramework. It checks the committed compiler-generated ABI snapshots and checksums in the Gradle metadata, and that every module has the licence, developer and source links, the sources, the documentation and the checksums that Maven Central requires. On Linux, add `--android-only` for the Android-only subset.
+Use a new output directory. The verifier builds from a copied source tree with Gradle's build cache off, so outputs cached from another checkout are never reused. It publishes the Kotlin root and target modules into an isolated Maven repository, runs both Android library suites and the sample Android suite, assembles the APK and links an iOS device and simulator XCFramework. It checks that the sample took both libraries from that repository and not from the source beside it, and that the sample's build stops when one of them is missing there. It checks the committed compiler-generated ABI snapshots and checksums in the Gradle metadata, and that every module has the licence, developer and source links, the sources, the documentation and the checksums that Maven Central requires. On Linux, add `--android-only` for the Android-only subset.
 
 On a Mac with Apple silicon, Xcode with an iOS simulator, and Gradle 9.7.0, run the iOS simulator suites of both Kotlin modules and the Swift package:
 
@@ -101,3 +101,4 @@ The record in `~/.cobra-ui/central/X.Y.Z` is the only one, so run every command 
 2. Check that the older versions still install: `python3 check_install.py --output /tmp/cobra-ui-old-after old-releases`. The commits, `maven-v*` tags and GitHub releases of 0.2.0, 0.2.1 and 0.2.2 must stay as they are.
 3. Record the results of `finish` and of both checks in the version's release manifest.
 4. After 0.3.0, open a follow-up pull request that removes the 0.2.2 install steps and the "From 0.3.0" marks from the README.
+5. After every release, change the tag under "Build against a public release" in the [sample's README](../samples/packaging/README.md). From 0.3.0 the sample at that tag has the Gradle wrapper, and Maven Central has its packages, so shorten that section for 0.3.0.

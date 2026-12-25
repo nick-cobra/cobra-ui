@@ -11,13 +11,62 @@ import tempfile
 
 import central_files
 
+GROUP = "io.github.nick-cobra"
+FAMILIES = ("cobra-ui", "cobra-navigation")
+# What each sample build really compiles against, and the modules that have to be there.
+ANDROID = {"debugRuntimeClasspath": "android"}
+APPLE = {"iosArm64CompileKlibraries": "iosarm64", "iosSimulatorArm64CompileKlibraries": "iossimulatorarm64"}
+# Gives each sample project a task that writes down where its Cobra modules came from, in the same build.
+ORIGINS = """
+def configurationNames = [":androidApp": %s, ":shared": %s]
+gradle.beforeProject { project ->
+    def names = configurationNames[project.path]
+    if (names == null) return
+    project.tasks.register("cobraOrigins") {
+        def configurations = names.collect { project.configurations.getByName(it) }
+        def output = new File(project.property("cobraOrigins"))
+        doLast {
+            output.text = configurations.collectMany { configuration ->
+                def isModule = { it instanceof org.gradle.api.artifacts.component.ModuleComponentIdentifier }
+                def components = configuration.incoming.resolutionResult.allComponents
+                    .findAll { it.moduleVersion.group == "%s" }
+                def files = configuration.incoming.artifactView { view ->
+                    view.componentFilter { isModule(it) && it.group == "%s" }
+                }.artifacts.artifacts
+                components.collect { component -> [
+                    configuration.name, component.moduleVersion.name, isModule(component.id) ? "module" : "project",
+                    *files.findAll { it.id.componentIdentifier == component.id }.collect { it.file.canonicalPath }
+                ].join("\\t") }
+            }.join("\\n")
+        }
+    }
+}
+""" % (json.dumps(list(ANDROID)), json.dumps(list(APPLE)), GROUP, GROUP)
+
+
+def check_origins(origins, configurations, repository):
+    """Check that the sample's build took both libraries from the repository, as published modules."""
+    repository = Path(repository).resolve()
+    found = {}
+    for line in origins.splitlines():
+        configuration, module, kind, *files = line.split("\t")
+        if kind != "module":
+            raise ValueError(f"The sample used {module} from source in {configuration}")
+        for file in files:
+            if not Path(file).resolve().is_relative_to(repository):
+                raise ValueError(f"The sample took {module} from another place in {configuration}: {file}")
+        found[configuration, module] = files
+    for configuration, target in configurations.items():
+        for family in FAMILIES:
+            if not found.get((configuration, f"{family}-{target}")):
+                raise ValueError(f"The sample did not use {family}-{target} in {configuration}")
+
 
 def check_repository(repository, version, android_only=False):
     """Check the actual root/target metadata and the bytes it advertises."""
     repository = Path(repository).resolve()
     suffixes = ("", "-android") if android_only else ("", "-android", "-iosarm64", "-iossimulatorarm64")
-    families = ("cobra-ui", "cobra-navigation")
-    modules = [family + suffix for family in families for suffix in suffixes]
+    modules = [family + suffix for family in FAMILIES for suffix in suffixes]
     metadata_paths = {
         module: repository / "io/github/nick-cobra" / module / version / f"{module}-{version}.module"
         for module in modules
@@ -28,7 +77,7 @@ def check_repository(repository, version, android_only=False):
             raise ValueError(f"Missing published module: {module}")
         data = json.loads(path.read_text())
         component = data.get("component", {})
-        family = next(family for family in families if module == family or module.startswith(family + "-"))
+        family = next(family for family in FAMILIES if module == family or module.startswith(family + "-"))
         component_module = family if component.get("url") else module
         if any(component.get(key) != value for key, value in (
             ("group", "io.github.nick-cobra"), ("module", component_module), ("version", version)
@@ -119,14 +168,13 @@ class ExtractionFailureFixtureTest {
 ''')
     repository = output / "maven"
     repository.mkdir()
-    repository_option = f"-PpackagingRepository={repository}"
 
-    def run(name, directory, *tasks):
+    def run(name, directory, *tasks, repository=repository, check=True):
         # The repository enables the build cache; outputs cached from another checkout carry its source paths.
-        command = [gradle, "-p", str(directory), repository_option, "--no-build-cache", "--console=plain", *tasks]
+        command = [gradle, "-p", str(directory), f"-PpackagingRepository={repository}", "--no-build-cache", "--console=plain", *tasks]
         print(f"Running {name}; log: {output / (name + '.log')}", flush=True)
         with (output / f"{name}.log").open("w") as log:
-            subprocess.run(command, stdout=log, stderr=subprocess.STDOUT, check=True)
+            return subprocess.run(command, stdout=log, stderr=subprocess.STDOUT, check=check)
 
     publications = ["publishAllPublicationsToPackagingRepository"]
     if args.android_only:
@@ -145,16 +193,26 @@ class ExtractionFailureFixtureTest {
         ]
     run("publish", isolated, *publications, *tests)
     consumer = isolated / "samples" / "packaging"
-    run("android-consumer", consumer, ":shared:testAndroidHostTest", ":androidApp:assembleDebug")
+    script = output / "origins.init.gradle"
+    script.write_text(ORIGINS)
+    builds = [("android", ANDROID, ":androidApp", ":androidApp:assembleDebug")]
     if not args.android_only:
-        run("apple-consumer", consumer, ":shared:assemblePackagingSampleDebugXCFramework")
-        artifacts = consumer / "ios" / "Artifacts"
-        artifacts.mkdir()
-        shutil.copytree(
-            consumer / "shared" / "build" / "XCFrameworks" / "debug" / "PackagingSample.xcframework",
-            artifacts / "PackagingSample.xcframework",
-        )
+        builds.append(("apple", APPLE, ":shared", ":shared:assemblePackagingSampleDebugXCFramework"))
+    for name, configurations, project, task in builds:
+        origins = output / f"{name}-origins.txt"
+        run(f"{name}-consumer", consumer, "--init-script", str(script), f"-PcobraOrigins={origins}",
+            *([":shared:testAndroidHostTest"] if name == "android" else []), task, f"{project}:cobraOrigins")
+        check_origins(origins.read_text(), configurations, repository)
     if args.check_contracts:
+        # The library source is beside the sample, so a missing package must stop the build and not be replaced.
+        for family in FAMILIES:
+            incomplete = output / f"maven-without-{family}"
+            shutil.copytree(repository, incomplete, ignore=shutil.ignore_patterns(family, f"{family}-*"))
+            for name, _, _, task in builds:
+                log = f"{name}-without-{family}"
+                failed = run(log, consumer, task, repository=incomplete, check=False).returncode
+                if not failed or f"Could not find {GROUP}:{family}:" not in (output / f"{log}.log").read_text():
+                    raise ValueError(f"The sample's {name} build did not stop because {family} was missing")
         central_files.check_files(repository, args.version, args.android_only)
     manifest = {
         "source": str(isolated),
@@ -172,7 +230,8 @@ class ExtractionFailureFixtureTest {
     (output / "proof.json").write_text(json.dumps(manifest, indent=2) + "\n")
     print(f"Packaging verification passed: {output}", flush=True)
     if not args.android_only:
-        print(f"Run the Swift package tests from {consumer / 'ios'} on an explicitly selected simulator.")
+        print(f"To build the iOS sample in {consumer / 'ios'} from these packages, give xcodebuild "
+              f"PACKAGING_REPOSITORY={repository}")
 
 
 if __name__ == "__main__":

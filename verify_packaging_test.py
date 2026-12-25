@@ -113,24 +113,80 @@ class PublishedContractTest(unittest.TestCase):
             self.check()
 
 
+def origins_of(repository, configurations):
+    """What the sample's build writes down when everything comes from the repository."""
+    return "\n".join(
+        f"{configuration}\t{family}-{target}\tmodule\t{repository}/{family}-{target}.klib"
+        for configuration, target in configurations.items() for family in ("cobra-ui", "cobra-navigation"))
+
+
+class OriginsTest(unittest.TestCase):
+    def check(self, origins):
+        verify_packaging.check_origins(origins, verify_packaging.APPLE, "/work/maven")
+
+    def setUp(self):
+        self.origins = origins_of("/work/maven", verify_packaging.APPLE)
+
+    def test_packages_from_the_repository_pass(self):
+        self.check(self.origins + "\niosArm64CompileKlibraries\tcobra-ui\tmodule")
+
+    def test_the_library_source_is_refused(self):
+        self.assertEqual(self.origins.count("\tmodule"), 4)
+        with self.assertRaisesRegex(ValueError, "cobra-navigation-iossimulatorarm64 from source"):
+            self.check(self.origins[::-1].replace("\tmodule"[::-1], "\tproject"[::-1], 1)[::-1])
+
+    def test_another_repository_is_refused(self):
+        with self.assertRaisesRegex(ValueError, "another place.*/work/maven-old/cobra-ui-iosarm64.klib"):
+            self.check(self.origins.replace("/work/maven/", "/work/maven-old/", 1))
+
+    def test_every_module_needs_a_file_in_every_configuration(self):
+        lines = self.origins.splitlines()
+        self.assertEqual(len(lines), 4)
+        for index, line in enumerate(lines):
+            for rest in ([], [line.rsplit("\t", 1)[0]]):
+                with self.subTest(line, rest=rest), self.assertRaisesRegex(ValueError, "did not use"):
+                    self.check("\n".join(lines[:index] + rest + lines[index + 1:]))
+
+
 class IsolatedBuildTest(unittest.TestCase):
-    def test_no_gradle_build_may_reuse_outputs_from_the_build_cache(self):
+    def verify(self, *arguments, unnoticed=None, reason="Could not find io.github.nick-cobra:{}:0.2.2."):
+        """Run the whole verifier with a stand-in for Gradle. `unnoticed` builds although a package is missing."""
         commands = []
 
-        def gradle(command, **_):
+        def gradle(command, stdout, **_):
             commands.append(command)
-            if ":shared:assemblePackagingSampleDebugXCFramework" in command:
-                consumer = Path(command[command.index("-p") + 1])
-                (consumer / "shared/build/XCFrameworks/debug/PackagingSample.xcframework").mkdir(parents=True)
+            options = dict(option[2:].split("=") for option in command if option.startswith("-P"))
+            repository = Path(options["packagingRepository"])
+            if "cobraOrigins" in options:
+                apple = ":shared:cobraOrigins" in command
+                Path(options["cobraOrigins"]).write_text(
+                    origins_of(repository, verify_packaging.APPLE if apple else verify_packaging.ANDROID))
+            family = repository.name.partition("maven-without-")[2]
+            stdout.write(reason.format(family))
+            return mock.Mock(returncode=0 if not family or Path(stdout.name).stem == unnoticed else 1)
 
         with tempfile.TemporaryDirectory() as directory:
-            arguments = ["verify_packaging.py", "--output", str(Path(directory) / "out")]
+            arguments = ["verify_packaging.py", "--output", str(Path(directory) / "out"), *arguments]
             with mock.patch("sys.argv", arguments), mock.patch("shutil.which", return_value="gradle"), \
+                    mock.patch("central_files.check_files"), \
+                    mock.patch("verify_packaging.check_repository", return_value={}), \
                     mock.patch("subprocess.run", side_effect=gradle), contextlib.redirect_stdout(io.StringIO()):
                 verify_packaging.main()
-        self.assertEqual(len(commands), 3)
+        return commands
+
+    def test_no_gradle_build_may_reuse_outputs_from_the_build_cache(self):
+        commands = self.verify("--check-contracts")
+        self.assertEqual(len(commands), 7)
         for command in commands:
             self.assertIn("--no-build-cache", command)
+
+    def test_a_missing_package_has_to_stop_each_build(self):
+        for name in ("android-without-cobra-ui", "android-without-cobra-navigation",
+                     "apple-without-cobra-ui", "apple-without-cobra-navigation"):
+            with self.subTest(name), self.assertRaisesRegex(ValueError, "did not stop"):
+                self.verify("--check-contracts", unnoticed=name)
+        with self.assertRaisesRegex(ValueError, "did not stop"):
+            self.verify("--check-contracts", reason="Another problem")
 
 
 if __name__ == "__main__":
