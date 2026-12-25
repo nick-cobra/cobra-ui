@@ -2,12 +2,16 @@
 import email
 import contextlib
 import hashlib
+import http.client
 import http.server
 import json
 import os
 from pathlib import Path
 import re
+import socket
+import socketserver
 import subprocess
+import sys
 import tempfile
 import threading
 import time
@@ -41,11 +45,14 @@ def attempt_number(name):
     return int(match.group(1)) if match else None
 
 
-class FakeCentral(http.server.ThreadingHTTPServer):
-    daemon_threads = True
+class FakeCentral(socketserver.ThreadingMixIn, socketserver.UnixStreamServer):
+    """Listens on a file. The tests make thousands of connections, which could use up the computer's network ports."""
 
-    def __init__(self):
-        super().__init__(("127.0.0.1", 0), Handler)
+    daemon_threads = True
+    request_queue_size = 128
+
+    def __init__(self, path):
+        super().__init__(str(path), Handler)
         self.deployments = {}
         self.names = set()
         self.requests = []
@@ -59,6 +66,11 @@ class FakeCentral(http.server.ThreadingHTTPServer):
         self.problems = []
         self.delayed = []
         self.redirected = []
+
+    def handle_error(self, *arguments):
+        # The command does not read the rest of an answer that it refuses.
+        if not isinstance(sys.exc_info()[1], BrokenPipeError):
+            super().handle_error(*arguments)
 
     def writes(self):
         return [request for request in self.requests if request in WRITES]
@@ -225,16 +237,34 @@ class Crash(BaseException):
     """The command's process ends here."""
 
 
+def connect(connection):
+    """Takes the place of a network connection: the port in the address is the number of a fake server's file."""
+    connection.sock = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)
+    connection.sock.settimeout(60)
+    connection.sock.connect(str(ReleaseTestCase.servers / str(connection.port)))
+
+
 class ReleaseTestCase(unittest.TestCase):
+    servers = None
+
     def setUp(self):
         directory = tempfile.TemporaryDirectory()
         self.addCleanup(directory.cleanup)
         self.root = Path(directory.name)
+        # The path of such a file must be short.
+        servers = tempfile.TemporaryDirectory(dir="/tmp")
+        self.addCleanup(servers.cleanup)
+        ReleaseTestCase.servers = Path(servers.name)
+        self.port = 0
+        network = mock.patch.object(http.client.HTTPConnection, "connect", connect)
+        network.start()
+        self.addCleanup(network.stop)
         self.start()
 
     def start(self):
         """A fresh fake Central and an empty record."""
-        self.fake = FakeCentral()
+        self.port += 1
+        self.fake = FakeCentral(self.servers / str(self.port))
         thread = threading.Thread(target=self.fake.serve_forever, kwargs={"poll_interval": 0.01})
         thread.start()
         self.addCleanup(self.assertEqual, self.fake.problems, [])
@@ -250,7 +280,7 @@ class ReleaseTestCase(unittest.TestCase):
         self.assertNotIn("secret", "\n".join(self.said))
 
     def release(self, token=TOKEN):
-        address = "http://127.0.0.1:%d" % self.fake.server_address[1]
+        address = f"http://127.0.0.1:{self.port}"
         central = Central(token, f"{address}/api", f"{address}/maven2")
         return Release(VERSION, self.state, central, lambda _: self.answers.pop(0), self.said.append)
 
@@ -341,7 +371,7 @@ class StateTableTest(ReleaseTestCase):
 
     def test_waiting_asks_again_until_central_has_checked_the_bundle(self):
         self.uploaded("PENDING")
-        with mock.patch("time.sleep") as sleep:
+        with mock.patch("time.sleep", side_effect=[None] * 50) as sleep:
             self.release().wait()
         self.assertEqual([request for request in self.fake.requests if request == "status"], ["status"] * 3)
         self.assertEqual(sleep.call_count, 2)
@@ -414,8 +444,8 @@ class StateTableTest(ReleaseTestCase):
                 if interruption == "lost before":
                     self.release().status()
                     self.assertIn("Publication was requested", self.said[-1])
-                    self.assert_stops(self.release().drop, "may still start")
-                    self.assert_stops(self.release().publish, "publish this deployment in the Central Portal")
+                    self.assert_stops(self.release().drop, "Publication was requested")
+                    self.assert_stops(self.release().publish, r"publish deployment \S+ in the Central Portal")
         self.start()
         self.uploaded("PUBLISHING")
         self.fake.after_publish = "PUBLISHING"
@@ -462,7 +492,7 @@ class StateTableTest(ReleaseTestCase):
 class ChangedIdentityTest(ReleaseTestCase):
     def test_new_key_waits_for_the_check_and_drops_the_earlier_attempt(self):
         for state in ("PENDING", "VALIDATING", "VALIDATED", "FAILED"):
-            with self.subTest(state), mock.patch("time.sleep") as sleep:
+            with self.subTest(state), mock.patch("time.sleep", side_effect=[None] * 50) as sleep:
                 self.start()
                 self.uploaded(state)
                 self.answers = ["no"]
@@ -802,6 +832,129 @@ class GuardTest(ReleaseTestCase):
         self.fake.after_publish = "PUBLISHING"
         self.assert_stops(self.release().status, f"Deployment {others[1]} of this version is PUBLISHING")
 
+    def test_nothing_is_sent_beside_a_possible_publication(self):
+        for state in ("VALIDATED", "FAILED"):
+            with self.subTest(state):
+                self.start()
+                first, second = self.lose_and_find_two()
+                self.fake.deployments[first]["state"] = state
+                self.release().save_publishing(second, True)
+                for action in ("drop", "publish", "upload"):
+                    self.assert_stops(getattr(self.release(), action), "Publication was requested")
+
+                def sleep(_):
+                    self.fake.published = True
+
+                with mock.patch("time.sleep", sleep):
+                    self.release().wait()
+                self.assertIn("Next: finish", self.said[-1])
+
+    def test_possible_publication_is_named_before_a_deployment_in_an_earlier_state(self):
+        for state in ("PENDING", "VALIDATING", "FAILED"):
+            with self.subTest(state):
+                self.start()
+                self.uploaded("VALIDATED")
+                (item,) = self.fake.deployments.values()
+                self.fake.add(item["name"], item["content"], state)
+                asked = self.fake.add(item["name"], item["content"], "VALIDATED")
+                self.release().save_publishing(asked, True)
+                self.assert_stops(self.release().status, f"Deployment {asked} of this version is VALIDATED")
+
+    def test_waiting_follows_a_drop_that_is_not_confirmed(self):
+        for state in ("VALIDATED", "FAILED"):
+            with self.subTest(state):
+                self.start()
+                self.uploaded(state)
+                self.fake.drops_work = False
+                self.answers = ["attempt 1"]
+                with self.assertRaisesRegex(Stop, "not confirmed the drop"):
+                    self.release().drop()
+                with mock.patch("time.sleep", lambda _: self.fake.deployments.clear()):
+                    self.release().wait()
+                self.assertIn("Next: prepare", self.said[-1])
+
+    def test_waiting_goes_on_as_long_as_central_is_publishing(self):
+        self.uploaded("PUBLISHING")
+        self.fake.after_publish = "PUBLISHING"
+        polls = []
+
+        def sleep(_):
+            polls.append(None)
+            if len(polls) == 40:
+                self.fake.after_publish = "PUBLISHED"
+
+        with mock.patch("time.sleep", sleep):
+            self.release().wait()
+        self.assertEqual(len(polls), 40)
+        self.assertIn("Next: finish", self.said[-1])
+
+    def test_upload_is_not_lost_when_the_version_is_public(self):
+        self.prepare()
+        self.fake.answers["upload"] = "lost before"
+        with self.assertRaises(Unclear):
+            self.release().upload()
+        self.fake.published = True
+        self.assert_stops(self.release().resolve, "Next: finish")
+        self.assertEqual((self.record()["uploadRequested"], self.record()["lostUploads"]), (True, 0))
+
+    def test_waiting_ends_with_the_reason_to_stop(self):
+        self.uploaded("VALIDATED")
+        (item,) = self.fake.deployments.values()
+        self.fake.add(item["name"], item["content"], "VALIDATED")
+        self.assert_stops(self.release().wait, "another deployment of this version")
+
+    def test_waiting_for_a_drop_ends(self):
+        self.uploaded("VALIDATED")
+        self.fake.drops_work = False
+        self.answers = ["attempt 1"]
+        with self.assertRaisesRegex(Stop, "not confirmed the drop"):
+            self.release().drop()
+        with mock.patch("time.sleep", side_effect=[None] * 50) as sleep:
+            self.release().wait()
+        self.assertEqual(sleep.call_count, 20)
+
+    def test_listed_deployment_counts_when_a_later_page_fails(self):
+        self.prepare()
+        item = {"deploymentId": deployment_id(5), "deploymentName": self.record()["name"],
+                "deploymentState": "VALIDATED"}
+
+        def pages(*_):
+            yield item
+            raise Unclear("no answer")
+
+        with mock.patch.object(Central, "deployments", pages), \
+                mock.patch.object(Central, "status", return_value={**item, "deploymentState": "PUBLISHED"}):
+            self.assertEqual(self.release().status(), "PUBLISHED")
+
+    def test_every_module_is_looked_up(self):
+        self.prepare()
+        first, second = central_files.modules()[:2]
+
+        def is_published(_, module, version):
+            if module == first:
+                raise Unclear("no answer")
+            return module == second
+
+        with mock.patch.object(Central, "is_published", is_published):
+            self.assertEqual(self.release().status(), "PUBLISHED")
+
+    def test_list_entry_with_another_name_does_not_count(self):
+        self.uploaded("VALIDATED")
+        item = {"deploymentId": deployment_id(1), "deploymentName": self.record()["name"] + "0",
+                "deploymentState": "PUBLISHED"}
+        with mock.patch.object(Central, "deployments", return_value=[item]), \
+                self.assertRaisesRegex(Unclear, "another name"):
+            self.release().status()
+        self.assertIsNone(self.release().published_since())
+
+    def test_public_version_without_an_attempt_leads_to_finish(self):
+        self.uploaded("VALIDATED")
+        self.answers = ["attempt 1"]
+        self.release().drop()
+        self.fake.published = True
+        for action in ("upload", "publish", "drop", "resolve"):
+            self.assert_stops(getattr(self.release(), action), "Next: finish")
+
     def test_unconfirmed_drop_blocks_the_next_one(self):
         self.lose_and_find_two()
         self.fake.drops_work = False
@@ -894,7 +1047,7 @@ class GuardTest(ReleaseTestCase):
         with self.assertRaises(Unclear):
             self.release().publish()
         self.fake.deployments.clear()
-        with mock.patch("time.sleep") as sleep:
+        with mock.patch("time.sleep", side_effect=[None] * 50) as sleep:
             self.release().wait()
         self.assertEqual(sleep.call_count, 20)
 
@@ -928,7 +1081,8 @@ class GuardTest(ReleaseTestCase):
         token = home / ".cobra-ui" / "central-token"
         token.write_text("abcdef00\n4711\n")
         token.chmod(0o600)
-        with mock.patch.object(Path, "home", return_value=home), \
+        account = mock.Mock(pw_dir=str(home))
+        with mock.patch("pwd.getpwuid", return_value=account), mock.patch.dict(os.environ, HOME="/elsewhere"), \
                 mock.patch("sys.argv", ["central_release.py", "--version", VERSION, "status"]), \
                 mock.patch.object(Release, "status", side_effect=Stop(f"ID {identifier} 4711")):
             with self.assertRaises(SystemExit) as caught:
@@ -1179,7 +1333,9 @@ class GuardTest(ReleaseTestCase):
         listed = {"deployments": [{"deploymentId": deployment_id(5), "deploymentState": "PUBLISHED",
                                    "deploymentName": "canary-" + self.record()["name"]}], "pageCount": 1}
         with mock.patch.object(Central, "json", return_value=listed):
-            self.assertEqual(self.release().listed(), {})
+            release = self.release()
+            release.read_list({})
+            self.assertEqual(release.list, {})
         self.assertIsNone(self.release().published_since())
 
     def test_finish_accepts_an_earlier_bundle_that_was_published_late(self):
@@ -1198,7 +1354,7 @@ class GuardTest(ReleaseTestCase):
     def test_waiting_goes_on_for_a_while_when_that_publication_vanishes(self):
         self.uploaded("VALIDATED")
         self.release().save_publishing(deployment_id(5), True)
-        with mock.patch("time.sleep") as sleep:
+        with mock.patch("time.sleep", side_effect=[None] * 50) as sleep:
             self.release().wait()
         self.assertEqual(sleep.call_count, 20)
         self.assertIn("may still be published", self.said[-1])
@@ -1277,11 +1433,11 @@ class GuardTest(ReleaseTestCase):
                 pages = [{"deployments": [published], "pageCount": 2}, later]
                 with mock.patch.object(Central, "json", side_effect=pages):
                     with contextlib.suppress(Unclear):
-                        self.release().listed()
+                        self.release().read_list({})
                 self.assertIsNotNone(self.release().published_since())
         pages = [{"deployments": [{**entry, "deploymentState": "PUBLISHING"}], "pageCount": 2}, Unclear("no answer")]
         with mock.patch.object(Central, "json", side_effect=pages), self.assertRaises(Unclear):
-            self.release().listed()
+            self.release().read_list({})
         self.assertEqual(self.release().publishing(), [deployment_id(5)])
 
     def test_repeated_entry_keeps_the_state_that_allows_less(self):
@@ -1290,7 +1446,9 @@ class GuardTest(ReleaseTestCase):
         for states in (("PUBLISHING", "VALIDATED"), ("VALIDATED", "PUBLISHING")):
             with mock.patch.object(Central, "deployments",
                                    return_value=[{**entry, "deploymentState": state} for state in states]):
-                self.assertEqual(self.release().listed()[deployment_id(5)]["deploymentState"], "PUBLISHING")
+                release = self.release()
+                release.read_list({})
+                self.assertEqual(release.list[deployment_id(5)]["deploymentState"], "PUBLISHING")
 
     def test_publication_counts_before_the_list_shows_it(self):
         for recorded in (True, False):
@@ -1405,7 +1563,9 @@ class GuardTest(ReleaseTestCase):
             with self.assertRaises(Unclear):
                 self.release().upload()
             self.set_state("PUBLISHED")
-            self.assert_stops(lambda: self.release().resolve(found=deployment_id(1)), "already on Maven Central")
+            self.release().resolve(found=deployment_id(1))
+            self.assertEqual([item["id"] for item in self.record()["deployments"]], [deployment_id(1)])
+            self.assertFalse(self.record()["uploadRequested"])
 
         for sign in (lookup, found):
             with self.subTest(sign.__name__):
@@ -1471,7 +1631,7 @@ class GuardTest(ReleaseTestCase):
             self.release().publish()
         for _ in range(2):
             self.assert_stops(self.release().publish, "Publication was requested")
-            self.assert_stops(self.release().drop, "may still start")
+            self.assert_stops(self.release().drop, "Publication was requested")
 
     def test_stale_state_after_a_publication_started_allows_no_request(self):
         self.uploaded("VALIDATED")
@@ -1558,7 +1718,7 @@ class GuardTest(ReleaseTestCase):
         self.answers = [VERSION]
         with self.assertRaises(Unclear):
             self.release().publish()
-        with mock.patch("time.sleep") as sleep:
+        with mock.patch("time.sleep", side_effect=[None] * 50) as sleep:
             self.release().wait()
         self.assertEqual(sleep.call_count, 20)
 
@@ -1725,7 +1885,7 @@ class InterruptionTest(ReleaseTestCase):
             release.upload()
         elif state == "VALIDATED" and release.publishing():
             # Nothing repeats a request, so the maintainer publishes it in the Central Portal.
-            with self.assertRaisesRegex(Stop, "publish this deployment in the Central Portal"):
+            with self.assertRaisesRegex(Stop, r"publish deployment \S+ in the Central Portal"):
                 release.publish()
             self.fake.deployments[release.publishing()[0]]["state"] = "PUBLISHING"
         elif state == "VALIDATED":
