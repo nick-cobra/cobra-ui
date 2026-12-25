@@ -102,7 +102,9 @@ class Central:
         with contextlib.suppress(ValueError):
             # JSON can write any character as an escape, which would hide the token from the search.
             text = json.dumps(self.hide_in(json.loads(text)), ensure_ascii=False)
-        return self.hide_in(text)
+        text = self.hide_in(text)
+        # Control characters could change what the terminal shows.
+        return "".join(character if character.isprintable() or character == "\n" else "?" for character in text)
 
     def hide_in(self, value):
         if isinstance(value, dict):
@@ -353,15 +355,23 @@ class Release:
             bundle = (self.path(record) / "bundle.zip").read_bytes()
             if hashlib.sha256(bundle).hexdigest() != record["sha256"]:
                 raise Stop("The file bundle.zip is not the recorded bundle. Nothing was sent. Next: prepare")
-            self.save(record, uploadStarted=True)
             try:
+                self.save(record, uploadStarted=True)
                 deployment = self.central.upload(record["name"], bundle)
                 if not re.fullmatch(r"[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}", deployment):
                     raise Unclear("Central's answer to the upload is not a deployment ID")
                 self.say(f"Uploaded as deployment {deployment}. Central checks it and publishes nothing")
                 self.save(record, deployment=deployment)
             except INTERRUPTIONS as error:
-                raise Stop(f"{str(error) or 'Stopped'}\n{self.interrupted_upload(record)}") from None
+                # The saved record decides, because it is what the next command reads.
+                record = self.current()
+                if record["deployment"]:
+                    advice = "The deployment ID is saved. Next: upload, which now only waits"
+                elif record["uploadStarted"]:
+                    advice = self.interrupted_upload(record)
+                else:
+                    advice = "Nothing was sent. Next: upload"
+                raise Stop(f"{str(error) or 'Stopped'}\n{advice}") from None
         while True:
             answer = self.central.status(record["deployment"], record["name"])
             self.say(f"{record['name']}: {explain(answer)}")
@@ -395,11 +405,13 @@ class Release:
             raise Stop("Not confirmed. Nothing was sent")
         # The maintainer may have taken a long time to answer.
         record = self.publishable()
-        self.save(record, publishRequested=True)
         try:
+            self.save(record, publishRequested=True)
             self.central.request("POST", f"deployment/{record['deployment']}", expect=204)
         except INTERRUPTIONS as error:
-            raise Stop(f"{str(error) or 'Stopped'}\n{self.requested(record)}") from None
+            record = self.current()
+            advice = self.requested(record) if record["publishRequested"] else "Nothing was sent. Next: publish"
+            raise Stop(f"{str(error) or 'Stopped'}\n{advice}") from None
         self.say("Central is publishing the version. Next: finish. New files can take a while to appear")
 
     def finish(self):
@@ -408,9 +420,13 @@ class Release:
             raise Stop(f"This account has no record of {self.version}. Run finish on the Mac and account that "
                        "prepared it")
         record = self.current()
-        missing, different = [], []
+        missing, different, problems = [], [], []
         for path, sha256 in record["files"].items():
-            content = self.central.public_file(path)
+            try:
+                content = self.central.public_file(path)
+            except Unclear as error:
+                problems.append(str(error))
+                continue
             if content is None:
                 missing.append(path)
             elif hashlib.sha256(content).hexdigest() != sha256:
@@ -418,13 +434,15 @@ class Release:
         if different:
             raise Stop("These public files are not the recorded ones. Do not repair this version, use a new one:\n"
                        + "\n".join(different))
-        if missing and not record["publishRequested"]:
-            raise Stop("These files are not public, and publication was not requested. Next: upload, which only asks "
-                       "if the bundle was sent before, and then publish:\n" + "\n".join(missing))
+        if problems:
+            raise Unclear("\n".join(problems))
         if missing:
-            raise Stop("These files are not public yet. Run finish again later. If the Central Portal still shows "
-                       f"{record['name']} as VALIDATED, publish it there. If a published version still misses files "
-                       "after a day, use a new version:\n" + "\n".join(missing))
+            advice = (f"If the Central Portal still shows {record['name']} as VALIDATED, publish it there"
+                      if record["publishRequested"] else
+                      "This command has not requested publication. If you did not publish it in the Central Portal "
+                      "either, the next step is upload, and then publish")
+            raise Stop(f"These files are not public:\n{chr(10).join(missing)}\n{advice}. If Central is publishing "
+                       "it, run finish again later. If a published version still misses files after a day, use a new version")
         self.say(f"All {len(record['files'])} public files of {self.version} match the recorded bundle")
 
 
@@ -511,8 +529,9 @@ def main():
         sys.exit(f"{error.cmd[0]} failed with code {error.returncode}. Nothing was recorded")
     except FileNotFoundError as error:
         sys.exit(f"Not found: {error.filename}")
-    except KeyboardInterrupt:
-        sys.exit("Stopped. Run the same command again. It never repeats an upload or a publish request")
+    except (KeyboardInterrupt, OSError) as error:
+        reason = str(error) or "Stopped"
+        sys.exit(f"{reason}. Run the same command again. It never repeats an upload or a publish request")
 
 
 if __name__ == "__main__":

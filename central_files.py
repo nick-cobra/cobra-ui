@@ -45,7 +45,7 @@ def check_pom(path, module, version):
         if text(name) != expected:
             raise ValueError(f"{module}: the POM's {name} is {text(name) or 'missing'}, expected {expected}")
     required = (
-        ("name",), ("description",), ("url",),
+        ("modelVersion",), ("name",), ("description",), ("url",),
         ("licenses", "license", "name"), ("licenses", "license", "url"),
         ("developers", "developer", "name"), ("developers", "developer", "url"),
         ("scm", "connection"), ("scm", "developerConnection"), ("scm", "url"),
@@ -60,6 +60,9 @@ def check_archive(path, wanted):
     if not path.is_file():
         raise ValueError(f"Missing {path.name}")
     with zipfile.ZipFile(path) as archive:
+        damaged = archive.testzip()
+        if damaged:
+            raise ValueError(f"{path.name}: {damaged} is damaged")
         names = [item.filename for item in archive.infolist() if item.file_size]
     missing = [item for item in wanted
                if item not in names and not (item.startswith(".") and any(name.endswith(item) for name in names))]

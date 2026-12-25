@@ -9,7 +9,7 @@ import central_files
 
 VERSION = "0.3.0"
 KEY = "A" * 40
-POM = """<project xmlns="http://maven.apache.org/POM/4.0.0">
+POM = """<project xmlns="http://maven.apache.org/POM/4.0.0"><modelVersion>4.0.0</modelVersion>
   <groupId>io.github.nick-cobra</groupId><artifactId>{module}</artifactId><version>{version}</version>
   <name>{module}</name><description>A toolkit</description><url>https://example.invalid</url>
   <licenses><license><name>MIT</name><url>https://example.invalid/mit</url></license></licenses>
@@ -77,6 +77,7 @@ class CentralFilesTest(unittest.TestCase):
 
     def test_each_missing_pom_element_is_refused(self):
         elements = {
+            "<modelVersion>4.0.0</modelVersion>": "modelVersion",
             "<name>cobra-ui</name>": "name", "<description>A toolkit</description>": "description",
             "<url>https://example.invalid</url>": "url", "<name>MIT</name>": "licenses/license/name",
             "<url>https://example.invalid/mit</url>": "licenses/license/url",
@@ -139,6 +140,14 @@ class CentralFilesTest(unittest.TestCase):
                 with self.assertRaisesRegex(ValueError, message):
                     self.check()
                 self.file(f"-{kind}.jar").write_bytes(content)
+
+    def test_damaged_archive_is_refused(self):
+        path = self.file("-sources.jar")
+        with zipfile.ZipFile(path, "w") as archive:
+            archive.writestr("App.kt", "the source")
+        write(path, path.read_bytes().replace(b"the source", b"the sauce!"))
+        with self.assertRaisesRegex(ValueError, "App.kt is damaged"):
+            self.check()
 
     def test_missing_library_or_gradle_metadata_is_refused(self):
         for module, ending in (("cobra-ui", ".jar"), ("cobra-ui-android", ".aar"), ("cobra-ui-iosarm64", ".klib"),

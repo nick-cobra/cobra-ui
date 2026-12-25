@@ -413,15 +413,25 @@ class RefusalTest(ReleaseTestCase):
         self.prepare()
         for step in (lambda: None, self.upload):
             step()
-            self.assert_stops(self.finish, "publication was not requested. Next: upload.* and then publish")
+            self.assert_stops(self.finish, "not requested publication. .*the next step is upload, and then publish")
         self.publish()
         path, content = sorted(self.fake.public.items())[0]
         del self.fake.public[path]
-        self.assert_stops(self.finish, f"publish it there. (?s:.*)after a day, use a new version:\n{path}")
+        self.assert_stops(self.finish, f"(?s)not public:\n{path}\n.*publish it there. .*after a day, use a new version")
         self.fake.public[path] = content + b"changed"
         self.assert_stops(self.finish, f"use a new one:\n{path}")
         self.fake.public[path] = content
         self.finish()
+        # A failed download does not hide a file that differs.
+        (first, *_, last), download = self.record()["files"], Central.public_file
+
+        def broken(central, name):
+            if name == last:
+                raise Unclear("no answer")
+            return b"other" if name == first else download(central, name)
+
+        with mock.patch.object(Central, "public_file", broken):
+            self.assert_stops(self.finish, f"use a new one:\n{first}")
         self.fake.answers["public"] = 500
         self.assert_stops(self.finish, "answered 500", Unclear)
 
@@ -451,22 +461,35 @@ class ProblemTest(ReleaseTestCase):
                 self.finish()
 
     def test_a_stopped_command_says_at_once_what_to_do(self):
-        """Ctrl-C during a request, and a full disk after it."""
-        save = Release.save
+        """Ctrl-C during a request, and a full disk before and after each record is replaced."""
+        self.prepare()
+        with mock.patch.object(Central, "upload", side_effect=KeyboardInterrupt):
+            with self.assertRaisesRegex(Stop, "Stopped\nThe upload was started(?s:.*)Next: prepare"):
+                self.upload()
+        write = central_release.write_record
+        for field, replaced, advice in (
+                ("uploadStarted", False, "Nothing was sent. Next: upload"),
+                ("uploadStarted", True, "The upload was started.* Next: prepare"),
+                ("deployment", False, "The upload was started.* Next: prepare"),
+                ("deployment", True, "ID is saved. Next: upload"),
+                ("publishRequested", False, "Nothing was sent. Next: publish"),
+                ("publishRequested", True, "as VALIDATED, publish it there")):
+            def full_disk(directory, record):
+                if record[field]:
+                    if replaced:
+                        write(directory, record)
+                    raise OSError("No space left on device")
+                write(directory, record)
 
-        def full_disk(release, record, **changes):
-            if "deployment" in changes:
-                raise OSError("No space left on device")
-            save(release, record, **changes)
-
-        for patch, reason in ((mock.patch.object(Central, "upload", side_effect=KeyboardInterrupt), "Stopped"),
-                              (mock.patch.object(Release, "save", full_disk), "No space left")):
-            with self.subTest(reason), patch:
+            with self.subTest(field, replaced=replaced), \
+                    mock.patch.object(central_release, "write_record", full_disk):
                 self.start()
                 self.prepare()
-                with self.assertRaisesRegex(Stop, f"{reason}.*\nThe upload was started(?s:.*)Next: prepare"):
+                with self.assertRaisesRegex(Stop, f"No space left on device\n.*{advice}"):
                     self.upload()
-        self.assertIn(deployment_id(1), self.said[-1])
+                    self.publish()
+                if field == "deployment":
+                    self.assertIn(deployment_id(1), self.said[-1])
         self.start()
         self.prepare()
         self.upload()
@@ -679,6 +702,7 @@ class GuardTest(ReleaseTestCase):
         self.assertEqual(self.fake.redirected, [])
         escaped = json.dumps({"a": ["secret-password"]}).replace("s", "\\u0073")
         self.assertEqual(json.loads(Central(TOKEN).hide(escaped)), {"a": ["[hidden]"]})
+        self.assertEqual(Central(TOKEN).hide("one\n\x1b[2Jtwo\r"), "one\n?[2Jtwo?")
         # The same in a broken first line.
         self.fake.line = escaped
         self.fake.answers["published"] = "malformed"
