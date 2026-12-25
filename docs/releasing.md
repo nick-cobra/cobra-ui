@@ -63,13 +63,14 @@ Publishing is final: a version on Central can never be changed or removed. Each 
 
 The command sends an upload and a publish request only once. It saves that it is about to send one before it does. So when something goes wrong, **first run the same command again**: it reads the record and says what to do. You do the rest in the [Central Portal](https://central.sonatype.com/publishing/deployments), where a deployment has the bundle's name that the command shows.
 
-While the command does not say that publication was requested, the version can still be prepared again:
+While the command does not say that publication was requested:
 
 | What happened | What to do |
 | --- | --- |
 | The upload was interrupted, and the command has no deployment ID | Drop the deployment if it is there. Then `prepare` again |
 | Central refused the bundle (`FAILED`) | The command shows the errors. Drop the deployment, then `prepare` a corrected bundle |
 | A checked bundle should not be published, or the signing key changed | Drop the deployment, then `prepare` again |
+| The deployment is `PUBLISHING` or `PUBLISHED`, because it was published in the Central Portal | Run `finish` until it passes. If files are still missing after a day, use a new version |
 | Central keeps describing another deployment than the recorded one | Drop the deployment if it is there, and use a new version |
 
 After an upload was started, `prepare` asks you to confirm that the Central Portal shows no deployment of this version. Drop every one of them first.
@@ -81,7 +82,7 @@ Once the command says that publication was requested, `prepare` always refuses t
 | `VALIDATED` | Publish it there, then `finish`. Or drop it and use a new version |
 | `FAILED` | Drop it and use a new version |
 | `PUBLISHING` or `PUBLISHED` | Run `finish` until it passes. If files are still missing after a day, use a new version |
-| Not there | Run `finish`. If the files are not public, use a new version |
+| Not there | Run `finish` until it passes. If files are still missing after a day, use a new version |
 
 If `finish` finds a public file that differs, do not repair this version. Use a new one.
 

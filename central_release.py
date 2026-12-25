@@ -318,8 +318,8 @@ class Release:
         """The only advice after a publish request, whether or not it arrived."""
         return ("Publication was requested, and the request is never sent again. Look in the Central Portal for "
                 f"{record['name']}. VALIDATED: publish it there, or drop it there and use a new version. FAILED: "
-                "drop it there and use a new version. PUBLISHING or PUBLISHED: run finish. "
-                "Not there: run finish, and use a new version if the files are not public")
+                "drop it there and use a new version. PUBLISHING, PUBLISHED or not "
+                "there: run finish, and use a new version if files are still missing after a day")
 
     def next_step(self, answer):
         """What the maintainer does about a deployment that is not VALIDATED."""
