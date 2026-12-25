@@ -45,6 +45,7 @@ class FakeCentral(http.server.ThreadingHTTPServer):
         self.after_publish = "PUBLISHED"
         self.drops_work = True
         self.problems = []
+        self.delayed = []
         self.redirected = []
 
     def writes(self):
@@ -65,6 +66,14 @@ class FakeCentral(http.server.ThreadingHTTPServer):
         for item in self.deployments.values():
             if not item["name"].endswith("-" + hashlib.sha256(item["content"]).hexdigest()):
                 self.problems.append(f"{item['name']} has other bytes than its recorded bundle")
+
+    def late_upload(self):
+        """The delayed upload reaches Central after all."""
+        ((_, query, body, _),) = self.delayed
+        content = body.split(b"\r\n\r\n", 1)[1].rsplit(b"\r\n--", 1)[0]
+        identifier = self.add(query["name"], content)
+        self.check()
+        return identifier
 
     def advance(self, item):
         if item["state"] == "PENDING":
@@ -123,7 +132,9 @@ class Handler(http.server.BaseHTTPRequestHandler):
         if self.headers.get("Authorization") != fake_authorization():
             return self.answer(401, b"Authentication required")
         planned = fake.answers.pop(kind, None)
-        if planned == "lost before":
+        if planned == "delayed":
+            fake.delayed.append((kind, query, body, part))
+        if planned in ("lost before", "delayed"):
             return self.close()
         if isinstance(planned, int):
             headers = [("Location", "/elsewhere")] if 300 <= planned < 400 else []
@@ -391,7 +402,7 @@ class StateTableTest(ReleaseTestCase):
         path, content = next(iter(self.fake.public.items()))
         del self.fake.public[path]
         self.assert_stops(self.release().finish, "not public yet")
-        with mock.patch("time.time", return_value=time.time() + 2 * central_release.PROPAGATION):
+        with mock.patch("time.time", return_value=time.time() + 2 * central_release.DAY):
             self.assert_stops(self.release().finish, "still missing a day after")
         self.fake.public[path] = b"other"
         self.assert_stops(self.release().finish, "use a new one")
@@ -508,7 +519,7 @@ class GuardTest(ReleaseTestCase):
             self.release().upload()
         self.release().resolve()
         for key in (KEY, NEW_KEY):
-            self.assert_stops(lambda: self.prepare(key), "Send the same bundle again")
+            self.assert_stops(lambda: self.prepare(key), "may still appear")
         self.fake.add(name, content, "VALIDATED")
         self.assert_stops(self.release().upload, "another deployment of this version")
 
@@ -519,6 +530,94 @@ class GuardTest(ReleaseTestCase):
         self.release().drop()
         self.fake.add(item["name"], item["content"], "VALIDATED")
         self.assert_stops(self.prepare, "another deployment of this version")
+
+    def test_lost_upload_that_appears_late_is_recorded(self):
+        self.prepare()
+        self.fake.answers["upload"] = "delayed"
+        with self.assertRaises(Unclear):
+            self.release().upload()
+        self.release().resolve()
+        late = self.fake.late_upload()
+        self.assert_stops(self.release().upload, "another deployment of this version")
+        self.release().resolve(found=late)
+        self.assertEqual(self.record()["deployment"], late)
+
+    def test_new_attempt_waits_a_day_although_the_retry_was_dropped(self):
+        self.prepare()
+        self.fake.answers["upload"] = "delayed"
+        with self.assertRaises(Unclear):
+            self.release().upload()
+        self.release().resolve()
+        self.fake.first_state = "VALIDATED"
+        self.release().upload()
+        self.answers = ["attempt 1"]
+        self.release().drop()
+        self.assert_stops(self.prepare, "may still appear")
+        self.fake.late_upload()
+        with mock.patch("time.time", return_value=time.time() + 2 * central_release.DAY):
+            self.assert_stops(self.prepare, "another deployment of this version")
+            self.fake.deployments.clear()
+            self.prepare()
+
+    def test_refused_repetition_does_not_cancel_the_first_publication(self):
+        self.uploaded("VALIDATED")
+        for answer, error in (("lost before", Unclear), (403, Refused)):
+            self.fake.answers["publish"] = answer
+            self.answers = [VERSION]
+            with self.assertRaises(error):
+                self.release().publish()
+            self.assert_stops(self.release().drop, "may still start")
+
+    def test_requested_publication_without_a_deployment_blocks_a_new_attempt(self):
+        self.uploaded("VALIDATED")
+        self.fake.answers["publish"] = "lost before"
+        self.answers = [VERSION]
+        with self.assertRaises(Unclear):
+            self.release().publish()
+        self.fake.deployments.clear()
+        self.assert_stops(self.prepare, "may still be published")
+        self.assert_stops(self.release().drop, "may still be published")
+        self.assertFalse(self.record()["retired"])
+
+    def test_waiting_goes_on_until_a_requested_publication_has_ended(self):
+        self.uploaded("VALIDATED")
+        self.fake.answers["publish"] = "lost before"
+        self.answers = [VERSION]
+        with self.assertRaises(Unclear):
+            self.release().publish()
+        calls = []
+
+        def sleep(_):
+            calls.append(1)
+            if len(calls) == 3:
+                self.set_state("PUBLISHING")
+
+        with mock.patch("time.sleep", sleep):
+            self.release().wait()
+        self.assertTrue(self.fake.published)
+        self.set_state("VALIDATED")
+        with mock.patch("time.sleep") as sleep:
+            self.release().wait()
+        self.assertEqual(sleep.call_count, 20)
+
+    def test_unknown_state_or_wrong_id_is_not_trusted(self):
+        for field, value in (("deploymentState", "GONE"), ("deploymentState", "NOT_UPLOADED"),
+                             ("deploymentId", deployment_id(5))):
+            with self.subTest(value):
+                self.start()
+                self.uploaded("VALIDATED")
+                item = {"deploymentId": deployment_id(1), "deploymentName": self.record()["name"],
+                        "deploymentState": "VALIDATED", field: value}
+                with mock.patch.object(Central, "status", return_value=item):
+                    for action in (self.prepare, self.release().drop, self.release().publish):
+                        with self.assertRaisesRegex(Unclear, "does not fit"):
+                            action()
+                self.assertEqual(self.fake.writes(), [])
+
+    def test_escaped_token_in_an_answer_is_hidden(self):
+        escaped = "".join(f"\\u{ord(character):04x}" for character in "secret-password")
+        shown = Central(TOKEN).hide('{"errors": ["' + escaped + '"]}')
+        self.assertEqual(shown, '{"errors": ["[hidden]"]}')
 
     def test_refused_publication_can_be_dropped(self):
         self.uploaded("VALIDATED")
@@ -568,8 +667,10 @@ class GuardTest(ReleaseTestCase):
             self.release().upload()
         name = f"other-{hashlib.sha256(b'').hexdigest()}"
         self.fake.deployments[deployment_id(9)] = {"name": name, "state": "VALIDATED", "content": b""}
-        self.assert_stops(lambda: self.release().resolve(found=deployment_id(9)), "is not named")
-        self.assert_stops(lambda: self.release().resolve(found=deployment_id(8)), "is not named")
+        with self.assertRaisesRegex(Unclear, "does not fit this attempt"):
+            self.release().resolve(found=deployment_id(9))
+        self.assert_stops(lambda: self.release().resolve(found=deployment_id(8)), "has no deployment")
+        self.assertIsNone(self.record()["deployment"])
         self.fake.deployments.clear()
 
     def test_two_commands_cannot_work_on_one_version(self):
@@ -604,7 +705,11 @@ class InterruptionTest(ReleaseTestCase):
         release = self.release()
         attempts = release.attempts()
         if not attempts or attempts[-1].record["retired"]:
-            self.prepare()
+            try:
+                self.prepare()
+            except Stop as error:
+                self.assertIn("a day has passed", str(error))
+                self.clock += 2 * central_release.DAY
             return True
         attempt = attempts[-1]
         if attempt.record["finished"]:
@@ -654,7 +759,8 @@ class InterruptionTest(ReleaseTestCase):
             return answer
 
         crashed = False
-        with mock.patch.object(central_release, "write_record", interrupted_write), \
+        self.clock = 1_800_000_000
+        with mock.patch("time.time", lambda: self.clock), mock.patch.object(central_release, "write_record", interrupted_write), \
                 mock.patch.object(Central, "request", interrupted_request):
             for _ in range(60):
                 try:

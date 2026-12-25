@@ -116,6 +116,7 @@ class CentralFilesTest(unittest.TestCase):
                 content = self.file(f"-{kind}.jar").read_bytes()
                 with zipfile.ZipFile(self.file(f"-{kind}.jar"), "w") as archive:
                     archive.writestr("README.md", "only this")
+                    archive.writestr("NOTLICENSE", "another file")
                 with self.assertRaisesRegex(ValueError, message):
                     self.check()
                 self.file(f"-{kind}.jar").write_bytes(content)

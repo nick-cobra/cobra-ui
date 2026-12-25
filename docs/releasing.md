@@ -68,7 +68,7 @@ After an interruption at any point, start with `status`. It asks Central and nam
 | State found | What the command may do |
 | --- | --- |
 | Nothing uploaded | `upload` sends the recorded bundle |
-| Upload interrupted, no deployment ID saved | It stops. Look in the Central Portal for a deployment with the attempt's name, which `status` shows. If it is there, run `resolve --found ID`. If not, run `resolve --not-found`, and `upload` sends the same bundle again. The command also reads Central's own list and refuses "not found" when the deployment is in it. The lost upload may still appear, so no new attempt is possible until the same bundle was sent again and dropped |
+| Upload interrupted, no deployment ID saved | It stops. Look in the Central Portal for a deployment with the attempt's name, which `status` shows. If it is there, run `resolve --found ID`. If not, run `resolve --not-found`, and `upload` sends the same bundle again. The command also reads Central's own list and refuses "not found" when the deployment is in it. The lost upload may still appear, so a new attempt also has to wait until a day after the lost upload. Record a deployment that appears late with `resolve --found ID` |
 | `PENDING` or `VALIDATING` | `status` asks again |
 | `VALIDATED` | `publish` or `drop`, after you confirm. A confirmed drop retires the attempt |
 | `FAILED` | `status` shows the errors. After `drop`, a corrected bundle can be a new attempt |
