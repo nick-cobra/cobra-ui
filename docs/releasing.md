@@ -70,7 +70,7 @@ While the command does not say that publication was requested, first look at the
 | The upload was interrupted, and the command has no deployment ID | Drop the deployment if it is there. Then `prepare` again |
 | Central refused the bundle (`FAILED`) | The command shows the errors. Drop the deployment, then `prepare` a corrected bundle |
 | A checked bundle should not be published, or the signing key changed | Drop the deployment, then `prepare` again |
-| Central keeps describing another deployment than the recorded one | Drop the deployment if it is there, and use a new version |
+| Central keeps giving an answer that the command cannot use, or still has a deployment that you dropped | Drop the deployment if it is there, and use a new version |
 
 After an upload was started, `prepare` asks you to confirm that the Central Portal shows no deployment of this version. Drop every one of them first.
 

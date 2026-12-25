@@ -340,7 +340,7 @@ class RefusalTest(ReleaseTestCase):
                 self.upload()
                 self.fake.deployments[deployment_id(1)]["states"] = [state]
                 self.answers = ["none"]
-                expected = f"(?s)Central still has {self.record()['name']}: {state}.*Drop it"
+                expected = f"(?s)Central still has {self.record()['name']}: {state}.*Drop it.*use a new version"
                 if state == "PUBLISHING":
                     expected = "Central is publishing .* Next: finish"
                 self.assert_stops(self.prepare, expected)
@@ -717,7 +717,7 @@ class GuardTest(ReleaseTestCase):
                                       Unclear)
         self.fake.answers["status"] = {**right, "errors": {"pkg": 42}}
         for action in (self.upload, self.publish):
-            self.assert_stops(action, "VALIDATED, and also that it has errors.* run finish", Unclear)
+            self.assert_stops(action, "also that it has errors.* run finish.* use a new version", Unclear)
         self.fake.answers = {"published": {"published": "no"}}
         self.assert_stops(self.publish, "did not say whether", Unclear)
 

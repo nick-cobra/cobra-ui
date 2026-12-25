@@ -187,14 +187,13 @@ class Central:
         if (str(answer.get("deploymentId")).lower(), answer.get("deploymentName")) != (deployment, name) \
                 or answer.get("deploymentState") not in STATES \
                 or not isinstance(answer.get("errors"), (dict, type(None))):
-            raise Unclear(f"Central's answer does not describe deployment {deployment}. If this does not change, look "
-                          f"in the Central Portal for {name}. {PUBLISHED_THERE} Otherwise drop it if it is there, and "
-                          "use a new version")
-        if answer["deploymentState"] == "VALIDATED" and answer.get("errors"):
-            raise Unclear(f"Central says that deployment {deployment} is VALIDATED, and also that it has "
-                          f"errors. If this does not change, look in the Central Portal for {name} and drop it. "
-                          f"{PUBLISHED_THERE} Otherwise the next step is prepare")
-        return answer
+            problem = f"Central's answer does not describe deployment {deployment}"
+        elif answer["deploymentState"] == "VALIDATED" and answer.get("errors"):
+            problem = f"Central says that deployment {deployment} is VALIDATED, and also that it has errors"
+        else:
+            return answer
+        raise Unclear(f"{problem}. If this does not change, look in the Central Portal for {name}. {PUBLISHED_THERE} "
+                      "Otherwise drop it if it is there, and use a new version")
 
     def is_published(self, module, version):
         answer = self.json("GET", "published", {"namespace": central_files.GROUP, "name": module, "version": version})
@@ -352,7 +351,8 @@ class Release:
                 raise Stop(f"Central is publishing {record['name']}. Next: finish")
             if answer:
                 raise Stop(f"Central still has {record['name']}: {explain(answer)}\n"
-                           "Drop it in the Central Portal. Next: prepare")
+                           "Drop it in the Central Portal. Next: prepare. If Central still has it after that, use a "
+                           "new version")
         if any(record["uploadStarted"] for record in records):
             self.say(f"An earlier upload of {self.version} was started. Look in the Central Portal and drop every "
                      f"deployment of {self.version}. {PUBLISHED_THERE}")
