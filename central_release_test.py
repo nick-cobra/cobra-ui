@@ -477,7 +477,7 @@ class RefusalTest(ReleaseTestCase):
         with mock.patch.object(central_release.PUBLIC_OPENER, "open", side_effect=ValueError("bad redirect")):
             self.assert_stops(self.finish, "bad redirect")
         # A part of a file is not a different file.
-        for status, message in ((204, "answer is 204"), (206, "answered 206"), (500, "answered 500")):
+        for status, message in ((204, "is not clear"), (206, "answered 206"), (500, "answered 500")):
             self.fake.answers["public"] = status
             self.assert_stops(self.finish, message)
 
@@ -785,12 +785,29 @@ class GuardTest(ReleaseTestCase):
             with self.subTest(text):
                 self.assert_stops(self.upload, "Central does not know this deployment")
 
-    def test_a_length_must_be_one_number(self):
-        for value in ("5, 9", "5,5", "-1", "+5", "five", ""):
-            answer = mock.Mock(status=200, headers=http.client.HTTPMessage())
-            answer.headers["Content-Length"] = value
-            with self.subTest(value), self.assertRaisesRegex(Unclear, "not a number"):
-                central_release.OneLength().http_response(None, answer)
+    def test_an_answer_has_one_length_or_chunks(self):
+        length, chunks = "Content-Length: ", "Transfer-Encoding: "
+        for status, lines, accepted in (
+                (200, [length + "5"], True), (200, [chunks + "chunked"], True), (200, [chunks + "Chunked"], True),
+                (204, [], True), (204, [length + "0"], True),
+                (200, [], False), (200, [length + "5", length + "5"], False),
+                (200, [length + "5", length + "9"], False),
+                (200, [length + "5, 9"], False), (200, [length + "-1"], False), (200, [length + "+5"], False),
+                (200, [length + "five"], False), (200, [length], False), (200, [length + "9" * 30], False),
+                (200, [length + "5", chunks + "chunked"], False),
+                (200, [chunks + "chunked", chunks + "chunked"], False),
+                (200, [chunks + "gzip"], False), (200, [chunks + "gzip, chunked"], False),
+                (200, [length + "5", "no header", length + "9"], False), (404, [length + "5", length + "9"], False),
+                (204, [length + "5"], False), (204, [chunks + "chunked"], False)):
+            answer = mock.Mock(status=status)
+            answer.headers = http.client.parse_headers(io.BytesIO("".join(f"{line}\r\n" for line in lines).encode()
+                                                                  + b"\r\n"))
+            with self.subTest(status=status, lines=lines):
+                if accepted:
+                    self.assertIs(central_release.OneLength().http_response(None, answer), answer)
+                else:
+                    with self.assertRaisesRegex(Unclear, "is not clear"):
+                        central_release.OneLength().http_response(None, answer)
 
     def test_a_success_that_is_also_an_error_is_refused(self):
         self.prepare()
@@ -815,10 +832,10 @@ class GuardTest(ReleaseTestCase):
                                 lambda: self.release().central.json("GET", "published", {
                                     "namespace": central_files.GROUP, "name": "cobra-ui", "version": VERSION}),
                                 lambda: self.release().central.public_file("missing")):
-                    with self.assertRaisesRegex(Unclear, "two lengths"):
+                    with self.assertRaisesRegex(Unclear, "is not clear"):
                         request()
-                self.assert_stops(self.prepare, "two lengths", Unclear)
-                self.assert_stops(self.finish, "two lengths")
+                self.assert_stops(self.prepare, "is not clear", Unclear)
+                self.assert_stops(self.finish, "is not clear")
         self.fake.extra = []
         self.fake.deployments.update(gone)
         self.upload()

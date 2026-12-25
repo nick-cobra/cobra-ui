@@ -57,15 +57,16 @@ class NoRedirect(urllib.request.HTTPRedirectHandler):
 
 
 class OneLength(urllib.request.BaseHandler):
-    """Refuses every answer whose length is not clear, because Python reads some part of it without a word."""
+    """Accepts only answers with one length, or in chunks. Python reads some part of any other one without a word."""
     def http_response(self, _, answer):
-        lengths, chunked = answer.headers.get_all("Content-Length", []), "Transfer-Encoding" in answer.headers
-        if len(lengths) + chunked > 1:
-            raise Unclear("the answer has two lengths")
-        if not all(re.fullmatch("[0-9]+", length) for length in lengths):
-            raise Unclear("the answer's length is not a number")
-        if answer.status == 204 and (chunked or lengths not in ([], ["0"])):
-            raise Unclear("the answer is 204, which means no content, and has content")
+        lengths, chunks = (answer.headers.get_all(name, []) for name in ("Content-Length", "Transfer-Encoding"))
+        if answer.status == 204:
+            clear = not chunks and lengths in ([], ["0"])
+        else:
+            clear = not lengths and [chunk.lower() for chunk in chunks] == ["chunked"] \
+                or not chunks and len(lengths) == 1 and re.fullmatch("[0-9]{1,12}", lengths[0])
+        if answer.headers.defects or not clear:
+            raise Unclear(f"the length of an answer with status {answer.status} is not clear")
         return answer
 
     https_response = http_response
