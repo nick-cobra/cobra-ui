@@ -27,8 +27,15 @@ VERSION = "0.3.0"
 KEY, NEW_KEY = "A" * 40, "B" * 40
 COMMIT = "c" * 40
 TOKEN = "user:secret-password"
+# Written out, so that a wrong scheme or encoding in the command cannot agree with itself.
+AUTHORIZATION = "Bearer dXNlcjpzZWNyZXQtcGFzc3dvcmQ="
 # The tests replace it, because waiting for the disk thousands of times is slow.
 SYNC_DESCRIPTOR = central_release.sync_descriptor
+
+
+# The answer in Central's API description.
+GONE = {"httpStatus": 404, "errorCode": 10404, "message": "Deployment with provided id not found",
+        "explanation": None, "data": None}
 
 
 def signed_in():
@@ -121,7 +128,7 @@ class Handler(http.server.BaseHTTPRequestHandler):
             fake.bundles.append(body.split(b"\r\n\r\n", 1)[1].rsplit(b"\r\n--", 1)[0])
         if kind == "publish":
             fake.publish_requests.append(part[3])
-        if self.headers.get("Authorization") != signed_in().authorization:
+        if self.headers.get("Authorization") != AUTHORIZATION:
             return self.answer(401, b"Authentication required")
         planned = fake.answers.get(kind)
         if planned != "lost before":
@@ -156,7 +163,7 @@ class Handler(http.server.BaseHTTPRequestHandler):
     def status(self, fake, query, *_):
         item = fake.deployments.get(query["id"])
         if not item:
-            return 404, b"Deployment with provided id not found"
+            return 404, json.dumps(GONE).encode()
         state = item["states"].pop(0) if len(item["states"]) > 1 else item["states"][0]
         return 200, json.dumps({
             "deploymentId": query["id"], "deploymentName": item["name"], "deploymentState": state,
@@ -708,18 +715,41 @@ class GuardTest(ReleaseTestCase):
                  "deploymentState": "VALIDATED"}
         for wrong in ({**right, "deploymentId": deployment_id(2)}, {**right, "deploymentName": "other"},
                       {**right, "deploymentState": "NEW"}, {}, [], b"text", {**right, "other": float("nan")},
-                      {**right, "errors": "none"},
+                      {**right, "errors": "none"}, {**right, "errors": {"pkg": 42}},
+                      {**right, "deploymentState": "FAILED", "errors": {"pkg": 42}},
+                      {**right, "deploymentState": "FAILED", "errors": {"pkg": ["a reason", 42]}},
                       json.dumps(right).replace("{", '{"deploymentState": "FAILED", ', 1).encode()):
             self.fake.answers["status"] = wrong
             for action in (self.upload, self.publish):
                 with self.subTest(wrong, action=action.__name__):
                     self.assert_stops(action, f"does not describe.*for {right['deploymentName']}. If|not a JSON object",
                                       Unclear)
-        self.fake.answers["status"] = {**right, "errors": {"pkg": 42}}
+        self.fake.answers["status"] = {**right, "errors": {"pkg": ["a reason"]}}
         for action in (self.upload, self.publish):
             self.assert_stops(action, "also that it has errors.* run finish.* use a new version", Unclear)
         self.fake.answers = {"published": {"published": "no"}}
         self.assert_stops(self.publish, "did not say whether", Unclear)
+
+    def test_only_centrals_own_answer_means_that_a_deployment_is_gone(self):
+        self.fake.states = ["FAILED"]
+        self.prepare()
+        with self.assertRaisesRegex(Stop, "Central refused the bundle"):
+            self.upload()
+        self.fake.answers["status"] = 500
+        self.fake.error = json.dumps(GONE).encode()
+        self.assert_stops(self.prepare, "Central answered 500", Unclear)
+        self.fake.answers["status"] = 404
+        for text in (b"<html>Deployment not found</html>", b"Deployment not found", b'"Deployment not found"', b"",
+                     b'{"error": {"message": "Not found"}}', b'{"message": "Namespace not found"}'):
+            self.fake.error = text
+            for action in (self.prepare, self.upload):
+                with self.subTest(text, action=action.__name__):
+                    self.assert_stops(action, "Central answered 404", Unclear)
+        self.assertEqual(len(self.release().records()), 1)
+        for text in (b'{"error": {"message": "Deployment not found"}}', json.dumps(GONE).encode()):
+            self.fake.error = text
+            with self.subTest(text):
+                self.assert_stops(self.upload, "Central does not know this deployment")
 
     def test_redirects_are_not_followed_and_the_token_is_never_shown(self):
         self.prepare()

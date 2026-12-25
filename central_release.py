@@ -71,6 +71,18 @@ def read_token(path):
     return ":".join(lines)
 
 
+def says_deployment_is_gone(code, text):
+    """Central's own answer about a deployment it does not have, and not any other 404, such as a web page."""
+    return code == 404 and is_json(text) and text.lstrip().startswith("{") \
+        and re.search(r"deployment\b[^.]*\bnot found", text, re.IGNORECASE) is not None
+
+
+def is_reasons(errors):
+    """Central gives its reasons as lists of texts, by component."""
+    return errors is None or isinstance(errors, dict) and all(
+        isinstance(texts, list) and all(isinstance(text, str) for text in texts) for texts in errors.values())
+
+
 def is_json(text):
     try:
         json.loads(text)
@@ -157,7 +169,8 @@ class Central:
                 # An escaped token in it could not be found.
                 message = "an answer that cannot be shown"
             message = self.hide(message)[:2000]
-            raise (Missing if error.code == 404 else Unclear)(f"Central answered {error.code}: {message}") from None
+            kind = Missing if says_deployment_is_gone(error.code, message) else Unclear
+            raise kind(f"Central answered {error.code}: {message}") from None
 
     def json(self, *arguments, **options):
         try:
@@ -186,7 +199,7 @@ class Central:
             return None
         if (str(answer.get("deploymentId")).lower(), answer.get("deploymentName")) != (deployment, name) \
                 or answer.get("deploymentState") not in STATES \
-                or not isinstance(answer.get("errors"), (dict, type(None))):
+                or not is_reasons(answer.get("errors")):
             problem = f"Central's answer does not describe deployment {deployment}"
         elif answer["deploymentState"] == "VALIDATED" and answer.get("errors"):
             problem = f"Central says that deployment {deployment} is VALIDATED, and also that it has errors"
