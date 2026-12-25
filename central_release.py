@@ -98,7 +98,8 @@ def strict_json(content):
 def are_packages_of(name, purls):
     """Whether every package that Central found in this deployment is ours and has the version in its name."""
     version = name[len("cobra-ui-"):name.index("-attempt-")]
-    package = rf"pkg:maven/{re.escape(central_files.GROUP)}/[^@]+@{re.escape(version)}([?#].*)?"
+    modules = "|".join(central_files.modules())
+    package = rf"pkg:maven/{re.escape(central_files.GROUP)}/({modules})@{re.escape(version)}([?#].*)?"
     return purls is None or isinstance(purls, list) and all(
         isinstance(purl, str) and re.fullmatch(package, purl) for purl in purls)
 
@@ -187,7 +188,8 @@ class Central:
                 content = answer.read().decode()
                 if answer.status != expect:
                     raise Unclear(f"Central answered {answer.status}, expected {expect}")
-                if expect == 204 and content:
+                # Python does not read the content of a 204 whose length is given.
+                if expect == 204 and (content or answer.headers.get("Content-Length", "0") != "0"):
                     raise Unclear("Central answered 204, which means no content, and sent content")
                 return content
         except urllib.error.HTTPError as error:
@@ -239,8 +241,10 @@ class Central:
                       "Otherwise drop it if it is there, and use a new version")
 
     def is_published(self, module, version):
-        answer = self.json("GET", "published", {"namespace": central_files.GROUP, "name": module, "version": version})
-        if not isinstance(answer.get("published"), bool):
+        question = {"namespace": central_files.GROUP, "name": module, "version": version}
+        answer = self.json("GET", "published", question)
+        # It must not name another module, if it names one.
+        if not isinstance(answer.get("published"), bool) or {**question, **answer} != {**answer, **question}:
             raise Unclear("Central did not say whether the version is published")
         return answer["published"]
 

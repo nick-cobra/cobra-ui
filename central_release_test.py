@@ -141,6 +141,8 @@ class Handler(http.server.BaseHTTPRequestHandler):
         if planned == "204 with content":
             self.wfile.write(b"HTTP/1.1 204 No Content\r\nTransfer-Encoding: chunked\r\n\r\n5\r\nerror\r\n0\r\n\r\n")
             return self.close()
+        if planned == "204 with length":
+            return self.answer(204, b"error")
         if planned == "redirect":
             return self.answer(302, headers=[("Location", "/elsewhere")])
         if isinstance(planned, int):
@@ -577,7 +579,7 @@ class ProblemTest(ReleaseTestCase):
         self.assertEqual(self.record(2)["key"], NEW_KEY)
 
     def test_an_interrupted_publish_request_is_never_repeated(self):
-        for interruption in ("lost before", "lost after", "204 with content", 400, 500):
+        for interruption in ("lost before", "lost after", "204 with content", "204 with length", 400, 500):
             with self.subTest(interruption):
                 self.start()
                 self.prepare()
@@ -725,6 +727,7 @@ class GuardTest(ReleaseTestCase):
                       {**right, "purls": 42}, {**right, "purls": [42]},
                       {**right, "purls": ["pkg:maven/io.github.nick-cobra/cobra-ui@0.2.2"]},
                       {**right, "purls": [f"pkg:maven/com.example/cobra-ui@{VERSION}"]},
+                      {**right, "purls": [f"pkg:maven/io.github.nick-cobra/other@{VERSION}"]},
                       {**right, "errors": "none"}, {**right, "errors": {"pkg": 42}},
                       {**right, "deploymentState": "FAILED", "errors": {"pkg": 42}},
                       {**right, "deploymentState": "FAILED", "errors": {"pkg": ["a reason", 42]}},
@@ -737,8 +740,11 @@ class GuardTest(ReleaseTestCase):
         self.fake.answers["status"] = {**right, "errors": {"pkg": ["a reason"]}}
         for action in (self.upload, self.publish):
             self.assert_stops(action, "also that it has errors.* run finish.* use a new version", Unclear)
-        self.fake.answers = {"published": {"published": "no"}}
-        self.assert_stops(self.publish, "did not say whether", Unclear)
+        for wrong in ({"published": "no"}, {"published": False, "version": "0.2.2"},
+                      {"published": False, "namespace": "com.example"}, {"published": False, "name": "other"}):
+            self.fake.answers = {"published": wrong}
+            with self.subTest(wrong):
+                self.assert_stops(self.publish, "did not say whether", Unclear)
 
     def test_only_centrals_own_answer_means_that_a_deployment_is_gone(self):
         self.fake.states = ["FAILED"]
