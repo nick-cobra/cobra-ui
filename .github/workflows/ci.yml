@@ -31,14 +31,18 @@ jobs:
         shell: bash
         run: |
           home="${JAVA_HOME_21_arm64:-${JAVA_HOME_21_X64:-}}"
-          if [ ! -x "$home/bin/java" ]; then
-            echo "::error::This runner image has no Java 21: JAVA_HOME_21_arm64 or JAVA_HOME_21_X64 must name one"
+          if [ -z "$home" ]; then
+            echo "::error::This runner image has no Java 21: neither JAVA_HOME_21_arm64 nor JAVA_HOME_21_X64 is set"
             exit 1
           fi
-          version="$("$home/bin/java" -version 2>&1)"
           echo "$home"
+          if ! version="$("$home/bin/java" -version 2>&1)"; then
+            echo "$version"
+            echo "::error::The runner image's Java 21 in $home does not start"
+            exit 1
+          fi
           echo "$version"
-          if [[ "$version" != *'version "21.'* ]]; then
+          if [[ ! "$version" =~ version\ \"21[.\"] ]]; then
             echo "::error::The Java in $home is not Java 21"
             exit 1
           fi
