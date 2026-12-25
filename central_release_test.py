@@ -1115,6 +1115,63 @@ class GuardTest(ReleaseTestCase):
         self.release().finish()
         self.assertEqual([attempt.record["finished"] for attempt in self.release().attempts()], [True, False])
 
+    def test_waiting_goes_on_for_a_while_when_that_publication_vanishes(self):
+        self.uploaded("VALIDATED")
+        self.release().save_publishing(deployment_id(5), True)
+        with mock.patch("time.sleep") as sleep:
+            self.release().wait()
+        self.assertEqual(sleep.call_count, 20)
+        self.assertIn("may still be published", self.said[-1])
+
+    def test_found_deployment_must_have_exactly_the_name_of_the_attempt(self):
+        self.prepare()
+        self.fake.answers["upload"] = "delayed"
+        with self.assertRaises(Unclear):
+            self.release().upload()
+        late = self.fake.late_upload()
+        self.fake.deployments[late]["name"] += "-other"
+        with self.assertRaisesRegex(Unclear, "does not fit"):
+            self.release().resolve(found=late)
+        self.assertTrue(self.record()["uploadRequested"])
+        self.fake.problems.clear()
+
+    def test_finish_prefers_the_complete_bundle(self):
+        self.prepare()
+        self.release().current().save(retired=True)
+        self.prepare()
+        self.fake.published = True
+        attempts = self.release().attempts()
+        contents = {path: path.encode() for path in attempts[0].record["files"]}
+        files = {path: hashlib.sha256(content).hexdigest() for path, content in contents.items()}
+        attempts[0].save(files=files)
+        attempts[1].save(files={**files, "one/more": "0"})
+        self.fake.public = contents
+        self.release().finish()
+        self.assertEqual([attempt.record["finished"] for attempt in self.release().attempts()], [True, False])
+
+    def test_finish_asks_about_the_deployments_of_earlier_attempts(self):
+        self.uploaded("VALIDATED")
+        self.fake.deployments.clear()
+        self.prepare()
+        earlier = self.release().attempts()[0]
+        answer = {"deploymentId": deployment_id(1), "deploymentName": earlier.name, "deploymentState": "PUBLISHED"}
+        with mock.patch.object(Central, "status", return_value=answer):
+            self.assert_stops(self.release().finish, "not public yet")
+
+    def test_publication_during_a_drop_leads_to_finish(self):
+        self.uploaded("VALIDATED")
+        self.answers = ["attempt 1"]
+        request = Central.request
+
+        def published(central, method, *arguments, **options):
+            if method == "DELETE":
+                self.fake.published = True
+                return ""
+            return request(central, method, *arguments, **options)
+
+        with mock.patch.object(Central, "request", published):
+            self.assert_stops(self.release().drop, "Next: finish")
+
     def test_failure_that_only_the_list_shows_waits_for_the_errors(self):
         self.uploaded("VALIDATED")
         for action in (self.release().status, self.release().drop):

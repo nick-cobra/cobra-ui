@@ -68,7 +68,11 @@ class Stop(Exception):
 
 
 class Publishing(Stop):
-    """Another deployment of the version is being published."""
+    """Another deployment of the version is being published, or may be."""
+
+    def __init__(self, message, state):
+        super().__init__(message)
+        self.state = state
 
 
 class Refused(Exception):
@@ -372,7 +376,8 @@ class Release:
                 raise Unclear(f"Central lists deployment {identifier}, but does not describe it. Ask again later")
             return GONE, None
         its_name = str(answer.get("deploymentName"))
-        if (answer.get("deploymentId") != identifier or not its_name.startswith(name or self.prefix)
+        fits = its_name == name if name else its_name.startswith(self.prefix)
+        if (answer.get("deploymentId") != identifier or not fits
                 or answer.get("deploymentState") not in STATES):
             raise Unclear(f"Central's description of deployment {identifier} does not fit this attempt")
         # The one that allows less counts.
@@ -471,12 +476,12 @@ class Release:
                 self.stop_if_published()
                 if state == "PUBLISHING":
                     raise Publishing(f"Central is publishing deployment {identifier} of this version. "
-                                     "Nothing was sent. Ask again later: status")
+                                     "Nothing was sent. Ask again later: status", state)
                 raise Stop(f"Central still has deployment {identifier} of this version, {state}. "
                            "If an upload of this attempt was interrupted or lost, "
                            "run: resolve --found ID. Otherwise drop it in the Central Portal")
             if identifier in self.publishing():
-                raise Stop(f"{UNRESOLVED}: deployment {identifier}. {NEXT_STEP[UNRESOLVED]}")
+                raise Publishing(f"{UNRESOLVED}: deployment {identifier}. {NEXT_STEP[UNRESOLVED]}", UNRESOLVED)
         for item in others:
             raise Stop(f"Central has another deployment of this version: {item['deploymentName']}, "
                        f"ID {item['deploymentId']}, {item['deploymentState']}. "
@@ -608,9 +613,8 @@ class Release:
                 state = self.status()
             except Publishing as error:
                 self.say(str(error))
-                state = "PUBLISHING"
-            if state in ("VALIDATED", UNRESOLVED) and unchanged < 20 and any(
-                    item["id"] in self.publishing() for item in self.current().live()):
+                state = error.state
+            if state in ("VALIDATED", UNRESOLVED) and unchanged < 20 and self.publishing():
                 # Central needs a moment to start a publication. One that never arrived does not start at all.
                 unchanged += 1
             elif state not in WORKING:
@@ -677,6 +681,7 @@ class Release:
             attempt.mark(identifier, dropRequested=True)
             self.central.request("DELETE", f"deployment/{identifier}", expect=204)
             state = self.describe(attempt)
+            self.stop_if_published()
             if not attempt.deployment(identifier)["gone"]:
                 raise Stop(f"Central has not confirmed the drop yet ({state}). Run drop again")
         elif state != GONE:
@@ -696,7 +701,10 @@ class Release:
         # The public files are what counts, so an error about the deployment must not hide them.
         if not self.is_published():
             state = self.describe(attempts[-1])
-            if state != "PUBLISHED":
+            # Asks about the deployments of earlier attempts too.
+            with contextlib.suppress(Stop):
+                self.stop_at_other_deployments(attempts[-1])
+            if self.published_since() is None:
                 raise Stop(f"{self.version} is not published. {self.next_step(attempts[-1], state)}")
         public = {}
         for path in sorted({path for attempt in attempts for path in attempt.record["files"]}):
@@ -705,8 +713,9 @@ class Release:
         # Usually the newest. Central could also have published an earlier bundle late.
         differences = [[path for path, sha256 in attempt.record["files"].items() if public[path] not in (None, sha256)]
                        for attempt in attempts]
-        attempt, different = min(zip(reversed(attempts), reversed(differences)), key=lambda pair: len(pair[1]))
-        missing = [path for path in attempt.record["files"] if public[path] is None]
+        absences = [[path for path in attempt.record["files"] if public[path] is None] for attempt in attempts]
+        different, missing, attempt = min(zip(reversed(differences), reversed(absences), reversed(attempts)),
+                                          key=lambda found: (len(found[0]), len(found[1])))
         if different:
             raise Stop("These public files are not the recorded ones. Do not repair this version, use a new one:\n"
                        + "\n".join(different))
