@@ -70,8 +70,7 @@ class FakeCentral(http.server.ThreadingHTTPServer):
 
     def check(self):
         """At most one attempt of the version may be able to reach Maven Central."""
-        live = {item["name"] for item in self.deployments.values()
-                if item["state"] != "FAILED" and attempt_number(item["name"]) not in self.refuse_attempts}
+        live = {item["name"] for item in self.deployments.values() if item["state"] != "FAILED"}
         if len(live) > 1:
             self.problems.append(f"two publishable attempts: {live}")
         for item in self.deployments.values():
@@ -338,7 +337,9 @@ class StateTableTest(ReleaseTestCase):
         self.uploaded("PENDING")
         with mock.patch("time.sleep") as sleep:
             self.release().wait()
-        self.assertEqual(self.fake.requests, ["status"] * 3)
+        self.assertEqual([request for request in self.fake.requests if request != "published"], ["status"] * 3)
+        # Whether the version is public is asked once, when Central has finished its check.
+        self.assertEqual(len(self.fake.requests), 3 + len(central_files.modules()))
         self.assertEqual(sleep.call_count, 2)
         self.assertIn("VALIDATED", self.said[-2])
 
@@ -411,16 +412,16 @@ class StateTableTest(ReleaseTestCase):
                     self.release().publish()
         self.start()
         self.uploaded("PUBLISHING")
+        self.fake.after_publish = "PUBLISHING"
         for action in ("upload", "publish", "drop"):
-            self.set_state("PUBLISHING")
             self.assert_stops(getattr(self.release(), action), "PUBLISHING: nothing was sent")
 
     def test_published_files_are_compared_with_the_recorded_ones(self):
         self.uploaded("PUBLISHING")
         self.release().status()
         for action in ("upload", "publish", "drop"):
-            self.assert_stops(getattr(self.release(), action), "PUBLISHED: nothing was sent")
-        self.assert_stops(self.prepare, "already on Maven Central|was published")
+            self.assert_stops(getattr(self.release(), action), "already on Maven Central. Next: finish")
+        self.assert_stops(self.prepare, "already on Maven Central")
         path, content = next(iter(self.fake.public.items()))
         del self.fake.public[path]
         self.assert_stops(self.release().finish, "not public yet")
@@ -437,7 +438,7 @@ class StateTableTest(ReleaseTestCase):
         self.prepare()
         self.fake.published = True
         self.assert_stops(self.release().upload, "already on Maven Central")
-        self.assert_stops(self.prepare, "already on Maven Central|was published")
+        self.assert_stops(self.prepare, "already on Maven Central")
         self.fake.public = {path: b"other" for path in self.record()["files"]}
         self.assert_stops(self.release().finish, "use a new one")
 
@@ -552,6 +553,7 @@ class GuardTest(ReleaseTestCase):
         self.release().drop()
         self.fake.add(item["name"], item["content"], "VALIDATED")
         self.assert_stops(self.prepare, "another deployment of this version")
+        self.assertEqual(self.builds, 1)
 
     def test_lost_upload_that_appears_late_is_recorded(self):
         self.prepare()
@@ -599,25 +601,158 @@ class GuardTest(ReleaseTestCase):
         self.assert_stops(self.prepare, "use the next version")
         self.fake.late_upload()
 
-    def test_lost_upload_of_a_refused_bundle_allows_a_corrected_one(self):
+    def test_lost_upload_blocks_a_new_attempt_also_when_central_refused_the_retry(self):
+        # Central's check can depend on a key server, so the same bytes may pass later.
         self.fake.first_state = "FAILED"
-        self.fake.refuse_attempts = (1,)
         self.lose_two_uploads()
-        self.assertIn("Next: drop", self.said[-1])
         self.answers = ["attempt 1"]
         self.release().drop()
-        self.assertIn("prepare a new attempt", self.said[-1])
-        self.prepare()
+        self.assert_stops(self.prepare, "no new attempt")
         self.fake.first_state = "VALIDATED"
-        self.release().upload()
-        self.fake.first_state = "FAILED"
         self.fake.late_upload()
-        self.assert_stops(self.release().publish, "another deployment of this version")
 
-    def test_new_key_after_a_loss_does_not_drop_an_accepted_bundle(self):
+    def test_late_copy_is_dropped_and_then_allows_a_new_attempt(self):
+        for retired in (False, True):
+            for confirmed in (True, False):
+                with self.subTest(retired=retired, confirmed=confirmed):
+                    self.start()
+                    self.fake.first_state = "VALIDATED"
+                    self.lose_two_uploads()
+                    if retired:
+                        self.answers = ["attempt 1"]
+                        self.release().drop()
+                    late = self.fake.late_upload()
+                    self.assert_stops(self.prepare, "no new attempt" if retired else "not retired")
+                    self.answers = ["no"]
+                    self.assert_stops(lambda: self.release().resolve(found=late), "Not confirmed")
+                    self.fake.drops_work = confirmed
+                    self.answers = ["late copy"]
+                    if not confirmed:
+                        with self.assertRaisesRegex(Stop, "not confirmed the drop"):
+                            self.release().resolve(found=late)
+                        self.assertEqual(self.record()["lostUploads"], 1)
+                        # The drop arrives after all, and the command finds the deployment gone.
+                        del self.fake.deployments[late]
+                        self.fake.drops_work = True
+                    self.release().resolve(found=late)
+                    self.assertEqual(self.record()["lostUploads"], 0)
+                    if not retired:
+                        self.answers = ["attempt 1"]
+                        self.release().drop()
+                    self.prepare()
+
+    def test_only_a_late_copy_can_be_dropped_as_one(self):
         self.fake.first_state = "VALIDATED"
         self.lose_two_uploads()
-        self.assert_stops(lambda: self.prepare(NEW_KEY), "use the next version")
+        self.assert_stops(lambda: self.release().resolve(found=self.record()["deployment"]), "not the lost one")
+        self.assert_stops(lambda: self.release().resolve(found=deployment_id(8)), "has no deployment")
+        late = self.fake.late_upload()
+        self.fake.deployments[late]["state"] = "PUBLISHING"
+        self.fake.after_publish = "PUBLISHING"
+        self.assert_stops(lambda: self.release().resolve(found=late), "PUBLISHING: nothing was sent")
+        self.assertTrue(self.record()["publishRequested"])
+
+    def test_new_key_after_a_loss_drops_the_deployment_and_then_waits_for_the_lost_one(self):
+        self.fake.first_state = "VALIDATED"
+        self.lose_two_uploads()
+        self.answers = ["attempt 1"]
+        with self.assertRaisesRegex(Stop, "no new attempt"):
+            self.prepare(NEW_KEY)
+        self.assertTrue(self.record()["retired"])
+        late = self.fake.late_upload()
+        self.answers = ["late copy"]
+        self.release().resolve(found=late)
+        self.prepare(NEW_KEY)
+        self.assertEqual(self.record(2)["key"], NEW_KEY)
+
+    def test_everything_is_checked_again_after_the_maintainer_answers(self):
+        def becomes_public():
+            self.fake.published = True
+
+        def second_deployment():
+            self.fake.add(self.record()["name"], (self.state / VERSION / "attempt-1/bundle.zip").read_bytes())
+
+        def changes():
+            next(iter(self.fake.deployments.values()))["state"] = "PUBLISHING"
+
+        for action, answer, events in (("publish", VERSION, (becomes_public, second_deployment, changes)),
+                                       ("drop", "attempt 1", (becomes_public, changes))):
+            for event in events:
+                with self.subTest(action=action, event=event.__name__):
+                    self.start()
+                    self.uploaded("VALIDATED")
+                    release = self.release()
+
+                    def confirm(_):
+                        event()
+                        return answer
+
+                    release.confirm = confirm
+                    self.assert_stops(getattr(release, action), "")
+
+    def test_attempt_is_not_recorded_when_the_version_appears_during_the_build(self):
+        def published():
+            self.fake.published = True
+
+        def deployed():
+            content = b"made elsewhere"
+            self.fake.add(f"{self.release().prefix}1-{hashlib.sha256(content).hexdigest()}", content)
+
+        for event, message in ((published, "already on Maven Central"), (deployed, "another deployment")):
+            with self.subTest(event.__name__):
+                self.start()
+
+                def build(workspace):
+                    files = self.build(workspace)
+                    event()
+                    return files
+
+                self.release().directory.mkdir()
+                self.assert_stops(lambda: self.release().prepare(COMMIT, KEY, build), message)
+                self.assertEqual(self.release().attempts(), [])
+
+    def test_status_of_a_public_version_names_finish(self):
+        for uploaded in (True, False):
+            with self.subTest(uploaded):
+                self.start()
+                self.uploaded("VALIDATED") if uploaded else self.prepare()
+                self.fake.deployments.clear()
+                self.fake.published = True
+                self.release().status()
+                self.fake.published = False
+                self.release().status()
+                for said in self.said[-2:]:
+                    self.assertIn("Next: finish", said)
+
+    def test_first_sign_of_publication_is_saved_before_the_next_question(self):
+        self.prepare()
+        answers = iter((True,))
+        with mock.patch.object(Central, "is_published", lambda *_: next(answers)):
+            self.release().status()
+        self.assertIsNotNone(self.record()["publishedSeen"])
+
+    def test_token_that_occurs_in_an_answer_does_not_change_it(self):
+        for token in ("0000:attempt", "deployment:VALIDATED"):
+            with self.subTest(token):
+                self.start()
+                with mock.patch.dict(globals(), TOKEN=token):
+                    release = self.release(token)
+                    release.directory.mkdir()
+                    release.prepare(COMMIT, KEY, self.build)
+                    self.fake.first_state = "VALIDATED"
+                    release.upload()
+                    release.status()
+                    self.answers = [VERSION]
+                    release.publish()
+                self.assertEqual(self.record()["deployment"], deployment_id(1))
+
+    def test_new_directories_reach_the_disk(self):
+        with mock.patch.object(central_release, "sync", wraps=central_release.sync) as sync:
+            release = Release(VERSION, self.state / ".cobra-ui" / "central", None, None, None)
+            with release.lock():
+                pass
+        synced = {call.args[0] for call in sync.call_args_list}
+        self.assertLessEqual({self.state, self.state / ".cobra-ui", self.state / ".cobra-ui/central"}, synced)
 
     def test_publication_started_in_the_portal_is_remembered(self):
         self.uploaded("PUBLISHING")
@@ -651,7 +786,7 @@ class GuardTest(ReleaseTestCase):
                 self.fake.publish_files((self.state / VERSION / "attempt-1/bundle.zip").read_bytes())
                 self.fake.published = False
                 self.fake.deployments.clear()
-                self.assert_stops(self.prepare, "was published")
+                self.assert_stops(self.prepare, "already on Maven Central")
                 self.release().finish()
                 self.assertTrue(self.record()["finished"])
 
@@ -660,7 +795,7 @@ class GuardTest(ReleaseTestCase):
         self.release().status()
         self.fake.deployments.clear()
         for action in (self.prepare, self.release().drop):
-            self.assert_stops(action, "was published. Next: finish")
+            self.assert_stops(action, "already on Maven Central. Next: finish")
 
     def test_nothing_is_dropped_once_the_version_is_public(self):
         self.uploaded("VALIDATED")
@@ -729,7 +864,13 @@ class GuardTest(ReleaseTestCase):
         with mock.patch("time.sleep", sleep):
             self.release().wait()
         self.assertTrue(self.fake.published)
-        self.set_state("VALIDATED")
+
+    def test_waiting_ends_when_a_requested_publication_never_starts(self):
+        self.uploaded("VALIDATED")
+        self.fake.answers["publish"] = "lost before"
+        self.answers = [VERSION]
+        with self.assertRaises(Unclear):
+            self.release().publish()
         with mock.patch("time.sleep") as sleep:
             self.release().wait()
         self.assertEqual(sleep.call_count, 20)
@@ -846,6 +987,10 @@ class InterruptionTest(ReleaseTestCase):
         release = self.release()
         attempts = release.attempts()
         if not attempts or attempts[-1].record["retired"]:
+            if any(attempt.record["lostUploads"] for attempt in attempts):
+                with self.assertRaisesRegex(Stop, "use the next version"):
+                    self.prepare()
+                return False
             self.prepare()
             return True
         attempt = attempts[-1]
@@ -911,10 +1056,17 @@ class InterruptionTest(ReleaseTestCase):
             else:
                 self.fail(f"the release did not finish after an interruption at step {interrupt}")
         self.assertEqual(self.fake.problems, [])
-        (attempt,) = [attempt for attempt in self.release().attempts() if attempt.record["finished"]]
-        self.assertEqual(
-            central_files.bundle_files(attempt.directory / "bundle.zip"),
-            {path: hashlib.sha256(content).hexdigest() for path, content in self.fake.public.items()})
+        attempts = self.release().attempts()
+        finished = [attempt for attempt in attempts if attempt.record["finished"]]
+        if finished:
+            (attempt,) = finished
+            self.assertEqual(
+                central_files.bundle_files(attempt.directory / "bundle.zip"),
+                {path: hashlib.sha256(content).hexdigest() for path, content in self.fake.public.items()})
+        else:
+            # Central refused a bundle whose first upload was lost. The version ends without a publication.
+            self.assertTrue(refuse and attempts[-1].record["lostUploads"])
+            self.assertEqual((self.fake.deployments, self.fake.published), ({}, False))
         return crashed
 
     def interrupt_every_step(self, steps, refuse=(), first_upload=None):
