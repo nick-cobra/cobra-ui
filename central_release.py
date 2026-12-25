@@ -95,6 +95,14 @@ def strict_json(content):
     return data if isinstance(data, dict) else None
 
 
+def are_packages_of(name, purls):
+    """Whether every package that Central found in this deployment is ours and has the version in its name."""
+    version = name[len("cobra-ui-"):name.index("-attempt-")]
+    package = rf"pkg:maven/{re.escape(central_files.GROUP)}/[^@]+@{re.escape(version)}([?#].*)?"
+    return purls is None or isinstance(purls, list) and all(
+        isinstance(purl, str) and re.fullmatch(package, purl) for purl in purls)
+
+
 def is_reasons(errors):
     """Central gives its reasons as lists of texts, by component."""
     return errors is None or isinstance(errors, dict) and all(
@@ -179,6 +187,8 @@ class Central:
                 content = answer.read().decode()
                 if answer.status != expect:
                     raise Unclear(f"Central answered {answer.status}, expected {expect}")
+                if expect == 204 and content:
+                    raise Unclear("Central answered 204, which means no content, and sent content")
                 return content
         except urllib.error.HTTPError as error:
             with error:
@@ -219,7 +229,7 @@ class Central:
             raise
         if (str(answer.get("deploymentId")).lower(), answer.get("deploymentName")) != (deployment, name) \
                 or answer.get("deploymentState") not in STATES \
-                or not is_reasons(answer.get("errors")):
+                or not is_reasons(answer.get("errors")) or not are_packages_of(name, answer.get("purls")):
             problem = f"Central's answer does not describe deployment {deployment}"
         elif answer["deploymentState"] == "VALIDATED" and answer.get("errors"):
             problem = f"Central says that deployment {deployment} is VALIDATED, and also that it has errors"

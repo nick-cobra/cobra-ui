@@ -138,6 +138,9 @@ class Handler(http.server.BaseHTTPRequestHandler):
         if planned == "malformed":
             self.wfile.write(f"{fake.line}\r\n\r\n".encode())
             return self.close()
+        if planned == "204 with content":
+            self.wfile.write(b"HTTP/1.1 204 No Content\r\nTransfer-Encoding: chunked\r\n\r\n5\r\nerror\r\n0\r\n\r\n")
+            return self.close()
         if planned == "redirect":
             return self.answer(302, headers=[("Location", "/elsewhere")])
         if isinstance(planned, int):
@@ -167,9 +170,13 @@ class Handler(http.server.BaseHTTPRequestHandler):
         state = item["states"].pop(0) if len(item["states"]) > 1 else item["states"][0]
         return 200, json.dumps({
             "deploymentId": query["id"], "deploymentName": item["name"], "deploymentState": state,
+            "purls": [f"pkg:maven/io.github.nick-cobra/cobra-ui@{VERSION}",
+                      f"pkg:maven/io.github.nick-cobra/cobra-ui-android@{VERSION}?type=aar"],
             "errors": {"pkg": ["Sources must be provided"]} if state == "FAILED" else {}}).encode()
 
     def published(self, fake, query, *_):
+        if (query["namespace"], query["version"]) != ("io.github.nick-cobra", VERSION):
+            fake.problems.append("asked about another namespace or version")
         # True, or the name of the only module that is public.
         return 200, json.dumps({"published": fake.published in (True, query["name"])}).encode()
 
@@ -570,7 +577,7 @@ class ProblemTest(ReleaseTestCase):
         self.assertEqual(self.record(2)["key"], NEW_KEY)
 
     def test_an_interrupted_publish_request_is_never_repeated(self):
-        for interruption in ("lost before", "lost after", 400, 500):
+        for interruption in ("lost before", "lost after", "204 with content", 400, 500):
             with self.subTest(interruption):
                 self.start()
                 self.prepare()
@@ -715,6 +722,9 @@ class GuardTest(ReleaseTestCase):
                  "deploymentState": "VALIDATED"}
         for wrong in ({**right, "deploymentId": deployment_id(2)}, {**right, "deploymentName": "other"},
                       {**right, "deploymentState": "NEW"}, {}, [], b"text", {**right, "other": float("nan")},
+                      {**right, "purls": 42}, {**right, "purls": [42]},
+                      {**right, "purls": ["pkg:maven/io.github.nick-cobra/cobra-ui@0.2.2"]},
+                      {**right, "purls": [f"pkg:maven/com.example/cobra-ui@{VERSION}"]},
                       {**right, "errors": "none"}, {**right, "errors": {"pkg": 42}},
                       {**right, "deploymentState": "FAILED", "errors": {"pkg": 42}},
                       {**right, "deploymentState": "FAILED", "errors": {"pkg": ["a reason", 42]}},
