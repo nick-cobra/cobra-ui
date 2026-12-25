@@ -61,18 +61,29 @@ Publishing is final: a version on Central can never be changed or removed. Each 
 3. `… publish` publishes the bundle after you type the version.
 4. `… finish` compares every public file with the recorded hashes. New files can take a while to appear. Run it again until it passes.
 
-The command sends an upload and a publish request only once. It saves that it is about to send one before it does, so it is safe to run the same command again after any interruption. When something goes wrong, it stops and says what to do. Sort it out in the [Central Portal](https://central.sonatype.com/publishing/deployments):
+The command sends an upload and a publish request only once. It saves that it is about to send one before it does. So when something goes wrong, **first run the same command again**: it reads the record and says what to do. You do the rest in the [Central Portal](https://central.sonatype.com/publishing/deployments), where a deployment has the bundle's name that the command shows.
+
+While the command does not say that publication was requested, the version can still be prepared again:
 
 | What happened | What to do |
 | --- | --- |
-| The upload was interrupted, and the command has no deployment ID | Look in the Central Portal for a deployment with the bundle's name, which the command shows. Drop it if it is there. Then `prepare` again |
-| Central refused the bundle (`FAILED`) | The command shows the errors. Drop the deployment in the Central Portal, then `prepare` a corrected bundle |
-| A checked bundle should not be published, or the signing key changed | Drop the deployment in the Central Portal, then `prepare` again. If the command says that publication was requested, use a new version |
-| The publish request was interrupted, or Central never starts publishing | Look in the Central Portal. If the deployment is still `VALIDATED`, publish it there and then `finish`, or drop it and use a new version. If it is `FAILED`, drop it and use a new version. If it is `PUBLISHING` or `PUBLISHED`, only `finish` |
-| Central keeps describing another deployment than the recorded one | Drop the deployment with the bundle's name in the Central Portal if it is there, and use a new version |
-| A public file differs, or is still missing after a day | Do not repair this version. Use a new one |
+| The upload was interrupted, and the command has no deployment ID | Drop the deployment if it is there. Then `prepare` again |
+| Central refused the bundle (`FAILED`) | The command shows the errors. Drop the deployment, then `prepare` a corrected bundle |
+| A checked bundle should not be published, or the signing key changed | Drop the deployment, then `prepare` again |
+| Central keeps describing another deployment than the recorded one | Drop the deployment if it is there, and use a new version |
 
-After an upload was started, `prepare` asks you to confirm that the Central Portal shows no deployment of this version. Drop every one of them first. Once publication was requested, `prepare` always refuses, also after a drop: use a new version then.
+After an upload was started, `prepare` asks you to confirm that the Central Portal shows no deployment of this version. Drop every one of them first.
+
+Once the command says that publication was requested, `prepare` always refuses this version. The state in the Central Portal decides:
+
+| State | What to do |
+| --- | --- |
+| `VALIDATED` | Publish it there, then `finish`. Or drop it and use a new version |
+| `FAILED` | Drop it and use a new version |
+| `PUBLISHING` or `PUBLISHED` | Run `finish` until it passes. If files are still missing after a day, use a new version |
+| Not there | Run `finish`. If the files are not public, use a new version |
+
+If `finish` finds a public file that differs, do not repair this version. Use a new one.
 
 The record in `~/.cobra-ui/central/X.Y.Z` is the only one, so run every command for a version on the same Mac and account. A new token changes nothing else: replace the file and continue. If your account has no rights to the namespace, Central refuses the upload, and the command stops.
 

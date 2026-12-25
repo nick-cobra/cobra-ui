@@ -573,7 +573,7 @@ class ProblemTest(ReleaseTestCase):
                     self.publish()
                 self.fake.answers = {"published": 503}
                 for action in (self.publish, self.upload, self.prepare):
-                    self.assert_stops(action, "Publication was requested")
+                    self.assert_stops(action, "was requested.*VALIDATED: .*FAILED: .*PUBLISHED: .*Not there: ")
                 self.fake.answers.clear()
                 # The maintainer publishes it in the portal, unless the request arrived after all.
                 self.fake.publish(self.fake.deployments[deployment_id(1)]["content"])
