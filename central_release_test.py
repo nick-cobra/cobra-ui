@@ -1,5 +1,6 @@
 """Drive the publishing command against a fake Maven Central that counts what it receives."""
 import email
+import contextlib
 import hashlib
 import http.server
 import json
@@ -963,6 +964,83 @@ class GuardTest(ReleaseTestCase):
         self.assert_stops(self.prepare, "not retired")
         with mock.patch.object(Central, "deployments", return_value=[]):
             self.assertEqual(self.release().status(), "VALIDATED")
+
+    def test_deployment_that_is_described_again_before_the_list_shows_it(self):
+        self.uploaded("VALIDATED")
+        known = dict(self.fake.deployments)
+        self.fake.deployments.clear()
+        self.assertEqual(self.release().status(), central_release.GONE)
+        self.fake.deployments.update(known)
+        with mock.patch.object(Central, "deployments", return_value=[]):
+            self.assert_stops(self.prepare, "not retired")
+            self.assert_stops(self.release().upload, "VALIDATED: nothing was sent")
+        self.assertFalse(self.record()["deployments"][0]["gone"])
+
+    def listed(self, state, identifier=1):
+        return mock.patch.object(Central, "deployments", return_value=[
+            {"deploymentId": deployment_id(identifier), "deploymentName": self.record()["name"],
+             "deploymentState": state}])
+
+    def test_publication_that_only_the_list_shows_is_saved(self):
+        for failure in ({"return_value": None}, {"side_effect": Unclear("no answer")}):
+            with self.subTest(failure):
+                self.start()
+                self.uploaded("VALIDATED")
+                with self.listed("PUBLISHING"), mock.patch.object(Central, "status", **failure):
+                    with self.assertRaises(Unclear):
+                        self.release().status()
+                self.fake.deployments.clear()
+                self.assertEqual(self.release().status(), central_release.UNRESOLVED)
+                self.assert_stops(self.prepare, "may still be published")
+
+    def test_found_deployment_takes_the_state_from_the_list(self):
+        self.prepare()
+        self.fake.first_state = "VALIDATED"
+        self.fake.answers["upload"] = "delayed"
+        with self.assertRaises(Unclear):
+            self.release().upload()
+        late = self.fake.late_upload()
+        with self.listed("PUBLISHING"):
+            self.release().resolve(found=late)
+        self.assertTrue(self.record()["deployments"][0]["publishRequested"])
+        self.fake.deployments.clear()
+        self.assert_stops(self.prepare, "may still be published")
+
+    def test_drop_stops_when_an_unrecorded_copy_changes(self):
+        self.uploaded("FAILED")
+        (item,) = self.fake.deployments.values()
+        other = self.fake.add(item["name"], item["content"])
+        self.fake.deployments[other]["state"] = "VALIDATED"
+        release = self.release()
+
+        def confirm(_):
+            self.fake.deployments[other]["state"] = "PUBLISHING"
+            return "attempt 1"
+
+        release.confirm = confirm
+        self.assert_stops(release.drop, "changed in the meantime")
+        self.assertEqual(len(self.fake.deployments), 2)
+
+    def test_publication_on_an_early_page_counts_whatever_follows(self):
+        self.uploaded("VALIDATED")
+        entry = {"deploymentId": deployment_id(5), "deploymentName": self.record()["name"]}
+        published, stale = ({**entry, "deploymentState": state} for state in ("PUBLISHED", "VALIDATED"))
+        for later in ({"deployments": [stale], "pageCount": 2}, Unclear("no answer")):
+            with self.subTest(later):
+                (self.fake.records / "published.json").unlink(missing_ok=True)
+                pages = [{"deployments": [published], "pageCount": 2}, later]
+                with mock.patch.object(Central, "json", side_effect=pages):
+                    with contextlib.suppress(Unclear):
+                        self.release().listed()
+                self.assertIsNotNone(self.release().published_since())
+
+    def test_repeated_entry_keeps_the_state_that_allows_less(self):
+        self.uploaded("VALIDATED")
+        entry = {"deploymentId": deployment_id(5), "deploymentName": self.record()["name"]}
+        for states in (("PUBLISHING", "VALIDATED"), ("VALIDATED", "PUBLISHING")):
+            with mock.patch.object(Central, "deployments",
+                                   return_value=[{**entry, "deploymentState": state} for state in states]):
+                self.assertEqual(self.release().listed()[deployment_id(5)]["deploymentState"], "PUBLISHING")
 
     def test_publication_counts_before_the_list_shows_it(self):
         for recorded in (True, False):

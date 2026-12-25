@@ -83,6 +83,9 @@ class NoRedirect(urllib.request.HTTPRedirectHandler):
         return None
 
 
+OPENER = urllib.request.build_opener(NoRedirect)
+
+
 def read_token(path):
     path = Path(path)
     if not path.is_file():
@@ -102,7 +105,6 @@ class Central:
         encoded = base64.b64encode(token.encode()).decode()
         self.authorization = f"Bearer {encoded}"
         self.secrets = (encoded, token, *token.split(":"))
-        self.opener = urllib.request.build_opener(NoRedirect)
 
     def hide(self, text):
         """Central's answers are shown to the maintainer, so none of them may repeat the token."""
@@ -133,7 +135,7 @@ class Central:
         if content_type:
             headers["Content-Type"] = content_type
         try:
-            with self.opener.open(urllib.request.Request(url, body, headers, method=method), timeout=600) as answer:
+            with OPENER.open(urllib.request.Request(url, body, headers, method=method), timeout=600) as answer:
                 content = answer.read().decode()
                 if answer.status != expect:
                     raise Unclear(f"Central answered {answer.status}, expected {expect}")
@@ -175,7 +177,8 @@ class Central:
             raise
 
     def deployments(self, prefix):
-        found, page = [], 0
+        """Each deployment as soon as its page is read, so that a later page that fails hides nothing."""
+        page = 0
         while True:
             answer = self.json("GET", "deployments", {"deploymentName": prefix, "page": page, "size": 100})
             pages = answer.get("pageCount")
@@ -187,10 +190,10 @@ class Central:
                                                           for key in ("deploymentId", "deploymentName"))
                         or prefix not in item["deploymentName"] or item.get("deploymentState") not in STATES):
                     raise Unclear("Central's list has a deployment without an ID, name or state that fits")
-                found.append(item)
+                yield item
             page += 1
             if page >= pages:
-                return found
+                return
 
     def is_published(self, module, version):
         answer = self.json("GET", "published", {"namespace": central_files.GROUP, "name": module, "version": version})
@@ -220,8 +223,8 @@ class Attempt:
         self.record = json.loads((directory / "record.json").read_text())
         # What Central last said about each live deployment: its state and the whole answer.
         self.seen = {}
-        # Deployments of the version in Central's list that no record names.
-        self.others = []
+        # The version's deployments in Central's list, by ID.
+        self.listed = {}
 
     def save(self, **changes):
         record = {**self.record, **changes}
@@ -231,7 +234,11 @@ class Attempt:
     def states(self):
         """The last description, in a form that can be compared with a later one."""
         return ({identifier: state for identifier, (state, _) in self.seen.items()},
-                sorted(item["deploymentId"] for item in self.others))
+                {item["deploymentId"]: item["deploymentState"] for item in self.others()})
+
+    def others(self):
+        """The listed deployments that no record names."""
+        return [item for identifier, item in self.listed.items() if not self.deployment(identifier)]
 
     def deployment(self, identifier):
         return next((item for item in self.record["deployments"] if item["id"] == identifier), None)
@@ -330,25 +337,21 @@ class Release:
         """The attempt's state. What stays true whatever Central answers later is saved."""
         record = attempt.record
         attempt.seen = {}
-        attempt.others = []
+        attempt.listed = {}
         if self.published_since() is not None:
             return "PUBLISHED"
-        listed = self.listed()
+        attempt.listed = self.listed()
         if self.published_since() is not None:
             return "PUBLISHED"
-        attempt.others = [item for identifier, item in listed.items() if not attempt.deployment(identifier)]
         for item in record["deployments"]:
-            if item["gone"] and item["id"] not in listed:
-                continue
+            if item["id"] in attempt.listed:
+                # Saved first, because the next question may fail.
+                self.observe(attempt, item["id"], attempt.listed[item["id"]]["deploymentState"])
+            # Also asked about one that was gone, because Central's answers can lag.
             state, answer = self.look_up(item["id"], attempt)
-            if item["id"] in listed:
-                if state == GONE:
-                    raise Unclear(f"Central lists deployment {item['id']}, but does not describe it. Ask again later")
-                # The two answers can differ for a moment. The one that allows less counts.
-                state = min(state, listed[item["id"]]["deploymentState"], key=ORDER.index)
-                attempt.mark(item["id"], gone=False)
             state = self.observe(attempt, item["id"], state)
             if state != GONE:
+                attempt.mark(item["id"], gone=False)
                 attempt.seen[item["id"]] = (state, answer)
         states = [state for state, _ in attempt.seen.values()]
         for state in ORDER:
@@ -361,13 +364,19 @@ class Release:
         return GONE if record["deployments"] else NOT_UPLOADED
 
     def look_up(self, identifier, attempt):
+        """What Central says about one deployment. Its list and its description can differ for a moment."""
+        listed = attempt.listed.get(identifier)
         answer = self.central.status(identifier)
         if answer is None:
+            if listed:
+                raise Unclear(f"Central lists deployment {identifier}, but does not describe it. Ask again later")
             return GONE, None
         if (answer.get("deploymentId") != identifier or answer.get("deploymentName") != attempt.name
                 or answer.get("deploymentState") not in STATES):
             raise Unclear(f"Central's description of deployment {identifier} does not fit this attempt")
-        return answer["deploymentState"], answer
+        # The one that allows less counts.
+        states = [item["deploymentState"] for item in (answer, listed) if item]
+        return min(states, key=ORDER.index), answer
 
     def observe(self, attempt, identifier, state):
         item = attempt.deployment(identifier)
@@ -423,14 +432,18 @@ class Release:
 
     def listed(self):
         """Central's own list of the version's deployments. It also shows an upload whose ID was never recorded."""
-        items = {item["deploymentId"]: item for item in self.central.deployments(self.prefix)}
-        if any(item["deploymentState"] == "PUBLISHED" for item in items.values()):
-            self.save_publication()
+        items = {}
+        for item in self.central.deployments(self.prefix):
+            if item["deploymentState"] == "PUBLISHED":
+                self.save_publication()
+            # The pages can change while they are read. Of two entries, the one that allows less counts.
+            items[item["deploymentId"]] = min(items.get(item["deploymentId"], item), item,
+                                              key=lambda entry: ORDER.index(entry["deploymentState"]))
         return items
 
     def stop_at_other_deployments(self, attempt=None):
         """With ATTEMPT, its last description counts. Without one, Central is asked and may have no deployment."""
-        others = attempt.others if attempt else list(self.listed().values())
+        others = attempt.others() if attempt else list(self.listed().values())
         if self.published_since() is not None:
             self.stop_if_published()
         for item in others:
