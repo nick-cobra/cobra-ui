@@ -14,8 +14,10 @@ import subprocess
 import sys
 import tempfile
 import threading
+import time
 import unittest
 from unittest import mock
+import urllib.error
 import urllib.parse
 import zipfile
 
@@ -60,6 +62,8 @@ class FakeCentral(socketserver.ThreadingMixIn, socketserver.UnixStreamServer):
         # The states that a new deployment goes through, one for each question.
         self.states = ["PENDING", "VALIDATING", "VALIDATED"]
         self.published = self.public = None
+        # The modules that the command asked about.
+        self.asked = []
         self.answers = {}
         self.uploads = []
         self.bundles = []
@@ -70,6 +74,7 @@ class FakeCentral(socketserver.ThreadingMixIn, socketserver.UnixStreamServer):
         self.extra = []
         self.line = TOKEN
         self.problems = []
+        self.waiting = threading.Event()
 
     def handle_error(self, *arguments):
         # The command does not read the rest of an answer that it refuses.
@@ -133,6 +138,15 @@ class Handler(http.server.BaseHTTPRequestHandler):
         if self.headers.get("Authorization") != AUTHORIZATION:
             return self.answer(401, b"Authentication required")
         planned = fake.answers.get(kind)
+        if planned == "denied":
+            # Central refuses an account without rights to the namespace before there is a deployment.
+            return self.answer(403, b"Forbidden")
+        if planned == "stalled":
+            # Central accepts the request, and the deployment stays as it is.
+            return self.answer(204)
+        if planned == "unfinished":
+            self.wfile.write(b"HTTP/1.1 202 Accepted\r\nContent-Length: 500\r\n\r\n{")
+            return fake.waiting.wait(30)
         if planned != "lost before":
             reply = getattr(self, kind)(fake, query, body, part)
         if planned in ("lost before", "lost after"):
@@ -188,6 +202,7 @@ class Handler(http.server.BaseHTTPRequestHandler):
     def published(self, fake, query, *_):
         if (query["namespace"], query["version"]) != ("io.github.nick-cobra", VERSION):
             fake.problems.append("asked about another namespace or version")
+        fake.asked.append(query["name"])
         # True, or the name of the only module that is public.
         return 200, json.dumps({"published": fake.published in (True, query["name"])}).encode()
 
@@ -200,6 +215,24 @@ class Handler(http.server.BaseHTTPRequestHandler):
         return 204, b""
 
     do_GET = do_POST = do_DELETE = handle_request
+
+
+# Runs the command in a new process, with the fake server, another account and a maintainer who types the version.
+COMMAND = f"""
+import pwd, sys, types
+from pathlib import Path
+import http.client
+import central_release, central_release_test
+servers, port, account, *arguments = sys.argv[1:]
+central_release_test.ReleaseTestCase.servers = Path(servers)
+http.client.HTTPConnection.connect = central_release_test.connect
+address = "http://127.0.0.1:" + port
+central_release.Central.__init__.__defaults__ = address + "/api", address + "/maven2"
+pwd.getpwuid = lambda _: types.SimpleNamespace(pw_dir=account)
+central_release.ask = lambda _: "{VERSION}"
+sys.argv = ["central_release.py", *arguments]
+central_release.main()
+"""
 
 
 class Crash(BaseException):
@@ -263,7 +296,7 @@ class ReleaseTestCase(unittest.TestCase):
                 # ZipInfo has a fixed time, so only the build's number changes the bytes.
                 name = f"{central_files.GROUP_PATH}/{module}/{VERSION}/{module}-{VERSION}.pom"
                 archive.writestr(zipfile.ZipInfo(name), f"{module} build {self.builds}")
-        return COMMIT, central_files.bundle_files(workspace / "bundle.zip")
+        return COMMIT
 
     def prepare(self, key=KEY):
         self.release().prepare(key, self.build)
@@ -347,6 +380,35 @@ class RefusalTest(ReleaseTestCase):
         self.fake.published = True
         self.assert_stops(self.publish, "already on Maven Central")
         self.assertEqual(self.builds, 1)
+
+    def test_each_module_is_asked_about(self):
+        # Written out, so that a module that the command forgets is missed here.
+        modules = [f"cobra-{family}{target}" for family in ("ui", "navigation")
+                   for target in ("", "-android", "-iosarm64", "-iossimulatorarm64")]
+        self.prepare()
+        self.assertEqual(sorted(self.fake.asked), sorted(modules))
+        for module in modules:
+            self.fake.published = module
+            with self.subTest(module):
+                for action in (self.prepare, self.upload):
+                    self.assert_stops(action, "already on Maven Central")
+
+    def test_prepare_looks_again_after_the_maintainer_answers(self):
+        def public(_):
+            self.fake.published = True
+
+        def back(deployment):
+            self.fake.deployments[deployment_id(1)] = deployment
+
+        for event, message in ((public, "already on Maven Central"), (back, "Central still has")):
+            with self.subTest(event.__name__):
+                self.start()
+                self.prepare()
+                self.upload()
+                deployment, release = self.fake.deployments.pop(deployment_id(1)), self.release()
+                release.confirm = lambda _: event(deployment) or "none"
+                self.assert_stops(lambda: release.prepare(KEY, self.build), message)
+                self.assertEqual(self.builds, 1)
 
     def test_a_public_version_without_a_record_needs_a_new_version(self):
         self.fake.published = True
@@ -462,7 +524,7 @@ class RefusalTest(ReleaseTestCase):
         self.publish()
         path, content = sorted(self.fake.public.items())[0]
         del self.fake.public[path]
-        self.assert_stops(self.finish, f"(?s)be read:\n{path}\n.*FAILED: drop it there.*after a day, use a new version")
+        self.assert_stops(self.finish, f"(?s)not public:\n{path}\n.*FAILED: drop it there.*after a day, use a new")
         self.fake.public[path] = content + b"changed"
         self.assert_stops(self.finish, f"use a new one:\n{path}")
         self.fake.public[path] = content
@@ -471,7 +533,7 @@ class RefusalTest(ReleaseTestCase):
         (first, *_, last), download = self.record()["files"], Central.public_file
 
         for found, message in ((b"other", f"use a new one:\n{first}"),
-                               (None, f"(?s)could not be read:\n{first}\nno answer\n.*after a day, use a new version")):
+                               (None, f"(?s)not public:\n{first}\nThese .* not be read.*\nno answer\n.*after a day")):
             def broken(central, name):
                 if name == last:
                     raise Unclear("no answer")
@@ -481,6 +543,10 @@ class RefusalTest(ReleaseTestCase):
                 self.assert_stops(self.finish, message)
         with mock.patch.object(central_release.OPENER, "open", side_effect=ValueError("bad redirect")):
             self.assert_stops(self.finish, "bad redirect")
+        with self.assertRaises(Stop) as caught, mock.patch.object(Central, "public_file", side_effect=Unclear("no")):
+            self.finish()
+        self.assertIn("does not mean that they are missing", str(caught.exception))
+        self.assertNotIn("new version", str(caught.exception))
         # A part of a file is not a different file.
         for status, message in ((204, "is not clear"), (206, "answered 206"), (500, "answered 500")):
             self.fake.answers["public"] = status
@@ -489,12 +555,68 @@ class RefusalTest(ReleaseTestCase):
         self.assert_stops(self.finish, "answered 302")
         self.assertEqual(self.fake.redirected, [])
 
+    def test_finish_does_not_trust_a_damaged_record(self):
+        self.prepare()
+        self.upload()
+        self.publish()
+        directory = self.state / VERSION / "attempt-1"
+        record, bundle = self.record(), (directory / "bundle.zip").read_bytes()
+        some = dict(list(record["files"].items())[1:])
+        empty = b"PK\5\6" + bytes(18)
+        for files, content, sha256 in (
+                ({}, bundle, record["sha256"]), (some, bundle, record["sha256"]),
+                (record["files"], bundle + b"more", record["sha256"]), ({}, empty, hashlib.sha256(empty).hexdigest())):
+            (directory / "record.json").write_text(json.dumps({**record, "files": files, "sha256": sha256}))
+            (directory / "bundle.zip").write_bytes(content)
+            self.assert_stops(self.finish, "does not fit its bundle.zip")
+
+    def test_finish_compares_with_the_bundle_that_is_public(self):
+        self.prepare()
+        self.upload()
+        earlier = self.fake.deployments.pop(deployment_id(1))
+        self.answers = ["none"]
+        self.prepare()
+        # The earlier deployment is there again, and the maintainer published it in the portal.
+        self.fake.deployments[deployment_id(1)] = {**earlier, "states": ["PUBLISHED"]}
+        self.assert_stops(self.prepare, "Central is publishing .*attempt-1.* Next: finish")
+        self.fake.publish(earlier["content"])
+        self.finish()
+        self.assertIn("the recorded bundle of attempt 1", self.said[-1])
+
 
 class ProblemTest(ReleaseTestCase):
     """Each row of the ticket's second table."""
 
+    def test_an_account_without_rights_is_refused_once(self):
+        self.prepare()
+        self.fake.answers["upload"] = "denied"
+        with self.assertRaisesRegex(Stop, "Central answered 403"):
+            self.upload()
+        self.assertEqual((len(self.fake.uploads), self.fake.deployments), (1, {}))
+        self.assert_stops(self.upload, "Look in the Central Portal")
+
+    def test_central_can_accept_the_request_and_not_publish(self):
+        self.prepare()
+        self.upload()
+        self.fake.answers["publish"] = "stalled"
+        self.publish()
+        self.assertRegex(self.said[-1], "accepted the request .*after an hour, do what finish says")
+        self.assertEqual(self.fake.deployments[deployment_id(1)]["states"], ["VALIDATED"])
+        self.assert_stops(self.finish, "(?s)not public.*VALIDATED: publish it there")
+        self.assert_stops(self.publish, "never sent again.*VALIDATED: publish it there")
+        self.fake.publish(self.fake.deployments[deployment_id(1)]["content"])
+        self.finish()
+
+    def test_a_form_that_cannot_be_made_is_no_upload(self):
+        self.prepare()
+        with mock.patch.object(Central, "upload_form", side_effect=MemoryError), self.assertRaises(MemoryError):
+            self.upload()
+        self.assertFalse(self.record()["uploadStarted"])
+        self.upload()
+
     def test_an_interrupted_upload_is_never_repeated(self):
-        for interruption in ("lost before", "lost after", "malformed", 201, 401, 403, 500, b"OK"):
+        for interruption in ("lost before", "lost after", "malformed", 201, 401, 403, 500, b"OK",
+                             f"\u00a0{deployment_id(1)}\u2003".encode(), f" {deployment_id(1)}".encode()):
             with self.subTest(interruption):
                 self.start()
                 self.prepare()
@@ -753,11 +875,12 @@ class GuardTest(ReleaseTestCase):
             self.fake.answers["status"] = wrong
             for action in (self.upload, self.publish):
                 with self.subTest(wrong, action=action.__name__):
-                    self.assert_stops(action, f"does not describe.*for {right['deploymentName']}. If|not a JSON object",
+                    self.assert_stops(action,
+                                      f"does not describe.*for {right['deploymentName']}, and|not a JSON object",
                                       Unclear)
         self.fake.answers["status"] = {**right, "errors": {"pkg": ["a reason"]}}
         for action in (self.upload, self.publish):
-            self.assert_stops(action, "also that it has errors.* run finish.* use a new version", Unclear)
+            self.assert_stops(action, "also that it has errors.*follow docs/releasing.md", Unclear)
         for wrong in ({"published": "no"}, {"published": False, "version": "0.2.2"},
                       {"published": False, "namespace": "com.example"}, {"published": False, "name": "other"}):
             self.fake.answers = {"published": wrong}
@@ -793,7 +916,7 @@ class GuardTest(ReleaseTestCase):
             self.fake.error = text
             for action in (self.prepare, self.upload):
                 with self.subTest(text, action=action.__name__):
-                    self.assert_stops(action, "(?s)Central answered 404.* run finish.* use a new version", Unclear)
+                    self.assert_stops(action, "(?s)Central answered 404.*follow docs/releasing.md", Unclear)
         self.assertEqual(self.release().records(), records)
         for text in (b'{"error": {"message": "Deployment not found"}}', json.dumps(GONE).encode(),
                      json.dumps({**GONE, "message": f"Deployment {deployment_id(1)} not found"}).encode()):
@@ -840,7 +963,7 @@ class GuardTest(ReleaseTestCase):
         self.upload()
         self.fake.answers["status"] = {"deploymentId": deployment_id(1), "deploymentName": self.record()["name"],
                                        "deploymentState": "VALIDATED", "httpStatus": 500}
-        advice = " run finish.* use a new version"
+        advice = "does not show the state .*follow docs/releasing.md for the state there"
         self.assert_stops(self.publish, f"a success and an error.*{advice}", Unclear)
         for unusable, message in ((b"[]", "not a JSON object"), ("two lengths", "is not clear"),
                                   (b"\xff", "No complete answer"), (202, "answered 202, expected 200")):
@@ -852,7 +975,62 @@ class GuardTest(ReleaseTestCase):
             self.fake.answers["status"] = outage
             with self.subTest(outage), self.assertRaises(Unclear) as caught:
                 self.publish()
-            self.assertNotIn("new version", str(caught.exception))
+            self.assertNotIn("docs/releasing.md", str(caught.exception))
+        # The rest of an answer that is refused is not waited for.
+        self.fake.answers["status"] = "unfinished"
+        self.addCleanup(self.fake.waiting.set)
+        started = time.monotonic()
+        self.assert_stops(self.publish, "answered 202, expected 200", Unclear)
+        self.assertLess(time.monotonic() - started, 20)
+
+    def test_the_text_of_a_failed_request_is_not_shown(self):
+        escaped = '{"a": "\\u0073ecret-password"}'
+        for error in (OSError(escaped), urllib.error.URLError(ConnectionRefusedError(escaped)), ValueError(escaped)):
+            with self.subTest(error), mock.patch.object(central_release.OPENER, "open", side_effect=error):
+                with self.assertRaises(Unclear) as caught:
+                    signed_in().status(deployment_id(1), "name")
+                self.assertNotIn("password", str(caught.exception))
+        self.assertIsInstance(caught.exception, Unclear)
+        with mock.patch.object(central_release.OPENER, "open", side_effect=urllib.error.URLError(TimeoutError())):
+            with self.assertRaisesRegex(Unclear, "TimeoutError"):
+                signed_in().status(deployment_id(1), "name")
+
+    def test_fresh_processes_read_what_was_really_saved(self):
+        """The whole command with the real disk, once for each process, as a maintainer runs it."""
+        account = self.root / "account"
+        (account / ".cobra-ui").mkdir(parents=True)
+        (account / ".cobra-ui/central").symlink_to(self.state)
+        token = account / ".cobra-ui/central-token"
+        token.write_text("user\nsecret-password\n")
+        token.chmod(0o600)
+
+        def run(command):
+            process = subprocess.run([sys.executable, "-c", COMMAND, str(self.servers), str(self.port), str(account),
+                                      "--version", VERSION, command], cwd=Path(__file__).parent, text=True,
+                                     stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
+            return process.returncode, process.stdout
+
+        with mock.patch.object(central_release, "sync_descriptor", SYNC_DESCRIPTOR):
+            self.prepare()
+        self.fake.states = ["VALIDATED"]
+        self.fake.answers["upload"] = "lost after"
+        for _ in range(2):
+            code, said = run("upload")
+            self.assertEqual((code, len(self.fake.uploads)), (1, 1))
+            self.assertIn("The upload was started", said)
+        self.fake.answers.clear()
+        self.fake.deployments.clear()
+        self.answers = ["none"]
+        self.prepare()
+        self.assertEqual(run("upload")[0], 0)
+        self.fake.answers["publish"] = "lost after"
+        for _ in range(2):
+            code, said = run("publish")
+            self.assertEqual((code, len(self.fake.publish_requests)), (1, 1))
+            self.assertIn("Publication was requested", said)
+        code, said = run("finish")
+        self.assertEqual(code, 0, said)
+        self.assertIn("public files of", said)
 
     def test_no_answer_with_two_lengths_is_used(self):
         self.prepare()
@@ -1070,6 +1248,41 @@ class ReviewedCommitTest(unittest.TestCase):
 
     def test_the_commit_of_the_checkout_is_exported(self):
         self.assertEqual(self.export(), (self.reviewed, "reviewed"))
+
+    def test_the_recorded_bundle_is_built_from_the_reviewed_commit(self):
+        """The real way from the checkout to the record. Only GnuPG, the Gradle build and Central are stand-ins."""
+        (self.public / "verify_packaging.py").write_text(
+            "import pathlib, sys\n"
+            "maven = pathlib.Path(sys.argv[sys.argv.index('--output') + 1]) / 'maven'\n"
+            "maven.mkdir(parents=True)\n"
+            "(maven / 'built').write_text(pathlib.Path(__file__).with_name('file').read_text())\n")
+        self.git(self.public, "add", "verify_packaging.py")
+        reviewed = self.commit(self.public, "to be published")
+        self.git(self.checkout, "pull", "--quiet")
+        self.commit(self.public, "later again")
+        tools = self.root / "tools"
+        tools.mkdir()
+        (tools / "gpg").write_text(f"#!/bin/sh\necho 'fpr:::::::::{KEY}:'\n")
+        (tools / "gpg").chmod(0o755)
+
+        def pack(repository, version, key, workspace):
+            self.assertEqual((version, key), (VERSION, KEY))
+            (workspace / "repository").mkdir()
+            with zipfile.ZipFile(workspace / "bundle.zip", "w") as archive:
+                archive.write(repository / "built", "built")
+
+        state = self.root / "state"
+        central = mock.Mock(is_published=lambda *_: False)
+        release = Release(VERSION, state, central, say=lambda _: None)
+        release.directory.mkdir(parents=True)
+        with mock.patch.dict(os.environ, PATH=f"{tools}:{os.environ['PATH']}"), \
+                mock.patch.object(central_files, "create_bundle", pack):
+            release.prepare(KEY, lambda workspace: central_release.build_bundle(
+                self.checkout, VERSION, KEY, "gradle", workspace))
+        record, bundle = release.current(), state / VERSION / "attempt-1/bundle.zip"
+        self.assertEqual((record["commit"], record["sha256"]), (reviewed, central_files.digest(bundle)))
+        self.assertEqual(record["files"], {"built": hashlib.sha256(b"to be published").hexdigest()})
+        self.assertEqual(sorted(path.name for path in bundle.parent.iterdir()), ["bundle.zip", "record.json"])
 
     def test_changes_and_unreviewed_commits_are_refused(self):
         self.commit(self.checkout, "not reviewed")

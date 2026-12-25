@@ -67,11 +67,11 @@ Publishing is final: a version on Central can never be changed or removed. Each 
 1. `python3 central_release.py --version X.Y.Z prepare --key FINGERPRINT` builds that commit, signs the files, checks them and records the bundle in `~/.cobra-ui/central`: its SHA-256, the commit and the hash of each file. It uploads nothing.
 2. `… upload` sends the recorded bundle to Central once and waits until Central has checked it. Nothing becomes public. If you stop the command while it waits, run it again: it only asks.
 3. `… publish` publishes the bundle after you type the version.
-4. `… finish` compares every public file with the recorded hashes. New files can take a while to appear. Run it again until it passes.
+4. `… finish` compares every public file with the recorded hashes. New files can take a while to appear, so run it again while it lists files as not public or not readable. If files are still missing after an hour, look at the state in the Central Portal: Central can accept the request and not start. If a file differs, stop: that version cannot be repaired, and the next one needs a new number.
 
 The command sends an upload and a publish request only once. It saves that it is about to send one before it does. So when something goes wrong, **first run the same command again**: it reads the record and says what to do. You do the rest in the [Central Portal](https://central.sonatype.com/publishing/deployments), where a deployment has the bundle's name that the command shows.
 
-While the command does not say that publication was requested, first look at the state in the Central Portal. `PUBLISHING` or `PUBLISHED` means that it was published there: run `finish` until it passes, and use a new version if files are still missing after a day. In every other state:
+While the command does not say that publication was requested, first look at the state in the Central Portal. `PUBLISHING` or `PUBLISHED` means that it was published there: run `finish` until every file is public, and use a new version if files are still missing after a day. In every other state:
 
 | What happened | What to do |
 | --- | --- |
@@ -88,8 +88,8 @@ Once the command says that publication was requested, `prepare` always refuses t
 | --- | --- |
 | `VALIDATED` | Publish it there, then `finish`. Or drop it and use a new version |
 | `FAILED` | Drop it and use a new version |
-| `PUBLISHING` or `PUBLISHED` | Run `finish` until it passes. If files are still missing after a day, use a new version |
-| Not there | Run `finish` until it passes. If files are still missing after a day, use a new version |
+| `PUBLISHING` or `PUBLISHED` | Run `finish` until every file is public. If files are still missing after a day, use a new version |
+| Not there | Run `finish` until every file is public. If files are still missing after a day, use a new version |
 
 If `finish` finds a public file that differs, do not repair this version. Use a new one.
 

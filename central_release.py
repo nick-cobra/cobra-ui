@@ -198,11 +198,12 @@ class Central:
     def request(self, *arguments, **options):
         try:
             return self.send(*arguments, **options)
-        except (OSError, http.client.IncompleteRead) as error:
-            raise Unclear(self.hide(f"No complete answer from Central: {error}")) from None
-        except (ValueError, http.client.HTTPException) as error:
-            # Its text can repeat a part of the answer.
-            raise Unusable(f"No complete answer from Central: {type(error).__name__}") from None
+        except (OSError, ValueError, http.client.HTTPException) as error:
+            kind = Unclear if isinstance(error, (OSError, http.client.IncompleteRead)) else Unusable
+            cause = getattr(error, "reason", None)
+            # Only the type, because the text can repeat a part of the answer.
+            name = type(cause if isinstance(cause, Exception) else error).__name__
+            raise kind(f"No complete answer from Central: {name}") from None
 
     def send(self, method, path, query=None, body=None, content_type=None, expect=200):
         url = f"{self.api}/{path}" + (f"?{urllib.parse.urlencode(query)}" if query else "")
@@ -212,10 +213,9 @@ class Central:
             headers["Content-Type"] = content_type
         try:
             with OPENER.open(urllib.request.Request(url, body, headers, method=method), timeout=600) as answer:
-                content = answer.read().decode()
                 if answer.status != expect:
                     raise Unusable(f"Central answered {answer.status}, expected {expect}")
-                return content
+                return answer.read().decode()
         except urllib.error.HTTPError as error:
             with error:
                 content = error.read()
@@ -237,15 +237,19 @@ class Central:
             raise Unusable("Central's answer is a success and an error")
         return data
 
-    def upload(self, name, bundle):
+    @staticmethod
+    def upload_form(name, bundle):
+        """The upload's body and its type, ready before the record says that the upload was started."""
         boundary = hashlib.sha256(name.encode()).hexdigest()
         body = b"".join((
             f'--{boundary}\r\nContent-Disposition: form-data; name="bundle"; filename="bundle.zip"\r\n'
             "Content-Type: application/octet-stream\r\n\r\n".encode(),
             bundle, f"\r\n--{boundary}--\r\n".encode(),
         ))
-        return self.request("POST", "upload", {"name": name, "publishingType": "USER_MANAGED"}, body,
-                            f"multipart/form-data; boundary={boundary}", expect=201).strip()
+        return body, f"multipart/form-data; boundary={boundary}"
+
+    def upload(self, name, form):
+        return self.request("POST", "upload", {"name": name, "publishingType": "USER_MANAGED"}, *form, expect=201)
 
     def status(self, deployment, name):
         """The deployment's description, or None when Central has no such deployment."""
@@ -254,8 +258,8 @@ class Central:
         except Unusable as error:
             if isinstance(error, Missing) and says_deployment_is_gone(error.content, deployment):
                 return None
-            raise Unclear(f"{error}. If this does not change, look in the Central Portal for {name}. {DROP_THERE}, "
-                          "and use a new version") from None
+            raise Unclear(f"{error}. This does not show the state of the deployment. If it does not change, look in "
+                          f"the Central Portal for {name}, and follow docs/releasing.md for the state there") from None
 
     def described(self, deployment, name):
         answer = self.json("POST", "status", {"id": deployment})
@@ -415,10 +419,8 @@ class Release:
                 f"Look in the Central Portal for {record['name']}. {DROP_THERE}. "
                 "Then the next step is prepare")
 
-    def prepare(self, key, build):
-        records = self.records()
-        for record in records:
-            self.stop_if_requested(record)
+    def stop_if_there(self, records):
+        """Refuse while the version is public, or Central still has an earlier deployment."""
         self.stop_if_public()
         for record in records:
             answer = record["deployment"] and self.central.status(record["deployment"], record["name"])
@@ -428,18 +430,27 @@ class Release:
                 raise Stop(f"Central still has {record['name']}: {explain(answer)}\n"
                            "Drop it in the Central Portal. Next: prepare. If Central still has it after that, use a "
                            "new version")
+
+    def prepare(self, key, build):
+        records = self.records()
+        for record in records:
+            self.stop_if_requested(record)
+        self.stop_if_there(records)
         if any(record["uploadStarted"] for record in records):
             self.say(f"An earlier upload of {self.version} was started. Look in the Central Portal for every "
                      f"deployment of {self.version}. {DROP_THERE}")
             if self.confirm("Type 'none' when the Central Portal shows none: ").strip() != "none":
                 raise Stop("Not confirmed. Nothing was prepared")
+            # The maintainer may have taken a long time to answer.
+            self.stop_if_there(records)
         number = len(records) + 1
         # Until the rename below, an interrupted build is no attempt.
         workspace = self.directory / "preparing"
         shutil.rmtree(workspace, ignore_errors=True)
         workspace.mkdir()
-        commit, files = build(workspace)
+        commit = build(workspace)
         sha256 = central_files.digest(workspace / "bundle.zip")
+        files = central_files.bundle_files(workspace / "bundle.zip")
         if any(record["uploadStarted"] and record["sha256"] == sha256 for record in records):
             raise Stop("This is the same bundle as an earlier one, and a bundle is never sent twice")
         sync(workspace / "bundle.zip")
@@ -461,12 +472,14 @@ class Release:
             bundle = (self.path(record) / "bundle.zip").read_bytes()
             if hashlib.sha256(bundle).hexdigest() != record["sha256"]:
                 raise Stop("The file bundle.zip is not the recorded bundle. Nothing was sent. Next: prepare")
+            form = self.central.upload_form(record["name"], bundle)
             try:
                 self.save(record, uploadStarted=True)
-                # The case of a UUID's letters means nothing.
-                deployment = self.central.upload(record["name"], bundle).lower()
-                if not re.fullmatch(r"[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}", deployment):
+                answer = self.central.upload(record["name"], form)
+                if not re.fullmatch(r"[0-9a-fA-F]{8}(-[0-9a-fA-F]{4}){3}-[0-9a-fA-F]{12}(\r?\n)?", answer):
                     raise Unclear("Central's answer to the upload is not a deployment ID")
+                # The case of a UUID's letters means nothing.
+                deployment = answer.strip().lower()
                 self.say(f"Uploaded as deployment {deployment}. Central checks it and publishes nothing")
                 self.save(record, deployment=deployment)
             except INTERRUPTIONS as error:
@@ -516,43 +529,65 @@ class Release:
             record = self.current()
             advice = self.requested(record) if record["publishRequested"] else "Nothing was sent. Next: publish"
             raise Stop(f"{str(error) or 'Stopped'}\n{advice}") from None
-        self.say("Central is publishing the version. Next: finish. New files can take a while to appear")
+        self.say("Central accepted the request to publish the version. Next: finish. New files can take a while to "
+                 "appear. If files are still missing after an hour, do what finish says about the Central Portal")
 
     def finish(self):
         """Compare the public files with the recorded ones."""
         if not self.records():
             raise Stop(f"This account has no record of {self.version}. Run finish on the Mac and account that "
                        "prepared it")
-        record = self.current()
-        missing, different = [], []
-        for path, sha256 in record["files"].items():
-            try:
-                content = self.central.public_file(path)
-            except Unclear as error:
-                missing.append(str(error))
-                continue
-            if content is None:
-                missing.append(path)
-            elif hashlib.sha256(content).hexdigest() != sha256:
-                different.append(path)
-        if different:
+        public = {}
+
+        def differs(path, sha256):
+            if path not in public:
+                try:
+                    content = self.central.public_file(path)
+                    public[path] = content and hashlib.sha256(content).hexdigest()
+                except Unclear as error:
+                    public[path] = error
+            return isinstance(public[path], str) and public[path] != sha256
+
+        # An earlier bundle can have been published in the Central Portal.
+        for record in reversed(self.records()):
+            if not any([differs(path, sha256) for path, sha256 in record["files"].items()]):
+                break
+        else:
+            record = self.current()
             raise Stop("These public files are not the recorded ones. Do not repair this version, use a new one:\n"
-                       + "\n".join(different))
+                       + "\n".join(path for path, sha256 in record["files"].items() if differs(path, sha256)))
+        bundle = self.path(record) / "bundle.zip"
+        if not record["files"] or central_files.digest(bundle) != record["sha256"] \
+                or central_files.bundle_files(bundle) != record["files"]:
+            raise Stop(f"The record in {bundle.parent} does not fit its bundle.zip, so nothing is proven. Restore this "
+                       "directory from a backup. Next: finish")
+        missing = [path for path in record["files"] if public[path] is None]
+        unreadable = [str(public[path]) for path in record["files"] if isinstance(public[path], Unclear)]
+        if missing or unreadable:
+            raise Stop(self.unfinished(record, missing, unreadable))
+        self.say(f"All {len(record['files'])} public files of {self.version} match the recorded bundle of attempt "
+                 f"{record['attempt']}")
+
+    def unfinished(self, record, missing, unreadable):
+        """What the maintainer does while not every file is public."""
+        listed = ""
         if missing:
-            if record["publishRequested"]:
-                advice = self.requested(record) + "."
-            elif record["uploadStarted"] and not record["deployment"]:
-                advice = self.interrupted_upload(record) + "."
-            else:
-                advice = ("This command has not requested publication. If the version was not published in the Central "
-                          "Portal either, the next step is upload. It sends a new bundle, or shows the state of one "
-                          "that was sent, and then names the next step.")
-            listed = "\n".join(missing)
-            raise Stop(f"These files are not public, or could not be read:\n{listed}\n{advice} "
-                       "If upload or the Central Portal says that Central is publishing it, do nothing else and run "
-                       "finish again later. If a published version still misses files "
-                       "after a day, use a new version")
-        self.say(f"All {len(record['files'])} public files of {self.version} match the recorded bundle")
+            listed += "These files are not public:\n" + "\n".join(missing) + "\n"
+        if unreadable:
+            listed += "These files could not be read, which does not mean that they are missing:\n"
+            listed += "\n".join(unreadable) + "\n"
+        if record["uploadStarted"] and not record["deployment"]:
+            return f"{listed}{self.interrupted_upload(record)}."
+        if not missing:
+            return f"{listed}Run finish again later. If this does not change, look whether {PUBLIC} opens in a browser"
+        if record["publishRequested"]:
+            advice = self.requested(record) + "."
+        else:
+            advice = ("This command has not requested publication. If the version was not published in the Central "
+                      "Portal either, the next step is upload. It sends a new bundle, or shows the state of one "
+                      "that was sent, and then names the next step.")
+        return (f"{listed}{advice} If upload or the Central Portal says that Central is publishing it, do nothing else "
+                "and run finish again later. If a published version still misses files after a day, use a new version")
 
 
 def export_reviewed(source, directory):
@@ -592,10 +627,10 @@ def build_bundle(source, version, key, gradle, workspace):
     commit = export_reviewed(source, exported)
     subprocess.run([sys.executable, str(exported / "verify_packaging.py"), "--check-contracts", "--version", version,
                     "--gradle", gradle, "--output", str(verified)], check=True)
-    files = central_files.create_bundle(verified / "maven", version, key, workspace)
+    central_files.create_bundle(verified / "maven", version, key, workspace)
     for directory in (exported, verified, workspace / "repository"):
         shutil.rmtree(directory)
-    return commit, files
+    return commit
 
 
 def ask(question):
