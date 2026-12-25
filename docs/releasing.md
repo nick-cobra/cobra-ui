@@ -80,7 +80,7 @@ While the command does not say that publication was requested, first look at the
 | A checked bundle should not be published, or the signing key changed | Drop the deployment, then `prepare` again |
 | Central keeps giving an answer that the command cannot use, or still has a deployment that you dropped | Drop the deployment if it is there, and use a new version |
 
-After an upload was started, `prepare` asks you to confirm that the Central Portal shows no deployment of this version. Drop every one of them first.
+After an upload was started, `prepare` asks you to confirm that the Central Portal shows no deployment of this version. Drop every one of them first, except one that is `PUBLISHING` or `PUBLISHED`: then stop `prepare` and run `finish`.
 
 Once the command says that publication was requested, `prepare` always refuses this version. The state in the Central Portal decides:
 

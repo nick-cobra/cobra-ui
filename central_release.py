@@ -117,7 +117,8 @@ def are_packages_of(name, purls):
     """Whether every package that Central found in this deployment is ours and has the version in its name."""
     version = name[len("cobra-ui-"):name.index("-attempt-")]
     modules = "|".join(central_files.modules())
-    package = rf"pkg:maven/{re.escape(central_files.GROUP)}/({modules})@{re.escape(version)}([?#].*)?"
+    package = (rf"pkg:maven/{re.escape(central_files.GROUP)}/({modules})@{re.escape(version)}"
+               r"(\?[a-z]+=[\w.-]+(&[a-z]+=[\w.-]+)*)?")
     return purls is None or isinstance(purls, list) and all(
         isinstance(purl, str) and re.fullmatch(package, purl) for purl in purls)
 

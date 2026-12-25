@@ -734,6 +734,8 @@ class GuardTest(ReleaseTestCase):
                       {**right, "purls": ["pkg:maven/io.github.nick-cobra/cobra-ui@0.2.2"]},
                       {**right, "purls": [f"pkg:maven/com.example/cobra-ui@{VERSION}"]},
                       {**right, "purls": [f"pkg:maven/io.github.nick-cobra/other@{VERSION}"]},
+                      *({**right, "purls": [f"pkg:maven/io.github.nick-cobra/cobra-ui@{VERSION}{end}"]}
+                        for end in ("?", "?type", "?type=", "?type=aar&", "#", "-rc1")),
                       {**right, "errors": "none"}, {**right, "errors": {"pkg": 42}},
                       {**right, "deploymentState": "FAILED", "errors": {"pkg": 42}},
                       {**right, "deploymentState": "FAILED", "errors": {"pkg": ["a reason", 42]}},
