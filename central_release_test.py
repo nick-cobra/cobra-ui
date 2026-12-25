@@ -425,15 +425,19 @@ class RefusalTest(ReleaseTestCase):
         # A failed download does not hide a file that differs.
         (first, *_, last), download = self.record()["files"], Central.public_file
 
-        def broken(central, name):
-            if name == last:
-                raise Unclear("no answer")
-            return b"other" if name == first else download(central, name)
+        for found, message in ((b"other", f"use a new one:\n{first}"),
+                               (None, f"(?s)not public:\n{first}\nno answer\n.*after a day, use a new version")):
+            def broken(central, name):
+                if name == last:
+                    raise Unclear("no answer")
+                return found if name == first else download(central, name)
 
-        with mock.patch.object(Central, "public_file", broken):
-            self.assert_stops(self.finish, f"use a new one:\n{first}")
-        self.fake.answers["public"] = 500
-        self.assert_stops(self.finish, "answered 500", Unclear)
+            with mock.patch.object(Central, "public_file", broken):
+                self.assert_stops(self.finish, message)
+        # A part of a file is not a different file.
+        for status in (204, 206, 500):
+            self.fake.answers["public"] = status
+            self.assert_stops(self.finish, f"answered {status}", Unclear)
 
 
 class ProblemTest(ReleaseTestCase):
@@ -450,7 +454,8 @@ class ProblemTest(ReleaseTestCase):
                 sent = len(self.fake.uploads)
                 self.fake.answers.clear()
                 self.assert_stops(self.upload, f"Look in the Central Portal for {self.record()['name']} and drop it")
-                self.assert_stops(self.publish, f"Look in the Central Portal for {self.record()['name']} and drop it")
+                for action in (self.publish, self.finish):
+                    self.assert_stops(action, f"Look in the Central Portal for {self.record()['name']} and drop it")
                 self.assertEqual(len(self.fake.uploads), sent)
                 # The maintainer drops what the portal shows.
                 self.fake.deployments.clear()
@@ -703,6 +708,13 @@ class GuardTest(ReleaseTestCase):
         escaped = json.dumps({"a": ["secret-password"]}).replace("s", "\\u0073")
         self.assertEqual(json.loads(Central(TOKEN).hide(escaped)), {"a": ["[hidden]"]})
         self.assertEqual(Central(TOKEN).hide("one\n\x1b[2Jtwo\r"), "one\n?[2Jtwo?")
+        # Deeper than Python reads.
+        self.fake.error = b"[" * 100_000
+        for planned in (500, b"[" * 100_000):
+            self.fake.answers["published"] = planned
+            with self.assertRaises(Unclear):
+                self.upload()
+        self.assertEqual(Central(TOKEN).hide("[" * 100_000), "[" * 100_000)
         # The same in a broken first line.
         self.fake.line = escaped
         self.fake.answers["published"] = "malformed"
@@ -785,8 +797,11 @@ class GuardTest(ReleaseTestCase):
         with mock.patch("sys.stdin", io.StringIO(VERSION)), self.assertRaisesRegex(Stop, "Run it in a terminal"):
             central_release.ask("")
         terminal = mock.Mock(isatty=lambda: True)
-        with mock.patch("sys.stdin", terminal), mock.patch("builtins.input", return_value=VERSION):
+        with mock.patch("sys.stdin", terminal), mock.patch("builtins.input", side_effect=(VERSION, EOFError)):
             self.assertEqual(central_release.ask(""), VERSION)
+            # Ctrl-D.
+            with self.assertRaisesRegex(Stop, "Not confirmed. Nothing was sent"):
+                central_release.ask("")
 
     def test_the_command_asks_the_terminal_and_finish_needs_no_token(self):
         used = []

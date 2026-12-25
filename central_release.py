@@ -73,7 +73,7 @@ def read_token(path):
 def is_json(text):
     try:
         json.loads(text)
-    except ValueError:
+    except (ValueError, RecursionError):
         return False
     return True
 
@@ -99,7 +99,7 @@ class Central:
 
     def hide(self, text):
         """Central's answers are shown to the maintainer, so none of them may repeat the token."""
-        with contextlib.suppress(ValueError):
+        with contextlib.suppress(ValueError, RecursionError):
             # JSON can write any character as an escape, which would hide the token from the search.
             text = json.dumps(self.hide_in(json.loads(text)), ensure_ascii=False)
         text = self.hide_in(text)
@@ -148,7 +148,7 @@ class Central:
     def json(self, *arguments, **options):
         try:
             data = json.loads(self.request(*arguments, **options), object_pairs_hook=unique, parse_constant=refuse)
-        except ValueError:
+        except (ValueError, RecursionError):
             data = None
         if not isinstance(data, dict):
             raise Unclear("Central's answer is not a JSON object")
@@ -188,6 +188,8 @@ class Central:
         """The public bytes of PATH, read without the token, or None when it is not there."""
         try:
             with urllib.request.urlopen(f"{self.public}/{path}", timeout=120) as answer:
+                if answer.status != 200:
+                    raise Unclear(f"{path}: the public repository answered {answer.status}")
                 return answer.read()
         except urllib.error.HTTPError as error:
             with error:
@@ -434,15 +436,19 @@ class Release:
         if different:
             raise Stop("These public files are not the recorded ones. Do not repair this version, use a new one:\n"
                        + "\n".join(different))
+        if missing:
+            if record["publishRequested"]:
+                advice = f"If the Central Portal still shows {record['name']} as VALIDATED, publish it there."
+            elif record["uploadStarted"] and not record["deployment"]:
+                advice = self.interrupted_upload(record) + "."
+            else:
+                advice = ("This command has not requested publication. If you did not publish it in the Central Portal "
+                          "either, the next step is upload, and then publish.")
+            listed = "\n".join(missing + problems)
+            raise Stop(f"These files are not public:\n{listed}\n{advice} If Central is publishing it, run finish again "
+                       "later. If a published version still misses files after a day, use a new version")
         if problems:
             raise Unclear("\n".join(problems))
-        if missing:
-            advice = (f"If the Central Portal still shows {record['name']} as VALIDATED, publish it there"
-                      if record["publishRequested"] else
-                      "This command has not requested publication. If you did not publish it in the Central Portal "
-                      "either, the next step is upload, and then publish")
-            raise Stop(f"These files are not public:\n{chr(10).join(missing)}\n{advice}. If Central is publishing "
-                       "it, run finish again later. If a published version still misses files after a day, use a new version")
         self.say(f"All {len(record['files'])} public files of {self.version} match the recorded bundle")
 
 
@@ -485,7 +491,10 @@ def ask(question):
     """The maintainer's answer. A pipe or a file cannot confirm anything."""
     if not sys.stdin.isatty():
         raise Stop("This step needs an answer from you. Run it in a terminal")
-    return input(question)
+    try:
+        return input(question)
+    except EOFError:
+        raise Stop("Not confirmed. Nothing was sent") from None
 
 
 def main():
