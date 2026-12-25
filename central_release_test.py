@@ -736,8 +736,9 @@ class GuardTest(ReleaseTestCase):
                 self.assertEqual(len(writes), 1)
                 self.fake.deployments.clear()
                 self.fake.published = False
-                self.assert_stops(self.prepare, "may still be published" if state == "PUBLISHING"
-                                  else "already on Maven Central")
+                self.assert_stops(self.prepare, "not retired" if state == "PUBLISHING" else "already on Maven Central")
+                if state == "PUBLISHING":
+                    self.assert_stops(self.release().resolve, "may still be published")
 
     def test_unrecorded_copy_keeps_a_dropped_attempt_from_being_retired(self):
         self.uploaded("VALIDATED")
@@ -930,7 +931,7 @@ class GuardTest(ReleaseTestCase):
 
     def test_newer_state_in_the_list_stops_the_publication(self):
         for recorded in (True, False):
-            for state in ("PUBLISHING", "PUBLISHED", "FAILED"):
+            for state in ("PUBLISHING", "PUBLISHED", *([] if recorded else ["FAILED"])):
                 with self.subTest(recorded=recorded, state=state):
                     self.start()
                     self.uploaded("VALIDATED")
@@ -940,10 +941,11 @@ class GuardTest(ReleaseTestCase):
                     self.answers = [VERSION]
                     with mock.patch.object(Central, "deployments", return_value=listed):
                         self.assert_stops(self.release().publish, "Next: finish" if state == "PUBLISHED" else
-                                          f"{state}: nothing was sent" if recorded else "another deployment")
+                                          f"{state}: nothing was sent" if recorded else
+                                          "may still be published" if state == "PUBLISHING" else "another deployment")
                     self.assertEqual(self.release().published_since() is not None, state == "PUBLISHED")
-                    self.assertEqual(self.record()["deployments"][0]["publishRequested"],
-                                     recorded and state == "PUBLISHING")
+                    self.assertEqual(bool(self.release().publishing()),
+                                     state == "PUBLISHING")
 
     def test_deployment_that_is_listed_but_not_described_is_not_gone(self):
         self.uploaded("VALIDATED")
@@ -1002,24 +1004,64 @@ class GuardTest(ReleaseTestCase):
         late = self.fake.late_upload()
         with self.listed("PUBLISHING"):
             self.release().resolve(found=late)
-        self.assertTrue(self.record()["deployments"][0]["publishRequested"])
+        self.assertEqual(self.release().publishing(), [late])
         self.fake.deployments.clear()
         self.assert_stops(self.prepare, "may still be published")
 
-    def test_drop_stops_when_an_unrecorded_copy_changes(self):
+    def test_drop_stops_at_an_unrecorded_copy(self):
         self.uploaded("FAILED")
         (item,) = self.fake.deployments.values()
-        other = self.fake.add(item["name"], item["content"])
-        self.fake.deployments[other]["state"] = "VALIDATED"
-        release = self.release()
-
-        def confirm(_):
-            self.fake.deployments[other]["state"] = "PUBLISHING"
-            return "attempt 1"
-
-        release.confirm = confirm
-        self.assert_stops(release.drop, "changed in the meantime")
+        self.fake.add(item["name"], item["content"])
+        self.assert_stops(self.release().drop, "Central still has|another deployment")
         self.assertEqual(len(self.fake.deployments), 2)
+
+    def test_retired_deployment_that_comes_back_blocks_the_next_attempt(self):
+        self.uploaded("VALIDATED")
+        known = dict(self.fake.deployments)
+        self.answers = ["attempt 1"]
+        self.release().drop()
+        self.assertTrue(self.record()["retired"])
+        self.fake.deployments.update(known)
+        with mock.patch.object(Central, "deployments", return_value=[]):
+            self.assert_stops(self.prepare, "Central still has deployment")
+        self.fake.deployments.clear()
+        self.prepare()
+        self.fake.deployments.update(known)
+        with mock.patch.object(Central, "deployments", return_value=[]):
+            self.assert_stops(self.release().upload, "Central still has deployment")
+        self.assertNotIn("upload", self.fake.requests[-3:])
+
+    def test_publication_seen_for_an_unknown_deployment_blocks_until_it_fails(self):
+        self.prepare()
+        self.fake.answers["upload"] = "delayed"
+        with self.assertRaises(Unclear):
+            self.release().upload()
+        with self.listed("PUBLISHING", 5):
+            with self.assertRaises(Stop):
+                self.release().status()
+        for action in (self.release().resolve, self.release().status):
+            self.assert_stops(action, "may still be published")
+        failed = {"deploymentId": deployment_id(5), "deploymentName": self.record()["name"],
+                  "deploymentState": "FAILED"}
+        with mock.patch.object(Central, "status", return_value=failed):
+            self.assert_stops(self.release().status, "Central still has deployment")
+        self.release().resolve()
+        self.assertIn("Next: upload", self.said[-1])
+
+    def test_failure_that_only_the_list_shows_waits_for_the_errors(self):
+        self.uploaded("VALIDATED")
+        for action in (self.release().status, self.release().drop):
+            with self.listed("FAILED"), self.assertRaisesRegex(Unclear, "does not show its errors yet"):
+                action()
+
+    def test_failure_that_only_the_list_shows_does_not_end_a_publication(self):
+        self.uploaded("PUBLISHING")
+        self.fake.after_publish = "PUBLISHING"
+        self.release().status()
+        with self.listed("FAILED"), mock.patch.object(Central, "status", side_effect=Unclear("no answer")):
+            with self.assertRaises(Unclear):
+                self.release().describe(self.release().current())
+        self.assertEqual(self.release().publishing(), [deployment_id(1)])
 
     def test_publication_on_an_early_page_counts_whatever_follows(self):
         self.uploaded("VALIDATED")
@@ -1033,6 +1075,10 @@ class GuardTest(ReleaseTestCase):
                     with contextlib.suppress(Unclear):
                         self.release().listed()
                 self.assertIsNotNone(self.release().published_since())
+        pages = [{"deployments": [{**entry, "deploymentState": "PUBLISHING"}], "pageCount": 2}, Unclear("no answer")]
+        with mock.patch.object(Central, "json", side_effect=pages), self.assertRaises(Unclear):
+            self.release().listed()
+        self.assertEqual(self.release().publishing(), [deployment_id(5)])
 
     def test_repeated_entry_keeps_the_state_that_allows_less(self):
         self.uploaded("VALIDATED")
