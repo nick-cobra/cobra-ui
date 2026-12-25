@@ -370,11 +370,11 @@ class RefusalTest(ReleaseTestCase):
         self.prepare()
         self.upload()
         self.fake.answers["publish"] = "lost before"
-        with self.assertRaisesRegex(Stop, "(?s)No complete answer.*as VALIDATED, publish it there"):
+        with self.assertRaisesRegex(Stop, "(?s)No complete answer.*VALIDATED: publish it there"):
             self.publish()
         self.fake.deployments.clear()
         self.answers = ["none"]
-        self.assert_stops(self.prepare, "already requested")
+        self.assert_stops(self.prepare, "Publication was requested")
 
     def test_prepare_needs_a_confirmation_after_an_upload(self):
         self.prepare()
@@ -426,7 +426,7 @@ class RefusalTest(ReleaseTestCase):
         self.publish()
         self.fake.published = None
         for action in (self.publish, self.upload):
-            self.assert_stops(action, "already requested, and the request is never sent again")
+            self.assert_stops(action, "Publication was requested, and the request is never sent again")
 
     def test_finish_needs_every_public_file_as_recorded(self):
         self.prepare()
@@ -436,7 +436,7 @@ class RefusalTest(ReleaseTestCase):
         self.publish()
         path, content = sorted(self.fake.public.items())[0]
         del self.fake.public[path]
-        self.assert_stops(self.finish, f"(?s)could not be read:\n{path}\n.*there. .*after a day, use a new version")
+        self.assert_stops(self.finish, f"(?s)be read:\n{path}\n.*FAILED: drop it there.*after a day, use a new version")
         self.fake.public[path] = content + b"changed"
         self.assert_stops(self.finish, f"use a new one:\n{path}")
         self.fake.public[path] = content
@@ -501,7 +501,7 @@ class ProblemTest(ReleaseTestCase):
                 ("deployment", False, "The upload was started.* Next: prepare"),
                 ("deployment", True, "ID is saved. Next: upload"),
                 ("publishRequested", False, "Nothing was sent. Next: publish"),
-                ("publishRequested", True, "as VALIDATED, publish it there")):
+                ("publishRequested", True, "VALIDATED: publish it there")):
             def full_disk(directory, record):
                 if record[field]:
                     if replaced:
@@ -529,7 +529,7 @@ class ProblemTest(ReleaseTestCase):
             return request(central, method, path, *arguments, **options)
 
         with mock.patch.object(Central, "request", stopped):
-            with self.assertRaisesRegex(Stop, "Stopped\n.*as VALIDATED, publish it there"):
+            with self.assertRaisesRegex(Stop, "Stopped\n.*VALIDATED: publish it there"):
                 self.publish()
 
     def test_a_refused_bundle_shows_its_errors_and_can_be_corrected(self):
@@ -569,11 +569,11 @@ class ProblemTest(ReleaseTestCase):
                 self.prepare()
                 self.upload()
                 self.fake.answers["publish"] = interruption
-                with self.assertRaisesRegex(Stop, "as VALIDATED, publish it there"):
+                with self.assertRaisesRegex(Stop, "VALIDATED: publish it there"):
                     self.publish()
                 self.fake.answers = {"published": 503}
                 for action in (self.publish, self.upload, self.prepare):
-                    self.assert_stops(action, "already requested")
+                    self.assert_stops(action, "Publication was requested")
                 self.fake.answers.clear()
                 # The maintainer publishes it in the portal, unless the request arrived after all.
                 self.fake.publish(self.fake.deployments[deployment_id(1)]["content"])
@@ -647,9 +647,9 @@ class InterruptionTest(ReleaseTestCase):
             self.upload()
         else:
             self.assertEqual(action, self.publish)
-            self.assertIn("Next: finish", answer)
+            self.assertIn("run finish", answer)
             if not self.fake.published:
-                self.assertIn("as VALIDATED, publish it there", answer)
+                self.assertIn("VALIDATED: publish it there", answer)
                 deployment = self.release().current()["deployment"]
                 self.fake.publish(self.fake.deployments[deployment]["content"])
 
@@ -858,7 +858,7 @@ class GuardTest(ReleaseTestCase):
         with self.assertRaises(Stop):
             self.publish()
         for command in (("upload",), ("publish",), prepare):
-            with self.assertRaisesRegex(SystemExit, "already requested(?s:.*)publish it there"):
+            with self.assertRaisesRegex(SystemExit, "Publication was requested(?s:.*)publish it there"):
                 self.run_main(*command)
 
     def test_the_command_asks_the_terminal(self):

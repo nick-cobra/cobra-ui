@@ -315,9 +315,10 @@ class Release:
             raise Stop(self.requested(record))
 
     def requested(self, record):
-        return ("Publication was already requested, and the request is never sent again. Next: finish. If the "
-                f"Central Portal still shows {record['name']} as VALIDATED, publish it there, or "
-                "drop it there and use a new version. If it shows FAILED, drop it there and use a new version")
+        """The only advice after a publish request, whether or not it arrived."""
+        return ("Publication was requested, and the request is never sent again. Look in the Central Portal for "
+                f"{record['name']}. VALIDATED: publish it there, or drop it there and use a new version. FAILED: "
+                "drop it there and use a new version. PUBLISHING or PUBLISHED: run finish")
 
     def next_step(self, answer):
         """What the maintainer does about a deployment that is not VALIDATED."""
@@ -458,7 +459,7 @@ class Release:
                        + "\n".join(different))
         if missing:
             if record["publishRequested"]:
-                advice = f"If the Central Portal still shows {record['name']} as VALIDATED, publish it there."
+                advice = self.requested(record) + "."
             elif record["uploadStarted"] and not record["deployment"]:
                 advice = self.interrupted_upload(record) + "."
             else:
