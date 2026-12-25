@@ -172,6 +172,8 @@ class Central:
                 or answer.get("deploymentState") not in STATES \
                 or not isinstance(answer.get("errors"), (dict, type(None))):
             raise Unclear(f"Central's answer does not describe deployment {deployment}")
+        if answer["deploymentState"] == "VALIDATED" and answer.get("errors"):
+            raise Unclear(f"Central says that deployment {deployment} is VALIDATED, and also that it has errors")
         return answer
 
     def is_published(self, module, version):
@@ -292,8 +294,8 @@ class Release:
     def next_step(self, answer):
         """What the maintainer does about a deployment that is not VALIDATED."""
         if not answer:
-            return ("Central does not show this deployment. If you dropped it, the next step is prepare. If not, run "
-                    "upload again: it only asks")
+            return ("Central does not know this deployment. Look in the Central Portal, and drop every deployment of "
+                    "this version that is there. Next: prepare")
         if answer["deploymentState"] == "FAILED":
             return "Central refused the bundle. Drop it in the Central Portal. Next: prepare a corrected bundle"
         if answer["deploymentState"] in ("PUBLISHING", "PUBLISHED"):
@@ -416,6 +418,9 @@ class Release:
         if different:
             raise Stop("These public files are not the recorded ones. Do not repair this version, use a new one:\n"
                        + "\n".join(different))
+        if missing and not record["publishRequested"]:
+            raise Stop("These files are not public, and publication was not requested. Next: upload, which only asks "
+                       "if the bundle was sent before, and then publish:\n" + "\n".join(missing))
         if missing:
             raise Stop("These files are not public yet. Run finish again later. If the Central Portal still shows "
                        f"{record['name']} as VALIDATED, publish it there. If a published version still misses files "

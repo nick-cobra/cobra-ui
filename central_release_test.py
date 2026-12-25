@@ -376,7 +376,7 @@ class RefusalTest(ReleaseTestCase):
             self.fake.deployments[deployment_id(1)]["states"] = [state]
             self.assert_stops(self.publish, f"(?s)Nothing was sent. The deployment is {state}.*{step}")
         self.fake.deployments.clear()
-        self.assert_stops(self.publish, "The deployment is not there\nCentral does not show")
+        self.assert_stops(self.publish, "The deployment is not there\nCentral does not know .* Next: prepare")
 
     def test_publish_needs_the_version_typed(self):
         self.prepare()
@@ -411,8 +411,9 @@ class RefusalTest(ReleaseTestCase):
 
     def test_finish_needs_every_public_file_as_recorded(self):
         self.prepare()
-        self.assert_stops(self.finish, "not public yet")
-        self.upload()
+        for step in (lambda: None, self.upload):
+            step()
+            self.assert_stops(self.finish, "publication was not requested. Next: upload.* and then publish")
         self.publish()
         path, content = sorted(self.fake.public.items())[0]
         del self.fake.public[path]
@@ -504,7 +505,7 @@ class ProblemTest(ReleaseTestCase):
         self.prepare()
         self.upload()
         self.fake.deployments.clear()
-        self.assert_stops(self.upload, "If you dropped it, the next step is prepare")
+        self.assert_stops(self.upload, "Look in the Central Portal, and drop every .* Next: prepare")
         self.answers = ["none"]
         self.prepare(NEW_KEY)
         self.upload()
@@ -661,6 +662,9 @@ class GuardTest(ReleaseTestCase):
             for action in (self.upload, self.publish):
                 with self.subTest(wrong, action=action.__name__):
                     self.assert_stops(action, "does not describe|not a JSON object", Unclear)
+        self.fake.answers["status"] = {**right, "errors": {"pkg": 42}}
+        for action in (self.upload, self.publish):
+            self.assert_stops(action, "VALIDATED, and also that it has errors", Unclear)
         self.fake.answers = {"published": {"published": "no"}}
         self.assert_stops(self.publish, "did not say whether", Unclear)
 
