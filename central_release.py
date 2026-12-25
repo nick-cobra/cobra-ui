@@ -192,7 +192,8 @@ class Central:
                           "use a new version")
         if answer["deploymentState"] == "VALIDATED" and answer.get("errors"):
             raise Unclear(f"Central says that deployment {deployment} is VALIDATED, and also that it has "
-                          "errors. If this does not change, drop it in the Central Portal. Next: prepare")
+                          f"errors. If this does not change, look in the Central Portal for {name} and drop it. "
+                          f"{PUBLISHED_THERE} Otherwise the next step is prepare")
         return answer
 
     def is_published(self, module, version):

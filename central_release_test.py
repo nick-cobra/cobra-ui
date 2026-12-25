@@ -717,7 +717,7 @@ class GuardTest(ReleaseTestCase):
                                       Unclear)
         self.fake.answers["status"] = {**right, "errors": {"pkg": 42}}
         for action in (self.upload, self.publish):
-            self.assert_stops(action, "VALIDATED, and also that it has errors", Unclear)
+            self.assert_stops(action, "VALIDATED, and also that it has errors.* run finish", Unclear)
         self.fake.answers = {"published": {"published": "no"}}
         self.assert_stops(self.publish, "did not say whether", Unclear)
 
