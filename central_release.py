@@ -41,7 +41,11 @@ class Unclear(Exception):
     """A request failed, or Central's answer does not fit it."""
 
 
-class Missing(Unclear):
+class Unusable(Unclear):
+    """Central answered, and the answer contradicts itself or is not one that Central documents."""
+
+
+class Missing(Unusable):
     """Central answered 404."""
 
 
@@ -70,7 +74,7 @@ class OneLength(urllib.request.BaseHandler):
             clear = not lengths and [chunk.lower() for chunk in chunks] == ["chunked"] \
                 or not chunks and len(lengths) == 1 and re.fullmatch("[0-9]{1,12}", lengths[0])
         if answer.headers.defects or not clear:
-            raise Unclear(f"the length of an answer with status {answer.status} is not clear")
+            raise Unusable(f"the length of an answer with status {answer.status} is not clear")
         return answer
 
     https_response = http_response
@@ -198,7 +202,7 @@ class Central:
             raise Unclear(self.hide(f"No complete answer from Central: {error}")) from None
         except (ValueError, http.client.HTTPException) as error:
             # Its text can repeat a part of the answer.
-            raise Unclear(f"No complete answer from Central: {type(error).__name__}") from None
+            raise Unusable(f"No complete answer from Central: {type(error).__name__}") from None
 
     def send(self, method, path, query=None, body=None, content_type=None, expect=200):
         url = f"{self.api}/{path}" + (f"?{urllib.parse.urlencode(query)}" if query else "")
@@ -210,7 +214,7 @@ class Central:
             with OPENER.open(urllib.request.Request(url, body, headers, method=method), timeout=600) as answer:
                 content = answer.read().decode()
                 if answer.status != expect:
-                    raise Unclear(f"Central answered {answer.status}, expected {expect}")
+                    raise Unusable(f"Central answered {answer.status}, expected {expect}")
                 return content
         except urllib.error.HTTPError as error:
             with error:
@@ -228,9 +232,9 @@ class Central:
     def json(self, *arguments, **options):
         data = strict_json(self.request(*arguments, **options))
         if data is None:
-            raise Unclear("Central's answer is not a JSON object")
+            raise Unusable("Central's answer is not a JSON object")
         if {"error", "httpStatus", "errorCode"} & set(data):
-            raise Unclear("Central's answer is a success and an error")
+            raise Unusable("Central's answer is a success and an error")
         return data
 
     def upload(self, name, bundle):
@@ -246,21 +250,22 @@ class Central:
     def status(self, deployment, name):
         """The deployment's description, or None when Central has no such deployment."""
         try:
-            answer = self.json("POST", "status", {"id": deployment})
-        except Missing as error:
-            if says_deployment_is_gone(error.content, deployment):
+            return self.described(deployment, name)
+        except Unusable as error:
+            if isinstance(error, Missing) and says_deployment_is_gone(error.content, deployment):
                 return None
-            raise
+            raise Unclear(f"{error}. If this does not change, look in the Central Portal for {name}. {DROP_THERE}, "
+                          "and use a new version") from None
+
+    def described(self, deployment, name):
+        answer = self.json("POST", "status", {"id": deployment})
         if (str(answer.get("deploymentId")).lower(), answer.get("deploymentName")) != (deployment, name) \
                 or answer.get("deploymentState") not in STATES \
                 or not is_reasons(answer.get("errors")) or not are_packages_of(name, answer.get("purls")):
-            problem = f"Central's answer does not describe deployment {deployment}"
-        elif answer["deploymentState"] == "VALIDATED" and answer.get("errors"):
-            problem = f"Central says that deployment {deployment} is VALIDATED, and also that it has errors"
-        else:
-            return answer
-        raise Unclear(f"{problem}. If this does not change, look in the Central Portal for {name}. {DROP_THERE}, "
-                      "and use a new version")
+            raise Unusable(f"Central's answer does not describe deployment {deployment}")
+        if answer["deploymentState"] == "VALIDATED" and answer.get("errors"):
+            raise Unusable(f"Central says that deployment {deployment} is VALIDATED, and also that it has errors")
+        return answer
 
     def is_published(self, module, version):
         question = {"namespace": central_files.GROUP, "name": module, "version": version}

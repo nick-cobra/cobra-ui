@@ -788,7 +788,7 @@ class GuardTest(ReleaseTestCase):
             self.fake.error = text
             for action in (self.prepare, self.upload):
                 with self.subTest(text, action=action.__name__):
-                    self.assert_stops(action, "Central answered 404", Unclear)
+                    self.assert_stops(action, "(?s)Central answered 404.* run finish.* use a new version", Unclear)
         self.assertEqual(self.release().records(), records)
         for text in (b'{"error": {"message": "Deployment not found"}}', json.dumps(GONE).encode(),
                      json.dumps({**GONE, "message": f"Deployment {deployment_id(1)} not found"}).encode()):
@@ -835,7 +835,18 @@ class GuardTest(ReleaseTestCase):
         self.upload()
         self.fake.answers["status"] = {"deploymentId": deployment_id(1), "deploymentName": self.record()["name"],
                                        "deploymentState": "VALIDATED", "httpStatus": 500}
-        self.assert_stops(self.publish, "a success and an error", Unclear)
+        advice = " run finish.* use a new version"
+        self.assert_stops(self.publish, f"a success and an error.*{advice}", Unclear)
+        for unusable, message in ((b"[]", "not a JSON object"), ("two lengths", "is not clear"),
+                                  (b"\xff", "No complete answer"), (202, "answered 202, expected 200")):
+            self.fake.answers["status"] = unusable
+            with self.subTest(unusable):
+                self.assert_stops(self.publish, f"{message}.*{advice}", Unclear)
+        # An outage says nothing about the deployment.
+        self.fake.answers["status"] = 503
+        with self.assertRaises(Unclear) as caught:
+            self.publish()
+        self.assertNotIn("new version", str(caught.exception))
 
     def test_no_answer_with_two_lengths_is_used(self):
         self.prepare()
