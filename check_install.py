@@ -76,7 +76,13 @@ fun App(content: @Composable () -> Unit) = CobraTheme { content() }
 
 fun usesNavigation(value: NavigationExitDisposition): String = value.toString()
 """
-TASKS = ("assemble", "linkDebugFrameworkIosSimulatorArm64")
+TASKS = ("assemble", "linkDebugFrameworkIosArm64", "linkDebugFrameworkIosSimulatorArm64")
+# What each target leaves behind. Gradle can skip the Apple tasks and still succeed.
+RESULTS = {
+    "Android": "outputs/aar/cobra-ui-new-app.aar",
+    "iOS devices": "bin/iosArm64/debugFramework/NewApp.framework/NewApp",
+    "the iOS simulator": "bin/iosSimulatorArm64/debugFramework/NewApp.framework/NewApp",
+}
 
 
 def write_project(directory, version, repository=None):
@@ -100,6 +106,9 @@ def build_project(gradle, output, version, repository=None):
     print(f"Building a new project with {version} from {repository or 'Maven Central'}; log: {log}", flush=True)
     with log.open("w") as file:
         subprocess.run(command, stdout=file, stderr=subprocess.STDOUT, check=True)
+    missing = [target for target, path in RESULTS.items() if not (project / "build" / path).is_file()]
+    if missing:
+        raise ValueError(f"The build made nothing for {', '.join(missing)}. See {log}")
     print("The new project compiled for Android, iOS devices and the iOS simulator", flush=True)
 
 

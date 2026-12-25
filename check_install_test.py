@@ -1,9 +1,11 @@
 """Check the comparison with the old releases and the projects that the install check writes."""
+import contextlib
 import hashlib
 import json
 from pathlib import Path
 import tempfile
 import unittest
+from unittest import mock
 
 import check_install
 
@@ -75,6 +77,20 @@ class NewProjectTest(unittest.TestCase):
         settings = self.settings("file:///bundle")
         self.assertIn('uri("file:///bundle")', settings)
         self.assertIn('includeGroup("io.github.nick-cobra")', settings)
+
+    def test_a_target_that_was_skipped_is_found(self):
+        for skipped in (None, *check_install.RESULTS):
+            with self.subTest(skipped), tempfile.TemporaryDirectory() as directory:
+                def build(command, **_):
+                    for target, path in check_install.RESULTS.items():
+                        if target != skipped:
+                            result = Path(directory) / "project/build" / path
+                            result.parent.mkdir(parents=True, exist_ok=True)
+                            result.touch()
+
+                expected = self.assertRaisesRegex(ValueError, skipped) if skipped else contextlib.nullcontext()
+                with mock.patch("subprocess.run", build), mock.patch("builtins.print"), expected:
+                    check_install.build_project("gradle", Path(directory), "0.3.0")
 
 
 if __name__ == "__main__":

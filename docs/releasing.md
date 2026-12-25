@@ -56,35 +56,24 @@ python3 check_install.py --output /tmp/cobra-ui-old old-releases
 
 Publishing is final: a version on Central can never be changed or removed. Each version needs the owner's explicit yes. Use a clean checkout of the release commit on `main`.
 
-1. `python3 central_release.py --version X.Y.Z prepare --key FINGERPRINT` builds that commit, signs the files and records one numbered attempt in `~/.cobra-ui/central`: the bundle, its SHA-256, the commit and the hash of each file. It uploads nothing.
-2. `… upload` sends the recorded bundle to Central, which only checks it.
-3. `… status --wait` asks until Central has checked it, and shows any errors.
-4. `… publish` publishes the bundle after you type the version.
-5. `… status --wait` asks until the state is `PUBLISHED`.
-6. `… finish` compares every public file with the recorded hashes. New files can take a while to appear. Run it again until it passes.
+1. `python3 central_release.py --version X.Y.Z prepare --key FINGERPRINT` builds that commit, signs the files, checks them and records the bundle in `~/.cobra-ui/central`: its SHA-256, the commit and the hash of each file. It uploads nothing.
+2. `… upload` sends the recorded bundle to Central once and waits until Central has checked it. Nothing becomes public. If you stop the command while it waits, run it again: it only asks.
+3. `… publish` publishes the bundle after you type the version.
+4. `… finish` compares every public file with the recorded hashes. New files can take a while to appear. Run it again until it passes.
 
-After an interruption at any point, start with `status`. It asks Central and names the next step. An attempt's bundle never changes, and every retry sends the same bytes.
+The command sends an upload and a publish request only once. It saves that it is about to send one before it does, so it is safe to run the same command again after any interruption. When something goes wrong, it stops and says what to do. Sort it out in the [Central Portal](https://central.sonatype.com/publishing/deployments):
 
-| State found | What the command may do |
+| What happened | What to do |
 | --- | --- |
-| Nothing uploaded | `upload` sends the recorded bundle |
-| Upload interrupted, no deployment ID saved | It stops. Look in the Central Portal for a deployment with the attempt's name, which `status` shows. If it is there, run `resolve --found ID`. If not, run `resolve --not-found`, and `upload` sends the same bundle again. The command also reads Central's own list and refuses "not found" when the deployment is in it. |
-| Upload lost: interrupted, and answered with "not found" | It may still appear, so there can be no new attempt. `upload` sends the same bundle again. If the lost one appears later, `resolve --found ID` records it too. If Central does not accept the bundle and the lost one never appears, use the next version |
-| More than one deployment of the same bundle | `drop`, one at a time, until one is left. `publish` refuses before that |
-| `PENDING` or `VALIDATING` | `status` asks again |
-| `VALIDATED` | `publish` or `drop`, after you confirm. A confirmed drop retires the attempt, unless another deployment or a lost upload is left |
-| `FAILED` | `status` shows the errors. After `drop`, a corrected bundle can be a new attempt, unless another deployment or a lost upload is left |
-| Drop requested, not confirmed | `status` asks again. `drop` never repeats the request. If Central keeps the deployment, drop it in the Central Portal. No new attempt until it is gone |
-| `PUBLISHING`, or an interrupted publish request | `status` asks again. Nothing is uploaded. `publish` never repeats the request, and `drop` is refused. If Central keeps reporting `VALIDATED`, publish that deployment in the Central Portal |
-| `PUBLISHED`, or the version is already on Central | `finish` compares the public files. If one differs, or is still missing after a day, stop and use a new version |
+| The upload was interrupted, and the command has no deployment ID | Look in the Central Portal for a deployment with the bundle's name, which the command shows. Drop it if it is there. Then `prepare` again |
+| Central refused the bundle (`FAILED`) | The command shows the errors. Drop the deployment in the Central Portal, then `prepare` a corrected bundle |
+| A checked bundle should not be published, or the signing key changed | Drop the deployment in the Central Portal, then `prepare` again |
+| The publish request was interrupted, or Central never starts publishing | Look in the Central Portal. If the deployment is still `VALIDATED`, publish it there. Then `finish` |
+| A public file differs, or is still missing after a day | Do not repair this version. Use a new one |
 
-A version can have a new attempt only while nothing is published and after the earlier attempt is retired. `prepare` checks both. The record in `~/.cobra-ui/central/X.Y.Z` is the only one, so run every command for a version on the same Mac and account. If the record is lost after an upload was started, do not run `prepare` for that version again: Central may still receive the earlier bundle. Drop what the Central Portal shows for it, and use the next version.
+After an upload was started, `prepare` asks you to confirm that the Central Portal shows no deployment of this version. Drop every one of them first. Once publication was requested, `prepare` always refuses.
 
-An attempt is retired only when Central has none of its deployments any more and no upload of it is lost.
-
-- **New token:** replace the file. The same attempt continues.
-- **New signing key:** it needs a new attempt, so `prepare` with the new key retires the earlier one first. It waits while that is `PENDING` or `VALIDATING`, and drops it when it is `VALIDATED` or `FAILED`, after you confirm. When it is `PUBLISHING` or `PUBLISHED`, use the new key from the next version.
-- **An account without rights to the namespace:** Central refuses the upload, and the command stops.
+The record in `~/.cobra-ui/central/X.Y.Z` is the only one, so run every command for a version on the same Mac and account. A new token changes nothing else: replace the file and continue. If your account has no rights to the namespace, Central refuses the upload, and the command stops.
 
 ### After publication (required)
 

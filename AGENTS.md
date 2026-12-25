@@ -45,5 +45,5 @@ After a change to the publishing tools, also run `python3 -m unittest central_fi
 ## Releases
 
 Releases are tagged and recorded in `CHANGELOG.md`. Nothing is published to a
-package registry automatically. Never run `central_release.py upload`, `publish` or `drop` without the owner's
+package registry automatically. Never run `central_release.py upload` or `publish` without the owner's
 explicit yes for that version.
