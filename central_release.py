@@ -71,18 +71,21 @@ def read_token(path):
     return ":".join(lines)
 
 
-def says_deployment_is_gone(text, deployment):
+def says_deployment_is_gone(content, deployment):
     """Central's own answer about this deployment, and not any other 404, such as a web page."""
-    answer = strict_json(text) or {}
+    answer = strict_json(content) or {}
     # The API description has the message at the top, and the real API has it in "error".
-    message = (answer.get("error") if isinstance(answer.get("error"), dict) else answer).get("message")
+    if isinstance(answer.get("error"), dict) and "message" not in answer:
+        answer = answer["error"]
+    message = answer.get("message")
     return isinstance(message, str) and re.fullmatch(
         rf"deployment( with provided id)?( {deployment})? not found\.?", message, re.IGNORECASE) is not None
 
 
-def strict_json(text):
+def strict_json(content):
     """The object in Central's answer, or None when it is no object or says something twice."""
     try:
+        text = content if isinstance(content, str) else content.decode()
         data = json.loads(text, object_pairs_hook=unique, parse_constant=refuse)
     except (ValueError, RecursionError):
         data = None
@@ -176,14 +179,15 @@ class Central:
                 return content
         except urllib.error.HTTPError as error:
             with error:
-                text = message = error.read().decode(errors="replace")
+                content = error.read()
+            message = content.decode(errors="replace")
             if "\\" in message and not is_json(message):
                 # An escaped token in it could not be found.
                 message = "an answer that cannot be shown"
             message = self.hide(message)[:2000]
             problem = (Missing if error.code == 404 else Unclear)(f"Central answered {error.code}: {message}")
             # As it arrived, so it is never shown.
-            problem.text = text
+            problem.content = content
             raise problem from None
 
     def json(self, *arguments, **options):
@@ -207,7 +211,7 @@ class Central:
         try:
             answer = self.json("POST", "status", {"id": deployment})
         except Missing as error:
-            if says_deployment_is_gone(error.text, deployment):
+            if says_deployment_is_gone(error.content, deployment):
                 return None
             raise
         if (str(answer.get("deploymentId")).lower(), answer.get("deploymentName")) != (deployment, name) \

@@ -735,6 +735,7 @@ class GuardTest(ReleaseTestCase):
         self.prepare()
         with self.assertRaisesRegex(Stop, "Central refused the bundle"):
             self.upload()
+        records = self.release().records()
         self.fake.answers["status"] = 500
         self.fake.error = json.dumps(GONE).encode()
         self.assert_stops(self.prepare, "Central answered 500", Unclear)
@@ -743,12 +744,14 @@ class GuardTest(ReleaseTestCase):
                      b'{"error": {"message": "Not found"}}', b'{"message": "Namespace not found"}',
                      b'{"message": "Deployment not found or not allowed"}', b'{"message": 42}', b'{"error": "text"}',
                      json.dumps({"message": f"Deployment {deployment_id(2)} not found"}).encode(),
-                     b'{"message": "Try again", "message": "Deployment not found"}'):
+                     b'{"message": "Try again", "message": "Deployment not found"}',
+                     b'{"message": "Try again", "error": {"message": "Deployment not found"}}',
+                     b'{"message": "Deployment not found", "other": "\xff"}'):
             self.fake.error = text
             for action in (self.prepare, self.upload):
                 with self.subTest(text, action=action.__name__):
                     self.assert_stops(action, "Central answered 404", Unclear)
-        self.assertEqual(len(self.release().records()), 1)
+        self.assertEqual(self.release().records(), records)
         for text in (b'{"error": {"message": "Deployment not found"}}', json.dumps(GONE).encode(),
                      json.dumps({"message": f"Deployment {deployment_id(1)} not found"}).encode()):
             self.fake.error = text
