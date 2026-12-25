@@ -184,8 +184,8 @@ class Central:
                 # Central returns the deployments whose name contains the prefix.
                 if (not isinstance(item, dict) or not all(isinstance(item.get(key), str) and item[key]
                                                           for key in ("deploymentId", "deploymentName"))
-                        or prefix not in item["deploymentName"]):
-                    raise Unclear("Central's list has a deployment without an ID or the name that was asked for")
+                        or prefix not in item["deploymentName"] or item.get("deploymentState") not in STATES):
+                    raise Unclear("Central's list has a deployment without an ID, name or state that fits")
                 found.append(item)
             page += 1
             if page >= pages:
@@ -401,12 +401,20 @@ class Release:
             raise Stop(f"{self.version} is already on Maven Central. Next: finish")
 
     def stop_at_other_deployments(self, attempt=None):
-        """Central's own list also shows an upload whose ID was never recorded."""
+        """Central's own list also shows an upload whose ID was never recorded, and may know a newer state."""
         known = [item["id"] for item in attempt.live()] if attempt else []
-        for item in self.central.deployments(self.prefix):
-            if item["deploymentId"] not in known:
+        items = self.central.deployments(self.prefix)
+        if any(item["deploymentState"] == "PUBLISHED" for item in items):
+            self.save_publication()
+            self.stop_if_published()
+        for item in items:
+            identifier, state = item["deploymentId"], item["deploymentState"]
+            if identifier in known and state != attempt.seen.get(identifier, (state,))[0]:
+                self.observe(attempt, identifier, state)
+                raise Stop(f"Deployment {identifier} is {state} by now. Nothing was sent. Next: status")
+            if identifier not in known:
                 raise Stop(f"Central has another deployment of this version: {item['deploymentName']}, "
-                           f"ID {item['deploymentId']}, {item.get('deploymentState')}. "
+                           f"ID {identifier}, {state}. "
                            "If an upload of this attempt was interrupted or lost, run: resolve --found ID. "
                            "Otherwise drop it in the Central Portal")
 
@@ -518,7 +526,7 @@ class Release:
             self.say(f"{self.version}: PUBLISHED\n{NEXT_STEP['PUBLISHED']}")
             return "PUBLISHED"
         attempt = attempt or self.current()
-        if state == GONE:
+        if state in (GONE, LOST):
             self.stop_at_other_deployments()
         self.say(f"Attempt {attempt.record['attempt']} of {self.version}: {state}\nName {attempt.name}")
         self.show_deployments(attempt)

@@ -123,6 +123,8 @@ class CentralFilesTest(unittest.TestCase):
                 with zipfile.ZipFile(self.file(f"-{kind}.jar"), "w") as archive:
                     archive.writestr("README.md", "only this")
                     archive.writestr("NOTLICENSE", "another file")
+                    for empty in ("LICENSE", "components-and-navigation.md", "App.kt"):
+                        archive.writestr(empty, "")
                 with self.assertRaisesRegex(ValueError, message):
                     self.check()
                 self.file(f"-{kind}.jar").write_bytes(content)

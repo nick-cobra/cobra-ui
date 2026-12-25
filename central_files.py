@@ -56,11 +56,11 @@ def check_pom(path, module, version):
 
 
 def check_archive(path, wanted):
-    """Refuse an archive without each WANTED file: an exact name, or any file with an ending such as .kt."""
+    """Refuse an archive without each WANTED file: an exact name, or any file with an ending such as .kt. Empty files do not count."""
     if not path.is_file():
         raise ValueError(f"Missing {path.name}")
     with zipfile.ZipFile(path) as archive:
-        names = archive.namelist()
+        names = [item.filename for item in archive.infolist() if item.file_size]
     missing = [item for item in wanted
                if item not in names and not (item.startswith(".") and any(name.endswith(item) for name in names))]
     if missing:

@@ -78,7 +78,9 @@ After an interruption at any point, start with `status`. It asks Central and nam
 | `PUBLISHING`, or an interrupted publish request | `status` asks again. Nothing is uploaded. If Central still reports `VALIDATED`, `publish` repeats the request for the same deployment, and `drop` is refused |
 | `PUBLISHED`, or the version is already on Central | `finish` compares the public files. If one differs, or is still missing after a day, stop and use a new version |
 
-A version can have a new attempt only while nothing is published and after the earlier attempt is retired. `prepare` checks both. An attempt is retired only when Central has none of its deployments any more and no upload of it is lost.
+A version can have a new attempt only while nothing is published and after the earlier attempt is retired. `prepare` checks both. The record in `~/.cobra-ui/central/X.Y.Z` is the only one, so run every command for a version on the same Mac and account. If the record is lost after an upload was started, do not run `prepare` for that version again: Central may still receive the earlier bundle. Drop what the Central Portal shows for it, and use the next version.
+
+An attempt is retired only when Central has none of its deployments any more and no upload of it is lost.
 
 - **New token:** replace the file. The same attempt continues.
 - **New signing key:** it needs a new attempt, so `prepare` with the new key retires the earlier one first. It waits while that is `PENDING` or `VALIDATING`, and drops it when it is `VALIDATED` or `FAILED`, after you confirm. When it is `PUBLISHING` or `PUBLISHED`, use the new key from the next version.

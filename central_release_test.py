@@ -310,6 +310,7 @@ class StateTableTest(ReleaseTestCase):
         self.assert_stops(self.prepare, "not retired")
         # Central's list shows it, so the answer "not found" is refused.
         self.assert_stops(self.release().resolve, "ID " + deployment_id(1))
+        self.assertEqual((self.record()["uploadRequested"], self.record()["lostUploads"]), (True, 0))
         self.release().resolve(found=deployment_id(1))
         self.assertEqual(self.record()["deployments"][0]["id"], deployment_id(1))
         self.assertEqual(self.fake.writes(), [])
@@ -925,6 +926,33 @@ class GuardTest(ReleaseTestCase):
                 self.release().wait()
                 self.assertIn("Next: finish", self.said[-1])
 
+    def test_newer_state_in_the_list_stops_the_publication(self):
+        for recorded in (True, False):
+            for state in ("PUBLISHING", "PUBLISHED", "FAILED"):
+                with self.subTest(recorded=recorded, state=state):
+                    self.start()
+                    self.uploaded("VALIDATED")
+                    identifier = deployment_id(1 if recorded else 5)
+                    listed = [{"deploymentId": identifier, "deploymentName": self.record()["name"],
+                               "deploymentState": state}]
+                    self.answers = [VERSION]
+                    with mock.patch.object(Central, "deployments", return_value=listed):
+                        self.assert_stops(self.release().publish, "Next: finish" if state == "PUBLISHED" else
+                                          f"is {state} by now" if recorded else "another deployment")
+                    self.assertEqual(self.release().published_since() is not None, state == "PUBLISHED")
+                    self.assertEqual(self.record()["deployments"][0]["publishRequested"],
+                                     recorded and state == "PUBLISHING")
+
+    def test_status_names_a_lost_upload_that_has_appeared(self):
+        self.prepare()
+        self.fake.answers["upload"] = "delayed"
+        with self.assertRaises(Unclear):
+            self.release().upload()
+        self.release().resolve()
+        self.assertIn("Next: upload", self.said[-1])
+        late = self.fake.late_upload()
+        self.assert_stops(self.release().status, f"ID {late}.*resolve --found ID")
+
     def test_status_does_not_name_prepare_while_something_blocks_it(self):
         self.uploaded("VALIDATED")
         (item,) = self.fake.deployments.values()
@@ -1029,12 +1057,13 @@ class GuardTest(ReleaseTestCase):
                     self.release().upload()
         for entry in ({"deploymentId": deployment_id(5), "deploymentName": [name]}, {"deploymentName": name},
                       {"deploymentId": "", "deploymentName": name}, "text",
+                      {"deploymentId": deployment_id(5), "deploymentName": name},
                       {"deploymentId": deployment_id(5)}, {"deploymentId": deployment_id(5), "deploymentName": ""}):
             answer = {"deployments": [entry], "pageCount": 1}
             with self.subTest(entry), mock.patch.object(
                     Central, "json", lambda central, method, path, *rest: answer
                     if path == "deployments" else request(central, method, path, *rest)):
-                with self.assertRaisesRegex(Unclear, "without an ID or the name"):
+                with self.assertRaisesRegex(Unclear, "without an ID, name or state"):
                     self.release().upload()
         self.assertEqual(self.fake.writes(), [])
 
