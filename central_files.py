@@ -16,6 +16,7 @@ GROUP = "io.github.nick-cobra"
 GROUP_PATH = "io/github/nick-cobra"
 FAMILIES = ("cobra-ui", "cobra-navigation")
 TARGETS = ("", "-android", "-iosarm64", "-iossimulatorarm64")
+DOCUMENTATION = ("README.md", "LICENSE", "components-and-navigation.md")
 CHECKSUMS = ("md5", "sha1", "sha256", "sha512")
 MAXIMUM_BUNDLE = 1024 ** 3
 POM = "{http://maven.apache.org/POM/4.0.0}"
@@ -54,12 +55,14 @@ def check_pom(path, module, version):
         raise ValueError(f"{module}: the POM has no {', '.join(missing)}")
 
 
-def check_archive(path):
+def check_archive(path, wanted):
+    """Refuse an archive without a file whose name ends with each of the WANTED endings."""
     if not path.is_file():
         raise ValueError(f"Missing {path.name}")
     with zipfile.ZipFile(path) as archive:
-        if not any(not name.endswith("/") and not name.startswith("META-INF/") for name in archive.namelist()):
-            raise ValueError(f"{path.name} is empty")
+        missing = [ending for ending in wanted if not any(name.endswith(ending) for name in archive.namelist())]
+    if missing:
+        raise ValueError(f"{path.name} has no {', '.join(missing)}")
 
 
 def signed_by(path, key):
@@ -80,11 +83,13 @@ def check_files(repository, version, android_only=False, key=None, verify=signed
     for module in modules(android_only):
         directory = group / module / version
         prefix = f"{module}-{version}"
-        if not (directory / f"{prefix}.pom").is_file():
-            raise ValueError(f"Missing {prefix}.pom")
+        library = ".aar" if module.endswith("-android") else ".klib" if "-ios" in module else ".jar"
+        for ending in (".pom", ".module", library):
+            if not (directory / f"{prefix}{ending}").is_file():
+                raise ValueError(f"Missing {prefix}{ending}")
         check_pom(directory / f"{prefix}.pom", module, version)
-        check_archive(directory / f"{prefix}-sources.jar")
-        check_archive(directory / f"{prefix}-javadoc.jar")
+        check_archive(directory / f"{prefix}-sources.jar", (".kt",))
+        check_archive(directory / f"{prefix}-javadoc.jar", DOCUMENTATION)
         for path in sorted(directory.iterdir()):
             if is_checksum(path) or path.suffix == ".asc":
                 continue

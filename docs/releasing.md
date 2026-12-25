@@ -43,10 +43,11 @@ Never commit, print or paste the token or the private key.
 
 ### Before publication
 
-Rehearse with the output of `verify_packaging.py`. This signs a bundle with a throwaway key, checks it, and installs from it in a new project:
+Rehearse with the version that will be published. This builds it, signs a bundle with a throwaway key, checks it, and installs from it in a new project:
 
 ```sh
-python3 central_files.py --repository /tmp/cobra-ui-packaging/maven --version X.Y.Z --output /tmp/cobra-ui-bundle
+python3 verify_packaging.py --check-contracts --version X.Y.Z --output /tmp/cobra-ui-rehearsal
+python3 central_files.py --repository /tmp/cobra-ui-rehearsal/maven --version X.Y.Z --output /tmp/cobra-ui-bundle
 python3 check_install.py --output /tmp/cobra-ui-install new-app --version X.Y.Z --bundle /tmp/cobra-ui-bundle/bundle.zip
 python3 check_install.py --output /tmp/cobra-ui-old old-releases
 ```
@@ -67,18 +68,18 @@ After an interruption at any point, start with `status`. It asks Central and nam
 | State found | What the command may do |
 | --- | --- |
 | Nothing uploaded | `upload` sends the recorded bundle |
-| Upload interrupted, no deployment ID saved | It stops. Look in the Central Portal for a deployment with the attempt's name, which `status` shows. If it is there, run `resolve --found ID`. If not, run `resolve --not-found`, and `upload` sends the same bundle again. The command also reads Central's own list and refuses "not found" when the deployment is in it |
+| Upload interrupted, no deployment ID saved | It stops. Look in the Central Portal for a deployment with the attempt's name, which `status` shows. If it is there, run `resolve --found ID`. If not, run `resolve --not-found`, and `upload` sends the same bundle again. The command also reads Central's own list and refuses "not found" when the deployment is in it. The lost upload may still appear, so no new attempt is possible until the same bundle was sent again and dropped |
 | `PENDING` or `VALIDATING` | `status` asks again |
 | `VALIDATED` | `publish` or `drop`, after you confirm. A confirmed drop retires the attempt |
 | `FAILED` | `status` shows the errors. After `drop`, a corrected bundle can be a new attempt |
 | Drop requested, not confirmed | `status` asks again, and `drop` repeats the request. No new attempt until Central no longer has the deployment |
-| `PUBLISHING`, or an interrupted publish request | `status` asks again. Nothing is uploaded |
-| `PUBLISHED`, or the version is already on Central | `finish` compares the public files. If one differs, stop and use a new version |
+| `PUBLISHING`, or an interrupted publish request | `status` asks again. Nothing is uploaded. If Central still reports `VALIDATED`, `publish` repeats the request for the same deployment, and `drop` is refused |
+| `PUBLISHED`, or the version is already on Central | `finish` compares the public files. If one differs, or is still missing after a day, stop and use a new version |
 
 A version can have a new attempt only while nothing is published and after the earlier attempt is retired. `prepare` checks both.
 
 - **New token:** replace the file. The same attempt continues.
-- **New signing key:** it needs a new attempt, so the earlier one is retired first: wait while it is `PENDING` or `VALIDATING`, and drop it when it is `VALIDATED` or `FAILED`. When it is `PUBLISHING` or `PUBLISHED`, use the new key from the next version.
+- **New signing key:** it needs a new attempt, so `prepare` with the new key retires the earlier one first. It waits while that is `PENDING` or `VALIDATING`, and drops it when it is `VALIDATED` or `FAILED`, after you confirm. When it is `PUBLISHING` or `PUBLISHED`, use the new key from the next version.
 - **An account without rights to the namespace:** Central refuses the upload, and the command stops.
 
 ### After publication (required)

@@ -31,10 +31,13 @@ def write_repository(root, version=VERSION):
         directory.mkdir(parents=True)
         write(directory / f"{module}-{version}.pom", POM.format(module=module, version=version).encode())
         write(directory / f"{module}-{version}.module", b"{}")
-        for kind in ("sources", "javadoc"):
+        library = "aar" if module.endswith("-android") else "klib" if "-ios" in module else "jar"
+        write(directory / f"{module}-{version}.{library}", b"library")
+        for kind, names in (("sources", ["App.kt"]), ("javadoc", central_files.DOCUMENTATION)):
             archive = root / "archive.jar"
             with zipfile.ZipFile(archive, "w") as file:
-                file.writestr("README.md", kind)
+                for name in names:
+                    file.writestr(name, kind)
             write(directory / f"{module}-{version}-{kind}.jar", archive.read_bytes())
             archive.unlink()
         (directory.parent / "maven-metadata.xml").write_text("<metadata/>")
@@ -107,11 +110,25 @@ class CentralFilesTest(unittest.TestCase):
                         self.check()
                     path.write_bytes(content)
 
-    def test_empty_documentation_is_refused(self):
-        with zipfile.ZipFile(self.file("-javadoc.jar"), "w") as archive:
-            archive.writestr("META-INF/MANIFEST.MF", "Manifest-Version: 1.0")
-        with self.assertRaisesRegex(ValueError, "is empty"):
-            self.check()
+    def test_archives_without_the_real_content_are_refused(self):
+        for kind, message in (("javadoc", "no LICENSE, components-and-navigation.md"), ("sources", "no .kt")):
+            with self.subTest(kind):
+                content = self.file(f"-{kind}.jar").read_bytes()
+                with zipfile.ZipFile(self.file(f"-{kind}.jar"), "w") as archive:
+                    archive.writestr("README.md", "only this")
+                with self.assertRaisesRegex(ValueError, message):
+                    self.check()
+                self.file(f"-{kind}.jar").write_bytes(content)
+
+    def test_missing_library_or_gradle_metadata_is_refused(self):
+        for module, ending in (("cobra-ui", ".jar"), ("cobra-ui-android", ".aar"), ("cobra-ui-iosarm64", ".klib"),
+                               ("cobra-navigation", ".module")):
+            with self.subTest(module + ending):
+                content = self.file(ending, module).read_bytes()
+                self.file(ending, module).unlink()
+                with self.assertRaisesRegex(ValueError, f"Missing {module}-{VERSION}{ending}"):
+                    self.check()
+                self.file(ending, module).write_bytes(content)
 
     def test_wrong_or_missing_checksum_is_refused(self):
         self.file(".module.md5").write_text("0" * 32)
