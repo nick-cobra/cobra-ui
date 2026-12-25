@@ -785,6 +785,25 @@ class GuardTest(ReleaseTestCase):
             with self.subTest(text):
                 self.assert_stops(self.upload, "Central does not know this deployment")
 
+    def test_a_length_must_be_one_number(self):
+        for value in ("5, 9", "5,5", "-1", "+5", "five", ""):
+            answer = mock.Mock(status=200, headers=http.client.HTTPMessage())
+            answer.headers["Content-Length"] = value
+            with self.subTest(value), self.assertRaisesRegex(Unclear, "not a number"):
+                central_release.OneLength().http_response(None, answer)
+
+    def test_a_success_that_is_also_an_error_is_refused(self):
+        self.prepare()
+        for field in ({"error": {"message": "Try again"}}, {"httpStatus": 500}, {"errorCode": 10500}):
+            self.fake.answers = {"published": {"published": False, **field}}
+            with self.subTest(field):
+                self.assert_stops(self.upload, "a success and an error", Unclear)
+        self.fake.answers.clear()
+        self.upload()
+        self.fake.answers["status"] = {"deploymentId": deployment_id(1), "deploymentName": self.record()["name"],
+                                       "deploymentState": "VALIDATED", "httpStatus": 500}
+        self.assert_stops(self.publish, "a success and an error", Unclear)
+
     def test_no_answer_with_two_lengths_is_used(self):
         self.prepare()
         self.upload()

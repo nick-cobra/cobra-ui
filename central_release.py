@@ -62,6 +62,8 @@ class OneLength(urllib.request.BaseHandler):
         lengths, chunked = answer.headers.get_all("Content-Length", []), "Transfer-Encoding" in answer.headers
         if len(lengths) + chunked > 1:
             raise Unclear("the answer has two lengths")
+        if not all(re.fullmatch("[0-9]+", length) for length in lengths):
+            raise Unclear("the answer's length is not a number")
         if answer.status == 204 and (chunked or lengths not in ([], ["0"])):
             raise Unclear("the answer is 204, which means no content, and has content")
         return answer
@@ -221,6 +223,8 @@ class Central:
         data = strict_json(self.request(*arguments, **options))
         if data is None:
             raise Unclear("Central's answer is not a JSON object")
+        if {"error", "httpStatus", "errorCode"} & set(data):
+            raise Unclear("Central's answer is a success and an error")
         return data
 
     def upload(self, name, bundle):
