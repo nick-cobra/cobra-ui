@@ -93,6 +93,17 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		584200000000000000000700 = {
+			isa = PBXShellScriptBuildPhase;
+			alwaysOutOfDate = 1;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			name = "Build the Kotlin framework";
+			runOnlyForDeploymentPostprocessing = 0;
+			shellPath = /bin/sh;
+			shellScript = "exec \"$SRCROOT/build-kotlin.sh\"\n";
+		};
 		58420000000000000000000E = {
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
@@ -129,7 +140,6 @@
 		584200000000000000000016 = {
 			buildConfigurationList = 584200000000000000000020;
 			packageReferences = (
-				584200000000000000000007,
 				58420000000000000000003E,
 			);
 			targets = (
@@ -165,7 +175,6 @@
 			isa = PBXFrameworksBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
-				58420000000000000000000C,
 				584200000000000000000040,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
@@ -174,17 +183,17 @@
 			isa = XCBuildConfiguration;
 			buildSettings = {
 				INFOPLIST_FILE = "App/Info.plist";
+				OTHER_LDFLAGS = (
+					"$(inherited)",
+					"-framework",
+					PackagingSample,
+				);
 				CODE_SIGN_STYLE = Automatic;
 				SWIFT_OPTIMIZATION_LEVEL = "-O";
 				PRODUCT_BUNDLE_IDENTIFIER = cobra.sample;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 			};
 			name = Release;
-		};
-		584200000000000000000008 = {
-			isa = XCSwiftPackageProductDependency;
-			package = 584200000000000000000007;
-			productName = PackagingSample;
 		};
 		584200000000000000000002 = {
 			path = "Tests/PackagingConsumerTests/PackagingJourneyTests.swift";
@@ -242,6 +251,11 @@
 			isa = XCBuildConfiguration;
 			buildSettings = {
 				INFOPLIST_FILE = "App/Info.plist";
+				OTHER_LDFLAGS = (
+					"$(inherited)",
+					"-framework",
+					PackagingSample,
+				);
 				CODE_SIGN_STYLE = Automatic;
 				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
 				PRODUCT_BUNDLE_IDENTIFIER = cobra.sample;
@@ -249,14 +263,6 @@
 				PRODUCT_NAME = "$(TARGET_NAME)";
 			};
 			name = Debug;
-		};
-		58420000000000000000000C = {
-			isa = PBXBuildFile;
-			productRef = 584200000000000000000008;
-		};
-		584200000000000000000007 = {
-			isa = XCLocalSwiftPackageReference;
-			relativePath = .;
 		};
 		584200000000000000000001 = {
 			path = "App/PackagingApp.swift";
@@ -267,7 +273,11 @@
 		58420000000000000000001F = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
-				ENABLE_USER_SCRIPT_SANDBOXING = YES;
+				ENABLE_USER_SCRIPT_SANDBOXING = NO;
+				FRAMEWORK_SEARCH_PATHS = (
+					"$(inherited)",
+					"$(SRCROOT)/../shared/build/xcode-frameworks/$(CONFIGURATION)/$(SDK_NAME)",
+				);
 				CLANG_ENABLE_MODULES = YES;
 				IPHONEOS_DEPLOYMENT_TARGET = 16.0;
 				SWIFT_OPTIMIZATION_LEVEL = "-O";
@@ -294,12 +304,12 @@
 			productReference = 584200000000000000000003;
 			buildConfigurationList = 58420000000000000000002A;
 			packageProductDependencies = (
-				584200000000000000000008,
 				58420000000000000000003F,
 			);
 			productName = PackagingApp;
 			isa = PBXNativeTarget;
 			buildPhases = (
+				584200000000000000000700,
 				58420000000000000000000E,
 				584200000000000000000010,
 			);
@@ -354,7 +364,11 @@
 		58420000000000000000001E = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
-				ENABLE_USER_SCRIPT_SANDBOXING = YES;
+				ENABLE_USER_SCRIPT_SANDBOXING = NO;
+				FRAMEWORK_SEARCH_PATHS = (
+					"$(inherited)",
+					"$(SRCROOT)/../shared/build/xcode-frameworks/$(CONFIGURATION)/$(SDK_NAME)",
+				);
 				CLANG_ENABLE_MODULES = YES;
 				IPHONEOS_DEPLOYMENT_TARGET = 16.0;
 				SWIFT_OPTIMIZATION_LEVEL = "-Onone";

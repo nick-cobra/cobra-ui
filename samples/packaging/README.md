@@ -1,6 +1,6 @@
 # Independent component and navigation gallery
 
-This sample uses the two Cobra UI Maven packages and the `CobraNavigation` Swift package. Its Tasks and Gallery data are in memory, and the sample works without a backend.
+This sample uses the two Cobra UI libraries and the `CobraNavigation` Swift package. Its Tasks and Gallery data are in memory, and the sample works without a backend.
 
 Gallery demonstrates a confirmation, shared-content sheet, date, time, menu, native buttons, text styles and action groups.
 On iOS 26 or later it also opens the [native glass button trial](../../docs/trials/ios-glass-button.md).
@@ -27,29 +27,68 @@ container can remount them without rebuilding the stack or changing selection.
 The Swift host does not link another Kotlin framework: `PackagingSample` is the
 consumer's single static umbrella and exports both Kotlin modules.
 
-## Build from Maven artifacts
+## Run the sample
 
-Use an installed Gradle 9.7.0 distribution and Java 21. The producer can copy the
-library and sample to a fresh directory and publish its artifacts into a separate
-Maven repository with `verify_packaging.py --check-contracts` from the library root. For the public release, use the `mavenRepository` URL from the release manifest.
+You need Java 21 and the Android SDK with platform 37.1. For iOS you also need an Apple Silicon Mac with
+Xcode 26 or later. You do not have to install Gradle: the wrapper in this repository downloads the right version.
 
-From this consumer directory, set `COBRA_UI_MAVEN_URL` to the manifest URL or your isolated Maven repository and run the sample builds.
+The sample uses the library source in the same clone, so a change to the library is in the sample after the next build.
+
+### Android
+
+Set `ANDROID_HOME` to your Android SDK, which on a Mac is usually `~/Library/Android/sdk`. Then run this from the root
+of the clone:
 
 ```sh
-gradle -PpackagingRepository="$COBRA_UI_MAVEN_URL" \
-  :shared:testAndroidHostTest :androidApp:assembleDebug \
-  :shared:assemblePackagingSampleDebugXCFramework
+./gradlew -p samples/packaging :androidApp:assembleDebug
 ```
 
-Copy the resulting `PackagingSample.xcframework` into `ios/Artifacts/`, then use
-`ios/PackagingApp.xcodeproj` / scheme `PackagingApp`. Its relative Swift package
-reference resolves at the root of this checkout. Select a concrete
-leased simulator before native tests; generic iOS device builds need no signing:
+The app is in `samples/packaging/androidApp/build/outputs/apk/debug/`. To install it on a running emulator or a
+connected device, use `:androidApp:installDebug` instead.
+
+### iOS
+
+Open `samples/packaging/ios/PackagingApp.xcodeproj`, select the scheme `PackagingApp` and an iPhone simulator, and press
+Run. Xcode builds the Kotlin code too, so the first Run takes some minutes.
+
+Xcode does not read the settings of your shell. The build therefore looks for Java 21 where macOS or Homebrew installs
+it, and for the Android SDK in `~/Library/Android/sdk`. If your SDK is in another place, put the line
+`sdk.dir=/path/to/sdk` in a file `local.properties` in the root of the clone, and in `samples/packaging`.
+
+A generic device build needs no signing:
 
 ```sh
-xcodebuild -project ios/PackagingApp.xcodeproj -scheme PackagingApp \
+xcodebuild -project samples/packaging/ios/PackagingApp.xcodeproj -scheme PackagingApp \
   -destination 'generic/platform=iOS' build CODE_SIGNING_ALLOWED=NO
 ```
+
+## Build against a public release
+
+The sample on `main` can use parts of the library that are not released yet. To build it against a release, check out
+the tag of that release. For the current release that is `v0.2.2`:
+
+```sh
+git checkout v0.2.2
+```
+
+Then follow `samples/packaging/README.md` at that tag. It asks for an installed Gradle 9.7.0, and for the
+`mavenRepository` URL from the [release manifest](https://github.com/nick-cobra/cobra-ui/releases/tag/v0.2.2).
+
+## Build from published packages
+
+`verify_packaging.py --check-contracts` in the root of the clone publishes the libraries into a separate Maven
+repository and builds a copy of the sample from it. It checks that both libraries really came from that repository.
+
+To do the same by hand, give the build a repository that has the libraries. It then never uses the library source, and
+fails when a package is missing:
+
+```sh
+./gradlew -p samples/packaging -PpackagingRepository="$COBRA_UI_MAVEN_URL" :androidApp:assembleDebug
+xcodebuild -project samples/packaging/ios/PackagingApp.xcodeproj -scheme PackagingApp \
+  -destination 'generic/platform=iOS Simulator' build PACKAGING_REPOSITORY="$COBRA_UI_MAVEN_URL"
+```
+
+## Versions
 
 The standalone build pins Kotlin 2.4.20, Compose 1.13.0, Material 3
 1.13.0, Navigation 3 1.2.0 and AGP 9.2.1. Its declared build minima are

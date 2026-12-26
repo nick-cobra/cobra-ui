@@ -569,7 +569,7 @@ Keep destination resolution stable throughout an execution, including inside out
 
 Both modules' compiler-generated `api/` snapshots contain Android
 and both iOS ABIs. On an Apple Silicon Mac, use
-`gradle :cobra-ui:checkKotlinAbi :cobra-navigation:checkKotlinAbi` to check
+`./gradlew :cobra-ui:checkKotlinAbi :cobra-navigation:checkKotlinAbi` to check
 them. After intentionally reviewing an API change, run the affected module's
 `updateKotlinAbi` separately, then run `checkKotlinAbi` in a new invocation.
 Updating and checking the same snapshot in one Gradle invocation is not supported.

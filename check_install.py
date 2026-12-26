@@ -163,7 +163,8 @@ def read_remote_tags():
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--gradle", default="gradle", help="Installed Gradle 9.7.0 executable")
+    parser.add_argument("--gradle", default=str(Path(__file__).resolve().with_name("gradlew")),
+                        help="Another Gradle 9.7.0 executable, in place of this repository's own")
     parser.add_argument("--output", type=Path, required=True, help="A new directory for the project, its Gradle cache and the log")
     commands = parser.add_subparsers(dest="command", required=True)
     new = commands.add_parser("new-app", help="Install one version in a new project")
@@ -173,7 +174,7 @@ def main():
     args = parser.parse_args()
     gradle = shutil.which(args.gradle)
     if gradle is None:
-        parser.error("Install Gradle 9.7.0 or pass its executable with --gradle")
+        parser.error(f"{args.gradle} cannot be started. Pass a Gradle 9.7.0 executable with --gradle")
     output = args.output.resolve()
     output.mkdir(parents=True, exist_ok=False)
     try:

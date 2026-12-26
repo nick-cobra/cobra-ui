@@ -54,7 +54,8 @@ jobs:
           python-version: "3.13"
       - uses: gradle/actions/setup-gradle@8da46b539cd8fe6ab27ca75128919a18d757604c # v6.4.1
         with:
-          gradle-version: "9.7.0"
+          # The version that the committed wrapper pins.
+          gradle-version: wrapper
           cache-read-only: ${{ github.event_name == 'pull_request' }}
       - name: Install the Android SDK platform
         shell: bash
@@ -71,6 +72,17 @@ jobs:
           args=(--check-contracts --output "$RUNNER_TEMP/verify")
           if [ "$RUNNER_OS" != "macOS" ]; then args+=(--android-only); fi
           python3 verify_packaging.py "${args[@]}"
+      # The commands of samples/packaging/README.md, in the fresh checkout. The library comes from its source.
+      - name: Build the Android sample
+        if: runner.os != 'macOS'
+        run: ./gradlew -p samples/packaging :androidApp:assembleDebug
+      - name: Build the iOS sample as Run in Xcode does
+        if: runner.os == 'macOS'
+        shell: bash
+        run: |
+          set -o pipefail
+          xcodebuild -project samples/packaging/ios/PackagingApp.xcodeproj -scheme PackagingApp \
+            -destination 'generic/platform=iOS Simulator' build | tail -n 60
       - name: Check a bundle for Maven Central, signed with a throwaway key
         # Nothing is uploaded. Only the maintainer publishes, from their own machine.
         shell: bash
