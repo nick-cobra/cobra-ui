@@ -123,5 +123,5 @@ The record in `~/.cobra-ui/central/X.Y.Z` is the only one, so run every command 
 1. Install from Central in a new project with an empty Gradle cache: `python3 check_install.py --output /tmp/cobra-ui-central new-app --version X.Y.Z`
 2. Check that the older versions still install: `python3 check_install.py --output /tmp/cobra-ui-old-after old-releases`. The commits, `maven-v*` tags and GitHub releases of 0.2.0, 0.2.1 and 0.2.2 must stay as they are.
 3. Record the results of `finish` and of both checks in the version's release manifest.
-4. Open the follow-up pull request of step 3 in [Mark what the current release does not have](#mark-what-the-current-release-does-not-have). In the README and the component guide, also change the version that they name as the current release.
+4. Open the follow-up pull request of step 3 in [Mark what the current release does not have](#mark-what-the-current-release-does-not-have). In the README and the component guide, also change the version that they name as the current release, and the tag in the component guide's link to the guide of that release.
 5. After every release, change the tag under "Build against a public release" in the [sample's README](../samples/packaging/README.md). From 0.3.0 the sample at that tag has the Gradle wrapper, and Maven Central has its packages, so shorten that section for 0.3.0.
