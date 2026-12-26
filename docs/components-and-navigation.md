@@ -4,7 +4,8 @@
 
 `NativeSheet` remains composed for the lifetime of an open sheet. Its caller
 owns visibility, content state and commands; `onDismissRequest` reports a user
-dismissal or an exhausted presentation retry. `dismissGuarded` vetoes user
+dismissal, an exhausted presentation retry or, on iOS, that UIKit did not finish in
+time ([iOS: when one below closes](#ios-when-one-below-closes)). `dismissGuarded` vetoes user
 dismissal on the existing surface and can be changed while it is open. Medium
 and Large select a UIKit detent, or Android partial/full expansion. Android
 modifiers and semantics tags apply to its Material surface.
@@ -47,7 +48,9 @@ The existing vertical grabber spacing is retained. The presented root consumes
 its keyboard inset so a longer scrolling form can still reach its actions.
 
 `IosPresentationHost` resolves from a supplied scene controller, including
-nested presentations and temporarily dismissing hosts. `SheetPresentationDriver`
+nested presentations and temporarily dismissing hosts. It gives none while alerts or
+sheets of this library in the same window wait for their turn or are being removed.
+`SheetPresentationDriver`
 and `presentWithRetry` bound frame retries; success on the last permitted frame
 is still success, and coroutine cancellation reports no user dismissal. These
 mechanisms serve both library sheets and alerts.
@@ -200,12 +203,12 @@ it out. `NativePresentationEnvironment` works as for `NativeSheet`.
 | --- | --- |
 | `onBackRequested` | A system Back tap or committed edge swipe on a pushed step. Remove the top step, or do something else first. |
 | `popGestureEnabled` | Set false while the caller must intercept Back, such as for an open overlay. The edge swipe cannot begin. |
-| `onDismissRequest` | A user dismissal of the whole flow. Answer `Accepted` if you will end the presentation, or `Refused`. |
+| `onDismissRequest` | A user dismissal of the whole flow, or one that [could not return](#ios-when-one-below-closes). Answer `Accepted` if you will end the presentation, or `Refused`. |
 | `confirmBeforeDismiss` | Unsaved changes: a swipe-down keeps the sheet and calls `onDismissAttempt` every time. |
 | `dismissGuarded` | A write in flight: every user exit is refused without a callback. It wins over `confirmBeforeDismiss`. |
 | `dismissGuard` | A live `() -> Boolean` check consulted at swipe, close, and Back admission so a guard raised after the last composed frame still vetoes dismissal (#12). Android also calls it during composition, so keep it fast and free of side effects. |
 | `presented` | Set false to dismiss with animation while the call stays composed. |
-| `onDismissed` | Runs once after a presentation has left the screen. |
+| `onDismissed` | Runs once after a presentation has left the screen, or when UIKit [did not finish in time](#ios-when-one-below-closes). |
 
 On iOS each step is its own Compose root on a `UINavigationController`. A pushed
 step has no left item, so UIKit shows its system Back; the library sets no back
@@ -264,10 +267,8 @@ once on iOS; the caller removes the composable after accepting a result.
 Callback-only recomposition retains the UIKit controller. Changed visual content
 replaces it, and removed/replaced controllers cannot dispatch obsolete actions.
 A failed bounded presentation attempt reports the current `onDismissRequest`.
-Closing an iOS alert or sheet also removes an alert over it. If that alert is
-still wanted, it is presented again and no callback runs. An alert inside a
-closed sheet does not return. A sheet over a closed alert or sheet leaves
-without a callback and does not return, so close the upper one first.
+What happens to it when an alert or sheet below it closes is in
+[iOS: when one below closes](#ios-when-one-below-closes).
 
 Android retains Material 3's alert and action order/colour roles. The container
 and action modifiers apply only there; optional `android*Button` slots preserve
@@ -281,6 +282,32 @@ create a real `UIAlertController(.alert)` and at most three `UIAlertAction`s.
 Supply at most one Cancel role, as required by UIKit. A non-destructive confirm
 is preferred; destructive and cancel roles remain native. Outside taps do not
 dismiss the iOS alert. Arbitrary Compose content belongs in a different dialog.
+
+### iOS: when one below closes
+
+Closing an iOS alert or sheet, or changing it so that it is replaced, also removes
+every alert and sheet over it. Normally one that is still wanted is presented again
+and no callback runs. A sheet returns with its content, its remembered state and its
+steps, but without keyboard focus. An alert or sheet inside a closed sheet does not
+return.
+
+Several return one after another, in the order they had, and one that changes
+meanwhile keeps its place. Each waits until the one before it has arrived. What opens
+meanwhile goes over them, also over a full-screen step sheet that covers its screen.
+A sheet whose close button title or background changes, or a step sheet that changes
+between `Sheet` and `FullScreen`, is a new one and loses what its content remembered.
+
+UIKit has a limit for each step, about 20 seconds or a little longer: to finish what
+it is already doing with them, then to remove them, and then for each to open. If it
+does not remove them in time, none returns, and each reports `onDismissRequest`. So
+does one that cannot return because the one before it does not finish opening in time,
+or because UIKit goes on refusing it. The exception is a step sheet whose Close was
+answered with `Accepted`: it does not ask again, unless it has changed meanwhile.
+`onDismissed` runs for each of these step sheets, and at the limit also for one closed
+with `presented = false`, although UIKit may still show it.
+
+**Known limit:** a step sheet that changes while it takes longer than one or two
+seconds to open can end up over what opened meanwhile.
 
 ## Date and time pickers
 
