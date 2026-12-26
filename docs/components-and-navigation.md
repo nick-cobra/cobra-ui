@@ -1,8 +1,9 @@
 # Components and navigation
 
-This guide describes the `main` branch. The current release, 0.2.2, does not have a component or parameter marked
-**From 0.3.0**. Everything without a mark is in 0.2.2, but its behaviour can have changed since then. For the behaviour of
-0.2.2, read [the guide of that release](https://github.com/nick-cobra/cobra-ui/blob/v0.2.2/docs/components-and-navigation.md).
+This guide describes the `main` branch. The current release is 0.2.2. A mark with a later version, in the form
+**From X.Y.Z**, means that the component or parameter comes with that version. Everything without a mark is in the current
+release, but its behaviour can have changed since then. For the behaviour of the current release, read
+[its own guide](https://github.com/nick-cobra/cobra-ui/blob/v0.2.2/docs/components-and-navigation.md).
 
 ## Sheets and presentation environment
 

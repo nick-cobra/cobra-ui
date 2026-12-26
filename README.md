@@ -15,7 +15,7 @@ A toolkit from CobraHQ for building Android and iOS apps with Compose Multiplatf
 | Action groups (**From 0.3.0**) | Actions side by side, or stacked when they do not fit | The same shared layout |
 | Navigation | Adapter for the app's Navigation 3 stack | Swift package for SwiftUI tabs, UIKit stacks, toolbars and guarded Back. Kotlin also supplies a Navigation 3 adapter for Compose-hosted screens. |
 
-This page describes the `main` branch. The current release, 0.2.2, does not have a feature marked **From 0.3.0**. Everything without a mark is in 0.2.2.
+This page describes the `main` branch. The current release is 0.2.2. A mark with a later version, in the form **From X.Y.Z**, means that the feature comes with that version. Everything without a mark is in the current release.
 
 The app supplies routes, views, labels, theme, data and rules for leaving a screen. The navigation host executes approved operations and reports the entry that actually became visible. A cancelled gesture keeps the active entry. Your app owns the draft and decides when to save it.
 
