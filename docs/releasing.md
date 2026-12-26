@@ -29,6 +29,29 @@ Before a review that changes a component's state or presentation code, compare i
 
 Put the list and both runs in the pull request.
 
+## Mark what the current release does not have
+
+The README and the [component guide](components-and-navigation.md) on `main` describe features before they are released.
+A mark such as **From 0.3.0** says which version brings a feature.
+
+1. **The pull request that adds a public feature adds the mark,** in the README's table and in the component guide, with
+   the next planned version. A new parameter of an existing component gets one too.
+2. **The release pull request adds install steps for the new version,** marked in the same way. It keeps the current
+   release's install steps and every mark, because the new version is not available yet. If the planned version has
+   changed, it updates the marks.
+3. **After the release is published and its public files are verified, a small follow-up pull request** removes the marks
+   for that version and the old install steps.
+
+Between steps 2 and 3, a reader sees the mark beside the feature and beside the new install steps, and can still install
+the current release.
+
+To find a missing mark, compare the public API with the current release `X.Y.Z`. Every addition that the two documents
+describe needs one:
+
+```sh
+git diff vX.Y.Z -- '*/api/*' swift/Sources
+```
+
 ## Publish the initial release
 
 1. Review a clean source commit. Record the full SHA and the isolated build's artifact hashes before public publication. The source root contains the Swift package manifest.
@@ -100,5 +123,5 @@ The record in `~/.cobra-ui/central/X.Y.Z` is the only one, so run every command 
 1. Install from Central in a new project with an empty Gradle cache: `python3 check_install.py --output /tmp/cobra-ui-central new-app --version X.Y.Z`
 2. Check that the older versions still install: `python3 check_install.py --output /tmp/cobra-ui-old-after old-releases`. The commits, `maven-v*` tags and GitHub releases of 0.2.0, 0.2.1 and 0.2.2 must stay as they are.
 3. Record the results of `finish` and of both checks in the version's release manifest.
-4. After 0.3.0, open a follow-up pull request that removes the 0.2.2 install steps and the "From 0.3.0" marks from the README.
+4. Open the follow-up pull request of step 3 in [Mark what the current release does not have](#mark-what-the-current-release-does-not-have). In the README and the component guide, also change the version that they name as the current release.
 5. After every release, change the tag under "Build against a public release" in the [sample's README](../samples/packaging/README.md). From 0.3.0 the sample at that tag has the Gradle wrapper, and Maven Central has its packages, so shorten that section for 0.3.0.
