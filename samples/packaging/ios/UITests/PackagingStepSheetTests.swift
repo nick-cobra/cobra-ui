@@ -1,3 +1,4 @@
+import UIKit
 import XCTest
 
 /// The synthetic "Lists → Items" flow in a real step sheet.
@@ -7,6 +8,7 @@ final class PackagingStepSheetTests: XCTestCase {
     override func setUp() {
         super.setUp()
         continueAfterFailure = false
+        print("VoiceOver is \(UIAccessibility.isVoiceOverRunning ? "on" : "off")")
         let device = XCUIDevice.shared
         if device.orientation != .portrait {
             device.orientation = .portrait
