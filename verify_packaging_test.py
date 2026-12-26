@@ -210,7 +210,7 @@ class IsolatedBuildTest(unittest.TestCase):
     def test_no_build_without_a_package_can_remember_it(self):
         self.verify("--check-contracts")
         self.assertEqual(self.homes, [
-            (f"{name}-without-{family}", f"gradle-home-without-{family}", [] if name == "android" else ["caches"])
+            (f"{name}-without-{family}", f"gradle-home-{name}-without-{family}", [])
             for family in ("cobra-ui", "cobra-navigation") for name in ("android", "apple")])
 
     def test_a_missing_package_has_to_stop_each_build(self):

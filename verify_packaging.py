@@ -223,15 +223,15 @@ class ExtractionFailureFixtureTest {
         for family in FAMILIES:
             incomplete = output / f"maven-without-{family}"
             shutil.copytree(repository, incomplete, ignore=shutil.ignore_patterns(family, f"{family}-*"))
-            # An empty Gradle user home, so that nothing remembers the package from an earlier build.
-            home = output / f"gradle-home-without-{family}"
             for name, _, _, task in builds:
                 log = f"{name}-without-{family}"
+                # An empty Gradle user home for each build, so that nothing remembers the package from an earlier one.
+                home = output / f"gradle-home-{log}"
                 failed = run(log, consumer, "--gradle-user-home", str(home), "--no-daemon", task,
                              repository=incomplete, check=False).returncode
                 if not failed or f"Could not find {GROUP}:{family}:" not in (output / f"{log}.log").read_text():
                     raise ValueError(f"The sample's {name} build did not stop because {family} was missing")
-            shutil.rmtree(home, ignore_errors=True)
+                shutil.rmtree(home, ignore_errors=True)
         central_files.check_files(repository, args.version, args.android_only)
     manifest = {
         "source": str(isolated),
