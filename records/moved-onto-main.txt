@@ -1,0 +1,25 @@
+The tested change is commit 6eb7eefc1c05d8c9913ab32813cf1cfbd2bb84f4. This pull request's head has the same change with the newest main, 8f3659ed9e1a4619b99e51b5d78b463049df32ed, merged in.
+The files that differ between the two, all from another pull request, #120 (git diff --stat):
+
+ .gitattributes                                               |   4 +
+ .github/workflows/ci.yml                                     |  14 ++-
+ CHANGELOG.md                                                 |   1 +
+ CONTRIBUTING.md                                              |   2 +-
+ central_release.py                                           |   3 +-
+ check_install.py                                             |   5 +-
+ docs/components-and-navigation.md                            |   2 +-
+ docs/releasing.md                                            |   7 +-
+ gradle/wrapper/gradle-wrapper.jar                            | Bin 0 -> 47505 bytes
+ gradle/wrapper/gradle-wrapper.properties                     |  10 +++
+ gradlew                                                      | 248 +++++++++++++++++++++++++++++++++++++++++++++++++++
+ gradlew.bat                                                  |  82 +++++++++++++++++
+ run_ios_tests.py                                             |   5 +-
+ run_ios_tests_test.py                                        |   2 +-
+ samples/packaging/README.md                                  |  67 +++++++++++---
+ samples/packaging/ios/Package.swift                          |   9 --
+ samples/packaging/ios/PackagingApp.xcodeproj/project.pbxproj |  50 +++++++----
+ samples/packaging/ios/build-kotlin.sh                        |  25 ++++++
+ samples/packaging/settings.gradle.kts                        |  17 +++-
+ verify_packaging.py                                          | 114 +++++++++++++++++++----
+ verify_packaging_test.py                                     | 105 ++++++++++++++++++++--
+ 21 files changed, 689 insertions(+), 83 deletions(-)
