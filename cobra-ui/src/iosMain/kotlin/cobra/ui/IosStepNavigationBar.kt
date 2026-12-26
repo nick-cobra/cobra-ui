@@ -41,6 +41,7 @@ internal val stepNavigationBarClass: ObjCClass? by lazy {
 }
 
 private const val BAR_CLASS_NAME = "CobraStepNavigationBar"
+private const val ESCAPE = "accessibilityPerformEscape"
 
 /**
  * Kotlin's own bindings turn the new class into a Kotlin object before it is registered. The Objective-C
@@ -53,7 +54,7 @@ private fun registerBarClass() = memScoped {
     val register = runtimeFunction<(COpaquePointer?) -> Unit>("objc_registerClassPair")
     val uiKitClass = interpretCPointer<ByteVar>(checkNotNull(UINavigationBar.`class`()).objcPtr())
     allocate(uiKitClass, BAR_CLASS_NAME.cstr.ptr, 0u)?.let {
-        addMethod(it, sel_registerName("accessibilityPerformEscape"), staticCFunction(::answerEscape), "B@:".cstr.ptr)
+        addMethod(it, sel_registerName(ESCAPE), staticCFunction(::answerEscape), "B@:".cstr.ptr)
         register(it)
     }
 }
@@ -62,10 +63,23 @@ private fun registerBarClass() = memScoped {
 private inline fun <reified F : Function<*>> runtimeFunction(name: String): CPointer<CFunction<F>> =
     checkNotNull(dlsym(RTLD_DEFAULT, name)).reinterpret()
 
-/** The root has no `backAction`: unanswered, the gesture goes on to whoever closes the sheet, as with UIKit's bar. */
+/**
+ * UIKit first ends an open search, which leaves nothing. The root has no `backAction`: unanswered, the gesture goes
+ * on to whoever closes the sheet, as with UIKit's bar.
+ */
 @OptIn(ExperimentalForeignApi::class, BetaInteropApi::class)
-private fun answerEscape(bar: COpaquePointer?, @Suppress("UNUSED_PARAMETER") selector: COpaquePointer?): Boolean {
-    val action = interpretObjCPointer<UINavigationBar>(bar!!.rawValue).topItem?.backAction ?: return false
+private fun answerEscape(bar: COpaquePointer?, selector: COpaquePointer?): Boolean {
+    val item = interpretObjCPointer<UINavigationBar>(bar!!.rawValue).topItem
+    if (item?.searchController?.active == true) return uiKitsAnswer(bar, selector)
+    val action = item?.backAction ?: return false
     UIControl(CGRectZero.readValue()).sendAction(action)
     return true
+}
+
+@OptIn(ExperimentalForeignApi::class, BetaInteropApi::class)
+private fun uiKitsAnswer(bar: COpaquePointer?, selector: COpaquePointer?): Boolean {
+    val implementation = runtimeFunction<(COpaquePointer?, COpaquePointer?) -> COpaquePointer?>("class_getMethodImplementation")
+    val uiKitClass = interpretCPointer<ByteVar>(checkNotNull(UINavigationBar.`class`()).objcPtr())
+    val answer = checkNotNull(implementation(uiKitClass, selector))
+    return answer.reinterpret<CFunction<(COpaquePointer?, COpaquePointer?) -> Boolean>>()(bar, selector)
 }

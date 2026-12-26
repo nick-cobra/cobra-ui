@@ -198,6 +198,28 @@ final class BackEscapeTests: XCTestCase {
         }
     }
 
+    func testEscapeFirstEndsASearchInAStep() async throws {
+        try await eachStepSheet { steps in
+            let search = UISearchController()
+            steps.top?.navigationItem.searchController = search
+            steps.navigation.navigationBar.layoutIfNeeded()
+            search.isActive = true
+            try await eventually { search.presentingViewController != nil && !search.isBeingPresented }
+            let isAnswered = steps.escape()
+            try await steps.settle()
+            if UIAccessibility.isVoiceOverRunning { XCTAssertTrue(isAnswered) }
+            XCTAssertEqual(search.isActive, !isAnswered)
+            XCTAssertEqual(steps.probe.received, [])
+            XCTAssertEqual(steps.pages, ["Lists", "Items", "Date"])
+
+            search.isActive = false
+            try await eventually { search.presentingViewController == nil }
+            XCTAssertTrue(steps.escape())
+            try await steps.settle()
+            XCTAssertEqual(steps.probe.received, ["back"], "Without an open search it asks again")
+        }
+    }
+
     private func assertUIKitAnswers(_ form: OpenForm, asked: Int, leaves pages: [String]) async throws {
         let before = form.pages
         let isAnswered = form.escape()
@@ -257,6 +279,10 @@ private func eventually(
     XCTAssertTrue(predicate(), "The screen did not reach the expected state", file: file, line: line)
 }
 
+private struct UnfinishedTransition: Error {
+    let pages: [String]
+}
+
 @MainActor
 private protocol OpenStack {
     var navigation: UINavigationController { get }
@@ -281,7 +307,11 @@ private extension OpenStack {
     /// A late question or a second move would arrive within these frames.
     func settle() async throws {
         try await Task.sleep(for: .milliseconds(500))
-        while navigation.transitionCoordinator != nil { try await Task.sleep(for: .milliseconds(20)) }
+        let deadline = ContinuousClock.now + .seconds(8)
+        while navigation.transitionCoordinator != nil {
+            guard ContinuousClock.now < deadline else { throw UnfinishedTransition(pages: pages) }
+            try await Task.sleep(for: .milliseconds(20))
+        }
         try await Task.sleep(for: .milliseconds(100))
     }
 }
