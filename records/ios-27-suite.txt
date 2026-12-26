@@ -1,4 +1,4 @@
-commit 1aea8417f24bba58ace519559d3873fd56f3e705
+commit 6eb7eefc1c05d8c9913ab32813cf1cfbd2bb84f4
 simulator with iOS 27.0
 409 passed, 0 failed
 pass iosSimulatorArm64Test.cobra.ui.AccentForegroundTest everyAppAccentGetsAReadableForeground[iosSimulatorArm64]
