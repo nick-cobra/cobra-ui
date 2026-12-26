@@ -4,10 +4,12 @@
 import argparse
 import hashlib
 import json
+import os
 from pathlib import Path
 import shutil
 import subprocess
 import tempfile
+import urllib.parse
 
 import central_files
 
@@ -25,6 +27,8 @@ gradle.beforeProject { project ->
     project.tasks.register("cobraOrigins") {
         def configurations = names.collect { project.configurations.getByName(it) }
         def output = new File(project.property("cobraOrigins"))
+        def repositories = (gradle.settings.dependencyResolutionManagement.repositories + project.repositories)
+            .groupBy { it.name }.collectEntries { name, all -> [name, all.collect { it.url.toString() }.join(" ")] }
         doLast {
             output.text = configurations.collectMany { configuration ->
                 def isModule = { it instanceof org.gradle.api.artifacts.component.ModuleComponentIdentifier }
@@ -35,6 +39,8 @@ gradle.beforeProject { project ->
                 }.artifacts.artifacts
                 components.collect { component -> [
                     configuration.name, component.moduleVersion.name, isModule(component.id) ? "module" : "project",
+                    // Also for a module without files, such as the one that only points at the targets.
+                    repositories[component.repositoryName] ?: "no known repository",
                     *files.findAll { it.id.componentIdentifier == component.id }.collect { it.file.canonicalPath }
                 ].join("\\t") }
             }.join("\\n")
@@ -47,14 +53,19 @@ gradle.beforeProject { project ->
 def check_origins(origins, configurations, repository):
     """Check that the sample's build took both libraries from the repository, as published modules."""
     repository = Path(repository).resolve()
+    published = {hashlib.sha256(path.read_bytes()).hexdigest() for path in repository.rglob("*") if path.is_file()}
     found = {}
     for line in origins.splitlines():
-        configuration, module, kind, *files = line.split("\t")
+        configuration, module, kind, origin, *files = line.split("\t")
         if kind != "module":
             raise ValueError(f"The sample used {module} from source in {configuration}")
+        address = urllib.parse.urlsplit(origin)
+        if address.scheme != "file" or Path(urllib.parse.unquote(address.path)).resolve() != repository:
+            raise ValueError(f"The sample found {module} in another place in {configuration}: {origin}")
         for file in files:
-            if not Path(file).resolve().is_relative_to(repository):
-                raise ValueError(f"The sample took {module} from another place in {configuration}: {file}")
+            # Not the path: Gradle takes a file from its own cache when that has the same bytes.
+            if hashlib.sha256(Path(file).read_bytes()).hexdigest() not in published:
+                raise ValueError(f"The sample took other bytes of {module} in {configuration}: {file}")
         found[configuration, module] = files
     for configuration, target in configurations.items():
         for family in FAMILIES:
@@ -170,12 +181,15 @@ class ExtractionFailureFixtureTest {
     repository = output / "maven"
     repository.mkdir()
 
+    # Gradle would also read this shared cache of downloaded files.
+    environment = {name: value for name, value in os.environ.items() if name != "GRADLE_RO_DEP_CACHE"}
+
     def run(name, directory, *tasks, repository=repository, check=True):
         # The repository enables the build cache; outputs cached from another checkout carry its source paths.
         command = [gradle, "-p", str(directory), f"-PpackagingRepository={repository}", "--no-build-cache", "--console=plain", *tasks]
         print(f"Running {name}; log: {output / (name + '.log')}", flush=True)
         with (output / f"{name}.log").open("w") as log:
-            return subprocess.run(command, stdout=log, stderr=subprocess.STDOUT, check=check)
+            return subprocess.run(command, stdout=log, stderr=subprocess.STDOUT, check=check, env=environment)
 
     publications = ["publishAllPublicationsToPackagingRepository"]
     if args.android_only:
@@ -209,11 +223,15 @@ class ExtractionFailureFixtureTest {
         for family in FAMILIES:
             incomplete = output / f"maven-without-{family}"
             shutil.copytree(repository, incomplete, ignore=shutil.ignore_patterns(family, f"{family}-*"))
+            # An empty Gradle user home, so that nothing remembers the package from an earlier build.
+            home = output / f"gradle-home-without-{family}"
             for name, _, _, task in builds:
                 log = f"{name}-without-{family}"
-                failed = run(log, consumer, task, repository=incomplete, check=False).returncode
+                failed = run(log, consumer, "--gradle-user-home", str(home), "--no-daemon", task,
+                             repository=incomplete, check=False).returncode
                 if not failed or f"Could not find {GROUP}:{family}:" not in (output / f"{log}.log").read_text():
                     raise ValueError(f"The sample's {name} build did not stop because {family} was missing")
+            shutil.rmtree(home, ignore_errors=True)
         central_files.check_files(repository, args.version, args.android_only)
     manifest = {
         "source": str(isolated),

@@ -115,29 +115,51 @@ class PublishedContractTest(unittest.TestCase):
 
 def origins_of(repository, configurations):
     """What the sample's build writes down when everything comes from the repository."""
-    return "\n".join(
-        f"{configuration}\t{family}-{target}\tmodule\t{repository}/{family}-{target}.klib"
-        for configuration, target in configurations.items() for family in ("cobra-ui", "cobra-navigation"))
+    lines = []
+    for configuration, target in configurations.items():
+        for module in (f"cobra-ui-{target}", f"cobra-navigation-{target}"):
+            file = Path(repository) / f"{module}.klib"
+            file.parent.mkdir(parents=True, exist_ok=True)
+            file.write_text(module)
+            lines.append(f"{configuration}\t{module}\tmodule\t{Path(repository).as_uri()}/\t{file}")
+    return "\n".join(lines)
 
 
 class OriginsTest(unittest.TestCase):
     def check(self, origins):
-        verify_packaging.check_origins(origins, verify_packaging.APPLE, "/work/maven")
+        verify_packaging.check_origins(origins, verify_packaging.APPLE, self.repository)
 
     def setUp(self):
-        self.origins = origins_of("/work/maven", verify_packaging.APPLE)
+        directory = tempfile.TemporaryDirectory()
+        self.addCleanup(directory.cleanup)
+        self.directory = Path(directory.name).resolve()
+        self.repository = self.directory / "maven"
+        self.origins = origins_of(self.repository, verify_packaging.APPLE)
 
     def test_packages_from_the_repository_pass(self):
-        self.check(self.origins + "\niosArm64CompileKlibraries\tcobra-ui\tmodule")
+        self.check(f"{self.origins}\niosArm64CompileKlibraries\tcobra-ui\tmodule\t{self.repository.as_uri()}/")
 
     def test_the_library_source_is_refused(self):
         self.assertEqual(self.origins.count("\tmodule"), 4)
         with self.assertRaisesRegex(ValueError, "cobra-navigation-iossimulatorarm64 from source"):
             self.check(self.origins[::-1].replace("\tmodule"[::-1], "\tproject"[::-1], 1)[::-1])
 
+    def test_only_a_file_with_the_published_bytes_is_accepted(self):
+        cached = self.directory / "cache.klib"
+        origins = self.origins.replace(f"\t{self.repository}/cobra-ui-iosarm64.klib", f"\t{cached}")
+        self.assertNotEqual(origins, self.origins)
+        cached.write_text("cobra-ui-iosarm64")
+        self.check(origins)
+        cached.write_text("another build")
+        with self.assertRaisesRegex(ValueError, "other bytes of cobra-ui-iosarm64 .*cache.klib"):
+            self.check(origins)
+
     def test_another_repository_is_refused(self):
-        with self.assertRaisesRegex(ValueError, "another place.*/work/maven-old/cobra-ui-iosarm64.klib"):
-            self.check(self.origins.replace("/work/maven/", "/work/maven-old/", 1))
+        here = self.repository.as_uri()
+        for origin in (f"{here}-old/", f"{here}/ {here}-old/", "https://repo.maven.apache.org/maven2/",
+                       f"https://example.org{self.repository}/", "no known repository"):
+            with self.subTest(origin), self.assertRaisesRegex(ValueError, "found cobra-ui in another place"):
+                self.check(f"{self.origins}\niosArm64CompileKlibraries\tcobra-ui\tmodule\t{origin}")
 
     def test_every_module_needs_a_file_in_every_configuration(self):
         lines = self.origins.splitlines()
@@ -151,10 +173,15 @@ class OriginsTest(unittest.TestCase):
 class IsolatedBuildTest(unittest.TestCase):
     def verify(self, *arguments, unnoticed=None, reason="Could not find io.github.nick-cobra:{}:0.2.2."):
         """Run the whole verifier with a stand-in for Gradle. `unnoticed` builds although a package is missing."""
-        commands = []
+        commands, homes = [], []
+        self.homes = homes
 
         def gradle(command, stdout, **_):
             commands.append(command)
+            if "--gradle-user-home" in command:
+                home = Path(command[command.index("--gradle-user-home") + 1])
+                homes.append((Path(stdout.name).stem, home.name, sorted(path.name for path in home.glob("*"))))
+                (home / "caches").mkdir(parents=True, exist_ok=True)
             options = dict(option[2:].split("=") for option in command if option.startswith("-P"))
             repository = Path(options["packagingRepository"])
             if "cobraOrigins" in options:
@@ -179,6 +206,12 @@ class IsolatedBuildTest(unittest.TestCase):
         self.assertEqual(len(commands), 7)
         for command in commands:
             self.assertIn("--no-build-cache", command)
+
+    def test_no_build_without_a_package_can_remember_it(self):
+        self.verify("--check-contracts")
+        self.assertEqual(self.homes, [
+            (f"{name}-without-{family}", f"gradle-home-without-{family}", [] if name == "android" else ["caches"])
+            for family in ("cobra-ui", "cobra-navigation") for name in ("android", "apple")])
 
     def test_a_missing_package_has_to_stop_each_build(self):
         for name in ("android-without-cobra-ui", "android-without-cobra-navigation",
