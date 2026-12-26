@@ -1,0 +1,138 @@
+What the result bundle of Xcode (xcresulttool get test-results summary) says about each run of the app tests on commit 1aea841, with the command that ran it. The path after -xctestrun is the build: g16 has the library code with this change, r17 the code before it, and main-60n is the whole sample scheme, in three parts. builds.txt lists the sources of g16 and r17 and the hashes of what was built.
+
+== before the change, iOS 27.0, VoiceOver on
+simulator <device>, iPhone 18 Pro, iOS 27.0 (24A434)
+from 2026-12-25T18:22:57Z to 2026-12-25T18:25:17Z: Failed, 1 passed, 12 failed, 0 skipped
+command: xcodebuild test-without-building -xctestrun cobra-ui-60/r17-src-dd/Build/Products/PackagingApp_iphonesimulator27.3-arm64.xctestrun -destination "platform=iOS Simulator,id=<device>" -parallel-testing-enabled NO "-only-testing:PackagingConsumerTests/BackEscapeTests"
+the tests themselves logged: VoiceOver is on
+
+== after the change, iOS 27.0, VoiceOver on
+simulator <device>, iPhone 18 Pro, iOS 27.0 (24A434)
+from 2026-12-25T18:11:49Z to 2026-12-25T18:14:56Z: Passed, 13 passed, 0 failed, 0 skipped
+command: xcodebuild test-without-building -xctestrun cobra-ui-60/g16-src-dd/Build/Products/PackagingApp_iphonesimulator27.3-arm64.xctestrun -destination "platform=iOS Simulator,id=<device>" -parallel-testing-enabled NO "-only-testing:PackagingConsumerTests/BackEscapeTests"
+the tests themselves logged: VoiceOver is on
+
+== before the change, iOS 27.0, VoiceOver off
+simulator <device>, iPhone 18 Pro, iOS 27.0 (24A434)
+from 2026-12-25T18:20:37Z to 2026-12-25T18:22:24Z: Failed, 2 passed, 9 failed, 2 skipped
+command: xcodebuild test-without-building -xctestrun cobra-ui-60/r17-src-dd/Build/Products/PackagingApp_iphonesimulator27.3-arm64.xctestrun -destination "platform=iOS Simulator,id=<device>" -parallel-testing-enabled NO "-only-testing:PackagingConsumerTests/BackEscapeTests"
+the tests themselves logged: VoiceOver is off
+
+== after the change, iOS 27.0, VoiceOver off
+simulator <device>, iPhone 18 Pro, iOS 27.0 (24A434)
+from 2026-12-25T18:01:31Z to 2026-12-25T18:02:42Z: Passed, 11 passed, 0 failed, 2 skipped
+command: xcodebuild test-without-building -xctestrun cobra-ui-60/g16-src-dd/Build/Products/PackagingApp_iphonesimulator27.3-arm64.xctestrun -destination "platform=iOS Simulator,id=<device>" -parallel-testing-enabled NO "-only-testing:PackagingConsumerTests/BackEscapeTests"
+the tests themselves logged: VoiceOver is off
+
+== package tests before the change, iOS 27.0
+simulator <device>, iPhone 18 Pro, iOS 27.0 (24A434)
+from 2026-12-25T18:22:28Z to 2026-12-25T18:22:37Z: Passed, 42 passed, 0 failed, 0 skipped
+command: xcodebuild test-without-building -xctestrun cobra-ui-60/r17-pkg/Build/Products/CobraNavigation_CobraNavigation_iphonesimulator27.3-undefined_arch.xctestrun -destination "platform=iOS Simulator,id=<device>" -parallel-testing-enabled NO "-only-testing:CobraNavigationTests"
+
+== package tests, iOS 27.0
+simulator <device>, iPhone 18 Pro, iOS 27.0 (24A434)
+from 2026-12-25T18:02:46Z to 2026-12-25T18:02:52Z: Passed, 50 passed, 0 failed, 0 skipped
+command: xcodebuild test-without-building -xctestrun cobra-ui-60/g16-pkg/Build/Products/CobraNavigation_CobraNavigation_iphonesimulator27.3-undefined_arch.xctestrun -destination "platform=iOS Simulator,id=<device>" -parallel-testing-enabled NO "-only-testing:CobraNavigationTests"
+
+== tap, hold and swipe, iOS 27.0
+simulator <device>, iPhone 18 Pro, iOS 27.0 (24A434)
+from 2026-12-25T18:02:53Z to 2026-12-25T18:11:28Z: Passed, 16 passed, 0 failed, 0 skipped
+command: xcodebuild test-without-building -xctestrun cobra-ui-60/g16-src-dd/Build/Products/PackagingApp_iphonesimulator27.3-arm64.xctestrun -destination "platform=iOS Simulator,id=<device>" -parallel-testing-enabled NO "-only-testing:PackagingUITests/GuardedBackUITests" "-only-testing:PackagingUITests/PackagingStepSheetTests"
+the tests themselves logged: VoiceOver is off
+
+== before the change, iOS 26.5, VoiceOver on
+simulator <device>, iPhone 16 Pro, iOS 26.5 (23F77)
+from 2026-12-25T18:24:24Z to 2026-12-25T18:25:57Z: Failed, 1 passed, 12 failed, 0 skipped
+command: xcodebuild test-without-building -xctestrun cobra-ui-60/r17-src-dd/Build/Products/PackagingApp_iphonesimulator27.3-arm64.xctestrun -destination "platform=iOS Simulator,id=<device>" -parallel-testing-enabled NO "-only-testing:PackagingConsumerTests/BackEscapeTests"
+the tests themselves logged: VoiceOver is on
+
+== after the change, iOS 26.5, VoiceOver on
+simulator <device>, iPhone 16 Pro, iOS 26.5 (23F77)
+from 2026-12-25T18:10:18Z to 2026-12-25T18:11:10Z: Passed, 13 passed, 0 failed, 0 skipped
+command: xcodebuild test-without-building -xctestrun cobra-ui-60/g16-src-dd/Build/Products/PackagingApp_iphonesimulator27.3-arm64.xctestrun -destination "platform=iOS Simulator,id=<device>" -parallel-testing-enabled NO "-only-testing:PackagingConsumerTests/BackEscapeTests"
+the tests themselves logged: VoiceOver is on
+
+== before the change, iOS 26.5, VoiceOver off
+simulator <device>, iPhone 16 Pro, iOS 26.5 (23F77)
+from 2026-12-25T18:20:37Z to 2026-12-25T18:23:48Z: Failed, 2 passed, 9 failed, 2 skipped
+command: xcodebuild test-without-building -xctestrun cobra-ui-60/r17-src-dd/Build/Products/PackagingApp_iphonesimulator27.3-arm64.xctestrun -destination "platform=iOS Simulator,id=<device>" -parallel-testing-enabled NO "-only-testing:PackagingConsumerTests/BackEscapeTests"
+the tests themselves logged: VoiceOver is off
+
+== after the change, iOS 26.5, VoiceOver off
+simulator <device>, iPhone 16 Pro, iOS 26.5 (23F77)
+from 2026-12-25T18:01:31Z to 2026-12-25T18:02:17Z: Passed, 11 passed, 0 failed, 2 skipped
+command: xcodebuild test-without-building -xctestrun cobra-ui-60/g16-src-dd/Build/Products/PackagingApp_iphonesimulator27.3-arm64.xctestrun -destination "platform=iOS Simulator,id=<device>" -parallel-testing-enabled NO "-only-testing:PackagingConsumerTests/BackEscapeTests"
+the tests themselves logged: VoiceOver is off
+
+== package tests before the change, iOS 26.5
+simulator <device>, iPhone 16 Pro, iOS 26.5 (23F77)
+from 2026-12-25T18:23:53Z to 2026-12-25T18:24:02Z: Passed, 42 passed, 0 failed, 0 skipped
+command: xcodebuild test-without-building -xctestrun cobra-ui-60/r17-pkg/Build/Products/CobraNavigation_CobraNavigation_iphonesimulator27.3-undefined_arch.xctestrun -destination "platform=iOS Simulator,id=<device>" -parallel-testing-enabled NO "-only-testing:CobraNavigationTests"
+
+== package tests, iOS 26.5
+simulator <device>, iPhone 16 Pro, iOS 26.5 (23F77)
+from 2026-12-25T18:02:17Z to 2026-12-25T18:02:23Z: Passed, 50 passed, 0 failed, 0 skipped
+command: xcodebuild test-without-building -xctestrun cobra-ui-60/g16-pkg/Build/Products/CobraNavigation_CobraNavigation_iphonesimulator27.3-undefined_arch.xctestrun -destination "platform=iOS Simulator,id=<device>" -parallel-testing-enabled NO "-only-testing:CobraNavigationTests"
+
+== tap, hold and swipe, iOS 26.5
+simulator <device>, iPhone 16 Pro, iOS 26.5 (23F77)
+from 2026-12-25T18:02:24Z to 2026-12-25T18:10:04Z: Passed, 16 passed, 0 failed, 0 skipped
+command: xcodebuild test-without-building -xctestrun cobra-ui-60/g16-src-dd/Build/Products/PackagingApp_iphonesimulator27.3-arm64.xctestrun -destination "platform=iOS Simulator,id=<device>" -parallel-testing-enabled NO "-only-testing:PackagingUITests/GuardedBackUITests" "-only-testing:PackagingUITests/PackagingStepSheetTests"
+the tests themselves logged: VoiceOver is off
+
+== before the change, iOS 18.6, VoiceOver on
+simulator <device>, iPhone 16 Pro, iOS 18.6 (22G86)
+from 2026-12-25T18:24:40Z to 2026-12-25T18:25:56Z: Failed, 1 passed, 12 failed, 0 skipped
+command: xcodebuild test-without-building -xctestrun cobra-ui-60/r17-src-dd/Build/Products/PackagingApp_iphonesimulator27.3-arm64.xctestrun -destination "platform=iOS Simulator,id=<device>" -parallel-testing-enabled NO "-only-testing:PackagingConsumerTests/BackEscapeTests"
+the tests themselves logged: VoiceOver is on
+
+== after the change, iOS 18.6, VoiceOver on
+simulator <device>, iPhone 16 Pro, iOS 18.6 (22G86)
+from 2026-12-25T18:08:59Z to 2026-12-25T18:09:47Z: Passed, 13 passed, 0 failed, 0 skipped
+command: xcodebuild test-without-building -xctestrun cobra-ui-60/g16-src-dd/Build/Products/PackagingApp_iphonesimulator27.3-arm64.xctestrun -destination "platform=iOS Simulator,id=<device>" -parallel-testing-enabled NO "-only-testing:PackagingConsumerTests/BackEscapeTests"
+the tests themselves logged: VoiceOver is on
+
+== before the change, iOS 18.6, VoiceOver off
+simulator <device>, iPhone 16 Pro, iOS 18.6 (22G86)
+from 2026-12-25T18:20:37Z to 2026-12-25T18:23:58Z: Failed, 2 passed, 9 failed, 2 skipped
+command: xcodebuild test-without-building -xctestrun cobra-ui-60/r17-src-dd/Build/Products/PackagingApp_iphonesimulator27.3-arm64.xctestrun -destination "platform=iOS Simulator,id=<device>" -parallel-testing-enabled NO "-only-testing:PackagingConsumerTests/BackEscapeTests"
+the tests themselves logged: VoiceOver is off
+
+== after the change, iOS 18.6, VoiceOver off
+simulator <device>, iPhone 16 Pro, iOS 18.6 (22G86)
+from 2026-12-25T18:01:31Z to 2026-12-25T18:02:14Z: Passed, 11 passed, 0 failed, 2 skipped
+command: xcodebuild test-without-building -xctestrun cobra-ui-60/g16-src-dd/Build/Products/PackagingApp_iphonesimulator27.3-arm64.xctestrun -destination "platform=iOS Simulator,id=<device>" -parallel-testing-enabled NO "-only-testing:PackagingConsumerTests/BackEscapeTests"
+the tests themselves logged: VoiceOver is off
+
+== package tests before the change, iOS 18.6
+simulator <device>, iPhone 16 Pro, iOS 18.6 (22G86)
+from 2026-12-25T18:24:04Z to 2026-12-25T18:24:10Z: Passed, 41 passed, 0 failed, 1 skipped
+command: xcodebuild test-without-building -xctestrun cobra-ui-60/r17-pkg/Build/Products/CobraNavigation_CobraNavigation_iphonesimulator27.3-undefined_arch.xctestrun -destination "platform=iOS Simulator,id=<device>" -parallel-testing-enabled NO "-only-testing:CobraNavigationTests"
+
+== package tests, iOS 18.6
+simulator <device>, iPhone 16 Pro, iOS 18.6 (22G86)
+from 2026-12-25T18:02:14Z to 2026-12-25T18:02:18Z: Passed, 49 passed, 0 failed, 1 skipped
+command: xcodebuild test-without-building -xctestrun cobra-ui-60/g16-pkg/Build/Products/CobraNavigation_CobraNavigation_iphonesimulator27.3-undefined_arch.xctestrun -destination "platform=iOS Simulator,id=<device>" -parallel-testing-enabled NO "-only-testing:CobraNavigationTests"
+
+== tap, hold and swipe, iOS 18.6
+simulator <device>, iPhone 16 Pro, iOS 18.6 (22G86)
+from 2026-12-25T18:02:19Z to 2026-12-25T18:08:48Z: Passed, 16 passed, 0 failed, 0 skipped
+command: xcodebuild test-without-building -xctestrun cobra-ui-60/g16-src-dd/Build/Products/PackagingApp_iphonesimulator27.3-arm64.xctestrun -destination "platform=iOS Simulator,id=<device>" -parallel-testing-enabled NO "-only-testing:PackagingUITests/GuardedBackUITests" "-only-testing:PackagingUITests/PackagingStepSheetTests"
+the tests themselves logged: VoiceOver is off
+
+== whole scheme, app tests
+simulator <device>, iPhone 18 Pro, iOS 27.0 (24A434)
+from 2026-12-25T18:13:14Z to 2026-12-25T18:33:48Z: Passed, 106 passed, 0 failed, 2 skipped
+command: xcodebuild test-without-building -xctestrun cobra-ui-sample-suite/main-60n/derived/Build/Products/PackagingApp_iphonesimulator27.3-arm64.xctestrun -destination "platform=iOS Simulator,id=<device>" -parallel-testing-enabled NO -resultBundlePath cobra-ui-sample-suite/main-60n/PackagingConsumerTests.xcresult "-only-testing:PackagingConsumerTests"
+the tests themselves logged: VoiceOver is off
+
+== whole scheme, UI tests, first part
+simulator <device>, iPhone 18 Pro, iOS 27.0 (24A434)
+from 2026-12-25T18:13:15Z to 2026-12-25T18:28:15Z: Passed, 21 passed, 0 failed, 0 skipped
+command: xcodebuild test-without-building -xctestrun cobra-ui-sample-suite/main-60n/derived/Build/Products/PackagingApp_iphonesimulator27.3-arm64.xctestrun -destination "platform=iOS Simulator,id=<device>" -parallel-testing-enabled NO -resultBundlePath cobra-ui-sample-suite/main-60n/SomeUI.xcresult "-only-testing:PackagingUITests/PackagingInteractionTests" "-only-testing:PackagingUITests/PackagingTypographyTests"
+
+== whole scheme, UI tests, other part
+simulator <device>, iPhone 18 Pro, iOS 27.0 (24A434)
+from 2026-12-25T18:13:08Z to 2026-12-25T18:38:37Z: Passed, 45 passed, 0 failed, 1 skipped
+command: xcodebuild test-without-building -xctestrun cobra-ui-sample-suite/main-60n/derived/Build/Products/PackagingApp_iphonesimulator27.3-arm64.xctestrun -destination "platform=iOS Simulator,id=<device>" -parallel-testing-enabled NO -resultBundlePath cobra-ui-sample-suite/main-60n/OtherUI.xcresult "-only-testing:PackagingUITests" "-skip-testing:PackagingUITests/PackagingInteractionTests" "-skip-testing:PackagingUITests/PackagingTypographyTests"
+the tests themselves logged: VoiceOver is off

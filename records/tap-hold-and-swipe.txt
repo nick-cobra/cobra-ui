@@ -1,0 +1,103 @@
+GuardedBackUITests and PackagingStepSheetTests on commit 1aea841.
+
+iOS 27.0: 16 passed, 0 failed, 0 skipped
+VoiceOver is off
+Test Case '-[PackagingUITests.GuardedBackUITests testAScreenAboveTheGuardedOneKeepsUIKitsList]' passed (60.015 seconds).
+VoiceOver is off
+Test Case '-[PackagingUITests.GuardedBackUITests testATapGoesBackOnceTheBridgeIsRemoved]' passed (24.379 seconds).
+VoiceOver is off
+Test Case '-[PackagingUITests.GuardedBackUITests testHoldingBackAsksTheGuardOnceAndKeepsARefusedForm]' passed (37.323 seconds).
+VoiceOver is off
+Test Case '-[PackagingUITests.GuardedBackUITests testHoldingBackDuringASaveKeepsTheFormWithoutAQuestion]' passed (25.489 seconds).
+VoiceOver is off
+Test Case '-[PackagingUITests.GuardedBackUITests testHoldingBackGoesBackOneScreenWhenLeavingIsAllowed]' passed (24.898 seconds).
+VoiceOver is off
+Test Case '-[PackagingUITests.GuardedBackUITests testHoldingBackOpensNoListOnAGuardedScreenAndUIKitsListBelowIt]' passed (51.919 seconds).
+VoiceOver is off
+Test Case '-[PackagingUITests.GuardedBackUITests testRemovingTheBridgeGivesHoldingBackItsListAgain]' passed (38.337 seconds).
+VoiceOver is off
+Test Case '-[PackagingUITests.GuardedBackUITests testRetiringTheBridgeGivesHoldingBackItsListAgain]' passed (19.378 seconds).
+VoiceOver is off
+Test Case '-[PackagingUITests.GuardedBackUITests testTheFormsOwnMenuOpensAfterBackWasTouched]' passed (32.109 seconds).
+VoiceOver is off
+Test Case '-[PackagingUITests.PackagingStepSheetTests testADirtyDraftSurvivesEveryDeclinedExitAndCompletesOnceOnDiscard]' passed (31.662 seconds).
+VoiceOver is off
+Test Case '-[PackagingUITests.PackagingStepSheetTests testAGuardRefusesBackEdgeSwipeAndSwipeDown]' passed (17.341 seconds).
+VoiceOver is off
+Test Case '-[PackagingUITests.PackagingStepSheetTests testFullScreenHasTheSameStackAndNoInteractiveDismissal]' passed (21.930 seconds).
+VoiceOver is off
+Test Case '-[PackagingUITests.PackagingStepSheetTests testHoldingBackCannotSkipAStep]' passed (34.440 seconds).
+VoiceOver is off
+Test Case '-[PackagingUITests.PackagingStepSheetTests testHoldingBackDoesNotLeaveAGuardedStep]' passed (26.452 seconds).
+VoiceOver is off
+Test Case '-[PackagingUITests.PackagingStepSheetTests testPickerStepsKeepTheOldValueOnBackAndCommitOnDone]' passed (19.957 seconds).
+VoiceOver is off
+Test Case '-[PackagingUITests.PackagingStepSheetTests testPushSystemBackEdgeSwipeAndRootClose]' passed (23.225 seconds).
+
+iOS 26.5: 16 passed, 0 failed, 0 skipped
+VoiceOver is off
+Test Case '-[PackagingUITests.GuardedBackUITests testAScreenAboveTheGuardedOneKeepsUIKitsList]' passed (60.814 seconds).
+VoiceOver is off
+Test Case '-[PackagingUITests.GuardedBackUITests testATapGoesBackOnceTheBridgeIsRemoved]' passed (16.822 seconds).
+VoiceOver is off
+Test Case '-[PackagingUITests.GuardedBackUITests testHoldingBackAsksTheGuardOnceAndKeepsARefusedForm]' passed (35.133 seconds).
+VoiceOver is off
+Test Case '-[PackagingUITests.GuardedBackUITests testHoldingBackDuringASaveKeepsTheFormWithoutAQuestion]' passed (24.217 seconds).
+VoiceOver is off
+Test Case '-[PackagingUITests.GuardedBackUITests testHoldingBackGoesBackOneScreenWhenLeavingIsAllowed]' passed (22.581 seconds).
+VoiceOver is off
+Test Case '-[PackagingUITests.GuardedBackUITests testHoldingBackOpensNoListOnAGuardedScreenAndUIKitsListBelowIt]' passed (52.449 seconds).
+VoiceOver is off
+Test Case '-[PackagingUITests.GuardedBackUITests testRemovingTheBridgeGivesHoldingBackItsListAgain]' passed (35.153 seconds).
+VoiceOver is off
+Test Case '-[PackagingUITests.GuardedBackUITests testRetiringTheBridgeGivesHoldingBackItsListAgain]' passed (17.752 seconds).
+VoiceOver is off
+Test Case '-[PackagingUITests.GuardedBackUITests testTheFormsOwnMenuOpensAfterBackWasTouched]' passed (28.433 seconds).
+VoiceOver is off
+Test Case '-[PackagingUITests.PackagingStepSheetTests testADirtyDraftSurvivesEveryDeclinedExitAndCompletesOnceOnDiscard]' passed (32.678 seconds).
+VoiceOver is off
+Test Case '-[PackagingUITests.PackagingStepSheetTests testAGuardRefusesBackEdgeSwipeAndSwipeDown]' passed (15.370 seconds).
+VoiceOver is off
+Test Case '-[PackagingUITests.PackagingStepSheetTests testFullScreenHasTheSameStackAndNoInteractiveDismissal]' passed (18.657 seconds).
+VoiceOver is off
+Test Case '-[PackagingUITests.PackagingStepSheetTests testHoldingBackCannotSkipAStep]' passed (33.396 seconds).
+VoiceOver is off
+Test Case '-[PackagingUITests.PackagingStepSheetTests testHoldingBackDoesNotLeaveAGuardedStep]' passed (24.738 seconds).
+VoiceOver is off
+Test Case '-[PackagingUITests.PackagingStepSheetTests testPickerStepsKeepTheOldValueOnBackAndCommitOnDone]' passed (17.223 seconds).
+VoiceOver is off
+Test Case '-[PackagingUITests.PackagingStepSheetTests testPushSystemBackEdgeSwipeAndRootClose]' passed (21.029 seconds).
+
+iOS 18.6: 16 passed, 0 failed, 0 skipped
+VoiceOver is off
+Test Case '-[PackagingUITests.GuardedBackUITests testAScreenAboveTheGuardedOneKeepsUIKitsList]' passed (48.722 seconds).
+VoiceOver is off
+Test Case '-[PackagingUITests.GuardedBackUITests testATapGoesBackOnceTheBridgeIsRemoved]' passed (16.317 seconds).
+VoiceOver is off
+Test Case '-[PackagingUITests.GuardedBackUITests testHoldingBackAsksTheGuardOnceAndKeepsARefusedForm]' passed (30.275 seconds).
+VoiceOver is off
+Test Case '-[PackagingUITests.GuardedBackUITests testHoldingBackDuringASaveKeepsTheFormWithoutAQuestion]' passed (23.440 seconds).
+VoiceOver is off
+Test Case '-[PackagingUITests.GuardedBackUITests testHoldingBackGoesBackOneScreenWhenLeavingIsAllowed]' passed (21.878 seconds).
+VoiceOver is off
+Test Case '-[PackagingUITests.GuardedBackUITests testHoldingBackOpensNoListOnAGuardedScreenAndUIKitsListBelowIt]' passed (42.199 seconds).
+VoiceOver is off
+Test Case '-[PackagingUITests.GuardedBackUITests testRemovingTheBridgeGivesHoldingBackItsListAgain]' passed (28.856 seconds).
+VoiceOver is off
+Test Case '-[PackagingUITests.GuardedBackUITests testRetiringTheBridgeGivesHoldingBackItsListAgain]' passed (14.593 seconds).
+VoiceOver is off
+Test Case '-[PackagingUITests.GuardedBackUITests testTheFormsOwnMenuOpensAfterBackWasTouched]' passed (22.418 seconds).
+VoiceOver is off
+Test Case '-[PackagingUITests.PackagingStepSheetTests testADirtyDraftSurvivesEveryDeclinedExitAndCompletesOnceOnDiscard]' passed (28.479 seconds).
+VoiceOver is off
+Test Case '-[PackagingUITests.PackagingStepSheetTests testAGuardRefusesBackEdgeSwipeAndSwipeDown]' passed (13.072 seconds).
+VoiceOver is off
+Test Case '-[PackagingUITests.PackagingStepSheetTests testFullScreenHasTheSameStackAndNoInteractiveDismissal]' passed (16.117 seconds).
+VoiceOver is off
+Test Case '-[PackagingUITests.PackagingStepSheetTests testHoldingBackCannotSkipAStep]' passed (28.410 seconds).
+VoiceOver is off
+Test Case '-[PackagingUITests.PackagingStepSheetTests testHoldingBackDoesNotLeaveAGuardedStep]' passed (20.126 seconds).
+VoiceOver is off
+Test Case '-[PackagingUITests.PackagingStepSheetTests testPickerStepsKeepTheOldValueOnBackAndCommitOnDone]' passed (14.565 seconds).
+VoiceOver is off
+Test Case '-[PackagingUITests.PackagingStepSheetTests testPushSystemBackEdgeSwipeAndRootClose]' passed (16.539 seconds).

@@ -1,0 +1,502 @@
+BackEscapeTests of commit 1aea841 with the library code of its parent, f9fef68 (cobra-ui/src/iosMain and swift/Sources). The rest is commit 1aea841.
+
+iOS 27.0, VoiceOver on: 1 passed, 12 failed, 0 skipped
+VoiceOver is on
+BackEscapeTests.swift:156: error: -[PackagingConsumerTests.BackEscapeTests testAGuardThatEndsRightAfterEscapeLosesOnlyTheStepOfTheNextTap] : XCTAssertEqual failed: ("["back", "back"]") is not equal to ("["back"]")
+BackEscapeTests.swift:157: error: -[PackagingConsumerTests.BackEscapeTests testAGuardThatEndsRightAfterEscapeLosesOnlyTheStepOfTheNextTap] : XCTAssertEqual failed: ("["Lists"]") is not equal to ("["Lists", "Items"]")
+BackEscapeTests.swift:156: error: -[PackagingConsumerTests.BackEscapeTests testAGuardThatEndsRightAfterEscapeLosesOnlyTheStepOfTheNextTap] : XCTAssertEqual failed: ("["back", "back"]") is not equal to ("["back"]")
+BackEscapeTests.swift:157: error: -[PackagingConsumerTests.BackEscapeTests testAGuardThatEndsRightAfterEscapeLosesOnlyTheStepOfTheNextTap] : XCTAssertEqual failed: ("["Lists"]") is not equal to ("["Lists", "Items"]")
+Test Case '-[PackagingConsumerTests.BackEscapeTests testAGuardThatEndsRightAfterEscapeLosesOnlyTheStepOfTheNextTap]' failed (3.448 seconds).
+VoiceOver is on
+BackEscapeTests.swift:294: error: -[PackagingConsumerTests.BackEscapeTests testEscapeAsksForOneStepBack] : XCTAssertEqual failed: ("["Lists", "Items"]") is not equal to ("["Lists", "Items", "Date"]")
+BackEscapeTests.swift:295: error: -[PackagingConsumerTests.BackEscapeTests testEscapeAsksForOneStepBack] : XCTAssertTrue failed - The same screen
+BackEscapeTests.swift:294: error: -[PackagingConsumerTests.BackEscapeTests testEscapeAsksForOneStepBack] : XCTAssertEqual failed: ("["Lists", "Items"]") is not equal to ("["Lists", "Items", "Date"]")
+BackEscapeTests.swift:295: error: -[PackagingConsumerTests.BackEscapeTests testEscapeAsksForOneStepBack] : XCTAssertTrue failed - The same screen
+Test Case '-[PackagingConsumerTests.BackEscapeTests testEscapeAsksForOneStepBack]' failed (6.606 seconds).
+VoiceOver is on
+BackEscapeTests.swift:20: error: -[PackagingConsumerTests.BackEscapeTests testEscapeAsksOnceAndKeepsARefusedForm] : XCTAssertEqual failed: ("0") is not equal to ("1")
+BackEscapeTests.swift:21: error: -[PackagingConsumerTests.BackEscapeTests testEscapeAsksOnceAndKeepsARefusedForm] : XCTAssertTrue failed
+BackEscapeTests.swift:22: error: -[PackagingConsumerTests.BackEscapeTests testEscapeAsksOnceAndKeepsARefusedForm] : XCTAssertEqual failed: ("["Lists", "Tasks"]") is not equal to ("["Lists", "Tasks", "Form"]")
+BackEscapeTests.swift:24: error: -[PackagingConsumerTests.BackEscapeTests testEscapeAsksOnceAndKeepsARefusedForm] : XCTAssertEqual failed: ("["accepted", "committed Tasks"]") is not equal to ("[]")
+BackEscapeTests.swift:20: error: -[PackagingConsumerTests.BackEscapeTests testEscapeAsksOnceAndKeepsARefusedForm] : XCTAssertEqual failed: ("0") is not equal to ("1")
+BackEscapeTests.swift:21: error: -[PackagingConsumerTests.BackEscapeTests testEscapeAsksOnceAndKeepsARefusedForm] : XCTAssertTrue failed
+BackEscapeTests.swift:22: error: -[PackagingConsumerTests.BackEscapeTests testEscapeAsksOnceAndKeepsARefusedForm] : XCTAssertEqual failed: ("["Lists", "Tasks"]") is not equal to ("["Lists", "Tasks", "Form"]")
+BackEscapeTests.swift:24: error: -[PackagingConsumerTests.BackEscapeTests testEscapeAsksOnceAndKeepsARefusedForm] : XCTAssertEqual failed: ("["accepted", "committed Tasks"]") is not equal to ("[]")
+Test Case '-[PackagingConsumerTests.BackEscapeTests testEscapeAsksOnceAndKeepsARefusedForm]' failed (1.675 seconds).
+VoiceOver is on
+BackEscapeTests.swift:121: error: -[PackagingConsumerTests.BackEscapeTests testEscapeAsksWhileBackIsHidden] : XCTAssertEqual failed: ("0") is not equal to ("1")
+BackEscapeTests.swift:122: error: -[PackagingConsumerTests.BackEscapeTests testEscapeAsksWhileBackIsHidden] : XCTAssertEqual failed: ("["Lists", "Tasks"]") is not equal to ("["Lists", "Tasks", "Form"]")
+BackEscapeTests.swift:121: error: -[PackagingConsumerTests.BackEscapeTests testEscapeAsksWhileBackIsHidden] : XCTAssertEqual failed: ("0") is not equal to ("1")
+BackEscapeTests.swift:122: error: -[PackagingConsumerTests.BackEscapeTests testEscapeAsksWhileBackIsHidden] : XCTAssertEqual failed: ("["Lists", "Tasks"]") is not equal to ("["Lists", "Tasks", "Form"]")
+Test Case '-[PackagingConsumerTests.BackEscapeTests testEscapeAsksWhileBackIsHidden]' failed (2.639 seconds).
+VoiceOver is on
+BackEscapeTests.swift:294: error: -[PackagingConsumerTests.BackEscapeTests testEscapeDoesNotMoveAGuardedStep] : XCTAssertEqual failed: ("["Lists", "Items"]") is not equal to ("["Lists", "Items", "Date"]")
+BackEscapeTests.swift:295: error: -[PackagingConsumerTests.BackEscapeTests testEscapeDoesNotMoveAGuardedStep] : XCTAssertTrue failed - The same screen
+BackEscapeTests.swift:294: error: -[PackagingConsumerTests.BackEscapeTests testEscapeDoesNotMoveAGuardedStep] : XCTAssertEqual failed: ("["Lists", "Items"]") is not equal to ("["Lists", "Items", "Date"]")
+BackEscapeTests.swift:295: error: -[PackagingConsumerTests.BackEscapeTests testEscapeDoesNotMoveAGuardedStep] : XCTAssertTrue failed - The same screen
+Test Case '-[PackagingConsumerTests.BackEscapeTests testEscapeDoesNotMoveAGuardedStep]' failed (2.544 seconds).
+VoiceOver is on
+BackEscapeTests.swift:47: error: -[PackagingConsumerTests.BackEscapeTests testEscapeDuringASaveKeepsTheFormWithoutAQuestion] : XCTAssertEqual failed: ("0") is not equal to ("1")
+BackEscapeTests.swift:49: error: -[PackagingConsumerTests.BackEscapeTests testEscapeDuringASaveKeepsTheFormWithoutAQuestion] : XCTAssertEqual failed: ("["Lists", "Tasks"]") is not equal to ("["Lists", "Tasks", "Form"]")
+BackEscapeTests.swift:50: error: -[PackagingConsumerTests.BackEscapeTests testEscapeDuringASaveKeepsTheFormWithoutAQuestion] : XCTAssertEqual failed: ("["accepted", "committed Tasks"]") is not equal to ("[]")
+BackEscapeTests.swift:47: error: -[PackagingConsumerTests.BackEscapeTests testEscapeDuringASaveKeepsTheFormWithoutAQuestion] : XCTAssertEqual failed: ("0") is not equal to ("1")
+BackEscapeTests.swift:49: error: -[PackagingConsumerTests.BackEscapeTests testEscapeDuringASaveKeepsTheFormWithoutAQuestion] : XCTAssertEqual failed: ("["Lists", "Tasks"]") is not equal to ("["Lists", "Tasks", "Form"]")
+BackEscapeTests.swift:50: error: -[PackagingConsumerTests.BackEscapeTests testEscapeDuringASaveKeepsTheFormWithoutAQuestion] : XCTAssertEqual failed: ("["accepted", "committed Tasks"]") is not equal to ("[]")
+Test Case '-[PackagingConsumerTests.BackEscapeTests testEscapeDuringASaveKeepsTheFormWithoutAQuestion]' failed (1.523 seconds).
+VoiceOver is on
+Test Case '-[PackagingConsumerTests.BackEscapeTests testEscapeFirstEndsASearch]' passed (1.553 seconds).
+VoiceOver is on
+BackEscapeTests.swift:59: error: -[PackagingConsumerTests.BackEscapeTests testEscapeGoesBackOneScreenWhenLeavingIsAllowed] : XCTAssertEqual failed: ("0") is not equal to ("1")
+BackEscapeTests.swift:59: error: -[PackagingConsumerTests.BackEscapeTests testEscapeGoesBackOneScreenWhenLeavingIsAllowed] : XCTAssertEqual failed: ("0") is not equal to ("1")
+Test Case '-[PackagingConsumerTests.BackEscapeTests testEscapeGoesBackOneScreenWhenLeavingIsAllowed]' failed (1.351 seconds).
+VoiceOver is on
+BackEscapeTests.swift:79: error: -[PackagingConsumerTests.BackEscapeTests testRemovingTheBridgeReturnsUIKitsAnswer] : XCTAssertEqual failed: ("0") is not equal to ("1")
+BackEscapeTests.swift:186: error: -[PackagingConsumerTests.BackEscapeTests testRemovingTheBridgeReturnsUIKitsAnswer] : XCTAssertEqual failed: ("0") is not equal to ("1")
+BackEscapeTests.swift:188: error: -[PackagingConsumerTests.BackEscapeTests testRemovingTheBridgeReturnsUIKitsAnswer] : XCTAssertEqual failed: ("["Lists"]") is not equal to ("["Lists", "Tasks"]")
+BackEscapeTests.swift:79: error: -[PackagingConsumerTests.BackEscapeTests testRemovingTheBridgeReturnsUIKitsAnswer] : XCTAssertEqual failed: ("0") is not equal to ("1")
+BackEscapeTests.swift:186: error: -[PackagingConsumerTests.BackEscapeTests testRemovingTheBridgeReturnsUIKitsAnswer] : XCTAssertEqual failed: ("0") is not equal to ("1")
+BackEscapeTests.swift:188: error: -[PackagingConsumerTests.BackEscapeTests testRemovingTheBridgeReturnsUIKitsAnswer] : XCTAssertEqual failed: ("["Lists"]") is not equal to ("["Lists", "Tasks"]")
+Test Case '-[PackagingConsumerTests.BackEscapeTests testRemovingTheBridgeReturnsUIKitsAnswer]' failed (2.366 seconds).
+VoiceOver is on
+BackEscapeTests.swift:92: error: -[PackagingConsumerTests.BackEscapeTests testRetiringTheBridgeReturnsUIKitsAnswer] : XCTAssertEqual failed: ("0") is not equal to ("1")
+BackEscapeTests.swift:186: error: -[PackagingConsumerTests.BackEscapeTests testRetiringTheBridgeReturnsUIKitsAnswer] : XCTAssertEqual failed: ("0") is not equal to ("1")
+BackEscapeTests.swift:188: error: -[PackagingConsumerTests.BackEscapeTests testRetiringTheBridgeReturnsUIKitsAnswer] : XCTAssertEqual failed: ("["Lists"]") is not equal to ("["Lists", "Tasks"]")
+Test Case '-[PackagingConsumerTests.BackEscapeTests testRetiringTheBridgeReturnsUIKitsAnswer]' failed (1.205 seconds).
+VoiceOver is on
+BackEscapeTests.swift:186: error: -[PackagingConsumerTests.BackEscapeTests testUIKitAnswersOnTheScreenBelowAGuardedOne] : XCTAssertEqual failed: ("0") is not equal to ("1")
+BackEscapeTests.swift:186: error: -[PackagingConsumerTests.BackEscapeTests testUIKitAnswersOnTheScreenBelowAGuardedOne] : XCTAssertEqual failed: ("0") is not equal to ("1")
+Test Case '-[PackagingConsumerTests.BackEscapeTests testUIKitAnswersOnTheScreenBelowAGuardedOne]' failed (2.612 seconds).
+VoiceOver is on
+BackEscapeTests.swift:294: error: -[PackagingConsumerTests.BackEscapeTests testVoiceOversActionOnBackOrInAGuardedStepDoesNotMoveIt] : XCTAssertEqual failed: ("["Lists", "Items"]") is not equal to ("["Lists", "Items", "Date"]")
+BackEscapeTests.swift:295: error: -[PackagingConsumerTests.BackEscapeTests testVoiceOversActionOnBackOrInAGuardedStepDoesNotMoveIt] : XCTAssertTrue failed - The same screen
+BackEscapeTests.swift:294: error: -[PackagingConsumerTests.BackEscapeTests testVoiceOversActionOnBackOrInAGuardedStepDoesNotMoveIt] : XCTAssertEqual failed: ("["Lists", "Items"]") is not equal to ("["Lists", "Items", "Date"]")
+BackEscapeTests.swift:295: error: -[PackagingConsumerTests.BackEscapeTests testVoiceOversActionOnBackOrInAGuardedStepDoesNotMoveIt] : XCTAssertTrue failed - The same screen
+BackEscapeTests.swift:294: error: -[PackagingConsumerTests.BackEscapeTests testVoiceOversActionOnBackOrInAGuardedStepDoesNotMoveIt] : XCTAssertEqual failed: ("["Lists", "Items"]") is not equal to ("["Lists", "Items", "Date"]")
+BackEscapeTests.swift:295: error: -[PackagingConsumerTests.BackEscapeTests testVoiceOversActionOnBackOrInAGuardedStepDoesNotMoveIt] : XCTAssertTrue failed - The same screen
+BackEscapeTests.swift:294: error: -[PackagingConsumerTests.BackEscapeTests testVoiceOversActionOnBackOrInAGuardedStepDoesNotMoveIt] : XCTAssertEqual failed: ("["Lists", "Items"]") is not equal to ("["Lists", "Items", "Date"]")
+BackEscapeTests.swift:295: error: -[PackagingConsumerTests.BackEscapeTests testVoiceOversActionOnBackOrInAGuardedStepDoesNotMoveIt] : XCTAssertTrue failed - The same screen
+Test Case '-[PackagingConsumerTests.BackEscapeTests testVoiceOversActionOnBackOrInAGuardedStepDoesNotMoveIt]' failed (3.797 seconds).
+VoiceOver is on
+BackEscapeTests.swift:35: error: -[PackagingConsumerTests.BackEscapeTests testVoiceOversActionOnBackOrInTheFormAsksOnce] : XCTAssertEqual failed: ("0") is not equal to ("1") - _UIButtonBarButton
+BackEscapeTests.swift:36: error: -[PackagingConsumerTests.BackEscapeTests testVoiceOversActionOnBackOrInTheFormAsksOnce] : XCTAssertEqual failed: ("["Lists", "Tasks"]") is not equal to ("["Lists", "Tasks", "Form"]") - _UIButtonBarButton
+BackEscapeTests.swift:33: error: -[PackagingConsumerTests.BackEscapeTests testVoiceOversActionOnBackOrInTheFormAsksOnce] : XCTAssertTrue failed
+BackEscapeTests.swift:35: error: -[PackagingConsumerTests.BackEscapeTests testVoiceOversActionOnBackOrInTheFormAsksOnce] : XCTAssertEqual failed: ("0") is not equal to ("2") - UIKitTextField
+BackEscapeTests.swift:36: error: -[PackagingConsumerTests.BackEscapeTests testVoiceOversActionOnBackOrInTheFormAsksOnce] : XCTAssertEqual failed: ("["Lists", "Tasks"]") is not equal to ("["Lists", "Tasks", "Form"]") - UIKitTextField
+BackEscapeTests.swift:35: error: -[PackagingConsumerTests.BackEscapeTests testVoiceOversActionOnBackOrInTheFormAsksOnce] : XCTAssertEqual failed: ("0") is not equal to ("3") - UINavigationBar
+BackEscapeTests.swift:36: error: -[PackagingConsumerTests.BackEscapeTests testVoiceOversActionOnBackOrInTheFormAsksOnce] : XCTAssertEqual failed: ("["Lists"]") is not equal to ("["Lists", "Tasks", "Form"]") - UINavigationBar
+BackEscapeTests.swift:35: error: -[PackagingConsumerTests.BackEscapeTests testVoiceOversActionOnBackOrInTheFormAsksOnce] : XCTAssertEqual failed: ("0") is not equal to ("1") - _UIButtonBarButton
+BackEscapeTests.swift:36: error: -[PackagingConsumerTests.BackEscapeTests testVoiceOversActionOnBackOrInTheFormAsksOnce] : XCTAssertEqual failed: ("["Lists", "Tasks"]") is not equal to ("["Lists", "Tasks", "Form"]") - _UIButtonBarButton
+BackEscapeTests.swift:33: error: -[PackagingConsumerTests.BackEscapeTests testVoiceOversActionOnBackOrInTheFormAsksOnce] : XCTAssertTrue failed
+BackEscapeTests.swift:35: error: -[PackagingConsumerTests.BackEscapeTests testVoiceOversActionOnBackOrInTheFormAsksOnce] : XCTAssertEqual failed: ("0") is not equal to ("2") - UIKitTextField
+BackEscapeTests.swift:36: error: -[PackagingConsumerTests.BackEscapeTests testVoiceOversActionOnBackOrInTheFormAsksOnce] : XCTAssertEqual failed: ("["Lists", "Tasks"]") is not equal to ("["Lists", "Tasks", "Form"]") - UIKitTextField
+BackEscapeTests.swift:35: error: -[PackagingConsumerTests.BackEscapeTests testVoiceOversActionOnBackOrInTheFormAsksOnce] : XCTAssertEqual failed: ("0") is not equal to ("3") - UINavigationBar
+BackEscapeTests.swift:36: error: -[PackagingConsumerTests.BackEscapeTests testVoiceOversActionOnBackOrInTheFormAsksOnce] : XCTAssertEqual failed: ("["Lists"]") is not equal to ("["Lists", "Tasks", "Form"]") - UINavigationBar
+Test Case '-[PackagingConsumerTests.BackEscapeTests testVoiceOversActionOnBackOrInTheFormAsksOnce]' failed (3.800 seconds).
+
+iOS 27.0, VoiceOver off: 2 passed, 9 failed, 2 skipped
+VoiceOver is off
+Test Case '-[PackagingConsumerTests.BackEscapeTests testAGuardThatEndsRightAfterEscapeLosesOnlyTheStepOfTheNextTap]' passed (2.660 seconds).
+VoiceOver is off
+BackEscapeTests.swift:163: error: -[PackagingConsumerTests.BackEscapeTests testEscapeAsksForOneStepBack] : XCTAssertTrue failed
+BackEscapeTests.swift:165: error: -[PackagingConsumerTests.BackEscapeTests testEscapeAsksForOneStepBack] : XCTAssertEqual failed: ("[]") is not equal to ("["back"]") - The caller kept the step
+BackEscapeTests.swift:168: error: -[PackagingConsumerTests.BackEscapeTests testEscapeAsksForOneStepBack] : XCTAssertTrue failed
+BackEscapeTests.swift:170: error: -[PackagingConsumerTests.BackEscapeTests testEscapeAsksForOneStepBack] : XCTAssertEqual failed: ("[]") is not equal to ("["back", "back"]")
+BackEscapeTests.swift:171: error: -[PackagingConsumerTests.BackEscapeTests testEscapeAsksForOneStepBack] : XCTAssertEqual failed: ("["Lists", "Items", "Date"]") is not equal to ("["Lists", "Items"]")
+BackEscapeTests.swift:175: error: -[PackagingConsumerTests.BackEscapeTests testEscapeAsksForOneStepBack] : XCTAssertEqual failed: ("["Lists", "Items", "Date"]") is not equal to ("["Lists"]")
+BackEscapeTests.swift:178: error: -[PackagingConsumerTests.BackEscapeTests testEscapeAsksForOneStepBack] : XCTAssertEqual failed: ("[]") is not equal to ("["back", "back", "back"]")
+BackEscapeTests.swift:163: error: -[PackagingConsumerTests.BackEscapeTests testEscapeAsksForOneStepBack] : XCTAssertTrue failed
+BackEscapeTests.swift:165: error: -[PackagingConsumerTests.BackEscapeTests testEscapeAsksForOneStepBack] : XCTAssertEqual failed: ("[]") is not equal to ("["back"]") - The caller kept the step
+BackEscapeTests.swift:168: error: -[PackagingConsumerTests.BackEscapeTests testEscapeAsksForOneStepBack] : XCTAssertTrue failed
+BackEscapeTests.swift:170: error: -[PackagingConsumerTests.BackEscapeTests testEscapeAsksForOneStepBack] : XCTAssertEqual failed: ("[]") is not equal to ("["back", "back"]")
+BackEscapeTests.swift:171: error: -[PackagingConsumerTests.BackEscapeTests testEscapeAsksForOneStepBack] : XCTAssertEqual failed: ("["Lists", "Items", "Date"]") is not equal to ("["Lists", "Items"]")
+BackEscapeTests.swift:175: error: -[PackagingConsumerTests.BackEscapeTests testEscapeAsksForOneStepBack] : XCTAssertEqual failed: ("["Lists", "Items", "Date"]") is not equal to ("["Lists"]")
+BackEscapeTests.swift:178: error: -[PackagingConsumerTests.BackEscapeTests testEscapeAsksForOneStepBack] : XCTAssertEqual failed: ("[]") is not equal to ("["back", "back", "back"]")
+Test Case '-[PackagingConsumerTests.BackEscapeTests testEscapeAsksForOneStepBack]' failed (8.626 seconds).
+VoiceOver is off
+BackEscapeTests.swift:18: error: -[PackagingConsumerTests.BackEscapeTests testEscapeAsksOnceAndKeepsARefusedForm] : XCTAssertTrue failed - Answered, so it goes no further
+BackEscapeTests.swift:20: error: -[PackagingConsumerTests.BackEscapeTests testEscapeAsksOnceAndKeepsARefusedForm] : XCTAssertEqual failed: ("0") is not equal to ("1")
+BackEscapeTests.swift:21: error: -[PackagingConsumerTests.BackEscapeTests testEscapeAsksOnceAndKeepsARefusedForm] : XCTAssertTrue failed
+BackEscapeTests.swift:18: error: -[PackagingConsumerTests.BackEscapeTests testEscapeAsksOnceAndKeepsARefusedForm] : XCTAssertTrue failed - Answered, so it goes no further
+BackEscapeTests.swift:20: error: -[PackagingConsumerTests.BackEscapeTests testEscapeAsksOnceAndKeepsARefusedForm] : XCTAssertEqual failed: ("0") is not equal to ("1")
+BackEscapeTests.swift:21: error: -[PackagingConsumerTests.BackEscapeTests testEscapeAsksOnceAndKeepsARefusedForm] : XCTAssertTrue failed
+Test Case '-[PackagingConsumerTests.BackEscapeTests testEscapeAsksOnceAndKeepsARefusedForm]' failed (1.512 seconds).
+VoiceOver is off
+BackEscapeTests.swift:119: error: -[PackagingConsumerTests.BackEscapeTests testEscapeAsksWhileBackIsHidden] : XCTAssertTrue failed
+BackEscapeTests.swift:121: error: -[PackagingConsumerTests.BackEscapeTests testEscapeAsksWhileBackIsHidden] : XCTAssertEqual failed: ("0") is not equal to ("1")
+BackEscapeTests.swift:119: error: -[PackagingConsumerTests.BackEscapeTests testEscapeAsksWhileBackIsHidden] : XCTAssertTrue failed
+BackEscapeTests.swift:121: error: -[PackagingConsumerTests.BackEscapeTests testEscapeAsksWhileBackIsHidden] : XCTAssertEqual failed: ("0") is not equal to ("1")
+Test Case '-[PackagingConsumerTests.BackEscapeTests testEscapeAsksWhileBackIsHidden]' failed (2.601 seconds).
+VoiceOver is off
+BackEscapeTests.swift:129: error: -[PackagingConsumerTests.BackEscapeTests testEscapeDoesNotMoveAGuardedStep] : XCTAssertTrue failed - Answered, so it goes no further
+BackEscapeTests.swift:129: error: -[PackagingConsumerTests.BackEscapeTests testEscapeDoesNotMoveAGuardedStep] : XCTAssertTrue failed - Answered, so it goes no further
+Test Case '-[PackagingConsumerTests.BackEscapeTests testEscapeDoesNotMoveAGuardedStep]' failed (4.533 seconds).
+VoiceOver is off
+BackEscapeTests.swift:45: error: -[PackagingConsumerTests.BackEscapeTests testEscapeDuringASaveKeepsTheFormWithoutAQuestion] : XCTAssertTrue failed
+BackEscapeTests.swift:47: error: -[PackagingConsumerTests.BackEscapeTests testEscapeDuringASaveKeepsTheFormWithoutAQuestion] : XCTAssertEqual failed: ("0") is not equal to ("1")
+BackEscapeTests.swift:45: error: -[PackagingConsumerTests.BackEscapeTests testEscapeDuringASaveKeepsTheFormWithoutAQuestion] : XCTAssertTrue failed
+BackEscapeTests.swift:47: error: -[PackagingConsumerTests.BackEscapeTests testEscapeDuringASaveKeepsTheFormWithoutAQuestion] : XCTAssertEqual failed: ("0") is not equal to ("1")
+Test Case '-[PackagingConsumerTests.BackEscapeTests testEscapeDuringASaveKeepsTheFormWithoutAQuestion]' failed (1.437 seconds).
+VoiceOver is off
+Test Case '-[PackagingConsumerTests.BackEscapeTests testEscapeFirstEndsASearch]' passed (1.614 seconds).
+VoiceOver is off
+BackEscapeTests.swift:57: error: -[PackagingConsumerTests.BackEscapeTests testEscapeGoesBackOneScreenWhenLeavingIsAllowed] : XCTAssertTrue failed
+BackEscapeTests.swift:59: error: -[PackagingConsumerTests.BackEscapeTests testEscapeGoesBackOneScreenWhenLeavingIsAllowed] : XCTAssertEqual failed: ("0") is not equal to ("1")
+BackEscapeTests.swift:60: error: -[PackagingConsumerTests.BackEscapeTests testEscapeGoesBackOneScreenWhenLeavingIsAllowed] : XCTAssertEqual failed: ("["Lists", "Tasks", "Form"]") is not equal to ("["Lists", "Tasks"]")
+BackEscapeTests.swift:61: error: -[PackagingConsumerTests.BackEscapeTests testEscapeGoesBackOneScreenWhenLeavingIsAllowed] : XCTAssertEqual failed: ("[]") is not equal to ("["accepted", "committed Tasks"]")
+BackEscapeTests.swift:57: error: -[PackagingConsumerTests.BackEscapeTests testEscapeGoesBackOneScreenWhenLeavingIsAllowed] : XCTAssertTrue failed
+BackEscapeTests.swift:59: error: -[PackagingConsumerTests.BackEscapeTests testEscapeGoesBackOneScreenWhenLeavingIsAllowed] : XCTAssertEqual failed: ("0") is not equal to ("1")
+BackEscapeTests.swift:60: error: -[PackagingConsumerTests.BackEscapeTests testEscapeGoesBackOneScreenWhenLeavingIsAllowed] : XCTAssertEqual failed: ("["Lists", "Tasks", "Form"]") is not equal to ("["Lists", "Tasks"]")
+BackEscapeTests.swift:61: error: -[PackagingConsumerTests.BackEscapeTests testEscapeGoesBackOneScreenWhenLeavingIsAllowed] : XCTAssertEqual failed: ("[]") is not equal to ("["accepted", "committed Tasks"]")
+Test Case '-[PackagingConsumerTests.BackEscapeTests testEscapeGoesBackOneScreenWhenLeavingIsAllowed]' failed (1.381 seconds).
+VoiceOver is off
+BackEscapeTests.swift:79: error: -[PackagingConsumerTests.BackEscapeTests testRemovingTheBridgeReturnsUIKitsAnswer] : XCTAssertEqual failed: ("0") is not equal to ("1")
+BackEscapeTests.swift:186: error: -[PackagingConsumerTests.BackEscapeTests testRemovingTheBridgeReturnsUIKitsAnswer] : XCTAssertEqual failed: ("0") is not equal to ("1")
+BackEscapeTests.swift:79: error: -[PackagingConsumerTests.BackEscapeTests testRemovingTheBridgeReturnsUIKitsAnswer] : XCTAssertEqual failed: ("0") is not equal to ("1")
+BackEscapeTests.swift:186: error: -[PackagingConsumerTests.BackEscapeTests testRemovingTheBridgeReturnsUIKitsAnswer] : XCTAssertEqual failed: ("0") is not equal to ("1")
+Test Case '-[PackagingConsumerTests.BackEscapeTests testRemovingTheBridgeReturnsUIKitsAnswer]' failed (1.408 seconds).
+VoiceOver is off
+BackEscapeTests.swift:92: error: -[PackagingConsumerTests.BackEscapeTests testRetiringTheBridgeReturnsUIKitsAnswer] : XCTAssertEqual failed: ("0") is not equal to ("1")
+BackEscapeTests.swift:186: error: -[PackagingConsumerTests.BackEscapeTests testRetiringTheBridgeReturnsUIKitsAnswer] : XCTAssertEqual failed: ("0") is not equal to ("1")
+Test Case '-[PackagingConsumerTests.BackEscapeTests testRetiringTheBridgeReturnsUIKitsAnswer]' failed (0.711 seconds).
+VoiceOver is off
+BackEscapeTests.swift:186: error: -[PackagingConsumerTests.BackEscapeTests testUIKitAnswersOnTheScreenBelowAGuardedOne] : XCTAssertEqual failed: ("0") is not equal to ("1")
+BackEscapeTests.swift:186: error: -[PackagingConsumerTests.BackEscapeTests testUIKitAnswersOnTheScreenBelowAGuardedOne] : XCTAssertEqual failed: ("0") is not equal to ("1")
+Test Case '-[PackagingConsumerTests.BackEscapeTests testUIKitAnswersOnTheScreenBelowAGuardedOne]' failed (2.628 seconds).
+VoiceOver is off
+Test Case '-[PackagingConsumerTests.BackEscapeTests testVoiceOversActionOnBackOrInAGuardedStepDoesNotMoveIt]' skipped (0.015 seconds).
+VoiceOver is off
+Test Case '-[PackagingConsumerTests.BackEscapeTests testVoiceOversActionOnBackOrInTheFormAsksOnce]' skipped (0.014 seconds).
+
+iOS 26.5, VoiceOver on: 1 passed, 12 failed, 0 skipped
+VoiceOver is on
+BackEscapeTests.swift:156: error: -[PackagingConsumerTests.BackEscapeTests testAGuardThatEndsRightAfterEscapeLosesOnlyTheStepOfTheNextTap] : XCTAssertEqual failed: ("["back", "back"]") is not equal to ("["back"]")
+BackEscapeTests.swift:157: error: -[PackagingConsumerTests.BackEscapeTests testAGuardThatEndsRightAfterEscapeLosesOnlyTheStepOfTheNextTap] : XCTAssertEqual failed: ("["Lists"]") is not equal to ("["Lists", "Items"]")
+BackEscapeTests.swift:156: error: -[PackagingConsumerTests.BackEscapeTests testAGuardThatEndsRightAfterEscapeLosesOnlyTheStepOfTheNextTap] : XCTAssertEqual failed: ("["back", "back"]") is not equal to ("["back"]")
+BackEscapeTests.swift:157: error: -[PackagingConsumerTests.BackEscapeTests testAGuardThatEndsRightAfterEscapeLosesOnlyTheStepOfTheNextTap] : XCTAssertEqual failed: ("["Lists"]") is not equal to ("["Lists", "Items"]")
+Test Case '-[PackagingConsumerTests.BackEscapeTests testAGuardThatEndsRightAfterEscapeLosesOnlyTheStepOfTheNextTap]' failed (2.985 seconds).
+VoiceOver is on
+BackEscapeTests.swift:294: error: -[PackagingConsumerTests.BackEscapeTests testEscapeAsksForOneStepBack] : XCTAssertEqual failed: ("["Lists", "Items"]") is not equal to ("["Lists", "Items", "Date"]")
+BackEscapeTests.swift:295: error: -[PackagingConsumerTests.BackEscapeTests testEscapeAsksForOneStepBack] : XCTAssertTrue failed - The same screen
+BackEscapeTests.swift:294: error: -[PackagingConsumerTests.BackEscapeTests testEscapeAsksForOneStepBack] : XCTAssertEqual failed: ("["Lists", "Items"]") is not equal to ("["Lists", "Items", "Date"]")
+BackEscapeTests.swift:295: error: -[PackagingConsumerTests.BackEscapeTests testEscapeAsksForOneStepBack] : XCTAssertTrue failed - The same screen
+Test Case '-[PackagingConsumerTests.BackEscapeTests testEscapeAsksForOneStepBack]' failed (7.448 seconds).
+VoiceOver is on
+BackEscapeTests.swift:20: error: -[PackagingConsumerTests.BackEscapeTests testEscapeAsksOnceAndKeepsARefusedForm] : XCTAssertEqual failed: ("0") is not equal to ("1")
+BackEscapeTests.swift:21: error: -[PackagingConsumerTests.BackEscapeTests testEscapeAsksOnceAndKeepsARefusedForm] : XCTAssertTrue failed
+BackEscapeTests.swift:22: error: -[PackagingConsumerTests.BackEscapeTests testEscapeAsksOnceAndKeepsARefusedForm] : XCTAssertEqual failed: ("["Lists", "Tasks"]") is not equal to ("["Lists", "Tasks", "Form"]")
+BackEscapeTests.swift:24: error: -[PackagingConsumerTests.BackEscapeTests testEscapeAsksOnceAndKeepsARefusedForm] : XCTAssertEqual failed: ("["accepted", "committed Tasks"]") is not equal to ("[]")
+BackEscapeTests.swift:20: error: -[PackagingConsumerTests.BackEscapeTests testEscapeAsksOnceAndKeepsARefusedForm] : XCTAssertEqual failed: ("0") is not equal to ("1")
+BackEscapeTests.swift:21: error: -[PackagingConsumerTests.BackEscapeTests testEscapeAsksOnceAndKeepsARefusedForm] : XCTAssertTrue failed
+BackEscapeTests.swift:22: error: -[PackagingConsumerTests.BackEscapeTests testEscapeAsksOnceAndKeepsARefusedForm] : XCTAssertEqual failed: ("["Lists", "Tasks"]") is not equal to ("["Lists", "Tasks", "Form"]")
+BackEscapeTests.swift:24: error: -[PackagingConsumerTests.BackEscapeTests testEscapeAsksOnceAndKeepsARefusedForm] : XCTAssertEqual failed: ("["accepted", "committed Tasks"]") is not equal to ("[]")
+Test Case '-[PackagingConsumerTests.BackEscapeTests testEscapeAsksOnceAndKeepsARefusedForm]' failed (1.762 seconds).
+VoiceOver is on
+BackEscapeTests.swift:121: error: -[PackagingConsumerTests.BackEscapeTests testEscapeAsksWhileBackIsHidden] : XCTAssertEqual failed: ("0") is not equal to ("1")
+BackEscapeTests.swift:122: error: -[PackagingConsumerTests.BackEscapeTests testEscapeAsksWhileBackIsHidden] : XCTAssertEqual failed: ("["Lists", "Tasks"]") is not equal to ("["Lists", "Tasks", "Form"]")
+BackEscapeTests.swift:121: error: -[PackagingConsumerTests.BackEscapeTests testEscapeAsksWhileBackIsHidden] : XCTAssertEqual failed: ("0") is not equal to ("1")
+BackEscapeTests.swift:122: error: -[PackagingConsumerTests.BackEscapeTests testEscapeAsksWhileBackIsHidden] : XCTAssertEqual failed: ("["Lists", "Tasks"]") is not equal to ("["Lists", "Tasks", "Form"]")
+Test Case '-[PackagingConsumerTests.BackEscapeTests testEscapeAsksWhileBackIsHidden]' failed (2.630 seconds).
+VoiceOver is on
+BackEscapeTests.swift:294: error: -[PackagingConsumerTests.BackEscapeTests testEscapeDoesNotMoveAGuardedStep] : XCTAssertEqual failed: ("["Lists", "Items"]") is not equal to ("["Lists", "Items", "Date"]")
+BackEscapeTests.swift:295: error: -[PackagingConsumerTests.BackEscapeTests testEscapeDoesNotMoveAGuardedStep] : XCTAssertTrue failed - The same screen
+BackEscapeTests.swift:294: error: -[PackagingConsumerTests.BackEscapeTests testEscapeDoesNotMoveAGuardedStep] : XCTAssertEqual failed: ("["Lists", "Items"]") is not equal to ("["Lists", "Items", "Date"]")
+BackEscapeTests.swift:295: error: -[PackagingConsumerTests.BackEscapeTests testEscapeDoesNotMoveAGuardedStep] : XCTAssertTrue failed - The same screen
+Test Case '-[PackagingConsumerTests.BackEscapeTests testEscapeDoesNotMoveAGuardedStep]' failed (2.501 seconds).
+VoiceOver is on
+BackEscapeTests.swift:47: error: -[PackagingConsumerTests.BackEscapeTests testEscapeDuringASaveKeepsTheFormWithoutAQuestion] : XCTAssertEqual failed: ("0") is not equal to ("1")
+BackEscapeTests.swift:49: error: -[PackagingConsumerTests.BackEscapeTests testEscapeDuringASaveKeepsTheFormWithoutAQuestion] : XCTAssertEqual failed: ("["Lists", "Tasks"]") is not equal to ("["Lists", "Tasks", "Form"]")
+BackEscapeTests.swift:50: error: -[PackagingConsumerTests.BackEscapeTests testEscapeDuringASaveKeepsTheFormWithoutAQuestion] : XCTAssertEqual failed: ("["accepted", "committed Tasks"]") is not equal to ("[]")
+BackEscapeTests.swift:47: error: -[PackagingConsumerTests.BackEscapeTests testEscapeDuringASaveKeepsTheFormWithoutAQuestion] : XCTAssertEqual failed: ("0") is not equal to ("1")
+BackEscapeTests.swift:49: error: -[PackagingConsumerTests.BackEscapeTests testEscapeDuringASaveKeepsTheFormWithoutAQuestion] : XCTAssertEqual failed: ("["Lists", "Tasks"]") is not equal to ("["Lists", "Tasks", "Form"]")
+BackEscapeTests.swift:50: error: -[PackagingConsumerTests.BackEscapeTests testEscapeDuringASaveKeepsTheFormWithoutAQuestion] : XCTAssertEqual failed: ("["accepted", "committed Tasks"]") is not equal to ("[]")
+Test Case '-[PackagingConsumerTests.BackEscapeTests testEscapeDuringASaveKeepsTheFormWithoutAQuestion]' failed (1.417 seconds).
+VoiceOver is on
+Test Case '-[PackagingConsumerTests.BackEscapeTests testEscapeFirstEndsASearch]' passed (1.590 seconds).
+VoiceOver is on
+BackEscapeTests.swift:59: error: -[PackagingConsumerTests.BackEscapeTests testEscapeGoesBackOneScreenWhenLeavingIsAllowed] : XCTAssertEqual failed: ("0") is not equal to ("1")
+BackEscapeTests.swift:59: error: -[PackagingConsumerTests.BackEscapeTests testEscapeGoesBackOneScreenWhenLeavingIsAllowed] : XCTAssertEqual failed: ("0") is not equal to ("1")
+Test Case '-[PackagingConsumerTests.BackEscapeTests testEscapeGoesBackOneScreenWhenLeavingIsAllowed]' failed (1.408 seconds).
+VoiceOver is on
+BackEscapeTests.swift:79: error: -[PackagingConsumerTests.BackEscapeTests testRemovingTheBridgeReturnsUIKitsAnswer] : XCTAssertEqual failed: ("0") is not equal to ("1")
+BackEscapeTests.swift:186: error: -[PackagingConsumerTests.BackEscapeTests testRemovingTheBridgeReturnsUIKitsAnswer] : XCTAssertEqual failed: ("0") is not equal to ("1")
+BackEscapeTests.swift:188: error: -[PackagingConsumerTests.BackEscapeTests testRemovingTheBridgeReturnsUIKitsAnswer] : XCTAssertEqual failed: ("["Lists"]") is not equal to ("["Lists", "Tasks"]")
+BackEscapeTests.swift:79: error: -[PackagingConsumerTests.BackEscapeTests testRemovingTheBridgeReturnsUIKitsAnswer] : XCTAssertEqual failed: ("0") is not equal to ("1")
+BackEscapeTests.swift:186: error: -[PackagingConsumerTests.BackEscapeTests testRemovingTheBridgeReturnsUIKitsAnswer] : XCTAssertEqual failed: ("0") is not equal to ("1")
+BackEscapeTests.swift:188: error: -[PackagingConsumerTests.BackEscapeTests testRemovingTheBridgeReturnsUIKitsAnswer] : XCTAssertEqual failed: ("["Lists"]") is not equal to ("["Lists", "Tasks"]")
+Test Case '-[PackagingConsumerTests.BackEscapeTests testRemovingTheBridgeReturnsUIKitsAnswer]' failed (2.407 seconds).
+VoiceOver is on
+BackEscapeTests.swift:92: error: -[PackagingConsumerTests.BackEscapeTests testRetiringTheBridgeReturnsUIKitsAnswer] : XCTAssertEqual failed: ("0") is not equal to ("1")
+BackEscapeTests.swift:186: error: -[PackagingConsumerTests.BackEscapeTests testRetiringTheBridgeReturnsUIKitsAnswer] : XCTAssertEqual failed: ("0") is not equal to ("1")
+BackEscapeTests.swift:188: error: -[PackagingConsumerTests.BackEscapeTests testRetiringTheBridgeReturnsUIKitsAnswer] : XCTAssertEqual failed: ("["Lists"]") is not equal to ("["Lists", "Tasks"]")
+Test Case '-[PackagingConsumerTests.BackEscapeTests testRetiringTheBridgeReturnsUIKitsAnswer]' failed (1.200 seconds).
+VoiceOver is on
+BackEscapeTests.swift:186: error: -[PackagingConsumerTests.BackEscapeTests testUIKitAnswersOnTheScreenBelowAGuardedOne] : XCTAssertEqual failed: ("0") is not equal to ("1")
+BackEscapeTests.swift:186: error: -[PackagingConsumerTests.BackEscapeTests testUIKitAnswersOnTheScreenBelowAGuardedOne] : XCTAssertEqual failed: ("0") is not equal to ("1")
+Test Case '-[PackagingConsumerTests.BackEscapeTests testUIKitAnswersOnTheScreenBelowAGuardedOne]' failed (2.640 seconds).
+VoiceOver is on
+BackEscapeTests.swift:294: error: -[PackagingConsumerTests.BackEscapeTests testVoiceOversActionOnBackOrInAGuardedStepDoesNotMoveIt] : XCTAssertEqual failed: ("["Lists", "Items"]") is not equal to ("["Lists", "Items", "Date"]")
+BackEscapeTests.swift:295: error: -[PackagingConsumerTests.BackEscapeTests testVoiceOversActionOnBackOrInAGuardedStepDoesNotMoveIt] : XCTAssertTrue failed - The same screen
+BackEscapeTests.swift:294: error: -[PackagingConsumerTests.BackEscapeTests testVoiceOversActionOnBackOrInAGuardedStepDoesNotMoveIt] : XCTAssertEqual failed: ("["Lists", "Items"]") is not equal to ("["Lists", "Items", "Date"]")
+BackEscapeTests.swift:295: error: -[PackagingConsumerTests.BackEscapeTests testVoiceOversActionOnBackOrInAGuardedStepDoesNotMoveIt] : XCTAssertTrue failed - The same screen
+BackEscapeTests.swift:294: error: -[PackagingConsumerTests.BackEscapeTests testVoiceOversActionOnBackOrInAGuardedStepDoesNotMoveIt] : XCTAssertEqual failed: ("["Lists", "Items"]") is not equal to ("["Lists", "Items", "Date"]")
+BackEscapeTests.swift:295: error: -[PackagingConsumerTests.BackEscapeTests testVoiceOversActionOnBackOrInAGuardedStepDoesNotMoveIt] : XCTAssertTrue failed - The same screen
+BackEscapeTests.swift:294: error: -[PackagingConsumerTests.BackEscapeTests testVoiceOversActionOnBackOrInAGuardedStepDoesNotMoveIt] : XCTAssertEqual failed: ("["Lists", "Items"]") is not equal to ("["Lists", "Items", "Date"]")
+BackEscapeTests.swift:295: error: -[PackagingConsumerTests.BackEscapeTests testVoiceOversActionOnBackOrInAGuardedStepDoesNotMoveIt] : XCTAssertTrue failed - The same screen
+Test Case '-[PackagingConsumerTests.BackEscapeTests testVoiceOversActionOnBackOrInAGuardedStepDoesNotMoveIt]' failed (3.721 seconds).
+VoiceOver is on
+BackEscapeTests.swift:35: error: -[PackagingConsumerTests.BackEscapeTests testVoiceOversActionOnBackOrInTheFormAsksOnce] : XCTAssertEqual failed: ("0") is not equal to ("1") - _UIButtonBarButton
+BackEscapeTests.swift:36: error: -[PackagingConsumerTests.BackEscapeTests testVoiceOversActionOnBackOrInTheFormAsksOnce] : XCTAssertEqual failed: ("["Lists", "Tasks"]") is not equal to ("["Lists", "Tasks", "Form"]") - _UIButtonBarButton
+BackEscapeTests.swift:33: error: -[PackagingConsumerTests.BackEscapeTests testVoiceOversActionOnBackOrInTheFormAsksOnce] : XCTAssertTrue failed
+BackEscapeTests.swift:35: error: -[PackagingConsumerTests.BackEscapeTests testVoiceOversActionOnBackOrInTheFormAsksOnce] : XCTAssertEqual failed: ("0") is not equal to ("2") - UITextField
+BackEscapeTests.swift:36: error: -[PackagingConsumerTests.BackEscapeTests testVoiceOversActionOnBackOrInTheFormAsksOnce] : XCTAssertEqual failed: ("["Lists", "Tasks"]") is not equal to ("["Lists", "Tasks", "Form"]") - UITextField
+BackEscapeTests.swift:35: error: -[PackagingConsumerTests.BackEscapeTests testVoiceOversActionOnBackOrInTheFormAsksOnce] : XCTAssertEqual failed: ("0") is not equal to ("3") - UINavigationBar
+BackEscapeTests.swift:36: error: -[PackagingConsumerTests.BackEscapeTests testVoiceOversActionOnBackOrInTheFormAsksOnce] : XCTAssertEqual failed: ("["Lists"]") is not equal to ("["Lists", "Tasks", "Form"]") - UINavigationBar
+BackEscapeTests.swift:35: error: -[PackagingConsumerTests.BackEscapeTests testVoiceOversActionOnBackOrInTheFormAsksOnce] : XCTAssertEqual failed: ("0") is not equal to ("1") - _UIButtonBarButton
+BackEscapeTests.swift:36: error: -[PackagingConsumerTests.BackEscapeTests testVoiceOversActionOnBackOrInTheFormAsksOnce] : XCTAssertEqual failed: ("["Lists", "Tasks"]") is not equal to ("["Lists", "Tasks", "Form"]") - _UIButtonBarButton
+BackEscapeTests.swift:33: error: -[PackagingConsumerTests.BackEscapeTests testVoiceOversActionOnBackOrInTheFormAsksOnce] : XCTAssertTrue failed
+BackEscapeTests.swift:35: error: -[PackagingConsumerTests.BackEscapeTests testVoiceOversActionOnBackOrInTheFormAsksOnce] : XCTAssertEqual failed: ("0") is not equal to ("2") - UITextField
+BackEscapeTests.swift:36: error: -[PackagingConsumerTests.BackEscapeTests testVoiceOversActionOnBackOrInTheFormAsksOnce] : XCTAssertEqual failed: ("["Lists", "Tasks"]") is not equal to ("["Lists", "Tasks", "Form"]") - UITextField
+BackEscapeTests.swift:35: error: -[PackagingConsumerTests.BackEscapeTests testVoiceOversActionOnBackOrInTheFormAsksOnce] : XCTAssertEqual failed: ("0") is not equal to ("3") - UINavigationBar
+BackEscapeTests.swift:36: error: -[PackagingConsumerTests.BackEscapeTests testVoiceOversActionOnBackOrInTheFormAsksOnce] : XCTAssertEqual failed: ("["Lists"]") is not equal to ("["Lists", "Tasks", "Form"]") - UINavigationBar
+Test Case '-[PackagingConsumerTests.BackEscapeTests testVoiceOversActionOnBackOrInTheFormAsksOnce]' failed (3.864 seconds).
+
+iOS 26.5, VoiceOver off: 2 passed, 9 failed, 2 skipped
+VoiceOver is off
+Test Case '-[PackagingConsumerTests.BackEscapeTests testAGuardThatEndsRightAfterEscapeLosesOnlyTheStepOfTheNextTap]' passed (2.660 seconds).
+VoiceOver is off
+BackEscapeTests.swift:163: error: -[PackagingConsumerTests.BackEscapeTests testEscapeAsksForOneStepBack] : XCTAssertTrue failed
+BackEscapeTests.swift:165: error: -[PackagingConsumerTests.BackEscapeTests testEscapeAsksForOneStepBack] : XCTAssertEqual failed: ("[]") is not equal to ("["back"]") - The caller kept the step
+BackEscapeTests.swift:168: error: -[PackagingConsumerTests.BackEscapeTests testEscapeAsksForOneStepBack] : XCTAssertTrue failed
+BackEscapeTests.swift:170: error: -[PackagingConsumerTests.BackEscapeTests testEscapeAsksForOneStepBack] : XCTAssertEqual failed: ("[]") is not equal to ("["back", "back"]")
+BackEscapeTests.swift:171: error: -[PackagingConsumerTests.BackEscapeTests testEscapeAsksForOneStepBack] : XCTAssertEqual failed: ("["Lists", "Items", "Date"]") is not equal to ("["Lists", "Items"]")
+BackEscapeTests.swift:175: error: -[PackagingConsumerTests.BackEscapeTests testEscapeAsksForOneStepBack] : XCTAssertEqual failed: ("["Lists", "Items", "Date"]") is not equal to ("["Lists"]")
+BackEscapeTests.swift:178: error: -[PackagingConsumerTests.BackEscapeTests testEscapeAsksForOneStepBack] : XCTAssertEqual failed: ("[]") is not equal to ("["back", "back", "back"]")
+BackEscapeTests.swift:163: error: -[PackagingConsumerTests.BackEscapeTests testEscapeAsksForOneStepBack] : XCTAssertTrue failed
+BackEscapeTests.swift:165: error: -[PackagingConsumerTests.BackEscapeTests testEscapeAsksForOneStepBack] : XCTAssertEqual failed: ("[]") is not equal to ("["back"]") - The caller kept the step
+BackEscapeTests.swift:168: error: -[PackagingConsumerTests.BackEscapeTests testEscapeAsksForOneStepBack] : XCTAssertTrue failed
+BackEscapeTests.swift:170: error: -[PackagingConsumerTests.BackEscapeTests testEscapeAsksForOneStepBack] : XCTAssertEqual failed: ("[]") is not equal to ("["back", "back"]")
+BackEscapeTests.swift:171: error: -[PackagingConsumerTests.BackEscapeTests testEscapeAsksForOneStepBack] : XCTAssertEqual failed: ("["Lists", "Items", "Date"]") is not equal to ("["Lists", "Items"]")
+BackEscapeTests.swift:175: error: -[PackagingConsumerTests.BackEscapeTests testEscapeAsksForOneStepBack] : XCTAssertEqual failed: ("["Lists", "Items", "Date"]") is not equal to ("["Lists"]")
+BackEscapeTests.swift:178: error: -[PackagingConsumerTests.BackEscapeTests testEscapeAsksForOneStepBack] : XCTAssertEqual failed: ("[]") is not equal to ("["back", "back", "back"]")
+Test Case '-[PackagingConsumerTests.BackEscapeTests testEscapeAsksForOneStepBack]' failed (8.465 seconds).
+VoiceOver is off
+BackEscapeTests.swift:18: error: -[PackagingConsumerTests.BackEscapeTests testEscapeAsksOnceAndKeepsARefusedForm] : XCTAssertTrue failed - Answered, so it goes no further
+BackEscapeTests.swift:20: error: -[PackagingConsumerTests.BackEscapeTests testEscapeAsksOnceAndKeepsARefusedForm] : XCTAssertEqual failed: ("0") is not equal to ("1")
+BackEscapeTests.swift:21: error: -[PackagingConsumerTests.BackEscapeTests testEscapeAsksOnceAndKeepsARefusedForm] : XCTAssertTrue failed
+BackEscapeTests.swift:18: error: -[PackagingConsumerTests.BackEscapeTests testEscapeAsksOnceAndKeepsARefusedForm] : XCTAssertTrue failed - Answered, so it goes no further
+BackEscapeTests.swift:20: error: -[PackagingConsumerTests.BackEscapeTests testEscapeAsksOnceAndKeepsARefusedForm] : XCTAssertEqual failed: ("0") is not equal to ("1")
+BackEscapeTests.swift:21: error: -[PackagingConsumerTests.BackEscapeTests testEscapeAsksOnceAndKeepsARefusedForm] : XCTAssertTrue failed
+Test Case '-[PackagingConsumerTests.BackEscapeTests testEscapeAsksOnceAndKeepsARefusedForm]' failed (1.447 seconds).
+VoiceOver is off
+BackEscapeTests.swift:119: error: -[PackagingConsumerTests.BackEscapeTests testEscapeAsksWhileBackIsHidden] : XCTAssertTrue failed
+BackEscapeTests.swift:121: error: -[PackagingConsumerTests.BackEscapeTests testEscapeAsksWhileBackIsHidden] : XCTAssertEqual failed: ("0") is not equal to ("1")
+BackEscapeTests.swift:119: error: -[PackagingConsumerTests.BackEscapeTests testEscapeAsksWhileBackIsHidden] : XCTAssertTrue failed
+BackEscapeTests.swift:121: error: -[PackagingConsumerTests.BackEscapeTests testEscapeAsksWhileBackIsHidden] : XCTAssertEqual failed: ("0") is not equal to ("1")
+Test Case '-[PackagingConsumerTests.BackEscapeTests testEscapeAsksWhileBackIsHidden]' failed (2.611 seconds).
+VoiceOver is off
+BackEscapeTests.swift:129: error: -[PackagingConsumerTests.BackEscapeTests testEscapeDoesNotMoveAGuardedStep] : XCTAssertTrue failed - Answered, so it goes no further
+BackEscapeTests.swift:129: error: -[PackagingConsumerTests.BackEscapeTests testEscapeDoesNotMoveAGuardedStep] : XCTAssertTrue failed - Answered, so it goes no further
+Test Case '-[PackagingConsumerTests.BackEscapeTests testEscapeDoesNotMoveAGuardedStep]' failed (4.473 seconds).
+VoiceOver is off
+BackEscapeTests.swift:45: error: -[PackagingConsumerTests.BackEscapeTests testEscapeDuringASaveKeepsTheFormWithoutAQuestion] : XCTAssertTrue failed
+BackEscapeTests.swift:47: error: -[PackagingConsumerTests.BackEscapeTests testEscapeDuringASaveKeepsTheFormWithoutAQuestion] : XCTAssertEqual failed: ("0") is not equal to ("1")
+BackEscapeTests.swift:45: error: -[PackagingConsumerTests.BackEscapeTests testEscapeDuringASaveKeepsTheFormWithoutAQuestion] : XCTAssertTrue failed
+BackEscapeTests.swift:47: error: -[PackagingConsumerTests.BackEscapeTests testEscapeDuringASaveKeepsTheFormWithoutAQuestion] : XCTAssertEqual failed: ("0") is not equal to ("1")
+Test Case '-[PackagingConsumerTests.BackEscapeTests testEscapeDuringASaveKeepsTheFormWithoutAQuestion]' failed (1.402 seconds).
+VoiceOver is off
+Test Case '-[PackagingConsumerTests.BackEscapeTests testEscapeFirstEndsASearch]' passed (1.584 seconds).
+VoiceOver is off
+BackEscapeTests.swift:57: error: -[PackagingConsumerTests.BackEscapeTests testEscapeGoesBackOneScreenWhenLeavingIsAllowed] : XCTAssertTrue failed
+BackEscapeTests.swift:59: error: -[PackagingConsumerTests.BackEscapeTests testEscapeGoesBackOneScreenWhenLeavingIsAllowed] : XCTAssertEqual failed: ("0") is not equal to ("1")
+BackEscapeTests.swift:60: error: -[PackagingConsumerTests.BackEscapeTests testEscapeGoesBackOneScreenWhenLeavingIsAllowed] : XCTAssertEqual failed: ("["Lists", "Tasks", "Form"]") is not equal to ("["Lists", "Tasks"]")
+BackEscapeTests.swift:61: error: -[PackagingConsumerTests.BackEscapeTests testEscapeGoesBackOneScreenWhenLeavingIsAllowed] : XCTAssertEqual failed: ("[]") is not equal to ("["accepted", "committed Tasks"]")
+BackEscapeTests.swift:57: error: -[PackagingConsumerTests.BackEscapeTests testEscapeGoesBackOneScreenWhenLeavingIsAllowed] : XCTAssertTrue failed
+BackEscapeTests.swift:59: error: -[PackagingConsumerTests.BackEscapeTests testEscapeGoesBackOneScreenWhenLeavingIsAllowed] : XCTAssertEqual failed: ("0") is not equal to ("1")
+BackEscapeTests.swift:60: error: -[PackagingConsumerTests.BackEscapeTests testEscapeGoesBackOneScreenWhenLeavingIsAllowed] : XCTAssertEqual failed: ("["Lists", "Tasks", "Form"]") is not equal to ("["Lists", "Tasks"]")
+BackEscapeTests.swift:61: error: -[PackagingConsumerTests.BackEscapeTests testEscapeGoesBackOneScreenWhenLeavingIsAllowed] : XCTAssertEqual failed: ("[]") is not equal to ("["accepted", "committed Tasks"]")
+Test Case '-[PackagingConsumerTests.BackEscapeTests testEscapeGoesBackOneScreenWhenLeavingIsAllowed]' failed (1.381 seconds).
+VoiceOver is off
+BackEscapeTests.swift:79: error: -[PackagingConsumerTests.BackEscapeTests testRemovingTheBridgeReturnsUIKitsAnswer] : XCTAssertEqual failed: ("0") is not equal to ("1")
+BackEscapeTests.swift:186: error: -[PackagingConsumerTests.BackEscapeTests testRemovingTheBridgeReturnsUIKitsAnswer] : XCTAssertEqual failed: ("0") is not equal to ("1")
+BackEscapeTests.swift:79: error: -[PackagingConsumerTests.BackEscapeTests testRemovingTheBridgeReturnsUIKitsAnswer] : XCTAssertEqual failed: ("0") is not equal to ("1")
+BackEscapeTests.swift:186: error: -[PackagingConsumerTests.BackEscapeTests testRemovingTheBridgeReturnsUIKitsAnswer] : XCTAssertEqual failed: ("0") is not equal to ("1")
+Test Case '-[PackagingConsumerTests.BackEscapeTests testRemovingTheBridgeReturnsUIKitsAnswer]' failed (1.425 seconds).
+VoiceOver is off
+BackEscapeTests.swift:92: error: -[PackagingConsumerTests.BackEscapeTests testRetiringTheBridgeReturnsUIKitsAnswer] : XCTAssertEqual failed: ("0") is not equal to ("1")
+BackEscapeTests.swift:186: error: -[PackagingConsumerTests.BackEscapeTests testRetiringTheBridgeReturnsUIKitsAnswer] : XCTAssertEqual failed: ("0") is not equal to ("1")
+Test Case '-[PackagingConsumerTests.BackEscapeTests testRetiringTheBridgeReturnsUIKitsAnswer]' failed (0.726 seconds).
+VoiceOver is off
+BackEscapeTests.swift:186: error: -[PackagingConsumerTests.BackEscapeTests testUIKitAnswersOnTheScreenBelowAGuardedOne] : XCTAssertEqual failed: ("0") is not equal to ("1")
+BackEscapeTests.swift:186: error: -[PackagingConsumerTests.BackEscapeTests testUIKitAnswersOnTheScreenBelowAGuardedOne] : XCTAssertEqual failed: ("0") is not equal to ("1")
+Test Case '-[PackagingConsumerTests.BackEscapeTests testUIKitAnswersOnTheScreenBelowAGuardedOne]' failed (2.642 seconds).
+VoiceOver is off
+Test Case '-[PackagingConsumerTests.BackEscapeTests testVoiceOversActionOnBackOrInAGuardedStepDoesNotMoveIt]' skipped (0.014 seconds).
+VoiceOver is off
+Test Case '-[PackagingConsumerTests.BackEscapeTests testVoiceOversActionOnBackOrInTheFormAsksOnce]' skipped (0.012 seconds).
+
+iOS 18.6, VoiceOver on: 1 passed, 12 failed, 0 skipped
+VoiceOver is on
+BackEscapeTests.swift:156: error: -[PackagingConsumerTests.BackEscapeTests testAGuardThatEndsRightAfterEscapeLosesOnlyTheStepOfTheNextTap] : XCTAssertEqual failed: ("["back", "back"]") is not equal to ("["back"]")
+BackEscapeTests.swift:157: error: -[PackagingConsumerTests.BackEscapeTests testAGuardThatEndsRightAfterEscapeLosesOnlyTheStepOfTheNextTap] : XCTAssertEqual failed: ("["Lists"]") is not equal to ("["Lists", "Items"]")
+BackEscapeTests.swift:156: error: -[PackagingConsumerTests.BackEscapeTests testAGuardThatEndsRightAfterEscapeLosesOnlyTheStepOfTheNextTap] : XCTAssertEqual failed: ("["back", "back"]") is not equal to ("["back"]")
+BackEscapeTests.swift:157: error: -[PackagingConsumerTests.BackEscapeTests testAGuardThatEndsRightAfterEscapeLosesOnlyTheStepOfTheNextTap] : XCTAssertEqual failed: ("["Lists"]") is not equal to ("["Lists", "Items"]")
+Test Case '-[PackagingConsumerTests.BackEscapeTests testAGuardThatEndsRightAfterEscapeLosesOnlyTheStepOfTheNextTap]' failed (3.420 seconds).
+VoiceOver is on
+BackEscapeTests.swift:294: error: -[PackagingConsumerTests.BackEscapeTests testEscapeAsksForOneStepBack] : XCTAssertEqual failed: ("["Lists", "Items"]") is not equal to ("["Lists", "Items", "Date"]")
+BackEscapeTests.swift:295: error: -[PackagingConsumerTests.BackEscapeTests testEscapeAsksForOneStepBack] : XCTAssertTrue failed - The same screen
+BackEscapeTests.swift:294: error: -[PackagingConsumerTests.BackEscapeTests testEscapeAsksForOneStepBack] : XCTAssertEqual failed: ("["Lists", "Items"]") is not equal to ("["Lists", "Items", "Date"]")
+BackEscapeTests.swift:295: error: -[PackagingConsumerTests.BackEscapeTests testEscapeAsksForOneStepBack] : XCTAssertTrue failed - The same screen
+Test Case '-[PackagingConsumerTests.BackEscapeTests testEscapeAsksForOneStepBack]' failed (6.416 seconds).
+VoiceOver is on
+BackEscapeTests.swift:20: error: -[PackagingConsumerTests.BackEscapeTests testEscapeAsksOnceAndKeepsARefusedForm] : XCTAssertEqual failed: ("0") is not equal to ("1")
+BackEscapeTests.swift:21: error: -[PackagingConsumerTests.BackEscapeTests testEscapeAsksOnceAndKeepsARefusedForm] : XCTAssertTrue failed
+BackEscapeTests.swift:22: error: -[PackagingConsumerTests.BackEscapeTests testEscapeAsksOnceAndKeepsARefusedForm] : XCTAssertEqual failed: ("["Lists", "Tasks"]") is not equal to ("["Lists", "Tasks", "Form"]")
+BackEscapeTests.swift:24: error: -[PackagingConsumerTests.BackEscapeTests testEscapeAsksOnceAndKeepsARefusedForm] : XCTAssertEqual failed: ("["accepted", "committed Tasks"]") is not equal to ("[]")
+BackEscapeTests.swift:20: error: -[PackagingConsumerTests.BackEscapeTests testEscapeAsksOnceAndKeepsARefusedForm] : XCTAssertEqual failed: ("0") is not equal to ("1")
+BackEscapeTests.swift:21: error: -[PackagingConsumerTests.BackEscapeTests testEscapeAsksOnceAndKeepsARefusedForm] : XCTAssertTrue failed
+BackEscapeTests.swift:22: error: -[PackagingConsumerTests.BackEscapeTests testEscapeAsksOnceAndKeepsARefusedForm] : XCTAssertEqual failed: ("["Lists", "Tasks"]") is not equal to ("["Lists", "Tasks", "Form"]")
+BackEscapeTests.swift:24: error: -[PackagingConsumerTests.BackEscapeTests testEscapeAsksOnceAndKeepsARefusedForm] : XCTAssertEqual failed: ("["accepted", "committed Tasks"]") is not equal to ("[]")
+Test Case '-[PackagingConsumerTests.BackEscapeTests testEscapeAsksOnceAndKeepsARefusedForm]' failed (1.663 seconds).
+VoiceOver is on
+BackEscapeTests.swift:121: error: -[PackagingConsumerTests.BackEscapeTests testEscapeAsksWhileBackIsHidden] : XCTAssertEqual failed: ("0") is not equal to ("1")
+BackEscapeTests.swift:122: error: -[PackagingConsumerTests.BackEscapeTests testEscapeAsksWhileBackIsHidden] : XCTAssertEqual failed: ("["Lists", "Tasks"]") is not equal to ("["Lists", "Tasks", "Form"]")
+BackEscapeTests.swift:121: error: -[PackagingConsumerTests.BackEscapeTests testEscapeAsksWhileBackIsHidden] : XCTAssertEqual failed: ("0") is not equal to ("1")
+BackEscapeTests.swift:122: error: -[PackagingConsumerTests.BackEscapeTests testEscapeAsksWhileBackIsHidden] : XCTAssertEqual failed: ("["Lists", "Tasks"]") is not equal to ("["Lists", "Tasks", "Form"]")
+Test Case '-[PackagingConsumerTests.BackEscapeTests testEscapeAsksWhileBackIsHidden]' failed (2.647 seconds).
+VoiceOver is on
+BackEscapeTests.swift:294: error: -[PackagingConsumerTests.BackEscapeTests testEscapeDoesNotMoveAGuardedStep] : XCTAssertEqual failed: ("["Lists", "Items"]") is not equal to ("["Lists", "Items", "Date"]")
+BackEscapeTests.swift:295: error: -[PackagingConsumerTests.BackEscapeTests testEscapeDoesNotMoveAGuardedStep] : XCTAssertTrue failed - The same screen
+BackEscapeTests.swift:294: error: -[PackagingConsumerTests.BackEscapeTests testEscapeDoesNotMoveAGuardedStep] : XCTAssertEqual failed: ("["Lists", "Items"]") is not equal to ("["Lists", "Items", "Date"]")
+BackEscapeTests.swift:295: error: -[PackagingConsumerTests.BackEscapeTests testEscapeDoesNotMoveAGuardedStep] : XCTAssertTrue failed - The same screen
+Test Case '-[PackagingConsumerTests.BackEscapeTests testEscapeDoesNotMoveAGuardedStep]' failed (2.524 seconds).
+VoiceOver is on
+BackEscapeTests.swift:47: error: -[PackagingConsumerTests.BackEscapeTests testEscapeDuringASaveKeepsTheFormWithoutAQuestion] : XCTAssertEqual failed: ("0") is not equal to ("1")
+BackEscapeTests.swift:49: error: -[PackagingConsumerTests.BackEscapeTests testEscapeDuringASaveKeepsTheFormWithoutAQuestion] : XCTAssertEqual failed: ("["Lists", "Tasks"]") is not equal to ("["Lists", "Tasks", "Form"]")
+BackEscapeTests.swift:50: error: -[PackagingConsumerTests.BackEscapeTests testEscapeDuringASaveKeepsTheFormWithoutAQuestion] : XCTAssertEqual failed: ("["accepted", "committed Tasks"]") is not equal to ("[]")
+BackEscapeTests.swift:47: error: -[PackagingConsumerTests.BackEscapeTests testEscapeDuringASaveKeepsTheFormWithoutAQuestion] : XCTAssertEqual failed: ("0") is not equal to ("1")
+BackEscapeTests.swift:49: error: -[PackagingConsumerTests.BackEscapeTests testEscapeDuringASaveKeepsTheFormWithoutAQuestion] : XCTAssertEqual failed: ("["Lists", "Tasks"]") is not equal to ("["Lists", "Tasks", "Form"]")
+BackEscapeTests.swift:50: error: -[PackagingConsumerTests.BackEscapeTests testEscapeDuringASaveKeepsTheFormWithoutAQuestion] : XCTAssertEqual failed: ("["accepted", "committed Tasks"]") is not equal to ("[]")
+Test Case '-[PackagingConsumerTests.BackEscapeTests testEscapeDuringASaveKeepsTheFormWithoutAQuestion]' failed (1.439 seconds).
+VoiceOver is on
+Test Case '-[PackagingConsumerTests.BackEscapeTests testEscapeFirstEndsASearch]' passed (2.063 seconds).
+VoiceOver is on
+BackEscapeTests.swift:59: error: -[PackagingConsumerTests.BackEscapeTests testEscapeGoesBackOneScreenWhenLeavingIsAllowed] : XCTAssertEqual failed: ("0") is not equal to ("1")
+BackEscapeTests.swift:59: error: -[PackagingConsumerTests.BackEscapeTests testEscapeGoesBackOneScreenWhenLeavingIsAllowed] : XCTAssertEqual failed: ("0") is not equal to ("1")
+Test Case '-[PackagingConsumerTests.BackEscapeTests testEscapeGoesBackOneScreenWhenLeavingIsAllowed]' failed (1.427 seconds).
+VoiceOver is on
+BackEscapeTests.swift:79: error: -[PackagingConsumerTests.BackEscapeTests testRemovingTheBridgeReturnsUIKitsAnswer] : XCTAssertEqual failed: ("0") is not equal to ("1")
+BackEscapeTests.swift:186: error: -[PackagingConsumerTests.BackEscapeTests testRemovingTheBridgeReturnsUIKitsAnswer] : XCTAssertEqual failed: ("0") is not equal to ("1")
+BackEscapeTests.swift:188: error: -[PackagingConsumerTests.BackEscapeTests testRemovingTheBridgeReturnsUIKitsAnswer] : XCTAssertEqual failed: ("["Lists"]") is not equal to ("["Lists", "Tasks"]")
+BackEscapeTests.swift:79: error: -[PackagingConsumerTests.BackEscapeTests testRemovingTheBridgeReturnsUIKitsAnswer] : XCTAssertEqual failed: ("0") is not equal to ("1")
+BackEscapeTests.swift:186: error: -[PackagingConsumerTests.BackEscapeTests testRemovingTheBridgeReturnsUIKitsAnswer] : XCTAssertEqual failed: ("0") is not equal to ("1")
+BackEscapeTests.swift:188: error: -[PackagingConsumerTests.BackEscapeTests testRemovingTheBridgeReturnsUIKitsAnswer] : XCTAssertEqual failed: ("["Lists"]") is not equal to ("["Lists", "Tasks"]")
+Test Case '-[PackagingConsumerTests.BackEscapeTests testRemovingTheBridgeReturnsUIKitsAnswer]' failed (2.552 seconds).
+VoiceOver is on
+BackEscapeTests.swift:92: error: -[PackagingConsumerTests.BackEscapeTests testRetiringTheBridgeReturnsUIKitsAnswer] : XCTAssertEqual failed: ("0") is not equal to ("1")
+BackEscapeTests.swift:186: error: -[PackagingConsumerTests.BackEscapeTests testRetiringTheBridgeReturnsUIKitsAnswer] : XCTAssertEqual failed: ("0") is not equal to ("1")
+BackEscapeTests.swift:188: error: -[PackagingConsumerTests.BackEscapeTests testRetiringTheBridgeReturnsUIKitsAnswer] : XCTAssertEqual failed: ("["Lists"]") is not equal to ("["Lists", "Tasks"]")
+Test Case '-[PackagingConsumerTests.BackEscapeTests testRetiringTheBridgeReturnsUIKitsAnswer]' failed (1.244 seconds).
+VoiceOver is on
+BackEscapeTests.swift:186: error: -[PackagingConsumerTests.BackEscapeTests testUIKitAnswersOnTheScreenBelowAGuardedOne] : XCTAssertEqual failed: ("0") is not equal to ("1")
+BackEscapeTests.swift:186: error: -[PackagingConsumerTests.BackEscapeTests testUIKitAnswersOnTheScreenBelowAGuardedOne] : XCTAssertEqual failed: ("0") is not equal to ("1")
+Test Case '-[PackagingConsumerTests.BackEscapeTests testUIKitAnswersOnTheScreenBelowAGuardedOne]' failed (2.662 seconds).
+VoiceOver is on
+BackEscapeTests.swift:294: error: -[PackagingConsumerTests.BackEscapeTests testVoiceOversActionOnBackOrInAGuardedStepDoesNotMoveIt] : XCTAssertEqual failed: ("["Lists", "Items"]") is not equal to ("["Lists", "Items", "Date"]")
+BackEscapeTests.swift:295: error: -[PackagingConsumerTests.BackEscapeTests testVoiceOversActionOnBackOrInAGuardedStepDoesNotMoveIt] : XCTAssertTrue failed - The same screen
+BackEscapeTests.swift:294: error: -[PackagingConsumerTests.BackEscapeTests testVoiceOversActionOnBackOrInAGuardedStepDoesNotMoveIt] : XCTAssertEqual failed: ("["Lists", "Items"]") is not equal to ("["Lists", "Items", "Date"]")
+BackEscapeTests.swift:295: error: -[PackagingConsumerTests.BackEscapeTests testVoiceOversActionOnBackOrInAGuardedStepDoesNotMoveIt] : XCTAssertTrue failed - The same screen
+BackEscapeTests.swift:294: error: -[PackagingConsumerTests.BackEscapeTests testVoiceOversActionOnBackOrInAGuardedStepDoesNotMoveIt] : XCTAssertEqual failed: ("["Lists", "Items"]") is not equal to ("["Lists", "Items", "Date"]")
+BackEscapeTests.swift:295: error: -[PackagingConsumerTests.BackEscapeTests testVoiceOversActionOnBackOrInAGuardedStepDoesNotMoveIt] : XCTAssertTrue failed - The same screen
+BackEscapeTests.swift:294: error: -[PackagingConsumerTests.BackEscapeTests testVoiceOversActionOnBackOrInAGuardedStepDoesNotMoveIt] : XCTAssertEqual failed: ("["Lists", "Items"]") is not equal to ("["Lists", "Items", "Date"]")
+BackEscapeTests.swift:295: error: -[PackagingConsumerTests.BackEscapeTests testVoiceOversActionOnBackOrInAGuardedStepDoesNotMoveIt] : XCTAssertTrue failed - The same screen
+Test Case '-[PackagingConsumerTests.BackEscapeTests testVoiceOversActionOnBackOrInAGuardedStepDoesNotMoveIt]' failed (3.781 seconds).
+VoiceOver is on
+BackEscapeTests.swift:35: error: -[PackagingConsumerTests.BackEscapeTests testVoiceOversActionOnBackOrInTheFormAsksOnce] : XCTAssertEqual failed: ("0") is not equal to ("1") - _UIButtonBarButton
+BackEscapeTests.swift:36: error: -[PackagingConsumerTests.BackEscapeTests testVoiceOversActionOnBackOrInTheFormAsksOnce] : XCTAssertEqual failed: ("["Lists", "Tasks"]") is not equal to ("["Lists", "Tasks", "Form"]") - _UIButtonBarButton
+BackEscapeTests.swift:33: error: -[PackagingConsumerTests.BackEscapeTests testVoiceOversActionOnBackOrInTheFormAsksOnce] : XCTAssertTrue failed
+BackEscapeTests.swift:35: error: -[PackagingConsumerTests.BackEscapeTests testVoiceOversActionOnBackOrInTheFormAsksOnce] : XCTAssertEqual failed: ("0") is not equal to ("2") - UITextField
+BackEscapeTests.swift:36: error: -[PackagingConsumerTests.BackEscapeTests testVoiceOversActionOnBackOrInTheFormAsksOnce] : XCTAssertEqual failed: ("["Lists", "Tasks"]") is not equal to ("["Lists", "Tasks", "Form"]") - UITextField
+BackEscapeTests.swift:35: error: -[PackagingConsumerTests.BackEscapeTests testVoiceOversActionOnBackOrInTheFormAsksOnce] : XCTAssertEqual failed: ("0") is not equal to ("3") - UINavigationBar
+BackEscapeTests.swift:36: error: -[PackagingConsumerTests.BackEscapeTests testVoiceOversActionOnBackOrInTheFormAsksOnce] : XCTAssertEqual failed: ("["Lists"]") is not equal to ("["Lists", "Tasks", "Form"]") - UINavigationBar
+BackEscapeTests.swift:35: error: -[PackagingConsumerTests.BackEscapeTests testVoiceOversActionOnBackOrInTheFormAsksOnce] : XCTAssertEqual failed: ("0") is not equal to ("1") - _UIButtonBarButton
+BackEscapeTests.swift:36: error: -[PackagingConsumerTests.BackEscapeTests testVoiceOversActionOnBackOrInTheFormAsksOnce] : XCTAssertEqual failed: ("["Lists", "Tasks"]") is not equal to ("["Lists", "Tasks", "Form"]") - _UIButtonBarButton
+BackEscapeTests.swift:33: error: -[PackagingConsumerTests.BackEscapeTests testVoiceOversActionOnBackOrInTheFormAsksOnce] : XCTAssertTrue failed
+BackEscapeTests.swift:35: error: -[PackagingConsumerTests.BackEscapeTests testVoiceOversActionOnBackOrInTheFormAsksOnce] : XCTAssertEqual failed: ("0") is not equal to ("2") - UITextField
+BackEscapeTests.swift:36: error: -[PackagingConsumerTests.BackEscapeTests testVoiceOversActionOnBackOrInTheFormAsksOnce] : XCTAssertEqual failed: ("["Lists", "Tasks"]") is not equal to ("["Lists", "Tasks", "Form"]") - UITextField
+BackEscapeTests.swift:35: error: -[PackagingConsumerTests.BackEscapeTests testVoiceOversActionOnBackOrInTheFormAsksOnce] : XCTAssertEqual failed: ("0") is not equal to ("3") - UINavigationBar
+BackEscapeTests.swift:36: error: -[PackagingConsumerTests.BackEscapeTests testVoiceOversActionOnBackOrInTheFormAsksOnce] : XCTAssertEqual failed: ("["Lists"]") is not equal to ("["Lists", "Tasks", "Form"]") - UINavigationBar
+Test Case '-[PackagingConsumerTests.BackEscapeTests testVoiceOversActionOnBackOrInTheFormAsksOnce]' failed (3.831 seconds).
+
+iOS 18.6, VoiceOver off: 2 passed, 9 failed, 2 skipped
+VoiceOver is off
+Test Case '-[PackagingConsumerTests.BackEscapeTests testAGuardThatEndsRightAfterEscapeLosesOnlyTheStepOfTheNextTap]' passed (2.670 seconds).
+VoiceOver is off
+BackEscapeTests.swift:163: error: -[PackagingConsumerTests.BackEscapeTests testEscapeAsksForOneStepBack] : XCTAssertTrue failed
+BackEscapeTests.swift:165: error: -[PackagingConsumerTests.BackEscapeTests testEscapeAsksForOneStepBack] : XCTAssertEqual failed: ("[]") is not equal to ("["back"]") - The caller kept the step
+BackEscapeTests.swift:168: error: -[PackagingConsumerTests.BackEscapeTests testEscapeAsksForOneStepBack] : XCTAssertTrue failed
+BackEscapeTests.swift:170: error: -[PackagingConsumerTests.BackEscapeTests testEscapeAsksForOneStepBack] : XCTAssertEqual failed: ("[]") is not equal to ("["back", "back"]")
+BackEscapeTests.swift:171: error: -[PackagingConsumerTests.BackEscapeTests testEscapeAsksForOneStepBack] : XCTAssertEqual failed: ("["Lists", "Items", "Date"]") is not equal to ("["Lists", "Items"]")
+BackEscapeTests.swift:175: error: -[PackagingConsumerTests.BackEscapeTests testEscapeAsksForOneStepBack] : XCTAssertEqual failed: ("["Lists", "Items", "Date"]") is not equal to ("["Lists"]")
+BackEscapeTests.swift:178: error: -[PackagingConsumerTests.BackEscapeTests testEscapeAsksForOneStepBack] : XCTAssertEqual failed: ("[]") is not equal to ("["back", "back", "back"]")
+BackEscapeTests.swift:163: error: -[PackagingConsumerTests.BackEscapeTests testEscapeAsksForOneStepBack] : XCTAssertTrue failed
+BackEscapeTests.swift:165: error: -[PackagingConsumerTests.BackEscapeTests testEscapeAsksForOneStepBack] : XCTAssertEqual failed: ("[]") is not equal to ("["back"]") - The caller kept the step
+BackEscapeTests.swift:168: error: -[PackagingConsumerTests.BackEscapeTests testEscapeAsksForOneStepBack] : XCTAssertTrue failed
+BackEscapeTests.swift:170: error: -[PackagingConsumerTests.BackEscapeTests testEscapeAsksForOneStepBack] : XCTAssertEqual failed: ("[]") is not equal to ("["back", "back"]")
+BackEscapeTests.swift:171: error: -[PackagingConsumerTests.BackEscapeTests testEscapeAsksForOneStepBack] : XCTAssertEqual failed: ("["Lists", "Items", "Date"]") is not equal to ("["Lists", "Items"]")
+BackEscapeTests.swift:175: error: -[PackagingConsumerTests.BackEscapeTests testEscapeAsksForOneStepBack] : XCTAssertEqual failed: ("["Lists", "Items", "Date"]") is not equal to ("["Lists"]")
+BackEscapeTests.swift:178: error: -[PackagingConsumerTests.BackEscapeTests testEscapeAsksForOneStepBack] : XCTAssertEqual failed: ("[]") is not equal to ("["back", "back", "back"]")
+Test Case '-[PackagingConsumerTests.BackEscapeTests testEscapeAsksForOneStepBack]' failed (8.038 seconds).
+VoiceOver is off
+BackEscapeTests.swift:18: error: -[PackagingConsumerTests.BackEscapeTests testEscapeAsksOnceAndKeepsARefusedForm] : XCTAssertTrue failed - Answered, so it goes no further
+BackEscapeTests.swift:20: error: -[PackagingConsumerTests.BackEscapeTests testEscapeAsksOnceAndKeepsARefusedForm] : XCTAssertEqual failed: ("0") is not equal to ("1")
+BackEscapeTests.swift:21: error: -[PackagingConsumerTests.BackEscapeTests testEscapeAsksOnceAndKeepsARefusedForm] : XCTAssertTrue failed
+BackEscapeTests.swift:18: error: -[PackagingConsumerTests.BackEscapeTests testEscapeAsksOnceAndKeepsARefusedForm] : XCTAssertTrue failed - Answered, so it goes no further
+BackEscapeTests.swift:20: error: -[PackagingConsumerTests.BackEscapeTests testEscapeAsksOnceAndKeepsARefusedForm] : XCTAssertEqual failed: ("0") is not equal to ("1")
+BackEscapeTests.swift:21: error: -[PackagingConsumerTests.BackEscapeTests testEscapeAsksOnceAndKeepsARefusedForm] : XCTAssertTrue failed
+Test Case '-[PackagingConsumerTests.BackEscapeTests testEscapeAsksOnceAndKeepsARefusedForm]' failed (1.432 seconds).
+VoiceOver is off
+BackEscapeTests.swift:119: error: -[PackagingConsumerTests.BackEscapeTests testEscapeAsksWhileBackIsHidden] : XCTAssertTrue failed
+BackEscapeTests.swift:121: error: -[PackagingConsumerTests.BackEscapeTests testEscapeAsksWhileBackIsHidden] : XCTAssertEqual failed: ("0") is not equal to ("1")
+BackEscapeTests.swift:119: error: -[PackagingConsumerTests.BackEscapeTests testEscapeAsksWhileBackIsHidden] : XCTAssertTrue failed
+BackEscapeTests.swift:121: error: -[PackagingConsumerTests.BackEscapeTests testEscapeAsksWhileBackIsHidden] : XCTAssertEqual failed: ("0") is not equal to ("1")
+Test Case '-[PackagingConsumerTests.BackEscapeTests testEscapeAsksWhileBackIsHidden]' failed (2.567 seconds).
+VoiceOver is off
+BackEscapeTests.swift:129: error: -[PackagingConsumerTests.BackEscapeTests testEscapeDoesNotMoveAGuardedStep] : XCTAssertTrue failed - Answered, so it goes no further
+BackEscapeTests.swift:129: error: -[PackagingConsumerTests.BackEscapeTests testEscapeDoesNotMoveAGuardedStep] : XCTAssertTrue failed - Answered, so it goes no further
+Test Case '-[PackagingConsumerTests.BackEscapeTests testEscapeDoesNotMoveAGuardedStep]' failed (4.491 seconds).
+VoiceOver is off
+BackEscapeTests.swift:45: error: -[PackagingConsumerTests.BackEscapeTests testEscapeDuringASaveKeepsTheFormWithoutAQuestion] : XCTAssertTrue failed
+BackEscapeTests.swift:47: error: -[PackagingConsumerTests.BackEscapeTests testEscapeDuringASaveKeepsTheFormWithoutAQuestion] : XCTAssertEqual failed: ("0") is not equal to ("1")
+BackEscapeTests.swift:45: error: -[PackagingConsumerTests.BackEscapeTests testEscapeDuringASaveKeepsTheFormWithoutAQuestion] : XCTAssertTrue failed
+BackEscapeTests.swift:47: error: -[PackagingConsumerTests.BackEscapeTests testEscapeDuringASaveKeepsTheFormWithoutAQuestion] : XCTAssertEqual failed: ("0") is not equal to ("1")
+Test Case '-[PackagingConsumerTests.BackEscapeTests testEscapeDuringASaveKeepsTheFormWithoutAQuestion]' failed (1.328 seconds).
+VoiceOver is off
+Test Case '-[PackagingConsumerTests.BackEscapeTests testEscapeFirstEndsASearch]' passed (2.359 seconds).
+VoiceOver is off
+BackEscapeTests.swift:57: error: -[PackagingConsumerTests.BackEscapeTests testEscapeGoesBackOneScreenWhenLeavingIsAllowed] : XCTAssertTrue failed
+BackEscapeTests.swift:59: error: -[PackagingConsumerTests.BackEscapeTests testEscapeGoesBackOneScreenWhenLeavingIsAllowed] : XCTAssertEqual failed: ("0") is not equal to ("1")
+BackEscapeTests.swift:60: error: -[PackagingConsumerTests.BackEscapeTests testEscapeGoesBackOneScreenWhenLeavingIsAllowed] : XCTAssertEqual failed: ("["Lists", "Tasks", "Form"]") is not equal to ("["Lists", "Tasks"]")
+BackEscapeTests.swift:61: error: -[PackagingConsumerTests.BackEscapeTests testEscapeGoesBackOneScreenWhenLeavingIsAllowed] : XCTAssertEqual failed: ("[]") is not equal to ("["accepted", "committed Tasks"]")
+BackEscapeTests.swift:57: error: -[PackagingConsumerTests.BackEscapeTests testEscapeGoesBackOneScreenWhenLeavingIsAllowed] : XCTAssertTrue failed
+BackEscapeTests.swift:59: error: -[PackagingConsumerTests.BackEscapeTests testEscapeGoesBackOneScreenWhenLeavingIsAllowed] : XCTAssertEqual failed: ("0") is not equal to ("1")
+BackEscapeTests.swift:60: error: -[PackagingConsumerTests.BackEscapeTests testEscapeGoesBackOneScreenWhenLeavingIsAllowed] : XCTAssertEqual failed: ("["Lists", "Tasks", "Form"]") is not equal to ("["Lists", "Tasks"]")
+BackEscapeTests.swift:61: error: -[PackagingConsumerTests.BackEscapeTests testEscapeGoesBackOneScreenWhenLeavingIsAllowed] : XCTAssertEqual failed: ("[]") is not equal to ("["accepted", "committed Tasks"]")
+Test Case '-[PackagingConsumerTests.BackEscapeTests testEscapeGoesBackOneScreenWhenLeavingIsAllowed]' failed (1.816 seconds).
+VoiceOver is off
+BackEscapeTests.swift:79: error: -[PackagingConsumerTests.BackEscapeTests testRemovingTheBridgeReturnsUIKitsAnswer] : XCTAssertEqual failed: ("0") is not equal to ("1")
+BackEscapeTests.swift:186: error: -[PackagingConsumerTests.BackEscapeTests testRemovingTheBridgeReturnsUIKitsAnswer] : XCTAssertEqual failed: ("0") is not equal to ("1")
+BackEscapeTests.swift:79: error: -[PackagingConsumerTests.BackEscapeTests testRemovingTheBridgeReturnsUIKitsAnswer] : XCTAssertEqual failed: ("0") is not equal to ("1")
+BackEscapeTests.swift:186: error: -[PackagingConsumerTests.BackEscapeTests testRemovingTheBridgeReturnsUIKitsAnswer] : XCTAssertEqual failed: ("0") is not equal to ("1")
+Test Case '-[PackagingConsumerTests.BackEscapeTests testRemovingTheBridgeReturnsUIKitsAnswer]' failed (1.396 seconds).
+VoiceOver is off
+BackEscapeTests.swift:92: error: -[PackagingConsumerTests.BackEscapeTests testRetiringTheBridgeReturnsUIKitsAnswer] : XCTAssertEqual failed: ("0") is not equal to ("1")
+BackEscapeTests.swift:186: error: -[PackagingConsumerTests.BackEscapeTests testRetiringTheBridgeReturnsUIKitsAnswer] : XCTAssertEqual failed: ("0") is not equal to ("1")
+Test Case '-[PackagingConsumerTests.BackEscapeTests testRetiringTheBridgeReturnsUIKitsAnswer]' failed (0.687 seconds).
+VoiceOver is off
+BackEscapeTests.swift:186: error: -[PackagingConsumerTests.BackEscapeTests testUIKitAnswersOnTheScreenBelowAGuardedOne] : XCTAssertEqual failed: ("0") is not equal to ("1")
+BackEscapeTests.swift:186: error: -[PackagingConsumerTests.BackEscapeTests testUIKitAnswersOnTheScreenBelowAGuardedOne] : XCTAssertEqual failed: ("0") is not equal to ("1")
+Test Case '-[PackagingConsumerTests.BackEscapeTests testUIKitAnswersOnTheScreenBelowAGuardedOne]' failed (2.589 seconds).
+VoiceOver is off
+Test Case '-[PackagingConsumerTests.BackEscapeTests testVoiceOversActionOnBackOrInAGuardedStepDoesNotMoveIt]' skipped (0.012 seconds).
+VoiceOver is off
+Test Case '-[PackagingConsumerTests.BackEscapeTests testVoiceOversActionOnBackOrInTheFormAsksOnce]' skipped (0.010 seconds).

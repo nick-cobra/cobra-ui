@@ -1,0 +1,130 @@
+The tested commit 1aea8417f24bba58ace519559d3873fd56f3e705 against the head 05236965e3ee307c91d148b86f9616e4ac5de651.
+
+Files that differ (git diff --stat):
+ .github/workflows/ci.yml                           |    9 +
+ AGENTS.md                                          |    4 +-
+ CHANGELOG.md                                       |    1 +
+ README.md                                          |    9 +-
+ build.gradle.kts                                   |   14 +
+ central_files.py                                   |  192 +++
+ central_files_test.py                              |  200 +++
+ central_release.py                                 |  700 ++++++++++
+ central_release_test.py                            | 1379 ++++++++++++++++++++
+ check_install.py                                   |  198 +++
+ check_install_test.py                              |  100 ++
+ docs/releasing.md                                  |   69 +-
+ .../PackagingConsumerTests/BackEscapeTests.swift   |   19 +
+ verify_packaging.py                                |    6 +-
+ 14 files changed, 2895 insertions(+), 5 deletions(-)
+
+Files that #114 changed on main (git diff --stat 94cd642~1 94cd642):
+ .github/workflows/ci.yml |    9 +
+ AGENTS.md                |    4 +-
+ CHANGELOG.md             |    1 +
+ README.md                |    9 +-
+ build.gradle.kts         |   14 +
+ central_files.py         |  192 +++++++
+ central_files_test.py    |  200 +++++++
+ central_release.py       |  700 +++++++++++++++++++++++
+ central_release_test.py  | 1379 ++++++++++++++++++++++++++++++++++++++++++++++
+ check_install.py         |  198 +++++++
+ check_install_test.py    |  100 ++++
+ docs/releasing.md        |   69 ++-
+ verify_packaging.py      |    6 +-
+ 13 files changed, 2876 insertions(+), 5 deletions(-)
+
+So beside #114 only BackEscapeTests.swift differs, by one added test (git diff):
+diff --git a/samples/packaging/ios/Tests/PackagingConsumerTests/BackEscapeTests.swift b/samples/packaging/ios/Tests/PackagingConsumerTests/BackEscapeTests.swift
+index c9a8f2f..61ff572 100644
+--- a/samples/packaging/ios/Tests/PackagingConsumerTests/BackEscapeTests.swift
++++ b/samples/packaging/ios/Tests/PackagingConsumerTests/BackEscapeTests.swift
+@@ -95,6 +95,25 @@ final class BackEscapeTests: XCTestCase {
+         try await assertUIKitAnswers(form, asked: 1, leaves: ["Lists", "Tasks"])
+     }
+ 
++    func testABridgeKeepsTheBackItemThatTheAppSetBeforeIt() async throws {
++        try await eachBridge { form in
++            form.state.hasBridge = false
++            try await eventually { form.top?.navigationItem.backAction == nil }
++            let own = UIBarButtonItem(title: "Own", style: .plain, target: nil, action: nil)
++            form.below.navigationItem.backBarButtonItem = own
++            form.state.hasBridge = true
++            try await eventually { form.top?.navigationItem.backAction != nil }
++            try await form.settle()
++            XCTAssertTrue(form.below.navigationItem.backBarButtonItem === own, "after the bridge was added")
++            form.escape()
++            XCTAssertEqual(form.state.asked, 1)
++            if form.state.usesChildBridge { form.state.hasBridge = false } else { form.scene.registry.retire() }
++            try await eventually { form.top?.navigationItem.backAction == nil }
++            XCTAssertTrue(form.below.navigationItem.backBarButtonItem === own, "after it was removed or retired")
++            try await assertUIKitAnswers(form, asked: 1, leaves: ["Lists", "Tasks"])
++        }
++    }
++
+     func testEscapeFirstEndsASearch() async throws {
+         try await eachBridge { form in
+             let search = UISearchController()
+
+Top level of both commits, = same id, * another id:
+= 5776f2319c77b90a9ead8e1154ff40ecc484bd3c .gitattributes
+* a83aebb3f60961a8b59df4615deea9f9f49aaa06 c4aff4ba01483638031428f054bdaa78c90d8534 .github
+= 560015f0ace959772ff3b6ddb933b88ee6d3e515 .gitignore
+* 5d52fc181b64ab192c8d4461919b2bc6188b98aa 1c96a1af4b7db5f8fde90c161392640934041d58 AGENTS.md
+* 359caf023efe9864a200f87e7db46f0dd8febff7 c640d1e5e850d42231d3d9b5cc5c4a2141d3563e CHANGELOG.md
+= 9f775b4329a5f275e27183fd64ec24b66c683ecd CONTRIBUTING.md
+= 7f98c0194997c2e568cf0505e11901e9cbee1adf LICENSE
+= 8f4c3454febf029d1cb51b4a7b695837b91d1fe9 Package.swift
+* 685cc508af20508aba587d701d885f7d1dafc43a d35ab484eb74dfa538a80b7a5702ff4497fd5658 README.md
+* fd47212d72da85314b86431d146db1fdfa07e22a a3aa5b8b19ef2f2842a441a606d6a63702adb0da build.gradle.kts
+* none b1859e1e5a8c384e26bad2455b9319bcce9c3b49 central_files.py
+* none ac46d46a2d1ce1414848a5f79e07d52e318a23a1 central_files_test.py
+* none 9d4ddc414831880f17a34b13ebe214bac035821f central_release.py
+* none 3797e9751d7e012ebf569972f5997ff804edd214 central_release_test.py
+* none 54f7dcf1cf51e0f7a3f19c3bed54450e68c07989 check_install.py
+* none 2d206fd632c6621628c7734cc07463e2366a19f0 check_install_test.py
+= 372b84f3c5298050728935913cc11c579e4c2907 cobra-navigation
+= 056982004f06288233985b5440052db8bf523c6f cobra-ui
+* 8e2ab96a66ee393d5e6ec1e6625165291763009e b863eaf258b91fc76be0be0d50c0bf1f033fe1fd docs
+= 0312411e6df32e0694a554f142247636ef900612 gradle.properties
+= 207d63ab98b0578ec215515317703d70f4e87a2b gradle
+= 1fd0d7df795ed0f1e52734a637c5b41beb182f24 release_ref.py
+= 90de125045f5aff4f69f404902000239e6b3cd3d release_ref_test.py
+= 3c014903111876930192fb720d96e048b4b1aca7 run_ios_tests.py
+= 7d895141423947aa4266d138bf1d2ac502b79796 run_ios_tests_test.py
+* 87c649634a7a18ed2bd81dd5326a94b042cc0d57 d4191ed1594799745d07f1953bf156039128ece0 samples
+= 99c7ddd5d5d0224070cfdfc81c04018ab7d1cd42 settings.gradle.kts
+= f644a15b5e873b04abc529eb91b9ac5957c484a0 swift
+* 58c4c028bd37290d9661b3b83daed386daf8009f 3c5a5e1f1822f1e0cdcdc8abc144148a2f177ec2 verify_packaging.py
+= 60cf0144f9a22db04cbdfd53dcded05c975831db verify_packaging_test.py
+
+samples:
+* 06200968e0ea772f04fc452df44765e7281655b9 7e3aeb157033f108401f2b1b48a7916f906503e5 samples/packaging
+
+samples/packaging:
+= 9e51c318332b8d589257fab916522dd93356640a samples/packaging/README.md
+= 86729839318fab3db7b8302d53a410362408d392 samples/packaging/androidApp
+= 5986ee3d8ec85c7c190ac1cdf96d8cfd2c717328 samples/packaging/build.gradle.kts
+= 1869c9c85d6735d229b374e2b709dc6ef98588be samples/packaging/gradle.properties
+= 207d63ab98b0578ec215515317703d70f4e87a2b samples/packaging/gradle
+* af96c17dfec5adbcaa535b71fdb05ecb62f3f3b0 a35b1d41752c87b3ddd7526ceca848ec362907d3 samples/packaging/ios
+= 67dd4f6519d003a4f75a86448917c2099450f45b samples/packaging/settings.gradle.kts
+= 633af67e86b9cc9974e677e309715b77eb4d8b20 samples/packaging/shared
+
+samples/packaging/ios:
+= a1b3a44be8667c426a46aecdf656f07b2f0a1a9f samples/packaging/ios/App
+= 5975bdef3792068f7cc5234dce5f1adf213c2c69 samples/packaging/ios/Package.swift
+= 0bb4aa7edd19d7fa21031e1ef8d00e22e567bb49 samples/packaging/ios/PackagingApp.xcodeproj
+* f4875c1abaaa666816c70d6a08d28a65cc086b83 1d4eb0e96935d87ba0c35752ad580c2d02535d9d samples/packaging/ios/Tests
+= e2aa954f393a2cce0dbbe88ec70a8b103ec87e85 samples/packaging/ios/UITests
+
+samples/packaging/ios/Tests:
+* b229bb63d82262c2cdcbc927baf71037731ce38f 1c4cd5a44b54fc3cf51e284d31caf06774b9ada2 samples/packaging/ios/Tests/PackagingConsumerTests
+
+samples/packaging/ios/Tests/PackagingConsumerTests:
+= c81dd346ac8aa0c446fe58595f2e62cd60aabc8f samples/packaging/ios/Tests/PackagingConsumerTests/AccentTests.swift
+* c9a8f2f7cf02e084066977032891c1afa9d64a26 61ff572172c134c4478695603f07e65e2923760f samples/packaging/ios/Tests/PackagingConsumerTests/BackEscapeTests.swift
+= 2d9f9bb22cb91a6d13099d390cab317e054c0023 samples/packaging/ios/Tests/PackagingConsumerTests/PackagingJourneyTests.swift
+= 58914c8cca3092b5fc78859c11ee464d57df54f2 samples/packaging/ios/Tests/PackagingConsumerTests/ShellTrialTests.swift
+= 6caa694f793dd82df0dee5c2b02c0725ea4457b9 samples/packaging/ios/Tests/PackagingConsumerTests/StackedDismissalTests.swift
+
+build.gradle.kts is the only build file that differs. It adds a documentation jar beside each published library, and developer entries in the published description. It changes no source, dependency or compiler setting.

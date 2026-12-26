@@ -1,0 +1,132 @@
+The test testABridgeKeepsTheBackItemThatTheAppSetBeforeIt, the only difference in library, sample and test sources between 1aea8417f24bba58ace519559d3873fd56f3e705 and 05236965e3ee307c91d148b86f9616e4ac5de651. added-back-item-test-runs.txt has the simulators, times and commands.
+
+The builds:
+g18: with this change. Test file 61ff572172c134c4478695603f07e65e2923760f. The files of cobra-ui/src/iosMain and swift/Sources have the blob ids of that commit. sha256 of PackagingApp.debug.dylib 02010f5fefe2c16061607ce17f91774b05f6c7ff5f495e838a49ccd9aa9441cc, of PackagingConsumerTests 2d9c93ee468d16853180a9f45403771cf5f8d1b7c045dfa6936bdfd460896ca7
+r18: with the library code before it (cobra-ui/src/iosMain and swift/Sources of f9fef68). Test file 61ff572172c134c4478695603f07e65e2923760f. The files of cobra-ui/src/iosMain and swift/Sources have the blob ids of that commit. sha256 of PackagingApp.debug.dylib 6206d0eaa227767cccb47135ea0f8a3128fa8f1d01a430bc5d190794633126ed, of PackagingConsumerTests 9360675941aef683adc729555f1fb2ee5890cc17fae9d0de43a7c7d16b88ce00
+f18: with this change and a fault: CobraBackEscape.run also replaces the item of the screen below. Test file 61ff572172c134c4478695603f07e65e2923760f. As g18, but in BackEscape.swift the line "bar.backItem?.backBarButtonItem = UIBarButtonItem(title: \"Fault\", style: .plain, target: nil, action: nil)" follows "guarded.add(action)". sha256 of PackagingApp.debug.dylib fca9af27fe5f147e259f80dbe2b88d719b62e76e8246446a2f3291a0e535b2c6, of PackagingConsumerTests 66a8f8f3bfa73e432eaf1d3dce901c8c0ad523e06dfa03b5b1d39df0c63a7f7d
+
+g18, iOS 27.0, VoiceOver on
+VoiceOver is on
+Test Case '-[PackagingConsumerTests.BackEscapeTests testABridgeKeepsTheBackItemThatTheAppSetBeforeIt]' passed (3.560 seconds).
+
+r18, iOS 27.0, VoiceOver on
+VoiceOver is on
+BackEscapeTests.swift:109: error: -[PackagingConsumerTests.BackEscapeTests testABridgeKeepsTheBackItemThatTheAppSetBeforeIt] : XCTAssertEqual failed: ("0") is not equal to ("1")
+BackEscapeTests.swift:205: error: -[PackagingConsumerTests.BackEscapeTests testABridgeKeepsTheBackItemThatTheAppSetBeforeIt] : XCTAssertEqual failed: ("0") is not equal to ("1")
+BackEscapeTests.swift:207: error: -[PackagingConsumerTests.BackEscapeTests testABridgeKeepsTheBackItemThatTheAppSetBeforeIt] : XCTAssertEqual failed: ("["Lists"]") is not equal to ("["Lists", "Tasks"]")
+BackEscapeTests.swift:109: error: -[PackagingConsumerTests.BackEscapeTests testABridgeKeepsTheBackItemThatTheAppSetBeforeIt] : XCTAssertEqual failed: ("0") is not equal to ("1")
+BackEscapeTests.swift:205: error: -[PackagingConsumerTests.BackEscapeTests testABridgeKeepsTheBackItemThatTheAppSetBeforeIt] : XCTAssertEqual failed: ("0") is not equal to ("1")
+BackEscapeTests.swift:207: error: -[PackagingConsumerTests.BackEscapeTests testABridgeKeepsTheBackItemThatTheAppSetBeforeIt] : XCTAssertEqual failed: ("["Lists"]") is not equal to ("["Lists", "Tasks"]")
+Test Case '-[PackagingConsumerTests.BackEscapeTests testABridgeKeepsTheBackItemThatTheAppSetBeforeIt]' failed (4.186 seconds).
+
+f18, iOS 27.0, VoiceOver on
+VoiceOver is on
+BackEscapeTests.swift:107: error: -[PackagingConsumerTests.BackEscapeTests testABridgeKeepsTheBackItemThatTheAppSetBeforeIt] : XCTAssertTrue failed - after the bridge was added
+BackEscapeTests.swift:112: error: -[PackagingConsumerTests.BackEscapeTests testABridgeKeepsTheBackItemThatTheAppSetBeforeIt] : XCTAssertTrue failed - after it was removed or retired
+BackEscapeTests.swift:107: error: -[PackagingConsumerTests.BackEscapeTests testABridgeKeepsTheBackItemThatTheAppSetBeforeIt] : XCTAssertTrue failed - after the bridge was added
+BackEscapeTests.swift:112: error: -[PackagingConsumerTests.BackEscapeTests testABridgeKeepsTheBackItemThatTheAppSetBeforeIt] : XCTAssertTrue failed - after it was removed or retired
+Test Case '-[PackagingConsumerTests.BackEscapeTests testABridgeKeepsTheBackItemThatTheAppSetBeforeIt]' failed (3.276 seconds).
+
+g18, iOS 27.0, VoiceOver off
+VoiceOver is off
+Test Case '-[PackagingConsumerTests.BackEscapeTests testABridgeKeepsTheBackItemThatTheAppSetBeforeIt]' passed (2.929 seconds).
+
+r18, iOS 27.0, VoiceOver off
+VoiceOver is off
+BackEscapeTests.swift:109: error: -[PackagingConsumerTests.BackEscapeTests testABridgeKeepsTheBackItemThatTheAppSetBeforeIt] : XCTAssertEqual failed: ("0") is not equal to ("1")
+BackEscapeTests.swift:205: error: -[PackagingConsumerTests.BackEscapeTests testABridgeKeepsTheBackItemThatTheAppSetBeforeIt] : XCTAssertEqual failed: ("0") is not equal to ("1")
+BackEscapeTests.swift:109: error: -[PackagingConsumerTests.BackEscapeTests testABridgeKeepsTheBackItemThatTheAppSetBeforeIt] : XCTAssertEqual failed: ("0") is not equal to ("1")
+BackEscapeTests.swift:205: error: -[PackagingConsumerTests.BackEscapeTests testABridgeKeepsTheBackItemThatTheAppSetBeforeIt] : XCTAssertEqual failed: ("0") is not equal to ("1")
+Test Case '-[PackagingConsumerTests.BackEscapeTests testABridgeKeepsTheBackItemThatTheAppSetBeforeIt]' failed (3.281 seconds).
+
+f18, iOS 27.0, VoiceOver off
+VoiceOver is off
+BackEscapeTests.swift:107: error: -[PackagingConsumerTests.BackEscapeTests testABridgeKeepsTheBackItemThatTheAppSetBeforeIt] : XCTAssertTrue failed - after the bridge was added
+BackEscapeTests.swift:112: error: -[PackagingConsumerTests.BackEscapeTests testABridgeKeepsTheBackItemThatTheAppSetBeforeIt] : XCTAssertTrue failed - after it was removed or retired
+BackEscapeTests.swift:107: error: -[PackagingConsumerTests.BackEscapeTests testABridgeKeepsTheBackItemThatTheAppSetBeforeIt] : XCTAssertTrue failed - after the bridge was added
+BackEscapeTests.swift:112: error: -[PackagingConsumerTests.BackEscapeTests testABridgeKeepsTheBackItemThatTheAppSetBeforeIt] : XCTAssertTrue failed - after it was removed or retired
+Test Case '-[PackagingConsumerTests.BackEscapeTests testABridgeKeepsTheBackItemThatTheAppSetBeforeIt]' failed (2.919 seconds).
+
+g18, iOS 26.5, VoiceOver on
+VoiceOver is on
+Test Case '-[PackagingConsumerTests.BackEscapeTests testABridgeKeepsTheBackItemThatTheAppSetBeforeIt]' passed (2.913 seconds).
+
+r18, iOS 26.5, VoiceOver on
+VoiceOver is on
+BackEscapeTests.swift:109: error: -[PackagingConsumerTests.BackEscapeTests testABridgeKeepsTheBackItemThatTheAppSetBeforeIt] : XCTAssertEqual failed: ("0") is not equal to ("1")
+BackEscapeTests.swift:205: error: -[PackagingConsumerTests.BackEscapeTests testABridgeKeepsTheBackItemThatTheAppSetBeforeIt] : XCTAssertEqual failed: ("0") is not equal to ("1")
+BackEscapeTests.swift:207: error: -[PackagingConsumerTests.BackEscapeTests testABridgeKeepsTheBackItemThatTheAppSetBeforeIt] : XCTAssertEqual failed: ("["Lists"]") is not equal to ("["Lists", "Tasks"]")
+BackEscapeTests.swift:109: error: -[PackagingConsumerTests.BackEscapeTests testABridgeKeepsTheBackItemThatTheAppSetBeforeIt] : XCTAssertEqual failed: ("0") is not equal to ("1")
+BackEscapeTests.swift:205: error: -[PackagingConsumerTests.BackEscapeTests testABridgeKeepsTheBackItemThatTheAppSetBeforeIt] : XCTAssertEqual failed: ("0") is not equal to ("1")
+BackEscapeTests.swift:207: error: -[PackagingConsumerTests.BackEscapeTests testABridgeKeepsTheBackItemThatTheAppSetBeforeIt] : XCTAssertEqual failed: ("["Lists"]") is not equal to ("["Lists", "Tasks"]")
+Test Case '-[PackagingConsumerTests.BackEscapeTests testABridgeKeepsTheBackItemThatTheAppSetBeforeIt]' failed (3.850 seconds).
+
+f18, iOS 26.5, VoiceOver on
+VoiceOver is on
+BackEscapeTests.swift:107: error: -[PackagingConsumerTests.BackEscapeTests testABridgeKeepsTheBackItemThatTheAppSetBeforeIt] : XCTAssertTrue failed - after the bridge was added
+BackEscapeTests.swift:112: error: -[PackagingConsumerTests.BackEscapeTests testABridgeKeepsTheBackItemThatTheAppSetBeforeIt] : XCTAssertTrue failed - after it was removed or retired
+BackEscapeTests.swift:107: error: -[PackagingConsumerTests.BackEscapeTests testABridgeKeepsTheBackItemThatTheAppSetBeforeIt] : XCTAssertTrue failed - after the bridge was added
+BackEscapeTests.swift:112: error: -[PackagingConsumerTests.BackEscapeTests testABridgeKeepsTheBackItemThatTheAppSetBeforeIt] : XCTAssertTrue failed - after it was removed or retired
+Test Case '-[PackagingConsumerTests.BackEscapeTests testABridgeKeepsTheBackItemThatTheAppSetBeforeIt]' failed (2.896 seconds).
+
+g18, iOS 26.5, VoiceOver off
+VoiceOver is off
+Test Case '-[PackagingConsumerTests.BackEscapeTests testABridgeKeepsTheBackItemThatTheAppSetBeforeIt]' passed (2.972 seconds).
+
+r18, iOS 26.5, VoiceOver off
+VoiceOver is off
+BackEscapeTests.swift:109: error: -[PackagingConsumerTests.BackEscapeTests testABridgeKeepsTheBackItemThatTheAppSetBeforeIt] : XCTAssertEqual failed: ("0") is not equal to ("1")
+BackEscapeTests.swift:205: error: -[PackagingConsumerTests.BackEscapeTests testABridgeKeepsTheBackItemThatTheAppSetBeforeIt] : XCTAssertEqual failed: ("0") is not equal to ("1")
+BackEscapeTests.swift:109: error: -[PackagingConsumerTests.BackEscapeTests testABridgeKeepsTheBackItemThatTheAppSetBeforeIt] : XCTAssertEqual failed: ("0") is not equal to ("1")
+BackEscapeTests.swift:205: error: -[PackagingConsumerTests.BackEscapeTests testABridgeKeepsTheBackItemThatTheAppSetBeforeIt] : XCTAssertEqual failed: ("0") is not equal to ("1")
+Test Case '-[PackagingConsumerTests.BackEscapeTests testABridgeKeepsTheBackItemThatTheAppSetBeforeIt]' failed (3.321 seconds).
+
+f18, iOS 26.5, VoiceOver off
+VoiceOver is off
+BackEscapeTests.swift:107: error: -[PackagingConsumerTests.BackEscapeTests testABridgeKeepsTheBackItemThatTheAppSetBeforeIt] : XCTAssertTrue failed - after the bridge was added
+BackEscapeTests.swift:112: error: -[PackagingConsumerTests.BackEscapeTests testABridgeKeepsTheBackItemThatTheAppSetBeforeIt] : XCTAssertTrue failed - after it was removed or retired
+BackEscapeTests.swift:107: error: -[PackagingConsumerTests.BackEscapeTests testABridgeKeepsTheBackItemThatTheAppSetBeforeIt] : XCTAssertTrue failed - after the bridge was added
+BackEscapeTests.swift:112: error: -[PackagingConsumerTests.BackEscapeTests testABridgeKeepsTheBackItemThatTheAppSetBeforeIt] : XCTAssertTrue failed - after it was removed or retired
+Test Case '-[PackagingConsumerTests.BackEscapeTests testABridgeKeepsTheBackItemThatTheAppSetBeforeIt]' failed (2.897 seconds).
+
+g18, iOS 18.6, VoiceOver on
+VoiceOver is on
+Test Case '-[PackagingConsumerTests.BackEscapeTests testABridgeKeepsTheBackItemThatTheAppSetBeforeIt]' passed (2.983 seconds).
+
+r18, iOS 18.6, VoiceOver on
+VoiceOver is on
+BackEscapeTests.swift:109: error: -[PackagingConsumerTests.BackEscapeTests testABridgeKeepsTheBackItemThatTheAppSetBeforeIt] : XCTAssertEqual failed: ("0") is not equal to ("1")
+BackEscapeTests.swift:205: error: -[PackagingConsumerTests.BackEscapeTests testABridgeKeepsTheBackItemThatTheAppSetBeforeIt] : XCTAssertEqual failed: ("0") is not equal to ("1")
+BackEscapeTests.swift:207: error: -[PackagingConsumerTests.BackEscapeTests testABridgeKeepsTheBackItemThatTheAppSetBeforeIt] : XCTAssertEqual failed: ("["Lists"]") is not equal to ("["Lists", "Tasks"]")
+BackEscapeTests.swift:109: error: -[PackagingConsumerTests.BackEscapeTests testABridgeKeepsTheBackItemThatTheAppSetBeforeIt] : XCTAssertEqual failed: ("0") is not equal to ("1")
+BackEscapeTests.swift:205: error: -[PackagingConsumerTests.BackEscapeTests testABridgeKeepsTheBackItemThatTheAppSetBeforeIt] : XCTAssertEqual failed: ("0") is not equal to ("1")
+BackEscapeTests.swift:207: error: -[PackagingConsumerTests.BackEscapeTests testABridgeKeepsTheBackItemThatTheAppSetBeforeIt] : XCTAssertEqual failed: ("["Lists"]") is not equal to ("["Lists", "Tasks"]")
+Test Case '-[PackagingConsumerTests.BackEscapeTests testABridgeKeepsTheBackItemThatTheAppSetBeforeIt]' failed (3.872 seconds).
+
+f18, iOS 18.6, VoiceOver on
+VoiceOver is on
+BackEscapeTests.swift:107: error: -[PackagingConsumerTests.BackEscapeTests testABridgeKeepsTheBackItemThatTheAppSetBeforeIt] : XCTAssertTrue failed - after the bridge was added
+BackEscapeTests.swift:112: error: -[PackagingConsumerTests.BackEscapeTests testABridgeKeepsTheBackItemThatTheAppSetBeforeIt] : XCTAssertTrue failed - after it was removed or retired
+BackEscapeTests.swift:107: error: -[PackagingConsumerTests.BackEscapeTests testABridgeKeepsTheBackItemThatTheAppSetBeforeIt] : XCTAssertTrue failed - after the bridge was added
+BackEscapeTests.swift:112: error: -[PackagingConsumerTests.BackEscapeTests testABridgeKeepsTheBackItemThatTheAppSetBeforeIt] : XCTAssertTrue failed - after it was removed or retired
+Test Case '-[PackagingConsumerTests.BackEscapeTests testABridgeKeepsTheBackItemThatTheAppSetBeforeIt]' failed (2.745 seconds).
+
+g18, iOS 18.6, VoiceOver off
+VoiceOver is off
+Test Case '-[PackagingConsumerTests.BackEscapeTests testABridgeKeepsTheBackItemThatTheAppSetBeforeIt]' passed (2.773 seconds).
+
+r18, iOS 18.6, VoiceOver off
+VoiceOver is off
+BackEscapeTests.swift:109: error: -[PackagingConsumerTests.BackEscapeTests testABridgeKeepsTheBackItemThatTheAppSetBeforeIt] : XCTAssertEqual failed: ("0") is not equal to ("1")
+BackEscapeTests.swift:205: error: -[PackagingConsumerTests.BackEscapeTests testABridgeKeepsTheBackItemThatTheAppSetBeforeIt] : XCTAssertEqual failed: ("0") is not equal to ("1")
+BackEscapeTests.swift:109: error: -[PackagingConsumerTests.BackEscapeTests testABridgeKeepsTheBackItemThatTheAppSetBeforeIt] : XCTAssertEqual failed: ("0") is not equal to ("1")
+BackEscapeTests.swift:205: error: -[PackagingConsumerTests.BackEscapeTests testABridgeKeepsTheBackItemThatTheAppSetBeforeIt] : XCTAssertEqual failed: ("0") is not equal to ("1")
+Test Case '-[PackagingConsumerTests.BackEscapeTests testABridgeKeepsTheBackItemThatTheAppSetBeforeIt]' failed (2.827 seconds).
+
+f18, iOS 18.6, VoiceOver off
+VoiceOver is off
+BackEscapeTests.swift:107: error: -[PackagingConsumerTests.BackEscapeTests testABridgeKeepsTheBackItemThatTheAppSetBeforeIt] : XCTAssertTrue failed - after the bridge was added
+BackEscapeTests.swift:112: error: -[PackagingConsumerTests.BackEscapeTests testABridgeKeepsTheBackItemThatTheAppSetBeforeIt] : XCTAssertTrue failed - after it was removed or retired
+BackEscapeTests.swift:107: error: -[PackagingConsumerTests.BackEscapeTests testABridgeKeepsTheBackItemThatTheAppSetBeforeIt] : XCTAssertTrue failed - after the bridge was added
+BackEscapeTests.swift:112: error: -[PackagingConsumerTests.BackEscapeTests testABridgeKeepsTheBackItemThatTheAppSetBeforeIt] : XCTAssertTrue failed - after it was removed or retired
+Test Case '-[PackagingConsumerTests.BackEscapeTests testABridgeKeepsTheBackItemThatTheAppSetBeforeIt]' failed (2.738 seconds).

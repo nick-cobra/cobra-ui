@@ -1,0 +1,104 @@
+commit 1aea8417f24bba58ace519559d3873fd56f3e705
+The two complete runs of the iOS library suite, one per simulator. The times of the test classes are from the JUnit files of Gradle. The log lines are from the log that each simulator keeps itself (xcrun simctl spawn <simulator> log show, process test.kexe, which is the program with the library tests). They show which simulator ran the tests, and when. Times of Gradle are UTC, those of the log are local, UTC+11.
+
+== iOS-27-0
+simulator <device>, iPhone-18-Pro, runtime com.apple.CoreSimulator.SimRuntime.iOS-27-0
+command: ./gradlew :cobra-ui:iosSimulatorArm64Test --device <device> --rerun
+41 test classes, 409 tests, 0 failed, from 2026-12-25T17:59:47.018Z to 2026-12-25T18:04:14.896Z, 267.9 seconds in tests
+log of this simulator: process test.kexe, id 66030, 358 lines, the first two and the last:
+2026-12-26 04:59:46.354 Df test.kexe[66030:0] [com.apple.libsystem.libdispatch:] BUG in libdispatch: 26A428 24A434 - 612 - 0x4
+2026-12-26 04:59:46.864 Df test.kexe[66030:2d5fcda] [com.apple.xpc:connection] [0x109504140] activating connection: mach=true listener=false peer=false name=com.apple.cfprefsd.daemon
+2026-12-26 05:04:14.758 Df test.kexe[66030:2d5fcda] [com.apple.CoreAnalytics:client] Exiting exit handler.
+test classes (start, seconds, tests):
+2026-12-25T17:59:47.018Z 0.001 4 cobra.ui.AccentForegroundTest
+2026-12-25T17:59:47.020Z 0.0 1 cobra.ui.NativeButtonActionTest
+2026-12-25T17:59:47.020Z 0.001 9 cobra.ui.NativeDatePickerSelectionTest
+2026-12-25T17:59:47.021Z 0.001 3 cobra.ui.NativeDialogActionTest
+2026-12-25T17:59:47.022Z 0.0 4 cobra.ui.NativeMenuItemTest
+2026-12-25T17:59:47.023Z 0.001 7 cobra.ui.NativeStepOperationTest
+2026-12-25T17:59:47.024Z 0.001 10 cobra.ui.SheetPresentationDriverTest
+2026-12-25T17:59:47.025Z 0.001 5 cobra.ui.CobraThemeIosTest
+2026-12-25T17:59:47.026Z 22.12 13 cobra.ui.CobraThemeTintTest
+2026-12-25T18:00:09.146Z 6.024 7 cobra.ui.CobraTypographyIosTest
+2026-12-25T18:00:15.170Z 0.001 17 cobra.ui.IosAlertPresenterTest
+2026-12-25T18:00:15.171Z 0.0 13 cobra.ui.IosNativeMenuHostTest
+2026-12-25T18:00:15.171Z 0.0 1 cobra.ui.IosContentSizeChangeObserverTest
+2026-12-25T18:00:15.172Z 0.0 4 cobra.ui.IosPresentationHostTest
+2026-12-25T18:00:15.172Z 0.0 1 cobra.ui.IosSheetDismissalTest
+2026-12-25T18:00:15.172Z 0.0 4 cobra.ui.IosNativeStepSheetCompositionTest
+2026-12-25T18:00:15.172Z 0.0 1 cobra.ui.IosSheetNavigationLayoutTest
+2026-12-25T18:00:15.172Z 0.002 18 cobra.ui.IosSheetPresenterTest
+2026-12-25T18:00:15.174Z 19.119 78 cobra.ui.IosStackedDismissalTest
+2026-12-25T18:00:34.293Z 0.0 14 cobra.ui.IosStepSheetBackTest
+2026-12-25T18:00:34.293Z 0.001 8 cobra.ui.IosStepSheetCloseTest
+2026-12-25T18:00:34.294Z 0.0 33 cobra.ui.IosStepSheetCompletionTest
+2026-12-25T18:00:34.294Z 0.001 7 cobra.ui.IosStepSheetGuardTest
+2026-12-25T18:00:34.295Z 1.006 16 cobra.ui.NativeActionGroupIosLayoutTest
+2026-12-25T18:00:35.301Z 16.127 5 cobra.ui.NativeActionGroupHostTest
+2026-12-25T18:00:51.428Z 0.0 16 cobra.ui.NativeAlertPresentationTest
+2026-12-25T18:00:51.429Z 80.556 15 cobra.ui.NativeButtonHostTest
+2026-12-25T18:02:11.985Z 31.187 8 cobra.ui.NativeButtonMeasuringTest
+2026-12-25T18:02:43.173Z 34.23 27 cobra.ui.NativeDatePickerChangingLimitsTest
+2026-12-25T18:03:17.403Z 43.246 13 cobra.ui.NativeDatePickerSystemCalendarTest
+2026-12-25T18:04:00.649Z 4.039 5 cobra.ui.NativeMenuAnchorIosTest
+2026-12-25T18:04:04.688Z 1.01 1 cobra.ui.NativePickerAccessibilityTest
+2026-12-25T18:04:05.698Z 1.036 4 cobra.ui.NativePickerActionsIosLayoutTest
+2026-12-25T18:04:06.734Z 0.074 6 cobra.ui.NativePickerCalendarConversionTest
+2026-12-25T18:04:06.808Z 0.001 4 cobra.ui.NativePickerCallbackWiringTest
+2026-12-25T18:04:06.809Z 3.053 2 cobra.ui.NativePickerContentHostTest
+2026-12-25T18:04:09.863Z 3.021 14 cobra.ui.NativePickerContentTest
+2026-12-25T18:04:12.884Z 0.001 3 cobra.ui.SheetBehindSlowAlertTest
+2026-12-25T18:04:12.884Z 0.0 5 cobra.ui.NativeSheetPresentedRootTest
+2026-12-25T18:04:12.885Z 0.0 2 cobra.ui.SheetClearanceTest
+2026-12-25T18:04:12.885Z 2.011 1 cobra.ui.SheetKeyboardTest
+
+== iOS-26-5
+simulator <device>, iPhone-17-Pro, runtime com.apple.CoreSimulator.SimRuntime.iOS-26-5
+command: ./gradlew :cobra-ui:iosSimulatorArm64Test --device <device> --rerun
+41 test classes, 409 tests, 0 failed, from 2026-12-25T18:04:31.677Z to 2026-12-25T18:08:48.247Z, 257.5 seconds in tests
+log of this simulator: process test.kexe, id 75074, 344 lines, the first two and the last:
+2026-12-26 05:04:31.874 Df test.kexe[75074:2d6d66c] [com.apple.xpc:connection] [0x108cf8140] activating connection: mach=true listener=false peer=false name=com.apple.cfprefsd.daemon
+2026-12-26 05:04:31.877 Df test.kexe[75074:2d6d66c] [com.apple.BoardServices:XPCErrors] [C:1] Alloc com.apple.frontboard.systemappservices
+2026-12-26 05:08:49.072 Df test.kexe[75074:2d6d66c] [com.apple.CoreAnalytics:client] Exiting exit handler.
+test classes (start, seconds, tests):
+2026-12-25T18:04:31.677Z 1.011 4 cobra.ui.AccentForegroundTest
+2026-12-25T18:04:32.688Z 0.0 1 cobra.ui.NativeButtonActionTest
+2026-12-25T18:04:32.688Z 0.0 4 cobra.ui.NativeMenuItemTest
+2026-12-25T18:04:32.688Z 0.0 9 cobra.ui.NativeDatePickerSelectionTest
+2026-12-25T18:04:32.688Z 0.001 7 cobra.ui.NativeStepOperationTest
+2026-12-25T18:04:32.688Z 0.0 3 cobra.ui.NativeDialogActionTest
+2026-12-25T18:04:32.689Z 0.001 10 cobra.ui.SheetPresentationDriverTest
+2026-12-25T18:04:32.690Z 22.114 13 cobra.ui.CobraThemeTintTest
+2026-12-25T18:04:32.690Z 0.0 5 cobra.ui.CobraThemeIosTest
+2026-12-25T18:04:54.805Z 6.015 7 cobra.ui.CobraTypographyIosTest
+2026-12-25T18:05:00.821Z 0.001 17 cobra.ui.IosAlertPresenterTest
+2026-12-25T18:05:00.822Z 0.0 1 cobra.ui.IosContentSizeChangeObserverTest
+2026-12-25T18:05:00.823Z 0.0 13 cobra.ui.IosNativeMenuHostTest
+2026-12-25T18:05:00.824Z 0.0 4 cobra.ui.IosPresentationHostTest
+2026-12-25T18:05:00.824Z 0.0 1 cobra.ui.IosSheetDismissalTest
+2026-12-25T18:05:00.824Z 0.0 4 cobra.ui.IosNativeStepSheetCompositionTest
+2026-12-25T18:05:00.824Z 0.0 1 cobra.ui.IosSheetNavigationLayoutTest
+2026-12-25T18:05:00.824Z 0.001 18 cobra.ui.IosSheetPresenterTest
+2026-12-25T18:05:00.825Z 18.141 78 cobra.ui.IosStackedDismissalTest
+2026-12-25T18:05:18.966Z 0.001 14 cobra.ui.IosStepSheetBackTest
+2026-12-25T18:05:18.967Z 1.003 33 cobra.ui.IosStepSheetCompletionTest
+2026-12-25T18:05:18.967Z 0.0 8 cobra.ui.IosStepSheetCloseTest
+2026-12-25T18:05:19.970Z 0.001 7 cobra.ui.IosStepSheetGuardTest
+2026-12-25T18:05:19.971Z 0.001 16 cobra.ui.NativeActionGroupIosLayoutTest
+2026-12-25T18:05:19.972Z 16.076 5 cobra.ui.NativeActionGroupHostTest
+2026-12-25T18:05:36.048Z 76.39 15 cobra.ui.NativeButtonHostTest
+2026-12-25T18:05:36.048Z 0.0 16 cobra.ui.NativeAlertPresentationTest
+2026-12-25T18:06:52.438Z 31.216 8 cobra.ui.NativeButtonMeasuringTest
+2026-12-25T18:07:23.654Z 33.228 27 cobra.ui.NativeDatePickerChangingLimitsTest
+2026-12-25T18:07:56.882Z 43.313 13 cobra.ui.NativeDatePickerSystemCalendarTest
+2026-12-25T18:08:40.195Z 4.026 5 cobra.ui.NativeMenuAnchorIosTest
+2026-12-25T18:08:44.221Z 0.0 1 cobra.ui.NativePickerAccessibilityTest
+2026-12-25T18:08:44.221Z 0.0 6 cobra.ui.NativePickerCalendarConversionTest
+2026-12-25T18:08:44.221Z 0.001 4 cobra.ui.NativePickerCallbackWiringTest
+2026-12-25T18:08:44.221Z 0.0 4 cobra.ui.NativePickerActionsIosLayoutTest
+2026-12-25T18:08:44.222Z 3.024 2 cobra.ui.NativePickerContentHostTest
+2026-12-25T18:08:47.247Z 1.0 14 cobra.ui.NativePickerContentTest
+2026-12-25T18:08:48.247Z 0.0 3 cobra.ui.SheetBehindSlowAlertTest
+2026-12-25T18:08:48.247Z 0.0 2 cobra.ui.SheetClearanceTest
+2026-12-25T18:08:48.247Z 0.917 1 cobra.ui.SheetKeyboardTest
+2026-12-25T18:08:48.247Z 0.0 5 cobra.ui.NativeSheetPresentedRootTest

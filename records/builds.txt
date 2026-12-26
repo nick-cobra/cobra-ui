@@ -1,0 +1,93 @@
+The build with this change's library code
+cobra-ui/src/iosMain in the build folder has the same files, by git blob id, as commit 1aea8417f24bba58ace519559d3873fd56f3e705, git tree a565153a4c4ef325bf4aeb959924fe4dbbec9590:
+e943fe92076df0ac4a18e5436555182bb0b4f44b cobra-ui/src/iosMain/kotlin/cobra/ui/CobraTheme.ios.kt
+2f1f5e8e2fd04a14aafdbdafa10d52987db5a147 cobra-ui/src/iosMain/kotlin/cobra/ui/CobraTypography.ios.kt
+eb03cdf07abc7907141ea25a9564892731228efa cobra-ui/src/iosMain/kotlin/cobra/ui/CobraUIContentController.kt
+6008012c66d87fe9bb5660bd6baced5815c1a77b cobra-ui/src/iosMain/kotlin/cobra/ui/IosBackHistoryList.kt
+ca543fa5dc63a530d7b14818349c2ad7c4690142 cobra-ui/src/iosMain/kotlin/cobra/ui/IosContentSizeChangeObserver.kt
+632cae375b4571acde9056feb6ef273353e9745c cobra-ui/src/iosMain/kotlin/cobra/ui/IosPresentationHost.kt
+34d0bdc52a8f58f6cd0f6cd680fa314d54fccfbb cobra-ui/src/iosMain/kotlin/cobra/ui/IosStepNavigationBar.kt
+61f9cb28bb650dec7b8bfbfb17c3c89b91e0b381 cobra-ui/src/iosMain/kotlin/cobra/ui/IosStepSheetPresenter.kt
+d4aa8f1912c149f39d359e8e683aa872fb3f4164 cobra-ui/src/iosMain/kotlin/cobra/ui/NativeAlertDialog.ios.kt
+4648922e4bbbb5389e1289aabc43fcd99f455d0b cobra-ui/src/iosMain/kotlin/cobra/ui/NativeButton.ios.kt
+d53849f0637e26fdb4964233c4a06c015ba1509f cobra-ui/src/iosMain/kotlin/cobra/ui/NativeClockFormat.ios.kt
+f32b9fbbce4ca04021da88f7ecc28816150d5472 cobra-ui/src/iosMain/kotlin/cobra/ui/NativeOverflowMenu.ios.kt
+cbf180096ce6ad4380371240be5e4cafcec8ff34 cobra-ui/src/iosMain/kotlin/cobra/ui/NativePickerAccessibility.ios.kt
+71d230899d0dffaa9a1bb3160bfa498a61a6ea0e cobra-ui/src/iosMain/kotlin/cobra/ui/NativePickerSheets.ios.kt
+5f23f797ff3d23cc2c5e5ec218998549e8dc96c6 cobra-ui/src/iosMain/kotlin/cobra/ui/NativeSheet.ios.kt
+bb521e9b785cd4c46900d74cbcd1a4812f77bb0f cobra-ui/src/iosMain/kotlin/cobra/ui/NativeStepSheet.ios.kt
+dc41ff173f8362a3e30e10896e63c825a1a7f937 cobra-ui/src/iosMain/kotlin/cobra/ui/SheetClearance.ios.kt
+swift/Sources in the build folder has the same files, by git blob id, as commit 1aea8417f24bba58ace519559d3873fd56f3e705, git tree 521c0916f1d6c70ed53b54ad2e73b7673213a5ff:
+bb08b69cd5453b2e5a89d5348731cdd2bf89b907 swift/Sources/CobraNavigation/BackEscape.swift
+227be30893a3883d3c2f02e99c69fc0f2c1f5608 swift/Sources/CobraNavigation/BackHistoryList.swift
+848db31ce35f0669d6968719f22bd501bf750354 swift/Sources/CobraNavigation/Canvas.swift
+b0103a77bacf70a7e2d29fd97a5d6a8568f21250 swift/Sources/CobraNavigation/ChildSystemBackBridge.swift
+957637170b6e78616ebc9a2871c017ab23f6359c swift/Sources/CobraNavigation/ContentHost.swift
+9aab956764f98a9df06d722d37db368272ac3815 swift/Sources/CobraNavigation/ControllerHost.swift
+3ad4954491d72e72feac98e70276a7aee2ead04c swift/Sources/CobraNavigation/EntryLifetime.swift
+cbbb4d2268f8428dcd91400350927cfe73bc7898 swift/Sources/CobraNavigation/NavigationChrome.swift
+fd3fc9881c16230cd43ad3f37e610f3f7c28dabf swift/Sources/CobraNavigation/NavigationHost.swift
+afb513634be90576b90ea449afb7463008651fe2 swift/Sources/CobraNavigation/NavigationStack.swift
+f1bf256e6beb93d2da5f554c9e3b80163894733c swift/Sources/CobraNavigation/SystemBackBridge.swift
+0fe3ecf65cd0dfd0b1dbb38329312c818445f4a4 swift/Sources/CobraNavigation/SystemBackGate.swift
+029785687f7913601f88af3fae8262440390c2ed swift/Sources/CobraNavigation/TabHost.swift
+All other sources in the build folder have the blob ids of commit 1aea8417f24bba58ace519559d3873fd56f3e705.
+Made from that folder, in this order (sha256):
+0628aa6ae7182831b984e2b6311c559bf4fa26543c3b7c6fb98a31ebcd66281f library: cobra-ui-iossimulatorarm64-0.2.2.klib
+db94943007241c7b0f7cd98b3c9a17afdd9306fb09df5f52b1b801f181f6d9e2 framework of the sample, linked with that library: PackagingSample
+f4f2d5ab399594a173a87265596b065ecd7e4f3a0e2a9185ae19e8a367305b18 in the tested build: Debug-iphonesimulator/PackagingApp.app.dSYM/Contents/Resources/DWARF/PackagingApp
+c1903a05758c67fb451406cfe7eb13ba00e4fc574a51c4bc14ed8aa723a0d6b5 in the tested build: Debug-iphonesimulator/PackagingApp.app.dSYM/Contents/Resources/DWARF/PackagingApp.debug.dylib
+d7d608ba139163a5fc6ec67877997d219ea82a78d2578d898298eb4215577067 in the tested build: Debug-iphonesimulator/PackagingApp.app/Frameworks/PackagingSample.framework/PackagingSample
+55c59bc143052f2da6664719f328ce528265cf1bd8b98bcd31e7250176290c4a in the tested build: Debug-iphonesimulator/PackagingApp.app/PackagingApp
+ff656aadc60f3636dbfe98510b21c94b569575bf32bdc88c333618ea00108bd6 in the tested build: Debug-iphonesimulator/PackagingApp.app/PackagingApp.debug.dylib
+73b4c06d4f5f182789577eec0b9ec5af31a1515bef0cb2099ca3c9bc996527fb in the tested build: Debug-iphonesimulator/PackagingApp.app/PlugIns/PackagingConsumerTests.xctest.dSYM/Contents/Resources/DWARF/PackagingConsumerTests
+5999d5a2ea3592d7aecd4f14f9968581ea3fa104b74afb62efef824c5d0cc280 in the tested build: Debug-iphonesimulator/PackagingApp.app/PlugIns/PackagingConsumerTests.xctest/PackagingConsumerTests
+db94943007241c7b0f7cd98b3c9a17afdd9306fb09df5f52b1b801f181f6d9e2 in the tested build: Debug-iphonesimulator/PackagingSample.framework/PackagingSample
+dc4b3ddbe24f07a9cee06367890c312494240e796fd0a053ce3c130f7e77d698 in the tested build: Debug-iphonesimulator/PackagingUITests-Runner.app/PlugIns/PackagingUITests.xctest.dSYM/Contents/Resources/DWARF/PackagingUITests
+940070a778cf7f3fe8071a7c3acd7e1141d3cae8b49f6f10105a7e68101534f3 in the tested build: Debug-iphonesimulator/PackagingUITests-Runner.app/PlugIns/PackagingUITests.xctest/PackagingUITests
+
+The build with the library code before this change
+cobra-ui/src/iosMain in the build folder has the same files, by git blob id, as commit f9fef68f9f8ed74240f270957937737d49457b90, git tree 88c3b8c7a23a4e41fb881f10017798284c50b9bb:
+e943fe92076df0ac4a18e5436555182bb0b4f44b cobra-ui/src/iosMain/kotlin/cobra/ui/CobraTheme.ios.kt
+2f1f5e8e2fd04a14aafdbdafa10d52987db5a147 cobra-ui/src/iosMain/kotlin/cobra/ui/CobraTypography.ios.kt
+eb03cdf07abc7907141ea25a9564892731228efa cobra-ui/src/iosMain/kotlin/cobra/ui/CobraUIContentController.kt
+6008012c66d87fe9bb5660bd6baced5815c1a77b cobra-ui/src/iosMain/kotlin/cobra/ui/IosBackHistoryList.kt
+ca543fa5dc63a530d7b14818349c2ad7c4690142 cobra-ui/src/iosMain/kotlin/cobra/ui/IosContentSizeChangeObserver.kt
+632cae375b4571acde9056feb6ef273353e9745c cobra-ui/src/iosMain/kotlin/cobra/ui/IosPresentationHost.kt
+762d4cfbdc9df388dd7473a9fddd2c1d9967d97b cobra-ui/src/iosMain/kotlin/cobra/ui/IosStepSheetPresenter.kt
+d4aa8f1912c149f39d359e8e683aa872fb3f4164 cobra-ui/src/iosMain/kotlin/cobra/ui/NativeAlertDialog.ios.kt
+4648922e4bbbb5389e1289aabc43fcd99f455d0b cobra-ui/src/iosMain/kotlin/cobra/ui/NativeButton.ios.kt
+d53849f0637e26fdb4964233c4a06c015ba1509f cobra-ui/src/iosMain/kotlin/cobra/ui/NativeClockFormat.ios.kt
+f32b9fbbce4ca04021da88f7ecc28816150d5472 cobra-ui/src/iosMain/kotlin/cobra/ui/NativeOverflowMenu.ios.kt
+cbf180096ce6ad4380371240be5e4cafcec8ff34 cobra-ui/src/iosMain/kotlin/cobra/ui/NativePickerAccessibility.ios.kt
+71d230899d0dffaa9a1bb3160bfa498a61a6ea0e cobra-ui/src/iosMain/kotlin/cobra/ui/NativePickerSheets.ios.kt
+5f23f797ff3d23cc2c5e5ec218998549e8dc96c6 cobra-ui/src/iosMain/kotlin/cobra/ui/NativeSheet.ios.kt
+bb521e9b785cd4c46900d74cbcd1a4812f77bb0f cobra-ui/src/iosMain/kotlin/cobra/ui/NativeStepSheet.ios.kt
+dc41ff173f8362a3e30e10896e63c825a1a7f937 cobra-ui/src/iosMain/kotlin/cobra/ui/SheetClearance.ios.kt
+swift/Sources in the build folder has the same files, by git blob id, as commit f9fef68f9f8ed74240f270957937737d49457b90, git tree 472bbc64b8af566319137c2c3fc11c3700577501:
+227be30893a3883d3c2f02e99c69fc0f2c1f5608 swift/Sources/CobraNavigation/BackHistoryList.swift
+848db31ce35f0669d6968719f22bd501bf750354 swift/Sources/CobraNavigation/Canvas.swift
+98734a2d3fd66d96d47aa77953779ca693ca99d3 swift/Sources/CobraNavigation/ChildSystemBackBridge.swift
+957637170b6e78616ebc9a2871c017ab23f6359c swift/Sources/CobraNavigation/ContentHost.swift
+9aab956764f98a9df06d722d37db368272ac3815 swift/Sources/CobraNavigation/ControllerHost.swift
+3ad4954491d72e72feac98e70276a7aee2ead04c swift/Sources/CobraNavigation/EntryLifetime.swift
+cbbb4d2268f8428dcd91400350927cfe73bc7898 swift/Sources/CobraNavigation/NavigationChrome.swift
+fd3fc9881c16230cd43ad3f37e610f3f7c28dabf swift/Sources/CobraNavigation/NavigationHost.swift
+afb513634be90576b90ea449afb7463008651fe2 swift/Sources/CobraNavigation/NavigationStack.swift
+f1bf256e6beb93d2da5f554c9e3b80163894733c swift/Sources/CobraNavigation/SystemBackBridge.swift
+064c5914c461793f95cfa55f81b26c1273ab8cb1 swift/Sources/CobraNavigation/SystemBackGate.swift
+029785687f7913601f88af3fae8262440390c2ed swift/Sources/CobraNavigation/TabHost.swift
+All other sources in the build folder have the blob ids of commit 1aea8417f24bba58ace519559d3873fd56f3e705.
+Made from that folder, in this order (sha256):
+951b41691aa72f38af0e9355c5f9c322369772accfe4625c08a3cb650693fdf6 library: cobra-ui-iossimulatorarm64-0.2.2.klib
+ecc367eafc45a3fe19e024794f57745eb4d1e0662deba5277b347a1123c381b0 framework of the sample, linked with that library: PackagingSample
+18fa7438eca0db801a01f64cfa9688f0a2d713be7eee2f4f715a534478c39da3 in the tested build: Debug-iphonesimulator/PackagingApp.app.dSYM/Contents/Resources/DWARF/PackagingApp
+777e3496cffafc2e0656880bc1d230da6677ef02ccbe205167cf42a8bf845646 in the tested build: Debug-iphonesimulator/PackagingApp.app.dSYM/Contents/Resources/DWARF/PackagingApp.debug.dylib
+d7d608ba139163a5fc6ec67877997d219ea82a78d2578d898298eb4215577067 in the tested build: Debug-iphonesimulator/PackagingApp.app/Frameworks/PackagingSample.framework/PackagingSample
+dfc57454b640f1b15ceac8a4e24888f6c9f9b7573bd9670e86d1ce392fe8b58f in the tested build: Debug-iphonesimulator/PackagingApp.app/PackagingApp
+0e5b4cf713a7426d8ea3598ee06e0233ca04a8760344f5da236745eef4b6d238 in the tested build: Debug-iphonesimulator/PackagingApp.app/PackagingApp.debug.dylib
+ccfcdbcef9c034accb0c75c0ce207a2dbf59703f5f1538c5c29a5dcf811100d3 in the tested build: Debug-iphonesimulator/PackagingApp.app/PlugIns/PackagingConsumerTests.xctest.dSYM/Contents/Resources/DWARF/PackagingConsumerTests
+e1444a7a7c7b87d792a42757c96fca38c458fbfcab8803b64bcfca659126ad7b in the tested build: Debug-iphonesimulator/PackagingApp.app/PlugIns/PackagingConsumerTests.xctest/PackagingConsumerTests
+ecc367eafc45a3fe19e024794f57745eb4d1e0662deba5277b347a1123c381b0 in the tested build: Debug-iphonesimulator/PackagingSample.framework/PackagingSample
+ca7c7bbc19bba3c3cc6b6b7e5eaf97c0cc79979f22e5c7fa261bbf735c2db2a0 in the tested build: Debug-iphonesimulator/PackagingUITests-Runner.app/PlugIns/PackagingUITests.xctest.dSYM/Contents/Resources/DWARF/PackagingUITests
+adc00219a9751d710f2967a6654aa5352008cb7da713eb21342f2f11bd09ab5a in the tested build: Debug-iphonesimulator/PackagingUITests-Runner.app/PlugIns/PackagingUITests.xctest/PackagingUITests

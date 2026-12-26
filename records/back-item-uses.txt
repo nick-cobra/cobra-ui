@@ -1,0 +1,4 @@
+
+Where the library writes backBarButtonItem (git grep in swift/Sources, cobra-ui/src, cobra-navigation/src and samples/packaging/ios/App of 05236965e3ee307c91d148b86f9616e4ac5de651):
+cobra-ui/src/androidHostTest/kotlin/cobra/ui/NativeStepSheetArchitectureTest.kt:28:            "backButtonTitle", "backBarButtonItem", "backIndicatorImage", "backIndicatorTransitionMaskImage",
+swift/Sources/CobraNavigation/BackHistoryList.swift:5:/// Replacing the screen below's `backBarButtonItem` would also remove the list, but before iOS 26 that loses
