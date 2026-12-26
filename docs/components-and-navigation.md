@@ -201,7 +201,7 @@ it out. `NativePresentationEnvironment` works as for `NativeSheet`.
 
 | Callback or flag | Meaning |
 | --- | --- |
-| `onBackRequested` | A system Back tap or committed edge swipe on a pushed step. Remove the top step, or do something else first. |
+| `onBackRequested` | A system Back tap, VoiceOver's escape gesture or a committed edge swipe on a pushed step. Remove the top step, or do something else first. |
 | `popGestureEnabled` | Set false while the caller must intercept Back, such as for an open overlay. The edge swipe cannot begin. |
 | `onDismissRequest` | A user dismissal of the whole flow, or one that [could not return](#ios-when-one-below-closes). Answer `Accepted` if you will end the presentation, or `Refused`. |
 | `confirmBeforeDismiss` | Unsaved changes: a swipe-down keeps the sheet and calls `onDismissAttempt` every time. |
@@ -214,10 +214,11 @@ On iOS each step is its own Compose root on a `UINavigationController`. A pushed
 step has no left item, so UIKit shows its system Back; the library sets no back
 image, title or tint. Back does not pop: the caller removes the top step. Holding
 Back does what a tap does. It opens no list of earlier steps, because every row
-of that list would go back one step at most. A committed edge swipe has already
-popped when it is reported, so a caller that keeps the step sees it restored
-without animation. Changing entries below the top reconciles without a pop
-callback.
+of that list would go back one step at most. VoiceOver's escape gesture (a
+two-finger scrub) also does what a tap does, and it does not move a guarded step.
+A committed edge swipe has already popped when it is reported, so a caller that
+keeps the step sees it restored without animation. Changing entries below the top
+reconciles without a pop callback.
 
 The root Close disables itself and calls `onDismissRequest` once. `Refused`
 enables it again at once, with no limit on refusals; a caller that asks for
@@ -708,6 +709,15 @@ preflights an enclosing child without interpreting the child's command.
 Dismantling permanently retires its native bridge controller and queued work.
 It removes only its own installed Back action, preserving a newer handler.
 A replacement handler also retires the old bridge before any delayed SwiftUI update can reclaim Back.
+
+Both bridges cover these ways back: a tap on Back, holding Back, a swipe, and
+VoiceOver's escape gesture (a two-finger scrub). Each of them asks the bridge.
+UIKit answers the escape gesture by going back without running the Back action, so the
+bridge gives the navigation bar an answer that runs it, also while `hidesBackButton`
+is set. That includes the gesture made inside the screen, which UIKit passes to the bar
+when nothing there answers it. An open search closes first, as without a bridge. Screens
+without a bridge keep UIKit's answer, and so do the root of a stack and a screen whose
+bridge was removed or retired.
 
 A screen with either bridge has no history menu. UIKit's list of earlier screens,
 which opens when Back is held, leaves without asking the bridge. Holding Back and

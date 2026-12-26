@@ -5,6 +5,16 @@
 	objectVersion = 56;
 	archiveVersion = 1;
 	objects = {
+		584200000000000000000692 = {
+			path = "Tests/PackagingConsumerTests/BackEscapeTests.swift";
+			isa = PBXFileReference;
+			lastKnownFileType = sourcecode.swift;
+			sourceTree = "<group>";
+		};
+		584200000000000000000693 = {
+			isa = PBXBuildFile;
+			fileRef = 584200000000000000000692;
+		};
 		584200000000000000000206 = {
 			path = "UITests/KeyboardFormUITests.swift";
 			isa = PBXFileReference;
@@ -328,6 +338,7 @@
 				584200000000000000000087,
 				584200000000000000000074,
 				584200000000000000000084,
+				584200000000000000000692,
 				584200000000000000000206,
 				584200000000000000000204,
 				584200000000000000000072,
@@ -504,6 +515,7 @@
 			buildActionMask = 2147483647;
 			files = (
 				58420000000000000000000B,
+				584200000000000000000693,
 				584200000000000000000073,
 				584200000000000000000083,
 				584200000000000000000691,
