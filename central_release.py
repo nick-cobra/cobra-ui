@@ -667,7 +667,8 @@ def main():
     commands = parser.add_subparsers(dest="command", required=True)
     prepare = commands.add_parser("prepare", help="Build, sign and record a bundle. Uploads nothing")
     prepare.add_argument("--key", required=True, help="The full fingerprint of the signing key, in GnuPG's keyring")
-    prepare.add_argument("--gradle", default="gradle", help="Gradle 9.7.0")
+    prepare.add_argument("--gradle", default=str(Path(__file__).resolve().with_name("gradlew")),
+                         help="Another Gradle 9.7.0 executable, in place of this repository's own")
     commands.add_parser("upload", help="Send the recorded bundle to be checked, and wait. Publishes nothing")
     commands.add_parser("publish", help="Publish the checked bundle, after you confirm. This is final")
     commands.add_parser("finish", help="Compare the public files with the recorded bundle")

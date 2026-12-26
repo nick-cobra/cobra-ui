@@ -304,7 +304,7 @@ class RunTest(unittest.TestCase):
         self.gradle = None
         code, printed = self.run_main()
         self.assertEqual(code, 1)
-        self.assertIn("Install Gradle 9.7.0", printed)
+        self.assertIn("Pass a Gradle 9.7.0 executable", printed)
         self.assertIn("FAILED cobra-ui: no test ran", printed)
         self.assertIn("CobraNavigation (Swift): 4 tests ran, 0 failed", printed)
 
