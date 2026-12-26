@@ -130,7 +130,8 @@ def check_repository(repository, version, android_only=False):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--gradle", default="gradle", help="Installed Gradle 9.7.0 executable")
+    parser.add_argument("--gradle", default=str(Path(__file__).resolve().with_name("gradlew")),
+                        help="Another Gradle 9.7.0 executable, in place of this repository's own")
     parser.add_argument("--output", type=Path, help="A new directory for source, Maven artifacts and logs")
     parser.add_argument("--android-only", action="store_true", help="Skip Apple compilation on non-macOS hosts")
     parser.add_argument("--coverage", action="store_true", help="Produce module-owned Android XML/HTML coverage")
@@ -140,7 +141,7 @@ def main():
     args = parser.parse_args()
     gradle = shutil.which(args.gradle)
     if gradle is None:
-        parser.error("Install Gradle 9.7.0 or pass its executable with --gradle")
+        parser.error(f"{args.gradle} cannot be started. Pass a Gradle 9.7.0 executable with --gradle")
     source = Path(__file__).resolve().parent
     output = args.output.resolve() if args.output else Path(tempfile.mkdtemp(prefix="cobra-ui-"))
     if output.is_relative_to(source):

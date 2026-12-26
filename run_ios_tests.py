@@ -153,7 +153,7 @@ def kotlin_results(module, output):
 def run_kotlin(module, gradle, simulator, output):
     executable = shutil.which(gradle)
     if executable is None:
-        raise FileNotFoundError("Install Gradle 9.7.0 or pass its executable with --gradle")
+        raise FileNotFoundError(f"{gradle} cannot be started. Pass a Gradle 9.7.0 executable with --gradle")
     setup = output / "ios-kotlin.init.gradle"
     setup.write_text(GRADLE_SETUP)
     return run_tool([str(Path(executable).absolute()), "-p", str(SOURCE), "--no-build-cache", "--console=plain",
@@ -197,7 +197,8 @@ def report(name, read_results):
 
 def main(arguments=None):
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--gradle", default="gradle", help="Installed Gradle 9.7.0 executable")
+    parser.add_argument("--gradle", default=str(Path(__file__).resolve().with_name("gradlew")),
+                        help="Another Gradle 9.7.0 executable, in place of this repository's own")
     parser.add_argument("--output", type=Path, help="A new directory for logs and results")
     args = parser.parse_args(arguments)
     output = args.output.resolve() if args.output else Path(tempfile.mkdtemp(prefix="cobra-ui-ios-"))

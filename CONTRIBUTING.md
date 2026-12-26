@@ -17,7 +17,7 @@ same review gates as changes from its maintainers.
 - Run `python3 -m unittest verify_packaging_test release_ref_test` locally. CI runs the same command on GitHub-hosted
   runners. It has read-only access and no secrets.
 - `python3 run_ios_tests.py` runs the iOS simulator tests, which CI also runs on every pull request. It needs a Mac
-  with Apple silicon, Xcode with an iOS simulator, and Gradle 9.7.0. After a change to that script, run
+  with Apple silicon and Xcode with an iOS simulator. After a change to that script, run
   `python3 -m unittest run_ios_tests_test`.
 
 ## Review and merge
