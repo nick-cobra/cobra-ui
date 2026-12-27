@@ -25,7 +25,7 @@ public data class NativePickerLabels(
 /**
  * Platform picker surfaces. The caller remains the value authority: these own only the pending value
  * shown while the surface is open, and report either one confirmed value or a dismissal.
- * [environment] supplies the caller's live themed sheet root and feature owners. Android retains
+ * [environment] supplies the caller's live themed sheet root and feature owners, by default the ones around this call. Android retains
  * Material's year navigation range; iOS uses [bounds] for its native inclusive minimum and maximum.
  * [bounds] that start after they end allow no day: nothing can be confirmed, and the caller should say why.
  * Supply [clearActionLabel] and [onClear] together for the caller's optional clear action. One without the
@@ -35,7 +35,7 @@ public data class NativePickerLabels(
 public expect fun NativeDatePickerSheet(
     title: String,
     initial: LocalDate?,
-    environment: NativePresentationEnvironment,
+    environment: NativePresentationEnvironment = rememberNativePresentationEnvironment(),
     labels: NativePickerLabels,
     bounds: ClosedRange<LocalDate>? = null,
     yearRange: IntRange? = null,
@@ -56,7 +56,7 @@ public expect fun NativeDatePickerSheet(
 public expect fun NativeTimePickerSheet(
     title: String,
     initial: LocalTime,
-    environment: NativePresentationEnvironment,
+    environment: NativePresentationEnvironment = rememberNativePresentationEnvironment(),
     labels: NativePickerLabels,
     androidUses24HourClock: Boolean? = null,
     onPicked: (LocalTime) -> Unit,

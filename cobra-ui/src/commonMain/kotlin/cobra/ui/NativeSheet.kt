@@ -28,7 +28,8 @@ public val LocalNativeSheetBackground: ProvidableCompositionLocal<NativeSheetBac
 /**
  * Present shared content for as long as this call remains composed.
  * [dismissGuarded] vetoes user dismissal on the open sheet. The caller owns visibility and writes.
- * [environment] supplies the live theme and feature owners without copying host input/window locals.
+ * [environment] supplies the live theme and feature owners without copying host input/window locals. By default these are
+ * the ones around this call.
  * [modifier] applies to the Android surface; iOS presents a separate native controller.
  * [dismissButtonTitle] opts into iOS's standard Close item; Android content keeps its own control. Its text can change
  * while the sheet is open. A change to or from null presents a new sheet on iOS.
@@ -40,7 +41,7 @@ public val LocalNativeSheetBackground: ProvidableCompositionLocal<NativeSheetBac
 @Composable
 public expect fun NativeSheet(
     onDismissRequest: () -> Unit,
-    environment: NativePresentationEnvironment,
+    environment: NativePresentationEnvironment = rememberNativePresentationEnvironment(),
     detent: NativeSheetDetent = NativeSheetDetent.Large,
     dismissGuarded: Boolean = false,
     modifier: Modifier = Modifier,
@@ -58,7 +59,7 @@ public expect fun NativeSheet(
 public expect fun NativeSheet(
     holdDetent: Boolean,
     onDismissRequest: () -> Unit,
-    environment: NativePresentationEnvironment,
+    environment: NativePresentationEnvironment = rememberNativePresentationEnvironment(),
     detent: NativeSheetDetent = NativeSheetDetent.Large,
     dismissGuarded: Boolean = false,
     modifier: Modifier = Modifier,

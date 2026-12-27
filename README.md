@@ -60,6 +60,8 @@ In Xcode, add `https://github.com/nick-cobra/cobra-ui` as a package with the **E
 
 ## Quick start
 
+This needs 0.3.0. For 0.2.2, follow [its own README](https://github.com/nick-cobra/cobra-ui/blob/v0.2.2/README.md#quick-start).
+
 ```kotlin
 CobraTheme {
     var showPicker by remember { mutableStateOf(false) }
@@ -73,9 +75,6 @@ CobraTheme {
         NativeDatePickerSheet(
             title = "Due date",
             initial = date,
-            environment = rememberNativePresentationEnvironment { body ->
-                CobraTheme { body() }
-            },
             labels = NativePickerLabels(confirm = "Apply", cancel = "Cancel", done = "Done"),
             onPicked = { date = it; showPicker = false },
             onDismissRequest = { showPicker = false },

@@ -14,6 +14,7 @@
 - Keep the content of an iOS `NativeSheet` or `NativeStepSheet` in place when a text field taller than the space above the keyboard gets the focus. The content moved up under the sheet's bar and left an empty strip above the keyboard (#64).
 - Keep the steps of a full-screen `NativeStepSheet` active on iOS. Their lifecycle went down to `CREATED` as soon as the flow had opened, so `collectAsStateWithLifecycle` delivered nothing new. They also follow a change between light and dark now when the theme comes from the page that opened the flow. That page now stays active under the flow, as it does under a sheet, and no longer gets `viewWillDisappear` or `viewDidDisappear` (#90).
 - Give a tab with a badge its number as the accessibility value on iOS 26, where the system gives none. iOS 27 keeps the system's own words (#63).
+- Make `environment` optional in `NativeSheet`, `NativeStepSheet`, `NativeDatePickerSheet` and `NativeTimePickerSheet`. Without it they use the owners and the theme around the call, and follow changes to them. Compile a library that calls these on iOS again: Kotlin/Native does not find the earlier form (#96).
 
 ## 0.2.2
 

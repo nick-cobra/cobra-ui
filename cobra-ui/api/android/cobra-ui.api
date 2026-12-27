@@ -258,6 +258,7 @@ public final class cobra/ui/NativePresentationEnvironment {
 }
 
 public final class cobra/ui/NativePresentationEnvironmentKt {
+	public static final fun rememberNativePresentationEnvironment (Landroidx/compose/runtime/Composer;I)Lcobra/ui/NativePresentationEnvironment;
 	public static final fun rememberNativePresentationEnvironment (Lkotlin/jvm/functions/Function3;Landroidx/compose/runtime/Composer;I)Lcobra/ui/NativePresentationEnvironment;
 }
 

@@ -8,6 +8,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.ProvidableCompositionLocal
+import androidx.compose.runtime.compositionLocalOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.luminance
@@ -166,11 +168,7 @@ public fun CobraTheme(
     applyMaterialTheme: Boolean = true,
     content: @Composable () -> Unit,
 ) {
-    ProvideCobraTheme(
-        state = rememberPlatformCobraThemeState(androidColorScheme = null, darkTheme = darkTheme, accent = accent),
-        applyMaterialTheme = applyMaterialTheme,
-        content = content,
-    )
+    ProvideCobraTheme(CobraThemeArguments(null, darkTheme, accent, applyMaterialTheme), content)
 }
 
 /**
@@ -193,31 +191,38 @@ public fun CobraTheme(
     applyMaterialTheme: Boolean = true,
     content: @Composable () -> Unit,
 ) {
-    ProvideCobraTheme(
-        state = rememberPlatformCobraThemeState(androidColorScheme, darkTheme = darkTheme, accent = accent),
-        applyMaterialTheme = applyMaterialTheme,
-        content = content,
-    )
+    ProvideCobraTheme(CobraThemeArguments(androidColorScheme, darkTheme, accent, applyMaterialTheme), content)
 }
 
+/** What the app passed to a [CobraTheme], to apply the same theme in another Compose root. */
+internal data class CobraThemeArguments(
+    val androidColorScheme: ColorScheme?,
+    val darkTheme: Boolean?,
+    val accent: Color?,
+    val applyMaterialTheme: Boolean,
+)
+
+/** The nearest [CobraTheme], and the Material colours that it made, if it did. */
+internal data class CobraThemeSource(val arguments: CobraThemeArguments, val materialColors: ColorScheme?)
+
+internal val LocalCobraThemeSource: ProvidableCompositionLocal<CobraThemeSource?> = compositionLocalOf { null }
+
 @Composable
-private fun ProvideCobraTheme(
-    state: CobraThemeState,
-    applyMaterialTheme: Boolean,
-    content: @Composable () -> Unit,
-) {
+internal fun ProvideCobraTheme(arguments: CobraThemeArguments, content: @Composable () -> Unit) {
+    val state = rememberPlatformCobraThemeState(arguments.androidColorScheme, arguments.darkTheme, arguments.accent)
     CompositionLocalProvider(
         LocalCobraColors provides state.colors,
         LocalCobraTypography provides state.typography,
         LocalCobraAppearance provides state.appearance,
     ) {
-        if (applyMaterialTheme) {
-            MaterialTheme(
-                colorScheme = cobraMaterialColorScheme(state.colors, state.appearance.isDark),
-                content = content,
-            )
+        if (arguments.applyMaterialTheme) {
+            val colors = remember(state) { cobraMaterialColorScheme(state.colors, state.appearance.isDark) }
+            MaterialTheme(colorScheme = colors) {
+                val source = CobraThemeSource(arguments, MaterialTheme.colorScheme)
+                CompositionLocalProvider(LocalCobraThemeSource provides source, content = content)
+            }
         } else {
-            content()
+            CompositionLocalProvider(LocalCobraThemeSource provides CobraThemeSource(arguments, null), content = content)
         }
     }
 }

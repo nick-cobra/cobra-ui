@@ -56,7 +56,7 @@ public expect val nativeStepSheetHostsSteps: Boolean
  * still vetoes dismissal. Android also calls it during composition, so keep it fast and free of side
  * effects. Setting [presented] to false dismisses with animation while the caller
  * stays composed, and [onDismissed] runs once after a presentation has left the screen. Leaving
- * composition dismisses without it. [environment] supplies the live theme and feature owners;
+ * composition dismisses without it. [environment] supplies the live theme and feature owners, by default the ones around this call;
  * [modifier] applies to the Android surface. [background] selects opaque backing or transparent
  * system material for [NativeStepPresentation.Sheet]; [NativeStepPresentation.FullScreen] always
  * stays opaque.
@@ -69,7 +69,7 @@ public expect fun <S : Any> NativeStepSheet(
     stepTitle: (S) -> String? = { null },
     onDismissRequest: () -> NativeDismissResult,
     dismissButtonTitle: String?,
-    environment: NativePresentationEnvironment,
+    environment: NativePresentationEnvironment = rememberNativePresentationEnvironment(),
     presentation: NativeStepPresentation = NativeStepPresentation.Sheet(NativeSheetDetent.Large),
     dismissGuarded: Boolean = false,
     confirmBeforeDismiss: Boolean = false,
