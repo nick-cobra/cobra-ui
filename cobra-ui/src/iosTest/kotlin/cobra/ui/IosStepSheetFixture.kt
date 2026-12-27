@@ -12,6 +12,7 @@ import platform.UIKit.UIControlEventPrimaryActionTriggered
 import platform.UIKit.UINavigationController
 import platform.UIKit.UIPresentationController
 import platform.UIKit.UIViewController
+import platform.UIKit.accessibilityPerformEscape
 import platform.UIKit.navigationItem
 import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
@@ -138,6 +139,9 @@ internal class StepSheetFixture(
         button.addAction(action, forControlEvents = UIControlEventPrimaryActionTriggered)
         button.sendActionsForControlEvents(UIControlEventPrimaryActionTriggered)
     }
+
+    /** VoiceOver's escape gesture on the navigation bar. */
+    fun escape(): Boolean = navigation.navigationBar.accessibilityPerformEscape()
 
     /** UIKit has already popped by the time it reports a committed interactive swipe. */
     fun commitSwipe() {

@@ -50,8 +50,10 @@ class IosStepSheetGuardTest {
         sheet.systemDidAttemptToDismiss()
         sheet.activate(sheet.closeAction)
         sheet.activate(sheet.backActionOf(sheet.top))
+        assertTrue(sheet.escape(), "answered, so it goes no further")
 
         assertEquals(emptyList(), sheet.events)
+        assertEquals(2, sheet.controllers.size)
     }
 
     @Test

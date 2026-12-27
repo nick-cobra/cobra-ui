@@ -148,6 +148,7 @@ private final class CobraChildSystemBackController: UIViewController, UIGestureR
                 }
                 installedBackAction = owner.navigationItem.backAction
             }
+            if let installedBackAction { CobraBackEscape.run(installedBackAction, for: navigation.navigationBar) }
         }
         // Discovery is event-driven for the same reason: a pass that only follows the
         // bridge's own bar invalidation must not re-walk the hierarchy. The forced
