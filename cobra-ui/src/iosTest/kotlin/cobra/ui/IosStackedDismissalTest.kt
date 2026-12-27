@@ -332,6 +332,42 @@ class IosStackedDismissalTest {
         assertEquals(1, waited)
     }
 
+    /** Also one that starts after UIKit has refused the sheet, such as on the frame before the last retry. */
+    @Test
+    fun aTransitionThatStartsAfterARefusalUsesNoRetryEither() {
+        sheet.lose()
+        sheet.refuses = true
+        assertFalse(sheet.presenter.present(NativeSheetDetent.Large))
+        assertWaitsForATransition(sheet.presenter.presentationHost)
+    }
+
+    @Test
+    fun aTransitionThatStartsAfterARefusedStepSheetUsesNoRetryEither() {
+        loseFlow()
+        flow.driver.holdPresentations = true
+        assertFalse(flow.presenter.present())
+        assertWaitsForATransition(flow.presenter.presentationHost)
+    }
+
+    private fun assertWaitsForATransition(host: IosPresentationHost) = runComposeUiTest {
+        var inTransition = true
+        host.isInTransition = { inTransition }
+        mainClock.autoAdvance = false
+        var waited = 0
+        setContent { LaunchedEffect(Unit) { repeat(3) { host.awaitRetryFrame(); waited++ } } }
+        repeat(300) { mainClock.advanceTimeByFrame() }
+        assertEquals(0, waited, "a transition is not a refusal")
+        inTransition = false
+        repeat(2) { mainClock.advanceTimeByFrame() }
+        assertTrue(waited in 1..2, "the next attempt follows at once: $waited")
+        inTransition = true
+        val before = waited
+        repeat(1_000) { mainClock.advanceTimeByFrame() }
+        assertEquals(before, waited, "it is still within the limit")
+        repeat(WAIT_LIMIT_FRAMES - 900) { mainClock.advanceTimeByFrame() }
+        assertTrue(waited > before, "a transition that never ends holds it up only until the limit")
+    }
+
     /** A UIKit modal that the app itself dismisses, which can take longer than all retries. */
     @Test
     fun aSheetReturnsAfterASlowDismissalThatIsNotOfThisLibrary() = runComposeUiTest {

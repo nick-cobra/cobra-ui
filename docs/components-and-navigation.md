@@ -227,7 +227,7 @@ that you set to light or dark stays.
 | --- | --- |
 | `onBackRequested` | A system Back tap, VoiceOver's escape gesture or a committed edge swipe on a pushed step. Remove that step if it is still on top, or do something else first. |
 | `popGestureEnabled` | Set false while the caller must intercept Back, such as for an open overlay. The edge swipe cannot begin. |
-| `onDismissRequest` | A user dismissal of the whole flow, or one that [could not return](#ios-when-one-below-closes). Answer `Accepted` if you will end the presentation, or `Refused`. |
+| `onDismissRequest` | A user dismissal of the whole flow, or one that [could not return](#ios-when-one-below-closes). Answer `Accepted` if you will end the presentation, or `Refused`. The answer has no effect when the flow could not return. |
 | `confirmBeforeDismiss` | Unsaved changes: a swipe-down keeps the sheet and calls `onDismissAttempt` every time. |
 | `dismissGuarded` | A write in flight: every user exit is refused without a callback. It wins over `confirmBeforeDismiss`. |
 | `dismissGuard` | A live `() -> Boolean` check consulted at swipe, close, and Back admission so a guard raised after the last composed frame still vetoes dismissal (#12). Android also calls it during composition, so keep it fast and free of side effects. |

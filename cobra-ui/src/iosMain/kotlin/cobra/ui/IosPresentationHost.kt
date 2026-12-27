@@ -306,9 +306,6 @@ public class IosPresentationHost(
     /** The sheet that is to return, once it has asked for its turn. */
     private var returningSheet: UIViewController? = null
 
-    /** Whether it waits for the end of a transition in [chain]. */
-    private var isHeldUp = false
-
     /** How long this host has waited at a stretch without a retry, and for no other host. */
     private var nanosWaited = 0L
     private var lastFrameNanos = 0L
@@ -343,8 +340,7 @@ public class IosPresentationHost(
     internal fun controllerOnMyTurn(returning: UIViewController? = null): UIViewController? {
         awaitTurn()
         returningSheet = returning
-        isHeldUp = returning != null && !isBehindDetachment() && chain().any(isInTransition)
-        return if (isHeldUp) null else topMostPresentableController()
+        return if (isBehindTransition()) null else topMostPresentableController()
     }
 
     /** Joins [waitingHosts], unless it is there. */
@@ -360,7 +356,6 @@ public class IosPresentationHost(
         waitingHosts.remove(this)
         returnsAfter = null
         returningSheet = null
-        isHeldUp = false
         nanosWaited = 0
     }
 
@@ -434,6 +429,9 @@ public class IosPresentationHost(
     /** Also for a controller that no presenter of this library knows, such as a UIKit modal of the app. */
     private fun isBehindDismissal(): Boolean = chain().any(isDismissing)
 
+    /** Only for a sheet that is to return. Looked at anew on each frame: a transition can start after a refusal. */
+    private fun isBehindTransition(): Boolean = returningSheet != null && chain().any(isInTransition)
+
     private fun chain(): Sequence<UIViewController> = generateSequence(root) { presentedController(it) }
 
     private fun isBehindDetachment(): Boolean {
@@ -449,7 +447,7 @@ public class IosPresentationHost(
     /**
      * Awaits the frame of the next attempt, passing over those on which one of [leavingControllers] or
      * [waitingHosts] is in the way, one of [detachments] is not complete, a controller of the chain is being
-     * dismissed, or a sheet that is to return [isHeldUp]. Waiting for it is not a refusal, so it uses no retry.
+     * dismissed, or a sheet that is to return [isBehindTransition]. Waiting for it is not a refusal, so it uses no retry.
      * An arrival is passed over only for what [isReturning]. No wait is endless: after [WAIT_LIMIT_FRAMES] each
      * frame uses a retry, so that the caller hears of a transition that UIKit never ends. Only for the one whose turn
      * it is, so that the others still have theirs. That is a time, however many frames the display shows, but a pause
@@ -470,8 +468,7 @@ public class IosPresentationHost(
     }
 
     private fun mustWait(): Boolean =
-        isBehindAnother() || isBehindDismissal() || isReturning && isBehindArrival() ||
-            isHeldUp && chain().any(isInTransition)
+        isBehindAnother() || isBehindDismissal() || isReturning && isBehindArrival() || isBehindTransition()
 
     fun containsPresentedController(controller: UIViewController): Boolean {
         var owner: UIViewController? = root
