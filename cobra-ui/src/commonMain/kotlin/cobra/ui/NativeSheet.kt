@@ -30,7 +30,10 @@ public val LocalNativeSheetBackground: ProvidableCompositionLocal<NativeSheetBac
  * [dismissGuarded] vetoes user dismissal on the open sheet. The caller owns visibility and writes.
  * [environment] supplies the live theme and feature owners without copying host input/window locals.
  * [modifier] applies to the Android surface; iOS presents a separate native controller.
- * [dismissButtonTitle] opts into iOS's standard Close item; Android content keeps its own control.
+ * [dismissButtonTitle] opts into iOS's standard Close item; Android content keeps its own control. Its text can change
+ * while the sheet is open. A change to or from null presents a new sheet on iOS.
+ * Each tap on that item is a request: if the caller keeps the sheet, the item works again. A caller that needs time
+ * before it closes the sheet sets [dismissGuarded] meanwhile.
  * [LocalNativeSheetDismissButton] tells the presented content when the platform supplies that item.
  * [background] selects opaque container backing or transparent system material on iOS.
  */
