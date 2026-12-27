@@ -15,7 +15,6 @@ import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -38,10 +37,12 @@ import platform.UIKit.UIViewController
 /** What a step shows, and the state of the lifecycle it gets. */
 public class FullScreenFlowStep(
     public val lifecycle: String,
+    /** Whether it gets the very owner that the caller passes. */
+    public val hasTheCallersOwner: Boolean,
     public val value: Int,
     /** The Material colours it is drawn with, which the caller's page chooses. */
     public val callerIsDark: Boolean,
-    /** With a theme that reads the setting inside `themedRoot`. */
+    /** The colours of a theme that reads the setting inside `themedRoot`. */
     public val ownIsDark: Boolean,
 )
 
@@ -57,14 +58,25 @@ public class FullScreenFlowProbe {
     /** The caller's own choice of theme. Null follows the system. */
     public var forcedDark: Boolean? by mutableStateOf(null)
 
-    /** Gives the steps an owner of the caller that is only created, in place of the page's own. */
+    /** Gives the steps an owner of the caller, which starts as only created, in place of the page's own. */
     public var usesOwnLifecycle: Boolean by mutableStateOf(false)
+    /** Makes the second step green, so that a screenshot shows how far it has come. */
+    public var marksTheSecondStep: Boolean = false
+
+    /** The state of the page that opened the flow. */
+    public var pageLifecycle: String = ""
+        private set
+    private val own = CreatedOwner()
     private val values = MutableStateFlow(0)
     private val shown = mutableMapOf<String, FullScreenFlowStep>()
 
     public fun send(value: Int) { values.value = value }
 
     public fun step(name: String): FullScreenFlowStep? = shown[name]
+
+    public fun setOwnLifecycle(isStarted: Boolean) {
+        own.lifecycle.currentState = if (isStarted) Lifecycle.State.STARTED else Lifecycle.State.CREATED
+    }
 
     public fun createScreen(): UIViewController = createCobraUIContentController {
         val callerIsDark = forcedDark ?: isSystemInDarkTheme()
@@ -77,7 +89,9 @@ public class FullScreenFlowProbe {
                 CobraTheme(darkTheme = forcedDark, applyMaterialTheme = false) { body() }
             }
         }
-        val own = remember { CreatedOwner() }
+        val pageState by LocalLifecycleOwner.current.lifecycle.currentStateFlow.collectAsState()
+        SideEffect { pageLifecycle = pageState.name }
+        val passed = if (usesOwnLifecycle) own else page.lifecycleOwner
         NativeStepSheet(
             steps = steps,
             onBackRequested = { steps = steps.dropLast(1) },
@@ -94,10 +108,13 @@ public class FullScreenFlowProbe {
         ) { name ->
             val value by values.collectAsStateWithLifecycle()
             val lifecycle by LocalLifecycleOwner.current.lifecycle.currentStateFlow.collectAsState()
-            val step = FullScreenFlowStep(lifecycle.name, value, MaterialTheme.colorScheme.surface.luminance() < 0.5f, CobraTheme.appearance.isDark)
+            val step = FullScreenFlowStep(
+                lifecycle.name, LocalLifecycleOwner.current === passed, value,
+                callerIsDark = MaterialTheme.colorScheme.surface.luminance() < 0.5f,
+                ownIsDark = CobraTheme.colors.background.luminance() < 0.5f,
+            )
             SideEffect { shown[name] = step }
-            // The second step is green, so that a screenshot shows how far it has come.
-            val ground = if (name == "Second") Modifier.background(Color.Green) else Modifier
+            val ground = if (marksTheSecondStep && name == "Second") Modifier.background(Color.Green) else Modifier
             Column(ground.fillMaxSize()) {
                 Text("$name shows $value")
                 Text("Lifecycle: ${step.lifecycle}, the page's theme: ${if (step.callerIsDark) "dark" else "light"}")

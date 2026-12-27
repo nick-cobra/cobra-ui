@@ -217,9 +217,11 @@ it out. `NativePresentationEnvironment` works as for `NativeSheet`.
 `presentation` is `Sheet(detent)` or `FullScreen`.
 
 On iOS the page that opened a flow stays in the window under it, also under
-`FullScreen`. It is covered, but it stays active: UIKit does not tell it that it
-disappears, and its lifecycle does not go down. The steps use the lifecycle owner
-that you pass, and the steps on screen follow a change between light and dark.
+`FullScreen`. It is covered, but while the app is in the foreground it stays
+active: UIKit does not tell it that it disappears, and opening the flow does not
+lower its lifecycle. The steps use the lifecycle owner that you pass. A theme that
+follows the system changes with it between light and dark, in the steps too; one
+that you set to light or dark stays.
 
 | Callback or flag | Meaning |
 | --- | --- |

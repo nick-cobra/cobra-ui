@@ -10,41 +10,53 @@ final class FullScreenFlowTests: XCTestCase {
 
     func testStepsStayActiveAndShowNewValues() async throws {
         try await mount()
-        try await eventually { self.probe.step(name: "First")?.lifecycle == "RESUMED" }
-        probe.send(value: 1)
-        try await eventually { self.probe.step(name: "First")?.value == 1 }
-
-        try await push("Second")
-        try await eventually { self.probe.step(name: "Second")?.lifecycle == "RESUMED" }
-        probe.send(value: 2)
-        try await eventually { self.probe.step(name: "Second")?.value == 2 }
+        for (value, name) in [(1, "First"), (2, "Second")] {
+            if name == "Second" { try await push(name) }
+            try await eventually { self.probe.step(name: name)?.lifecycle == "RESUMED" }
+            XCTAssertEqual(probe.step(name: name)?.hasTheCallersOwner, true)
+            XCTAssertEqual(probe.pageLifecycle, "RESUMED")
+            probe.send(value: Int32(value))
+            try await eventually { self.probe.step(name: name)?.value == Int32(value) }
+        }
     }
 
-    func testTheCallersOwnLifecycleIsPassedOnUnchanged() async throws {
+    func testTheCallersOwnLifecycleIsPassedOnInEachState() async throws {
         try await mount { $0.usesOwnLifecycle = true }
         try await eventually { self.probe.step(name: "First") != nil }
+        XCTAssertEqual(probe.step(name: "First")?.hasTheCallersOwner, true)
         probe.send(value: 1)
         await settle()
         XCTAssertEqual(probe.step(name: "First")?.lifecycle, "CREATED")
         XCTAssertEqual(probe.step(name: "First")?.value, 0)
+
+        probe.setOwnLifecycle(isStarted: true)
+        try await eventually { self.probe.step(name: "First")?.lifecycle == "STARTED" && self.probe.step(name: "First")?.value == 1 }
+        probe.setOwnLifecycle(isStarted: false)
+        try await eventually { self.probe.step(name: "First")?.lifecycle == "CREATED" }
+        probe.send(value: 2)
+        await settle()
+        XCTAssertEqual(probe.step(name: "First")?.value, 1)
     }
 
     func testStepsFollowLightAndDark() async throws {
         try await mount()
         try await shows("First", dark: false)
-        try setSystem(.dark)
-        try await shows("First", dark: true)
+        for dark in [true, false] {
+            try await setSystem(dark ? .dark : .light)
+            try await shows("First", dark: dark)
+        }
 
         try await push("Second")
-        try await shows("Second", dark: true)
-        try setSystem(.light)
         try await shows("Second", dark: false)
+        for dark in [true, false, true] {
+            try await setSystem(dark ? .dark : .light)
+            try await shows("Second", dark: dark)
+        }
 
-        // Under "Second" it was in no window. It has the right colours once it is back.
+        // It was light when "Second" covered it, and in no window since, so its own theme has not followed yet.
+        XCTAssertEqual(probe.step(name: "First")?.ownIsDark, false)
         probe.steps = ["First"]
         try await atRest(depth: 1)
-        try await shows("First", dark: false)
-        try setSystem(.dark)
         try await shows("First", dark: true)
     }
 
@@ -53,7 +65,7 @@ final class FullScreenFlowTests: XCTestCase {
             try await mount { $0.forcedDark = KotlinBoolean(bool: dark) }
             try await shows("First", dark: dark)
             for style in [UIUserInterfaceStyle.dark, .light] {
-                try setSystem(style)
+                try await setSystem(style)
                 await settle()
                 try await shows("First", dark: dark)
             }
@@ -78,8 +90,10 @@ final class FullScreenFlowTests: XCTestCase {
     }
 
     /// Changes the window's traits, as the system does when it goes dark.
-    private func setSystem(_ style: UIUserInterfaceStyle) throws {
-        try XCTUnwrap(screen.presentedViewController?.view.window).overrideUserInterfaceStyle = style
+    private func setSystem(_ style: UIUserInterfaceStyle) async throws {
+        let flow = try XCTUnwrap(screen.presentedViewController)
+        try XCTUnwrap(flow.view.window).overrideUserInterfaceStyle = style
+        try await eventually { flow.traitCollection.userInterfaceStyle == style }
     }
 
     private func push(_ step: String) async throws {

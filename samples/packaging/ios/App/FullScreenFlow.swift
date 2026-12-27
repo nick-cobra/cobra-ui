@@ -6,13 +6,16 @@ import UIKit
 func makeFullScreenFlow() -> UIViewController {
     let probe = FullScreenFlowProbe()
     probe.isOpen = ProcessInfo.processInfo.arguments.contains("--open")
+    probe.marksTheSecondStep = true
     let screen = probe.createScreen()
+    var checks = 0
     probe.reach = { [weak screen] in
         // The page's window. `false` leaves the modal marks out, to show that the page is found without them.
         guard let window = screen?.view.window else { return "no window" }
         let all = labels(in: window, respectingModal: false).contains("The page below")
+        checks += 1
         let modal = labels(in: window, respectingModal: true).filter { !$0.hasPrefix("Reached: ") }
-        return modal.joined(separator: ", ") + (all ? "; all: The page below" : "")
+        return "\(checks): " + modal.joined(separator: ", ") + (all ? "; all: The page below" : "")
     }
     return screen
 }
