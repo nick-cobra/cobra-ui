@@ -59,6 +59,19 @@ class IosStepSheetBackTest {
     }
 
     @Test
+    fun voiceOversEscapeAsksTheCallerOnceAndTheStackWaits() {
+        val sheet = pushed()
+
+        assertTrue(sheet.escape())
+
+        assertEquals(listOf("back"), sheet.events)
+        assertEquals(2, sheet.controllers.size, "the caller owns the pop")
+        sheet.steps("lists")
+        assertFalse(sheet.escape(), "the root has no Back")
+        assertEquals(listOf("back"), sheet.events)
+    }
+
+    @Test
     fun theRootHasNoBackActionAndNoEdgeSwipe() {
         val sheet = StepSheetFixture()
         sheet.show()

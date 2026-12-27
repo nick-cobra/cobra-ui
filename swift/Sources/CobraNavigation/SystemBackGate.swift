@@ -223,6 +223,9 @@ public final class CobraSystemBackGate: NSObject, UIGestureRecognizerDelegate {
         self.onAuthorisedBackButtonPop = onAuthorisedBackButtonPop
         installGesturesIfNeeded()
         installBackAction(on: navigationOwner)
+        if let bar = navigationController?.navigationBar, let installedBackAction {
+            CobraBackEscape.run(installedBackAction, for: bar)
+        }
     }
 
     public func invalidate(route: AnyHashable, bridgeLifetime: UUID, navigationOwner: UIViewController) {

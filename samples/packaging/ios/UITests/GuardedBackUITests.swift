@@ -1,3 +1,4 @@
+import UIKit
 import XCTest
 
 /// Holds the real Back button, which on an ordinary screen opens UIKit's list of earlier screens.
@@ -7,6 +8,7 @@ final class GuardedBackUITests: XCTestCase {
     override func setUp() {
         super.setUp()
         continueAfterFailure = false
+        print("VoiceOver is \(UIAccessibility.isVoiceOverRunning ? "on" : "off")")
     }
 
     func testHoldingBackAsksTheGuardOnceAndKeepsARefusedForm() { eachBridge(refusedFormStays) }

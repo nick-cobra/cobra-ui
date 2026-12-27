@@ -9,11 +9,11 @@ final class GuardedBackScene {
     static let launchArgument = "--guarded-back"
     static let childArgument = "--child-bridge"
 
-    private let state = GuardedBackState()
-    private var isReady = false
+    let state = GuardedBackState()
+    private(set) var isReady = false
     private let permit = CobraSystemPopPermit()
     private let identity = CobraNavigationHostIdentity(context: "guarded-back", mount: UUID().uuidString)
-    private lazy var registry = CobraSystemBackGateRegistry(
+    private(set) lazy var registry = CobraSystemBackGateRegistry(
         onReleaseDeferredResponse: { _, _ in }, onCancelDeferredResponse: { _, _ in }
     )
     private lazy var host = CobraNavigationHost(
@@ -24,8 +24,8 @@ final class GuardedBackScene {
     )
     private(set) lazy var controller = makeCobraNavigationController(root: makePage("Lists"))
 
-    init() {
-        state.usesChildBridge = ProcessInfo.processInfo.arguments.contains(Self.childArgument)
+    init(usesChildBridge: Bool = ProcessInfo.processInfo.arguments.contains(childArgument)) {
+        state.usesChildBridge = usesChildBridge
         open("Tasks", from: "Lists")
     }
 
@@ -74,7 +74,7 @@ final class GuardedBackScene {
 }
 
 @MainActor
-private final class GuardedBackState: ObservableObject {
+final class GuardedBackState: ObservableObject {
     var usesChildBridge = false
     @Published var note = ""
     @Published var mayLeave = false

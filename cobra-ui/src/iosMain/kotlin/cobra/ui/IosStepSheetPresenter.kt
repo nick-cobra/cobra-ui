@@ -385,7 +385,7 @@ internal class IosStepSheetPresenter(
     }
 
     private fun createPresentation(request: IosStepSheetState): Presentation {
-        val navigation = UINavigationController(nibName = null, bundle = null)
+        val navigation = UINavigationController(navigationBarClass = stepNavigationBarClass, toolbarClass = null)
         val fullScreen = request.presentation == NativeStepPresentation.FullScreen
         val transparent = request.usesTransparentSheet
         if (fullScreen) navigation.modalPresentationStyle = UIModalPresentationFullScreen
