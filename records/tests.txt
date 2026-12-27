@@ -90,3 +90,13 @@ overFullScreen: container UITransitionView modal=true, holds the page: no. The p
 pageSheet:      container UITransitionView modal=true, holds the page: no. The page is in the UITransitionView beside it
 alert:          container UITransitionView modal=true, holds the page: no. The page is in the UITransitionView beside it
 Before accessibility runs, all of them are modal=false.
+
+## Measured in the captures
+Every pixel of the at-rest captures of the normally launched app, over the magenta page. Magenta: red and blue each more than 30 above green, as in the UI test
+light: 1206x2622, magenta pixels: 0
+switched to dark: 1206x2622, magenta pixels: 0
+switched back to light: 1206x2622, magenta pixels: 0
+control, the page with the flow closed: 3103956 of 3162132
+Status bar in frames/status-bar.png, before and after on equal grounds. The network and battery symbols, 90x40 pixels
+light: largest difference of a colour channel 0; darkest (0, 0, 0) and (0, 0, 0), lightest (255, 255, 255) and (255, 255, 255)
+dark: largest difference of a colour channel 0; darkest (13, 13, 15) and (13, 13, 15), lightest (255, 255, 255) and (255, 255, 255)
