@@ -1,14 +1,14 @@
-iPhone 18 Pro simulator, iOS 27.2. Head of the pull request: 4f2d7e87e63498442962f3bb18f51a864c3e51f3.
+iPhone 18 Pro simulator, iOS 27.2. Head of the pull request: faadeb9969763391d60bea1cae7482ca32275d02.
 
 ### FullScreenFlowTests at that head
 ** TEST SUCCEEDED **
-Test Case '-[PackagingConsumerTests.FullScreenFlowTests testAThemeThatTheCallerSetStays]' passed (3.468 seconds).
-Test Case '-[PackagingConsumerTests.FullScreenFlowTests testStepsFollowLightAndDark]' passed (2.045 seconds).
-Test Case '-[PackagingConsumerTests.FullScreenFlowTests testStepsStayActiveAndShowNewValues]' passed (1.306 seconds).
-Test Case '-[PackagingConsumerTests.FullScreenFlowTests testTheCallersOwnLifecycleIsPassedOnInEachState]' passed (1.746 seconds).
-Test Case '-[PackagingConsumerTests.FullScreenFlowTests testTheFlowCoversThePageAndDecidesTheStatusBar]' passed (0.692 seconds).
+Test Case '-[PackagingConsumerTests.FullScreenFlowTests testAThemeThatTheCallerSetStays]' passed (3.447 seconds).
+Test Case '-[PackagingConsumerTests.FullScreenFlowTests testStepsFollowLightAndDark]' passed (2.043 seconds).
+Test Case '-[PackagingConsumerTests.FullScreenFlowTests testStepsStayActiveAndShowNewValues]' passed (1.266 seconds).
+Test Case '-[PackagingConsumerTests.FullScreenFlowTests testTheCallersOwnLifecycleIsPassedOnInEachState]' passed (1.714 seconds).
+Test Case '-[PackagingConsumerTests.FullScreenFlowTests testTheFlowCoversThePageAndDecidesTheStatusBar]' passed (0.642 seconds).
 
-Everything below ran at db153707654903d82fdd32659cc93f18e1bc6a79, unless it says otherwise. The head differs from it in FullScreenFlowTests.swift only: the second step is opened while it is dark.
+Everything below ran at db153707654903d82fdd32659cc93f18e1bc6a79, unless it says otherwise. The head differs from it in FullScreenFlowTests.swift only: the second step is opened while it is dark, and the first is checked again after it has returned.
 
 ### all UI tests
 	 Executed 1 test, with 0 failures (0 unexpected) in 53.030 (53.046) seconds
