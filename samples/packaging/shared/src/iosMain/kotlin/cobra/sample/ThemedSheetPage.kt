@@ -43,10 +43,12 @@ import kotlinx.datetime.LocalDate
 import kotlinx.datetime.LocalTime
 import platform.UIKit.UIViewController
 
+private val Recoloured = Color(0xFFC000C0)
+
 /**
  * A page that opens a [surface] at once: "sheet", "steps", "date" or "time". Its [theme] is "cobra" or "material".
  * The surface gets that theme from the library, or from an environment of the app that repeats it if [repeatsTheme].
- * [changeSystem] runs for the button in the sheet and in the step.
+ * [changeSystem] runs for a button in the sheet and in the step. Another one gives the page [Recoloured] as its colour.
  */
 public fun createThemedSheetPage(
     surface: String,
@@ -54,31 +56,42 @@ public fun createThemedSheetPage(
     repeatsTheme: Boolean,
     changeSystem: () -> Unit,
 ): UIViewController = createCobraUIContentController {
-    PageTheme(theme) {
+    var recoloured by remember { mutableStateOf(false) }
+    PageTheme(theme, recoloured) {
         Surface(Modifier.fillMaxSize()) {
             Column(Modifier.safeDrawingPadding().padding(24.dp)) { Button(onClick = {}) { Text("On the page") } }
         }
         var open by remember { mutableStateOf(true) }
         val labels = NativePickerLabels(confirm = "Apply", cancel = "Cancel", done = "Done")
         val environment = if (repeatsTheme) {
-            rememberNativePresentationEnvironment { PageTheme(theme, it) }
+            rememberNativePresentationEnvironment { PageTheme(theme, recoloured, it) }
         } else {
             rememberNativePresentationEnvironment()
         }
         if (open) when (surface) {
             "sheet" -> if (repeatsTheme) {
-                NativeSheet(onDismissRequest = { open = false }, environment = environment) { ThemedForm(changeSystem) }
+                NativeSheet(onDismissRequest = { open = false }, environment = environment) { ThemedForm(changeSystem) { recoloured = true } }
             } else {
-                NativeSheet(onDismissRequest = { open = false }) { ThemedForm(changeSystem) }
+                NativeSheet(onDismissRequest = { open = false }) { ThemedForm(changeSystem) { recoloured = true } }
             }
-            "steps" -> NativeStepSheet(
-                steps = listOf("First", "Second"),
-                onBackRequested = {},
-                onDismissRequest = { open = false; NativeDismissResult.Accepted },
-                stepTitle = { it },
-                dismissButtonTitle = "Close",
-                environment = environment,
-            ) { ThemedForm(changeSystem) }
+            "steps" -> if (repeatsTheme) {
+                NativeStepSheet(
+                    steps = listOf("First", "Second"),
+                    onBackRequested = {},
+                    onDismissRequest = { open = false; NativeDismissResult.Accepted },
+                    stepTitle = { it },
+                    dismissButtonTitle = "Close",
+                    environment = environment,
+                ) { ThemedForm(changeSystem) { recoloured = true } }
+            } else {
+                NativeStepSheet(
+                    steps = listOf("First", "Second"),
+                    onBackRequested = {},
+                    onDismissRequest = { open = false; NativeDismissResult.Accepted },
+                    stepTitle = { it },
+                    dismissButtonTitle = "Close",
+                ) { ThemedForm(changeSystem) { recoloured = true } }
+            }
             "date" -> NativeDatePickerSheet(
                 title = "Due date", initial = LocalDate(2026, 12, 28), environment = environment, labels = labels,
                 onPicked = { open = false }, onDismissRequest = { open = false },
@@ -93,13 +106,13 @@ public fun createThemedSheetPage(
 }
 
 @Composable
-private fun PageTheme(name: String, content: @Composable () -> Unit) = when (name) {
-    "cobra" -> CobraTheme(content = content)
+private fun PageTheme(name: String, recoloured: Boolean, content: @Composable () -> Unit) = when (name) {
+    "cobra" -> CobraTheme(accent = Recoloured.takeIf { recoloured }, content = content)
     "material" -> MaterialTheme(
         colorScheme = if (isSystemInDarkTheme()) {
-            darkColorScheme(primary = Color(0xFFFFB68F), background = Color(0xFF2A1A12), surfaceContainerLow = Color(0xFF2A1A12))
+            darkColorScheme(primary = if (recoloured) Recoloured else Color(0xFFFFB68F), background = Color(0xFF2A1A12), surfaceContainerLow = Color(0xFF2A1A12))
         } else {
-            lightColorScheme(primary = Color(0xFF9A3F12), background = Color(0xFFFFF1EA), surfaceContainerLow = Color(0xFFFFF1EA))
+            lightColorScheme(primary = if (recoloured) Recoloured else Color(0xFF9A3F12), background = Color(0xFFFFF1EA), surfaceContainerLow = Color(0xFFFFF1EA))
         },
         typography = Typography(
             titleLarge = TextStyle(fontFamily = FontFamily.Serif, fontWeight = FontWeight.Bold, fontSize = 28.sp),
@@ -112,12 +125,13 @@ private fun PageTheme(name: String, content: @Composable () -> Unit) = when (nam
 }
 
 @Composable
-private fun ThemedForm(changeSystem: () -> Unit) {
+private fun ThemedForm(changeSystem: () -> Unit, recolour: () -> Unit) {
     var text by remember { mutableStateOf("") }
     Column(Modifier.fillMaxSize().padding(24.dp), Arrangement.spacedBy(16.dp)) {
         Text("In the sheet", style = MaterialTheme.typography.titleLarge)
         OutlinedTextField(text, { text = it }, Modifier.fillMaxWidth(), label = { Text("Name") })
         Card(Modifier.fillMaxWidth()) { Text("A card with the shapes of the page", Modifier.padding(16.dp)) }
         Button(onClick = changeSystem) { Text("Light or dark") }
+        Button(onClick = recolour) { Text("Another colour") }
     }
 }

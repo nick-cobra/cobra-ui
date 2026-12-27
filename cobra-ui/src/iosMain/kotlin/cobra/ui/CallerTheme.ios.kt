@@ -5,6 +5,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Shapes
 import androidx.compose.material3.Typography
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
@@ -36,13 +37,24 @@ internal actual fun rememberCallerTheme(): @Composable (content: @Composable () 
 
 @Composable
 private fun ApplyCallerTheme(theme: CallerTheme, content: @Composable () -> Unit) {
-    MaterialTheme(colorScheme = theme.colors, shapes = theme.shapes, typography = theme.typography) {
-        val cobra = theme.cobra
+    val cobra = theme.cobra
+    val material = cobra?.material?.takeIf { it.colors === theme.colors }
+    // The content below has one place whichever colours these are, so it is kept when they change.
+    val colors = if (material == null) theme.colors else rememberCobraMaterialColors(material.arguments)
+    MaterialTheme(colorScheme = colors, shapes = theme.shapes, typography = theme.typography) {
         if (cobra == null) {
             content()
         } else {
-            val madeColors = theme.colors === cobra.materialColors
-            ProvideCobraTheme(cobra.arguments.copy(applyMaterialTheme = madeColors), content)
+            val source = cobra.copy(material = material?.copy(colors = MaterialTheme.colorScheme))
+            CompositionLocalProvider(LocalCobraThemeSource provides source) {
+                ProvideCobraTheme(cobra.arguments.copy(applyMaterialTheme = false), content)
+            }
         }
     }
+}
+
+@Composable
+private fun rememberCobraMaterialColors(arguments: CobraThemeArguments): ColorScheme {
+    val state = rememberPlatformCobraThemeState(arguments.androidColorScheme, arguments.darkTheme, arguments.accent)
+    return remember(state) { cobraMaterialColorScheme(state.colors, state.appearance.isDark) }
 }

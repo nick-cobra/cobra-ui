@@ -58,6 +58,7 @@ class DefaultEnvironmentAndroidTest {
         val body: TextStyle,
         val shapes: Shapes,
         val accent: Color,
+        val cobraType: CobraTypography,
         val isDark: Boolean,
         val store: ViewModelStoreOwner?,
         val lifecycle: LifecycleOwner,
@@ -71,7 +72,7 @@ class DefaultEnvironmentAndroidTest {
     @Composable
     private fun look() = Look(
         MaterialTheme.colorScheme.primary, MaterialTheme.typography.bodyLarge, MaterialTheme.shapes,
-        CobraTheme.colors.accent, CobraTheme.appearance.isDark,
+        CobraTheme.colors.accent, CobraTheme.typography, CobraTheme.appearance.isDark,
         LocalViewModelStoreOwner.current, LocalLifecycleOwner.current,
     )
 
@@ -137,6 +138,7 @@ class DefaultEnvironmentAndroidTest {
         assertEquals(page.body, sheet.body, message)
         assertEquals(page.shapes, sheet.shapes, message)
         assertEquals(page.accent, sheet.accent, message)
+        assertEquals(page.cobraType, sheet.cobraType, message)
         assertEquals(page.isDark, sheet.isDark, message)
         assertSame(page.store, sheet.store, message)
         assertSame(page.lifecycle, sheet.lifecycle, message)

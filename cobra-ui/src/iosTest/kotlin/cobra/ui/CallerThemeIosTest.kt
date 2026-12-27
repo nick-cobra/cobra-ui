@@ -38,6 +38,7 @@ class CallerThemeIosTest {
         val body: TextStyle,
         val shapes: Shapes,
         val cobra: CobraColors,
+        val cobraType: CobraTypography,
         val isDark: Boolean,
         val store: ViewModelStoreOwner?,
         val lifecycle: LifecycleOwner,
@@ -56,7 +57,7 @@ class CallerThemeIosTest {
     @Composable
     private fun look() = Look(
         MaterialTheme.colorScheme, MaterialTheme.typography.bodyLarge, MaterialTheme.shapes,
-        CobraTheme.colors, CobraTheme.appearance.isDark,
+        CobraTheme.colors, CobraTheme.typography, CobraTheme.appearance.isDark,
         LocalViewModelStoreOwner.current, LocalLifecycleOwner.current, remember { Any() },
     )
 
@@ -107,6 +108,34 @@ class CallerThemeIosTest {
     }
 
     @Test
+    fun coloursOfAnOuterCobraThemeAreMadeAgainToo() = pageAndSheet({ content ->
+        CobraTheme { CobraTheme(accent = Color.Red, applyMaterialTheme = false, content = content) }
+    }) {
+        pageWindow.dimTint(true)
+        settleBoth()
+        assertNotEquals(Color.Green, page!!.material.primary)
+        assertEquals(Color.Green, sheet!!.material.primary, "the sheet is not dimmed")
+        assertEquals(Color.Red, sheet!!.cobra.accent)
+        setStyles(UIUserInterfaceStyle.UIUserInterfaceStyleDark)
+        assertDark(true)
+    }
+
+    @Test
+    fun theContentIsKeptWhenAnAppReplacesTheColoursOfItsCobraTheme() {
+        var own by mutableStateOf<ColorScheme?>(null)
+        pageAndSheet({ content -> CobraTheme { MaterialTheme(own ?: MaterialTheme.colorScheme, content = content) } }) {
+            assertEquals(Color.Green, sheet!!.material.primary)
+            val memory = sheet!!.memory
+            for (colors in listOf(lightColorScheme(primary = Color.Red), null)) {
+                own = colors
+                settleBoth()
+                assertEquals(colors?.primary ?: Color.Green, sheet!!.material.primary)
+                assertSame(memory, sheet!!.memory, "the content was kept")
+            }
+        }
+    }
+
+    @Test
     fun theArgumentsOfACobraThemeReachTheSheetLive() {
         var dark by mutableStateOf<Boolean?>(true)
         pageAndSheet({ CobraTheme(darkTheme = dark, accent = primary, content = it) }) {
@@ -144,6 +173,7 @@ class CallerThemeIosTest {
     }
 
     private fun assertDark(isDark: Boolean) {
+        assertEquals(page!!.cobraType, sheet!!.cobraType)
         assertEquals(isDark, sheet!!.material.background.luminance() < 0.5f, "Material colours")
         // Without a [CobraTheme] around it, its values are defaults, which are light.
         assertEquals(page!!.isDark, sheet!!.isDark, "Cobra appearance")

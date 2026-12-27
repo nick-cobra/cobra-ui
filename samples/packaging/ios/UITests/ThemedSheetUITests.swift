@@ -34,6 +34,16 @@ final class ThemedSheetUITests: XCTestCase {
                 XCTAssertEqual(isDark(image, beside: app.buttons["Light or dark"]), expected, "\(surface) in \(theme)")
                 XCTAssertEqual(field.value as? String, "Typed", "\(surface) in \(theme)")
             }
+            let recolour = app.buttons["Another colour"]
+            XCTAssertFalse(isMagenta(capture("\(surface)-\(theme)-own"), in: recolour), "\(surface) in \(theme)")
+            recolour.tap()
+            let deadline = Date.now + 10
+            var recoloured = false
+            while !recoloured, Date.now < deadline {
+                recoloured = isMagenta(capture("\(surface)-\(theme)-recoloured"), in: recolour)
+            }
+            XCTAssertTrue(recoloured, "\(surface) in \(theme)")
+            XCTAssertEqual(field.value as? String, "Typed", "\(surface) in \(theme)")
         }
     }
 
@@ -48,10 +58,18 @@ final class ThemedSheetUITests: XCTestCase {
 
     /// The ground of the sheet, right of the button.
     private func isDark(_ image: UIImage, beside button: XCUIElement) -> Bool {
-        let frame = button.frame
+        colour(in: image, x: app.frame.width - 40, y: button.frame.midY).reduce(0) { $0 + Int($1) } < 384
+    }
+
+    /// The button itself, between its edge and its label.
+    private func isMagenta(_ image: UIImage, in button: XCUIElement) -> Bool {
+        let pixel = colour(in: image, x: button.frame.minX + 12, y: button.frame.midY).map(Int.init)
+        return pixel[0] > pixel[1] + 100 && pixel[2] > pixel[1] + 100
+    }
+
+    private func colour(in image: UIImage, x: CGFloat, y: CGFloat) -> [UInt8] {
         let scale = CGFloat(image.cgImage!.width) / app.frame.width
-        let point = CGRect(x: (app.frame.width - 40) * scale, y: frame.midY * scale, width: 1, height: 1)
-        let pixel = image.cgImage!.cropping(to: point)!
+        let pixel = image.cgImage!.cropping(to: CGRect(x: x * scale, y: y * scale, width: 1, height: 1))!
         var bytes = [UInt8](repeating: 0, count: 4)
         bytes.withUnsafeMutableBytes { buffer in
             let context = CGContext(
@@ -60,6 +78,6 @@ final class ThemedSheetUITests: XCTestCase {
             )!
             context.draw(pixel, in: CGRect(x: 0, y: 0, width: 1, height: 1))
         }
-        return Int(bytes[0]) + Int(bytes[1]) + Int(bytes[2]) < 384
+        return Array(bytes[0...2])
     }
 }

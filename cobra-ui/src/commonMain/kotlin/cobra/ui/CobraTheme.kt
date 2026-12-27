@@ -202,8 +202,11 @@ internal data class CobraThemeArguments(
     val applyMaterialTheme: Boolean,
 )
 
-/** The nearest [CobraTheme], and the Material colours that it made, if it did. */
-internal data class CobraThemeSource(val arguments: CobraThemeArguments, val materialColors: ColorScheme?)
+/** Material colours that a [CobraTheme] with these [arguments] made. */
+internal data class CobraMaterialSource(val arguments: CobraThemeArguments, val colors: ColorScheme)
+
+/** The nearest [CobraTheme], and the nearest one that made Material colours. */
+internal data class CobraThemeSource(val arguments: CobraThemeArguments, val material: CobraMaterialSource?)
 
 internal val LocalCobraThemeSource: ProvidableCompositionLocal<CobraThemeSource?> = compositionLocalOf { null }
 
@@ -218,11 +221,12 @@ internal fun ProvideCobraTheme(arguments: CobraThemeArguments, content: @Composa
         if (arguments.applyMaterialTheme) {
             val colors = remember(state) { cobraMaterialColorScheme(state.colors, state.appearance.isDark) }
             MaterialTheme(colorScheme = colors) {
-                val source = CobraThemeSource(arguments, MaterialTheme.colorScheme)
+                val source = CobraThemeSource(arguments, CobraMaterialSource(arguments, MaterialTheme.colorScheme))
                 CompositionLocalProvider(LocalCobraThemeSource provides source, content = content)
             }
         } else {
-            CompositionLocalProvider(LocalCobraThemeSource provides CobraThemeSource(arguments, null), content = content)
+            val source = CobraThemeSource(arguments, LocalCobraThemeSource.current?.material)
+            CompositionLocalProvider(LocalCobraThemeSource provides source, content = content)
         }
     }
 }
