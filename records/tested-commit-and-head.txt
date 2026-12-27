@@ -1,0 +1,37 @@
+The app was tested on commit 2bdc7e7d51a111024b81134a291fcb346e4d59b7 and the package on 10cef71b1560bd44513414ed2aa56d2e865ba3ad. Only a file of package tests differs.
+
+ swift/Tests/CobraNavigationTests/BackGateTests.swift | 7 +++----
+ 1 file changed, 3 insertions(+), 4 deletions(-)
+
+diff --git a/swift/Tests/CobraNavigationTests/BackGateTests.swift b/swift/Tests/CobraNavigationTests/BackGateTests.swift
+index 2aaf6cf..988d8c3 100644
+--- a/swift/Tests/CobraNavigationTests/BackGateTests.swift
++++ b/swift/Tests/CobraNavigationTests/BackGateTests.swift
+@@ -99,8 +99,8 @@ final class BackGateTests: XCTestCase {
+             at: CGPoint(x: 200, y: 100), touching: column, in: fixture.container))
+     }
+ 
+-    /// A gate that failed here would release the system's own pops without a question.
+-    func testBothGatesBeginWithoutAskingWhenADragBelongsToAList() throws {
++    /// UIKit ignores the state of a gate without a real touch, so the UI tests check that these drags do not leave.
++    func testBothGatesAskOnlyWhenADragDoesNotBelongToAList() throws {
+         guard #available(iOS 26.0, *) else { throw XCTSkip("The content gates do not exist on this runtime") }
+         var requests = 0
+         let root = UIViewController(), owner = UIViewController()
+@@ -118,7 +118,7 @@ final class BackGateTests: XCTestCase {
+         owner.view.addSubview(fixture.container)
+ 
+         for gate in [systemGate, childGate] {
+-            for (distance, state, asked) in [(600, .began, 0), (0, .failed, 1)] as [(CGFloat, UIGestureRecognizer.State, Int)] {
++            for (distance, asked) in [(600, 0), (0, 1)] as [(CGFloat, Int)] {
+                 fixture.scroll(fromStart: distance)
+                 requests = 0
+                 gate.reset()
+@@ -126,7 +126,6 @@ final class BackGateTests: XCTestCase {
+                 gate.touchesBegan([touch], with: UIEvent())
+                 touch.point.x += 10
+                 gate.touchesMoved([touch], with: UIEvent())
+-                XCTAssertEqual(gate.state, state, "\(type(of: gate)), \(distance) from the start")
+                 XCTAssertEqual(requests, asked, "\(type(of: gate)), \(distance) from the start")
+             }
+         }

@@ -1,0 +1,69 @@
+GuardedSwipeUITests of commit 2bdc7e7d51a111024b81134a291fcb346e4d59b7 in an app with swift/Sources of its parent, ea97e6eb45326fed1be51739fde2329638d59107.
+
+== iOS 27.0: 4 passed, 7 failed
+GuardedSwipeUITests.swift:40: error: -[PackagingUITests.GuardedSwipeUITests testAnEdgeSwipeOverAListLeavesThroughTheChildBridgeOnce] : XCTAssertEqual failed: ("Requests 2, releases 0, exits 1, panel open") is not equal to ("Requests 1, releases 0, exits 1, panel open")
+Test Case '-[PackagingUITests.GuardedSwipeUITests testAnEdgeSwipeOverAListLeavesThroughTheChildBridgeOnce]' failed (24.108 seconds).
+GuardedSwipeUITests.swift:77: error: -[PackagingUITests.GuardedSwipeUITests testNoDragOverARowLeavesWithoutAskingTheChildBridge] : XCTAssertEqual failed: ("Requests 1, releases 0, exits 0, panel open") is not equal to ("Requests 0, releases 0, exits 0, panel open")
+GuardedSwipeUITests.swift:77: error: -[PackagingUITests.GuardedSwipeUITests testNoDragOverARowLeavesWithoutAskingTheChildBridge] : XCTAssertEqual failed: ("Requests 1, releases 0, exits 0, panel open") is not equal to ("Requests 0, releases 0, exits 0, panel open")
+GuardedSwipeUITests.swift:77: error: -[PackagingUITests.GuardedSwipeUITests testNoDragOverARowLeavesWithoutAskingTheChildBridge] : XCTAssertEqual failed: ("Requests 1, releases 0, exits 0, panel open") is not equal to ("Requests 0, releases 0, exits 0, panel open")
+GuardedSwipeUITests.swift:77: error: -[PackagingUITests.GuardedSwipeUITests testNoDragOverARowLeavesWithoutAskingTheChildBridge] : XCTAssertEqual failed: ("Requests 1, releases 0, exits 0, panel open") is not equal to ("Requests 0, releases 0, exits 0, panel open")
+Test Case '-[PackagingUITests.GuardedSwipeUITests testNoDragOverARowLeavesWithoutAskingTheChildBridge]' failed (70.602 seconds).
+GuardedSwipeUITests.swift:77: error: -[PackagingUITests.GuardedSwipeUITests testNoDragOverARowLeavesWithoutAskingTheSystemBridge] : XCTAssertEqual failed: ("Requests 1, releases 0, exits 0, panel open") is not equal to ("Requests 0, releases 0, exits 0, panel open")
+GuardedSwipeUITests.swift:77: error: -[PackagingUITests.GuardedSwipeUITests testNoDragOverARowLeavesWithoutAskingTheSystemBridge] : XCTAssertEqual failed: ("Requests 1, releases 0, exits 0, panel open") is not equal to ("Requests 0, releases 0, exits 0, panel open")
+GuardedSwipeUITests.swift:77: error: -[PackagingUITests.GuardedSwipeUITests testNoDragOverARowLeavesWithoutAskingTheSystemBridge] : XCTAssertEqual failed: ("Requests 1, releases 0, exits 0, panel open") is not equal to ("Requests 0, releases 0, exits 0, panel open")
+GuardedSwipeUITests.swift:77: error: -[PackagingUITests.GuardedSwipeUITests testNoDragOverARowLeavesWithoutAskingTheSystemBridge] : XCTAssertEqual failed: ("Requests 1, releases 0, exits 0, panel open") is not equal to ("Requests 0, releases 0, exits 0, panel open")
+Test Case '-[PackagingUITests.GuardedSwipeUITests testNoDragOverARowLeavesWithoutAskingTheSystemBridge]' failed (71.065 seconds).
+GuardedSwipeUITests.swift:16: error: -[PackagingUITests.GuardedSwipeUITests testOneEdgeSwipeOnlyClosesThePanelAndTheNextOneLeaves] : XCTAssertEqual failed: ("Requests 2, releases 0, exits 1, panel closed") is not equal to ("Requests 1, releases 0, exits 0, panel closed")
+GuardedSwipeUITests.swift:16: error: -[PackagingUITests.GuardedSwipeUITests testOneEdgeSwipeOnlyClosesThePanelAndTheNextOneLeaves] : XCTAssertTrue failed - Attributes: Application, 0x10589ee40, pid: 98955, label: 'Packaging proof'
+GuardedSwipeUITests.swift:112: error: -[PackagingUITests.GuardedSwipeUITests testOneEdgeSwipeOnlyClosesThePanelAndTheNextOneLeaves] : Failed to get matching snapshot: No matches found for first query match sequence: `Descendants matching type Any` -> `Elements matching predicate '"Content" IN identifiers'`, given input App element pid: 98955
+Test Case '-[PackagingUITests.GuardedSwipeUITests testOneEdgeSwipeOnlyClosesThePanelAndTheNextOneLeaves]' failed (12.535 seconds).
+GuardedSwipeUITests.swift:61: error: -[PackagingUITests.GuardedSwipeUITests testScrollingARowBackDoesNotAskTheChildBridge] : XCTAssertEqual failed: ("Requests 1, releases 0, exits 0, panel closed") is not equal to ("Requests 0, releases 0, exits 0, panel open")
+GuardedSwipeUITests.swift:61: error: -[PackagingUITests.GuardedSwipeUITests testScrollingARowBackDoesNotAskTheChildBridge] : XCTAssertEqual failed: ("Requests 1, releases 0, exits 0, panel closed") is not equal to ("Requests 0, releases 0, exits 0, panel open")
+Test Case '-[PackagingUITests.GuardedSwipeUITests testScrollingARowBackDoesNotAskTheChildBridge]' failed (20.564 seconds).
+GuardedSwipeUITests.swift:61: error: -[PackagingUITests.GuardedSwipeUITests testScrollingARowBackDoesNotAskTheSystemBridge] : XCTAssertEqual failed: ("Requests 1, releases 1, exits 0, panel closed") is not equal to ("Requests 0, releases 0, exits 0, panel open")
+GuardedSwipeUITests.swift:61: error: -[PackagingUITests.GuardedSwipeUITests testScrollingARowBackDoesNotAskTheSystemBridge] : XCTAssertEqual failed: ("Requests 1, releases 1, exits 0, panel closed") is not equal to ("Requests 0, releases 0, exits 0, panel open")
+Test Case '-[PackagingUITests.GuardedSwipeUITests testScrollingARowBackDoesNotAskTheSystemBridge]' failed (20.339 seconds).
+Test Case '-[PackagingUITests.GuardedSwipeUITests testScrollingARowBackDoesNotLeaveAPageWithoutABridge]' passed (20.281 seconds).
+GuardedSwipeUITests.swift:27: error: -[PackagingUITests.GuardedSwipeUITests testTheChildBridgeAsksOnceFromTheEdgeAndFromTheMiddle] : XCTAssertEqual failed: ("Requests 2, releases 0, exits 1, panel open") is not equal to ("Requests 1, releases 0, exits 1, panel open")
+GuardedSwipeUITests.swift:30: error: -[PackagingUITests.GuardedSwipeUITests testTheChildBridgeAsksOnceFromTheEdgeAndFromTheMiddle] : XCTAssertEqual failed: ("Requests 2, releases 0, exits 0, panel open") is not equal to ("Requests 1, releases 0, exits 0, panel open")
+Test Case '-[PackagingUITests.GuardedSwipeUITests testTheChildBridgeAsksOnceFromTheEdgeAndFromTheMiddle]' failed (41.030 seconds).
+Test Case '-[PackagingUITests.GuardedSwipeUITests testTheChildBridgeStillAsksWhereNothingScrollsBack]' passed (29.500 seconds).
+Test Case '-[PackagingUITests.GuardedSwipeUITests testTheSameDragsWithoutABridgeLeaveAndScrollInTheSamePlaces]' passed (70.738 seconds).
+Test Case '-[PackagingUITests.GuardedSwipeUITests testTheSystemBridgeStillAsksWhereNothingScrollsBack]' passed (29.342 seconds).
+	 Executed 11 tests, with 18 failures (0 unexpected) in 410.105 (410.116) seconds
+	 Executed 11 tests, with 18 failures (0 unexpected) in 410.105 (410.117) seconds
+	 Executed 11 tests, with 18 failures (0 unexpected) in 410.105 (410.118) seconds
+
+== iOS 26.5: 4 passed, 7 failed
+GuardedSwipeUITests.swift:40: error: -[PackagingUITests.GuardedSwipeUITests testAnEdgeSwipeOverAListLeavesThroughTheChildBridgeOnce] : XCTAssertEqual failed: ("Requests 2, releases 0, exits 1, panel open") is not equal to ("Requests 1, releases 0, exits 1, panel open")
+Test Case '-[PackagingUITests.GuardedSwipeUITests testAnEdgeSwipeOverAListLeavesThroughTheChildBridgeOnce]' failed (20.439 seconds).
+GuardedSwipeUITests.swift:77: error: -[PackagingUITests.GuardedSwipeUITests testNoDragOverARowLeavesWithoutAskingTheChildBridge] : XCTAssertEqual failed: ("Requests 1, releases 0, exits 0, panel open") is not equal to ("Requests 0, releases 0, exits 0, panel open")
+GuardedSwipeUITests.swift:77: error: -[PackagingUITests.GuardedSwipeUITests testNoDragOverARowLeavesWithoutAskingTheChildBridge] : XCTAssertEqual failed: ("Requests 1, releases 0, exits 0, panel open") is not equal to ("Requests 0, releases 0, exits 0, panel open")
+GuardedSwipeUITests.swift:77: error: -[PackagingUITests.GuardedSwipeUITests testNoDragOverARowLeavesWithoutAskingTheChildBridge] : XCTAssertEqual failed: ("Requests 1, releases 0, exits 0, panel open") is not equal to ("Requests 0, releases 0, exits 0, panel open")
+GuardedSwipeUITests.swift:77: error: -[PackagingUITests.GuardedSwipeUITests testNoDragOverARowLeavesWithoutAskingTheChildBridge] : XCTAssertEqual failed: ("Requests 1, releases 0, exits 0, panel open") is not equal to ("Requests 0, releases 0, exits 0, panel open")
+Test Case '-[PackagingUITests.GuardedSwipeUITests testNoDragOverARowLeavesWithoutAskingTheChildBridge]' failed (62.462 seconds).
+GuardedSwipeUITests.swift:77: error: -[PackagingUITests.GuardedSwipeUITests testNoDragOverARowLeavesWithoutAskingTheSystemBridge] : XCTAssertEqual failed: ("Requests 1, releases 0, exits 0, panel open") is not equal to ("Requests 0, releases 0, exits 0, panel open")
+GuardedSwipeUITests.swift:77: error: -[PackagingUITests.GuardedSwipeUITests testNoDragOverARowLeavesWithoutAskingTheSystemBridge] : XCTAssertEqual failed: ("Requests 1, releases 0, exits 0, panel open") is not equal to ("Requests 0, releases 0, exits 0, panel open")
+GuardedSwipeUITests.swift:77: error: -[PackagingUITests.GuardedSwipeUITests testNoDragOverARowLeavesWithoutAskingTheSystemBridge] : XCTAssertEqual failed: ("Requests 1, releases 0, exits 0, panel open") is not equal to ("Requests 0, releases 0, exits 0, panel open")
+GuardedSwipeUITests.swift:77: error: -[PackagingUITests.GuardedSwipeUITests testNoDragOverARowLeavesWithoutAskingTheSystemBridge] : XCTAssertEqual failed: ("Requests 1, releases 0, exits 0, panel open") is not equal to ("Requests 0, releases 0, exits 0, panel open")
+Test Case '-[PackagingUITests.GuardedSwipeUITests testNoDragOverARowLeavesWithoutAskingTheSystemBridge]' failed (62.096 seconds).
+GuardedSwipeUITests.swift:16: error: -[PackagingUITests.GuardedSwipeUITests testOneEdgeSwipeOnlyClosesThePanelAndTheNextOneLeaves] : XCTAssertEqual failed: ("Requests 2, releases 0, exits 1, panel closed") is not equal to ("Requests 1, releases 0, exits 0, panel closed")
+GuardedSwipeUITests.swift:16: error: -[PackagingUITests.GuardedSwipeUITests testOneEdgeSwipeOnlyClosesThePanelAndTheNextOneLeaves] : XCTAssertTrue failed - Attributes: Application, 0x10a825900, pid: 97502, label: 'Packaging proof'
+GuardedSwipeUITests.swift:112: error: -[PackagingUITests.GuardedSwipeUITests testOneEdgeSwipeOnlyClosesThePanelAndTheNextOneLeaves] : Failed to get matching snapshot: No matches found for first query match sequence: `Descendants matching type Any` -> `Elements matching predicate '"Content" IN identifiers'`, given input App element pid: 97502
+Test Case '-[PackagingUITests.GuardedSwipeUITests testOneEdgeSwipeOnlyClosesThePanelAndTheNextOneLeaves]' failed (11.714 seconds).
+GuardedSwipeUITests.swift:61: error: -[PackagingUITests.GuardedSwipeUITests testScrollingARowBackDoesNotAskTheChildBridge] : XCTAssertEqual failed: ("Requests 1, releases 0, exits 0, panel closed") is not equal to ("Requests 0, releases 0, exits 0, panel open")
+GuardedSwipeUITests.swift:61: error: -[PackagingUITests.GuardedSwipeUITests testScrollingARowBackDoesNotAskTheChildBridge] : XCTAssertEqual failed: ("Requests 1, releases 0, exits 0, panel closed") is not equal to ("Requests 0, releases 0, exits 0, panel open")
+Test Case '-[PackagingUITests.GuardedSwipeUITests testScrollingARowBackDoesNotAskTheChildBridge]' failed (17.633 seconds).
+GuardedSwipeUITests.swift:61: error: -[PackagingUITests.GuardedSwipeUITests testScrollingARowBackDoesNotAskTheSystemBridge] : XCTAssertEqual failed: ("Requests 1, releases 1, exits 0, panel closed") is not equal to ("Requests 0, releases 0, exits 0, panel open")
+GuardedSwipeUITests.swift:61: error: -[PackagingUITests.GuardedSwipeUITests testScrollingARowBackDoesNotAskTheSystemBridge] : XCTAssertEqual failed: ("Requests 1, releases 1, exits 0, panel closed") is not equal to ("Requests 0, releases 0, exits 0, panel open")
+Test Case '-[PackagingUITests.GuardedSwipeUITests testScrollingARowBackDoesNotAskTheSystemBridge]' failed (17.734 seconds).
+Test Case '-[PackagingUITests.GuardedSwipeUITests testScrollingARowBackDoesNotLeaveAPageWithoutABridge]' passed (17.804 seconds).
+GuardedSwipeUITests.swift:27: error: -[PackagingUITests.GuardedSwipeUITests testTheChildBridgeAsksOnceFromTheEdgeAndFromTheMiddle] : XCTAssertEqual failed: ("Requests 2, releases 0, exits 1, panel open") is not equal to ("Requests 1, releases 0, exits 1, panel open")
+GuardedSwipeUITests.swift:30: error: -[PackagingUITests.GuardedSwipeUITests testTheChildBridgeAsksOnceFromTheEdgeAndFromTheMiddle] : XCTAssertEqual failed: ("Requests 2, releases 0, exits 0, panel open") is not equal to ("Requests 1, releases 0, exits 0, panel open")
+Test Case '-[PackagingUITests.GuardedSwipeUITests testTheChildBridgeAsksOnceFromTheEdgeAndFromTheMiddle]' failed (36.999 seconds).
+Test Case '-[PackagingUITests.GuardedSwipeUITests testTheChildBridgeStillAsksWhereNothingScrollsBack]' passed (25.807 seconds).
+Test Case '-[PackagingUITests.GuardedSwipeUITests testTheSameDragsWithoutABridgeLeaveAndScrollInTheSamePlaces]' passed (62.104 seconds).
+Test Case '-[PackagingUITests.GuardedSwipeUITests testTheSystemBridgeStillAsksWhereNothingScrollsBack]' passed (25.742 seconds).
+	 Executed 11 tests, with 18 failures (0 unexpected) in 360.533 (360.540) seconds
+	 Executed 11 tests, with 18 failures (0 unexpected) in 360.533 (360.540) seconds
+	 Executed 11 tests, with 18 failures (0 unexpected) in 360.533 (360.541) seconds
