@@ -26,6 +26,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -66,6 +67,7 @@ import platform.darwin.NSObject
 private val GrabberInset = 20.dp
 private const val PRESENT_RETRY_FRAMES = 120
 private const val PRESENT_ACCEPTANCE_GRACE_FRAMES = 60
+private const val CLOSE_SETTLE_FRAMES = 2
 
 @OptIn(ExperimentalForeignApi::class)
 internal fun isIos26OrLater(): Boolean =
@@ -101,10 +103,14 @@ public actual fun NativeSheet(
 ) {
     val currentOnDismissRequest = rememberUpdatedState(onDismissRequest)
     val currentEnvironment = rememberUpdatedState(environment)
+    val currentTitle = rememberUpdatedState(dismissButtonTitle)
     val hostController = LocalUIViewController.current
     val hostedContent = remember { mutableStateOf<@Composable () -> Unit>({}) }
     SideEffect { hostedContent.value = content }
-    val chrome = IosSheetChrome(dismissButtonTitle, transparent = background == NativeSheetBackground.SystemMaterial)
+    val chrome = IosSheetChrome(
+        hasDismissButton = dismissButtonTitle != null,
+        transparent = background == NativeSheetBackground.SystemMaterial,
+    )
     val presenter = remember(hostController) {
         IosSheetPresenter(
             host = hostController,
@@ -113,24 +119,36 @@ public actual fun NativeSheet(
                 createSheetContentController(
                     environment = currentEnvironment,
                     content = hostedContent,
-                    hasDismissButton = current.dismissButtonTitle != null,
+                    hasDismissButton = current.hasDismissButton,
                     transparent = current.transparent,
                 )
             },
         )
     }
     DisposableEffect(presenter) { onDispose { presenter.dispose() } }
+    SideEffect { presenter.setDismissButtonTitle(dismissButtonTitle) }
     // A replaced host needs a fresh presentation and guard, even with an unchanged detent. A sheet that
     // left with one below it needs to be asked for again, with every retry.
     LaunchedEffect(presenter, detent, chrome, presenter.timesLost) {
         presentWithRetry(
             driver = SheetPresentationDriver(retryBudget = PRESENT_RETRY_FRAMES),
-            present = { presenter.present(detent, chrome) },
+            present = {
+                // Compose can run this before the SideEffect above, and a new sheet needs its name.
+                presenter.setDismissButtonTitle(currentTitle.value)
+                presenter.present(detent, chrome)
+            },
             awaitFrame = { presenter.presentationHost.awaitRetryFrame(presenter::isTaken) },
             onGaveUp = presenter::presentationGaveUp,
         )
     }
     LaunchedEffect(presenter, dismissGuarded) { presenter.setGuarded(dismissGuarded) }
+    // A caller that accepts Close removes this call, and with it the wait.
+    LaunchedEffect(presenter, presenter.closeRequests) {
+        if (presenter.closeRequests > 0) {
+            repeat(CLOSE_SETTLE_FRAMES) { withFrameNanos { } }
+            presenter.settleClose()
+        }
+    }
 }
 
 /** [SheetHost] ends at the keyboard. With Compose's default, the whole content could also move up out of the sheet. */
@@ -197,15 +215,15 @@ internal fun SheetHost(
     }
 }
 
-/** What a sheet can change only with a new controller. */
-internal data class IosSheetChrome(val dismissButtonTitle: String? = null, val transparent: Boolean = false)
+/** What a sheet can change only with a new controller. The text of the title is not part of it. */
+internal data class IosSheetChrome(val hasDismissButton: Boolean = false, val transparent: Boolean = false)
 
 @OptIn(ExperimentalForeignApi::class)
 internal class IosSheetPresenter(
     private val host: UIViewController,
     private val onDismissedByUser: () -> Unit,
     private val controllerFactory: (IosSheetChrome) -> UIViewController,
-    dismissButtonTitle: String? = null,
+    private var dismissButtonTitle: String? = null,
     transparent: Boolean = false,
     val presentationHost: IosPresentationHost = IosPresentationHost(host),
     private val presentController: (
@@ -230,7 +248,7 @@ internal class IosSheetPresenter(
         Accepted,
     }
 
-    private var chrome = IosSheetChrome(dismissButtonTitle, transparent)
+    private var chrome = IosSheetChrome(hasDismissButton = dismissButtonTitle != null, transparent)
     private var presented: UIViewController? = null
     private var pending: PendingPresentation? = null
 
@@ -242,6 +260,10 @@ internal class IosSheetPresenter(
     private var guarded: Boolean = false
     private var dismissButton: UIBarButtonItem? = null
     private var dismissalRequested = false
+
+    /** How often Close has asked the caller to dismiss this sheet. */
+    var closeRequests: Int by mutableIntStateOf(0)
+        private set
 
     init {
         presentationHost.onNoReturn = ::presentationGaveUp
@@ -313,23 +335,24 @@ internal class IosSheetPresenter(
     fun isTaken(): Boolean = pending?.let { it.accepted || presentationHost.hasTaken(it.controller) } == true
 
     private fun createController(): UIViewController {
-        val (dismissButtonTitle, transparent) = chrome
+        val (hasDismissButton, transparent) = chrome
+        val title = dismissButtonTitle.takeIf { hasDismissButton }
         val content = controllerFactory(chrome)
-        val controller = if (dismissButtonTitle == null) content else {
+        val controller = if (title == null) content else {
             content.edgesForExtendedLayout = UIRectEdgeNone
             UINavigationController(rootViewController = content).also { navigation ->
                 if (transparent) {
                     navigation.view.backgroundColor = UIColor.clearColor
                     navigation.view.opaque = false
                 }
-                val action = UIAction.actionWithTitle(dismissButtonTitle, null, null) {
+                val action = UIAction.actionWithTitle(title, null, null) {
                     requestDismissal(navigation)
                 }
                 dismissButton = UIBarButtonItem(
                     barButtonSystemItem = UIBarButtonSystemItemClose,
                     primaryAction = action,
                 ).also { button ->
-                    button.accessibilityLabel = dismissButtonTitle
+                    button.accessibilityLabel = title
                     button.enabled = !guarded
                     content.navigationItem.leftBarButtonItem = button
                 }
@@ -434,11 +457,25 @@ internal class IosSheetPresenter(
         dismissButton?.enabled = !value && !dismissalRequested
     }
 
+    /** Names Close anew, on the open sheet or on the next one built. Without a name, the next one has no Close. */
+    fun setDismissButtonTitle(value: String?) {
+        if (value == null) return
+        dismissButtonTitle = value
+        dismissButton?.accessibilityLabel = value
+    }
+
+    /** The caller has kept the sheet after a tap on Close, so Close can ask again. */
+    fun settleClose() {
+        dismissalRequested = false
+        dismissButton?.enabled = !guarded
+    }
+
     private fun requestDismissal(controller: UIViewController) {
         val active = presented ?: pending?.controller ?: away
         if (active !== controller || guarded || dismissalRequested) return
         dismissalRequested = true
         dismissButton?.enabled = false
+        closeRequests++
         onDismissedByUser()
     }
 
@@ -469,7 +506,7 @@ internal class IosSheetPresenter(
         dismissButton?.enabled = false
         dismissButton?.primaryAction = null
         dismissButton = null
-        if (!dismissalRequested) onDismissedByUser()
+        onDismissedByUser()
     }
 }
 
