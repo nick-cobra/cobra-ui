@@ -1,0 +1,148 @@
+iPhone 18 Pro simulator, iOS 27.2. Head: 64abc936a73b235f120b1546298a1ed7f5c628d1
+
+## App-hosted FullScreenFlowTests and the UI test WITH the change
+The tests use Cobra iPhone 18 Pro 27.2 Qualification, iOS 27.2
+exit 0
+** TEST SUCCEEDED **
+Test Case '-[PackagingConsumerTests.FullScreenFlowTests testAThemeThatTheCallerSetStays]' passed (3.421 seconds).
+Test Case '-[PackagingConsumerTests.FullScreenFlowTests testStepsFollowLightAndDark]' passed (1.911 seconds).
+Test Case '-[PackagingConsumerTests.FullScreenFlowTests testStepsStayActiveAndShowNewValues]' passed (1.272 seconds).
+Test Case '-[PackagingConsumerTests.FullScreenFlowTests testTheCallersOwnLifecycleIsPassedOnUnchanged]' passed (1.165 seconds).
+Test Case '-[PackagingConsumerTests.FullScreenFlowTests testTheFlowCoversThePageAndDecidesTheStatusBar]' passed (0.687 seconds).
+Test Case '-[PackagingUITests.FullScreenFlowUITests testThePageBelowIsNeitherSeenNorReached]' passed (29.679 seconds).
+
+## App-hosted FullScreenFlowTests WITHOUT the change in IosStepSheetPresenter.kt
+The tests use Cobra iPhone 18 Pro 27.2 Qualification, iOS 27.2
+exit 65
+** TEST FAILED **
+samples/packaging/ios/Tests/PackagingConsumerTests/FullScreenFlowTests.swift:131: error: -[PackagingConsumerTests.FullScreenFlowTests testStepsFollowLightAndDark] : failed: caught error: "CancellationError()"
+samples/packaging/ios/Tests/PackagingConsumerTests/FullScreenFlowTests.swift:131: error: -[PackagingConsumerTests.FullScreenFlowTests testStepsStayActiveAndShowNewValues] : failed: caught error: "CancellationEr
+samples/packaging/ios/Tests/PackagingConsumerTests/FullScreenFlowTests.swift:15: error: -[PackagingConsumerTests.FullScreenFlowTests testStepsStayActiveAndShowNewValues] : failed - First: CREATED, value 0, dark
+samples/packaging/ios/Tests/PackagingConsumerTests/FullScreenFlowTests.swift:36: error: -[PackagingConsumerTests.FullScreenFlowTests testStepsFollowLightAndDark] : failed - First: CREATED, value 0, dark false a
+samples/packaging/ios/Tests/PackagingConsumerTests/FullScreenFlowTests.swift:66: error: -[PackagingConsumerTests.FullScreenFlowTests testTheFlowCoversThePageAndDecidesTheStatusBar] : XCTAssertNotNil failed - Th
+samples/packaging/ios/Tests/PackagingConsumerTests/FullScreenFlowTests.swift:67: error: -[PackagingConsumerTests.FullScreenFlowTests testTheFlowCoversThePageAndDecidesTheStatusBar] : XCTAssertTrue failed
+samples/packaging/ios/Tests/PackagingConsumerTests/FullScreenFlowTests.swift:69: error: -[PackagingConsumerTests.FullScreenFlowTests testTheFlowCoversThePageAndDecidesTheStatusBar] : XCTAssertEqual failed: ("ni
+samples/packaging/ios/Tests/PackagingConsumerTests/FullScreenFlowTests.swift:70: error: -[PackagingConsumerTests.FullScreenFlowTests testTheFlowCoversThePageAndDecidesTheStatusBar] : XCTAssertEqual failed: thre
+samples/packaging/ios/Tests/PackagingConsumerTests/FullScreenFlowTests.swift:70: error: -[PackagingConsumerTests.FullScreenFlowTests testTheFlowCoversThePageAndDecidesTheStatusBar] : XCTUnwrap failed: expected 
+Test Case '-[PackagingConsumerTests.FullScreenFlowTests testAThemeThatTheCallerSetStays]' passed (3.459 seconds).
+Test Case '-[PackagingConsumerTests.FullScreenFlowTests testStepsFollowLightAndDark]' failed (11.304 seconds).
+Test Case '-[PackagingConsumerTests.FullScreenFlowTests testStepsStayActiveAndShowNewValues]' failed (10.903 seconds).
+Test Case '-[PackagingConsumerTests.FullScreenFlowTests testTheCallersOwnLifecycleIsPassedOnUnchanged]' passed (1.205 seconds).
+Test Case '-[PackagingConsumerTests.FullScreenFlowTests testTheFlowCoversThePageAndDecidesTheStatusBar]' failed (0.699 seconds).
+The tests use Cobra iPhone 18 Pro 27.2 Qualification, iOS 27.2
+
+[exited with code 0]
+
+## The UI test at this head
+Test Case '-[PackagingUITests.FullScreenFlowUITests testThePageBelowIsNeitherSeenNorReached]' passed (30.396 seconds).
+** TEST SUCCEEDED **
+
+## The system switched while the flow is open, app launched normally: colour of a pixel in the step
+with the change: flow 0 [('light', (247, 242, 250), (0, 0, 0), (247, 242, 250)), ('dark', (29, 27, 32), (29, 27, 32), (255, 255, 255)), ('light', (247, 242, 250), (0, 0, 0), (247, 242, 250))]
+without: flow 0 [('light', (247, 242, 250), (0, 0, 0), (247, 242, 250)), ('dark', (247, 242, 250), (0, 0, 0), (247, 242, 250)), ('light', (247, 242, 250), (0, 0, 0), (247, 242, 250))]
+
+Every run below is of an earlier commit of this branch. Since then only the new tests and the sample page they use have changed.
+
+## All app-hosted tests, before main was merged
+	 Executed 122 tests, with 2 tests skipped and 0 failures (0 unexpected) in 1316.035 (1316.131) seconds
+	 Executed 122 tests, with 2 tests skipped and 0 failures (0 unexpected) in 1316.035 (1316.133) seconds
+** TEST SUCCEEDED **
+passed: 120
+
+## All UI tests, before main was merged
+	 Executed 79 tests, with 1 test skipped and 0 failures (0 unexpected) in 3238.923 (3239.031) seconds
+	 Executed 79 tests, with 1 test skipped and 0 failures (0 unexpected) in 3238.923 (3239.033) seconds
+** TEST SUCCEEDED **
+Test Case '-[PackagingUITests.PackagingGlassTrialTests testEarlierVersionsHaveNoEntry]' skipped (11.832 seconds).
+
+## With main merged: FullScreenFlowTests, FullScreenFlowUITests, QuickBackTests, StackedDismissalTests
+Test Case '-[PackagingConsumerTests.FullScreenFlowTests testAThemeThatTheCallerSetStays]' passed (3.442 seconds).
+Test Case '-[PackagingConsumerTests.FullScreenFlowTests testStepsFollowLightAndDark]' passed (1.918 seconds).
+Test Case '-[PackagingConsumerTests.FullScreenFlowTests testStepsStayActiveAndShowNewValues]' passed (1.277 seconds).
+Test Case '-[PackagingConsumerTests.FullScreenFlowTests testTheCallersOwnLifecycleIsPassedOnUnchanged]' passed (1.176 seconds).
+Test Case '-[PackagingConsumerTests.FullScreenFlowTests testTheFlowCoversThePageAndDecidesTheStatusBar]' passed (0.664 seconds).
+	 Executed 5 tests, with 0 failures (0 unexpected) in 8.477 (8.484) seconds
+Test Case '-[PackagingConsumerTests.QuickBackTests testAReplacedRegistryAsksItsOwnGuardOnTheLowerPage]' passed (0.667 seconds).
+Test Case '-[PackagingConsumerTests.QuickBackTests testAReplacedRegistryNeverLeavesAPageBelowOneWithoutABridgeWithoutAnAction]' passed (1.697 seconds).
+Test Case '-[PackagingConsumerTests.QuickBackTests testAReplacedRegistryNeverLeavesTheLowerPageWithoutAnAction]' passed (0.632 seconds).
+Test Case '-[PackagingConsumerTests.QuickBackTests testBackDoesNothingOnALowerPageUntilItsOwnBridgeHasTheNewRegistry]' passed (0.875 seconds).
+Test Case '-[PackagingConsumerTests.QuickBackTests testThreeQuickPopsCommitEachEntryThatLeft]' passed (1.657 seconds).
+Test Case '-[PackagingConsumerTests.QuickBackTests testTwoQuickPopsCommitEachEntryThatLeft]' passed (1.105 seconds).
+	 Executed 6 tests, with 0 failures (0 unexpected) in 6.633 (6.637) seconds
+Test Case '-[PackagingConsumerTests.StackedDismissalTests testAChangedAlertWaitsWhileUIKitIsSlowToDetachTheSheetOverIt]' passed (16.184 seconds).
+Test Case '-[PackagingConsumerTests.StackedDismissalTests testAFlowThatChangesToFullScreenKeepsItsPlace]' passed (45.586 seconds).
+Test Case '-[PackagingConsumerTests.StackedDismissalTests testAFullScreenFlowOpenedWhenTheLowerSheetClosesGoesOverTheSheetThatReturns]' passed (5.007 seconds).
+Test Case '-[PackagingConsumerTests.StackedDismissalTests testAlertsAndSheetsStillOpenAfterSeveralHaveReturned]' passed (30.950 seconds).
+Test Case '-[PackagingConsumerTests.StackedDismissalTests testAnAlertOpenedAsAnArrivingStepSheetClosesIsPresentedOnce]' passed (7.779 seconds).
+Test Case '-[PackagingConsumerTests.StackedDismissalTests testANewHeightOfAFlowThatIsAwayIsNotGivenToTheSheetAroundItsScreen]' passed (3.940 seconds).
+Test Case '-[PackagingConsumerTests.StackedDismissalTests testAPageThatLeavesTheWindowWhileItsSheetsReturnHoldsUpTheNextOneOnlyUntilThen]' passed (24.485 seconds).
+Test Case '-[PackagingConsumerTests.StackedDismissalTests testASheetIsReportedAsClosedWhenTheDismissalDoesNotEnd]' passed (51.374 seconds).
+Test Case '-[PackagingConsumerTests.StackedDismissalTests testASheetKeepsItsTextWhileUIKitIsSlowToDetachIt]' passed (35.490 seconds).
+Test Case '-[PackagingConsumerTests.StackedDismissalTests testASheetOpenedAsAnArrivingStepSheetClosesIsPresentedOnce]' passed (16.645 seconds).
+Test Case '-[PackagingConsumerTests.StackedDismissalTests testASheetOpenedAsAnArrivingStepSheetLeavesCompositionIsPresentedOnce]' passed (16.883 seconds).
+Test Case '-[PackagingConsumerTests.StackedDismissalTests testASheetReturnsAfterADismissalThatTakesLong]' passed (15.926 seconds).
+Test Case '-[PackagingConsumerTests.StackedDismissalTests testASheetReturnsWhenTheOneBelowItTakesLongerThanTheRetriesToArrive]' passed (34.449 seconds).
+Test Case '-[PackagingConsumerTests.StackedDismissalTests testASheetThatCannotReturnIsReportedAndHoldsNothingUp]' passed (28.454 seconds).
+Test Case '-[PackagingConsumerTests.StackedDismissalTests testAStepAddedWhileTheStepSheetIsAwayIsThereWhenItReturns]' passed (4.565 seconds).
+Test Case '-[PackagingConsumerTests.StackedDismissalTests testChangingAnAlertThatHasJustReturnedKeepsItsPlace]' passed (25.956 seconds).
+Test Case '-[PackagingConsumerTests.StackedDismissalTests testChangingASheetKeepsItsPlaceBelowWhatIsOverIt]' passed (66.527 seconds).
+Test Case '-[PackagingConsumerTests.StackedDismissalTests testChangingASheetTwiceWhileAnotherArrivesKeepsItsPlace]' passed (9.746 seconds).
+Test Case '-[PackagingConsumerTests.StackedDismissalTests testChangingTheAlertBelowKeepsTheSheetAndItsText]' passed (9.697 seconds).
+Test Case '-[PackagingConsumerTests.StackedDismissalTests testChangingTheLowerAlertKeepsBoth]' passed (8.467 seconds).
+Test Case '-[PackagingConsumerTests.StackedDismissalTests testClosingAnAlertBelowAnotherAlertKeepsTheSheetOverBoth]' passed (31.704 seconds).
+Test Case '-[PackagingConsumerTests.StackedDismissalTests testClosingASheetDoesNotPresentASheetInsideItAgain]' passed (34.950 seconds).
+Test Case '-[PackagingConsumerTests.StackedDismissalTests testClosingASheetWithItsAlertKeepsTheSheetOverThatAlert]' passed (10.780 seconds).
+Test Case '-[PackagingConsumerTests.StackedDismissalTests testClosingAStepSheetThatIsAwayKeepsTheOrderOfTheOthers]' passed (9.090 seconds).
+Test Case '-[PackagingConsumerTests.StackedDismissalTests testClosingBelowAnAlertAndAFullScreenFlowKeepsBothInTheirOrder]' passed (5.846 seconds).
+Test Case '-[PackagingConsumerTests.StackedDismissalTests testClosingBelowAnAlertBetweenTwoSheetsKeepsAll]' passed (8.052 seconds).
+Test Case '-[PackagingConsumerTests.StackedDismissalTests testClosingBelowAnAlertKeepsTheSheetOverIt]' passed (12.254 seconds).
+Test Case '-[PackagingConsumerTests.StackedDismissalTests testClosingBelowASheetAndAFullScreenFlowKeepsBothInTheirOrder]' passed (12.339 seconds).
+Test Case '-[PackagingConsumerTests.StackedDismissalTests testClosingBothAlertsLeavesNone]' passed (12.998 seconds).
+Test Case '-[PackagingConsumerTests.StackedDismissalTests testClosingBothSheetsLeavesNeither]' passed (89.498 seconds).
+Test Case '-[PackagingConsumerTests.StackedDismissalTests testClosingTheAlertBelowKeepsTheSheetAndItsText]' passed (9.851 seconds).
+Test Case '-[PackagingConsumerTests.StackedDismissalTests testClosingTheAlertBelowTwoSheetsKeepsBoth]' passed (6.146 seconds).
+Test Case '-[PackagingConsumerTests.StackedDismissalTests testClosingTheLowerAlertOfAnotherScreenPresentsTheUpperOneAgainOnce]' passed (4.044 seconds).
+Test Case '-[PackagingConsumerTests.StackedDismissalTests testClosingTheLowerAlertPresentsTheUpperOneAgainOnce]' passed (4.491 seconds).
+Test Case '-[PackagingConsumerTests.StackedDismissalTests testClosingTheLowerAlertWhileTheUpperOneIsAppearingKeepsTheUpperOne]' passed (3.448 seconds).
+Test Case '-[PackagingConsumerTests.StackedDismissalTests testClosingTheLowerAlertWhileTheUpperOneIsLeavingLeavesNone]' passed (3.425 seconds).
+Test Case '-[PackagingConsumerTests.StackedDismissalTests testClosingTheLowerSheetKeepsTheStepSheetAndItsStep]' passed (30.045 seconds).
+Test Case '-[PackagingConsumerTests.StackedDismissalTests testClosingTheLowerSheetKeepsTheUpperSheetAndItsText]' passed (9.888 seconds).
+Test Case '-[PackagingConsumerTests.StackedDismissalTests testClosingTheLowerTwoOfThreeKeepsTheSheetOverBoth]' passed (67.453 seconds).
+Test Case '-[PackagingConsumerTests.StackedDismissalTests testClosingTheLowestOfThreeKeepsBothOthers]' passed (18.558 seconds).
+Test Case '-[PackagingConsumerTests.StackedDismissalTests testClosingTheMiddleOfThreeKeepsTheLowestAndTheUppermost]' passed (5.577 seconds).
+Test Case '-[PackagingConsumerTests.StackedDismissalTests testClosingTheUpperAlertLeavesTheLowerOneWhereItIs]' passed (3.421 seconds).
+Test Case '-[PackagingConsumerTests.StackedDismissalTests testClosingTheUpperSheetWhileItIsAwayLeavesNone]' passed (26.962 seconds).
+Test Case '-[PackagingConsumerTests.StackedDismissalTests testClosingTheUpperSheetWhileItReturnsLeavesNone]' passed (17.363 seconds).
+Test Case '-[PackagingConsumerTests.StackedDismissalTests testDismissingAStepSheetPresentsAnAlertOfTheScreenBelowAgainOnce]' passed (4.188 seconds).
+Test Case '-[PackagingConsumerTests.StackedDismissalTests testDismissingAStepSheetWithItsAlertLeavesNeither]' passed (3.323 seconds).
+Test Case '-[PackagingConsumerTests.StackedDismissalTests testRemovingASheetDoesNotPresentAnAlertInsideItAgain]' passed (3.201 seconds).
+Test Case '-[PackagingConsumerTests.StackedDismissalTests testRemovingASheetPresentsAnAlertOfTheScreenBelowAgainOnce]' passed (4.085 seconds).
+Test Case '-[PackagingConsumerTests.StackedDismissalTests testRemovingASheetWhileItsAlertIsAppearingLeavesNeither]' passed (3.104 seconds).
+Test Case '-[PackagingConsumerTests.StackedDismissalTests testRemovingASheetWhileItsAlertIsLeavingLeavesNeither]' passed (7.228 seconds).
+Test Case '-[PackagingConsumerTests.StackedDismissalTests testRemovingASheetWithItsAlertLeavesNeither]' passed (3.178 seconds).
+Test Case '-[PackagingConsumerTests.StackedDismissalTests testRemovingOnlyTheAlertLeavesItsSheet]' passed (3.632 seconds).
+Test Case '-[PackagingConsumerTests.StackedDismissalTests testSheetsOfATabThatWasLeftReturnBeforeWhatOpensInTheNextTab]' passed (6.639 seconds).
+Test Case '-[PackagingConsumerTests.StackedDismissalTests testWhatOpensFromAPageInNoWindowWaitsForThatPageAndHoldsUpNothing]' passed (13.425 seconds).
+Test Case '-[PackagingConsumerTests.StackedDismissalTests testWhatOpensFromAScreenUnderAFullScreenFlowGoesOverIt]' passed (7.632 seconds).
+Test Case '-[PackagingConsumerTests.StackedDismissalTests testWhatOpensWhileAFlowArrivesGoesOverIt]' passed (107.457 seconds).
+Test Case '-[PackagingConsumerTests.StackedDismissalTests testWhatOpensWhileAFullScreenFlowReturnsGoesOverItInTurn]' passed (48.895 seconds).
+	 Executed 57 tests, with 0 failures (0 unexpected) in 1112.283 (1112.317) seconds
+	 Executed 68 tests, with 0 failures (0 unexpected) in 1127.393 (1127.440) seconds
+	 Executed 68 tests, with 0 failures (0 unexpected) in 1127.393 (1127.441) seconds
+Test Case '-[PackagingUITests.FullScreenFlowUITests testThePageBelowIsNeitherSeenNorReached]' passed (25.765 seconds).
+	 Executed 1 test, with 0 failures (0 unexpected) in 25.765 (25.771) seconds
+	 Executed 1 test, with 0 failures (0 unexpected) in 25.765 (25.772) seconds
+	 Executed 1 test, with 0 failures (0 unexpected) in 25.765 (25.774) seconds
+** TEST SUCCEEDED **
+
+## With main merged: Kotlin iOS tests of cobra-ui, through run_ios_tests.py
+429 ran, 0 failed
+BUILD SUCCESSFUL in 7m 14s
+
+## accessibilityViewIsModal of the container that UIKit makes for a presentation, once accessibility runs. Set by UIKit, not by the library
+(copied from the output of a throwaway test; the log itself was overwritten by a later run)
+fullScreen:     container UITransitionView modal=true, holds the page: no. The page has left the window
+overFullScreen: container UITransitionView modal=true, holds the page: no. The page is in the UITransitionView beside it
+pageSheet:      container UITransitionView modal=true, holds the page: no. The page is in the UITransitionView beside it
+alert:          container UITransitionView modal=true, holds the page: no. The page is in the UITransitionView beside it
+Before accessibility runs, all of them are modal=false.
