@@ -752,19 +752,17 @@ when nothing there answers it. An open search closes first, as without a bridge.
 without a bridge keep UIKit's answer, and so do the root of a stack and a screen whose
 bridge was removed or retired.
 
-A screen with either bridge has no history menu. UIKit's list of earlier screens,
-which opens when Back is held, leaves without asking the bridge. Holding Back and
-lifting the finger therefore does what a tap does: the bridge asks once. This also
-holds while leaving is allowed, so Back behaves the same before and after the first
-change. The button keeps its look, title and label, and a `backBarButtonItem` of the
-app is not touched. The menu is back on screens without a bridge, and after the bridge
-is removed or retired. The menu is turned off as each touch starts, so an input that
-opens it without a touch is not covered.
-
-**Give a screen that opens above unsaved work its own bridge.** Without one it has the
-menu, which also lists the screens below the guarded one. Choosing one of those removes
-the guarded screen without asking its bridge, and `CobraNavigationHost` reports no
-outcome for that move. Choosing the guarded screen itself is safe.
+A screen with either bridge has no history menu, and neither has any screen above it in
+the same stack. UIKit's list of earlier screens, which opens when Back is held, leaves
+without asking the bridge, and from a screen above it also removes the guarded screen.
+Holding Back and lifting the finger therefore does what a tap does. On the guarded screen
+the bridge asks once. On a screen above it, Back goes back one screen, and that screen
+needs no bridge of its own for this. This also holds while leaving is allowed, so Back
+behaves the same before and after the first change. The button keeps its look, title and
+label, and a `backBarButtonItem` of the app is not touched. The menu is there on screens
+below the guarded one and in a stack without a bridge. It is back on every screen after
+the bridge is removed or retired. The menu is turned off as each touch starts, so an
+input that opens it without a touch is not covered.
 
 From iOS 26, a Back swipe can start anywhere on the page. On a page with either
 bridge, a drag that scrolls a horizontal `UIScrollView` back towards its start belongs to

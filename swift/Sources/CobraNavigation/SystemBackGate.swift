@@ -468,10 +468,7 @@ public final class CobraSystemBackGate: NSObject, UIGestureRecognizerDelegate {
     private func installBackAction(on navigationOwner: UIViewController) {
         guard #available(iOS 16.0, *) else { return }
         if let bar = navigationController?.navigationBar {
-            historyList.keepOff(in: bar) { [weak self] in
-                guard let self, let owner = self.navigationOwner else { return false }
-                return self.isCurrent(owner) && !self.invalidationRequested
-            }
+            historyList.keepOff(in: bar) { [weak self] in self?.guardsAPageInTheStack == true }
         }
         if let installedBackAction = installedBackActions.object(forKey: navigationOwner),
            navigationOwner.navigationItem.backAction === installedBackAction {
@@ -489,6 +486,13 @@ public final class CobraSystemBackGate: NSObject, UIGestureRecognizerDelegate {
         navigationOwner.navigationItem.backAction = action
         // UINavigationItem copies the action; compare the installed instance on later updates.
         installedBackActions.setObject(navigationOwner.navigationItem.backAction, forKey: navigationOwner)
+    }
+
+    /// On a page above a guarded one, UIKit's list would remove the guarded page without asking.
+    private var guardsAPageInTheStack: Bool {
+        navigationController?.viewControllers.contains { page in
+            installedBackActions.object(forKey: page) != nil && !(invalidationRequested && page === navigationOwner)
+        } == true
     }
 
     /// Leaves an action that something else installed later.
@@ -683,8 +687,8 @@ public final class CobraSystemBackGate: NSObject, UIGestureRecognizerDelegate {
         if let route {
             systemPopPermit?.clearVeto(for: route)
         }
-        historyList.stop()
         removeBackAction(from: navigationOwner)
+        if !guardsAPageInTheStack { historyList.stop() }
         route = nil
         bridgeLifetime = nil
         navigationOwner = nil
