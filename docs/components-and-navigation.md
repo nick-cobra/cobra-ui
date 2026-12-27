@@ -760,11 +760,12 @@ the guarded screen without asking its bridge, and `CobraNavigationHost` reports 
 outcome for that move. Choosing the guarded screen itself is safe.
 
 From iOS 26, a Back swipe can start anywhere on the page. On a page with either
-bridge, a horizontal `UIScrollView` that is scrolled away from its start keeps its own
-drag: the row scrolls and the bridge does not ask. A swipe that starts within 24 points
-of the leading edge still asks, and so does a swipe over a row that is already at its
-start. UIKit's own edge area is narrower than that, and over a scrolled row a finger that
-moves at once does not start its edge swipe. The row can therefore still scroll after the
+bridge, a drag that scrolls a horizontal `UIScrollView` back towards its start belongs to
+the row, if it starts more than 24 points from the leading edge: the row scrolls and the
+bridge does not ask. A swipe that starts within those 24 points still asks, and so does a
+swipe over a row that is already at its start. On the simulators tested (iOS 26.5 and 27.0)
+UIKit's own edge area is narrower than that, and over a scrolled row a finger that moves
+at once does not start its edge swipe. The row can therefore still scroll after the
 bridge has allowed the exit, as it does without a bridge. The bridge cannot recognise a
 horizontal list drawn by Compose, because it is not a `UIScrollView`. A drag that scrolls
 such a list back still asks.
