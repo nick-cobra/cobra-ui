@@ -39,6 +39,9 @@ final class PackagingWindowScene: UIResponder, UIWindowSceneDelegate {
             return guarded.controller
         }
         let arguments = ProcessInfo.processInfo.arguments
+        if arguments.contains("--full-screen-flow") {
+            return makeFullScreenFlow()
+        }
         if let form = arguments.firstIndex(of: "--keyboard-form") {
             return KeyboardFormsKt.createKeyboardForm(
                 container: arguments[form + 1],

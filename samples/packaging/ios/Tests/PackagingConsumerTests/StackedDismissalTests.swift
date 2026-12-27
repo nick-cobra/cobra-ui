@@ -322,7 +322,6 @@ final class StackedDismissalTests: XCTestCase {
     /// UIKit still attaches a sheet to the alert below it for some frames after that has left. Here it is 3 seconds.
     /// Compose forgets a page that belongs to no window for that long.
     func testASheetKeepsItsTextWhileUIKitIsSlowToDetachIt() async throws {
-        // The third stays under a full-screen flow, which has taken the screen of "Over" out of the window.
         // In the last, "Nested" is inside "Over", and both are detached late.
         for names in [["Lower", "Over"], ["Lower", "Flow"], ["Flow", "Lower", "Over"], ["Lower", "Over", "Nested"]] {
             let upper = names[names.count - 1]
@@ -451,7 +450,7 @@ final class StackedDismissalTests: XCTestCase {
     }
 
     func testClosingBelowASheetAndAFullScreenFlowKeepsBothInTheirOrder() async throws {
-        // The one composed first asks first. A full-screen flow takes the screen of all others out of the window.
+        // The one composed first asks first.
         for screen in [["Sheet", "Flow", "Over"], ["Sheet", "Over", "Flow"]] {
             try await keepsSheets(
                 ["Over", "Flow"], of: ["Sheet", "Over", "Flow"], composed: screen, leaving: ["Over", "Flow"], fullScreen: true
@@ -615,7 +614,7 @@ final class StackedDismissalTests: XCTestCase {
                 probe.flowIsFullScreen = true
                 probe.open.remove("Sheet")
                 let left = names.filter { $0 != "Sheet" }
-                try await eventually { self.presented.contains { $0.modalPresentationStyle == .fullScreen } }
+                try await eventually { self.presented.contains { $0.modalPresentationStyle == .overFullScreen } }
                 try await settles(left)
                 XCTAssertEqual(presented.map(name), left, "\(screen)")
                 XCTAssertTrue(presented.contains { $0 === over }, "The same sheet returns, \(screen)")
@@ -922,13 +921,11 @@ final class StackedDismissalTests: XCTestCase {
     }
 
     private var onScreen: [String] {
-        presented.enumerated().map { index, controller in
-            // What is under a full-screen flow has no window until that closes.
-            let covered = presented.dropFirst(index + 1).contains { $0.modalPresentationStyle == .fullScreen }
+        presented.map { controller in
             var state = ""
             if controller.isBeingPresented { state += " arriving" }
             if controller.isBeingDismissed { state += " leaving" }
-            if controller.viewIfLoaded?.window == nil, !covered { state += " without a window" }
+            if controller.viewIfLoaded?.window == nil { state += " without a window" }
             return name(controller) + state
         }.sorted()
     }

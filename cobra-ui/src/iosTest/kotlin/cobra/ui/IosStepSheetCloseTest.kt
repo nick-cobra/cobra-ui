@@ -1,7 +1,7 @@
 package cobra.ui
 
 import kotlinx.cinterop.ExperimentalForeignApi
-import platform.UIKit.UIModalPresentationFullScreen
+import platform.UIKit.UIModalPresentationOverFullScreen
 import platform.UIKit.UISheetPresentationControllerDetentIdentifierLarge
 import platform.UIKit.UISheetPresentationControllerDetentIdentifierMedium
 import platform.UIKit.UISheetPresentationControllerDetent
@@ -30,7 +30,7 @@ class IosStepSheetCloseTest {
         assertTrue(sheet.closeItem.enabled)
         assertNull(sheet.root.navigationItem.rightBarButtonItem)
         assertNull(sheet.root.navigationItem.title)
-        assertNotEquals(UIModalPresentationFullScreen, sheet.navigation.modalPresentationStyle)
+        assertNotEquals(UIModalPresentationOverFullScreen, sheet.navigation.modalPresentationStyle)
         val presentation = assertNotNull(sheet.navigation.sheetPresentationController)
         assertTrue(presentation.prefersGrabberVisible)
         assertEquals(

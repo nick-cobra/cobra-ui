@@ -8,7 +8,7 @@ import platform.Foundation.NSDate
 import platform.Foundation.NSRunLoop
 import platform.Foundation.dateWithTimeIntervalSinceNow
 import platform.Foundation.runUntilDate
-import platform.UIKit.UIModalPresentationFullScreen
+import platform.UIKit.UIModalPresentationOverFullScreen
 import platform.UIKit.UINavigationController
 import platform.UIKit.UIViewController
 import platform.UIKit.modalInPresentation
@@ -81,7 +81,7 @@ class IosStepSheetCompletionTest {
         sheet.driver.completeDismissals()
         assertTrue(sheet.presenter.present())
         assertNotEquals(first, sheet.navigation)
-        assertEquals(UIModalPresentationFullScreen, sheet.navigation.modalPresentationStyle)
+        assertEquals(UIModalPresentationOverFullScreen, sheet.navigation.modalPresentationStyle)
         sheet.systemDidDismiss(first)
         assertEquals(emptyList(), sheet.events)
     }
@@ -384,12 +384,12 @@ class IosStepSheetCompletionTest {
 
     @Test
     fun aDeclinedSheetSwitchedToFullScreenIsReplacedOnce() {
-        assertEquals(UIModalPresentationFullScreen, replacedByFullScreen().navigation.modalPresentationStyle)
+        assertEquals(UIModalPresentationOverFullScreen, replacedByFullScreen().navigation.modalPresentationStyle)
     }
 
     @Test
     fun aDeclinedFullScreenSwitchedToASheetIsReplacedOnce() {
-        assertNotEquals(UIModalPresentationFullScreen, replacedBySheet().navigation.modalPresentationStyle)
+        assertNotEquals(UIModalPresentationOverFullScreen, replacedBySheet().navigation.modalPresentationStyle)
     }
 
     @Test
