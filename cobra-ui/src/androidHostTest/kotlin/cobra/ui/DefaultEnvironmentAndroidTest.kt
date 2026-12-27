@@ -148,19 +148,25 @@ class DefaultEnvironmentAndroidTest {
     fun typedTextStaysWhenTheThemeChanges() {
         for ((theme, around) in themes) for ((surface, show) in surfaces) runComposeUiTest {
             dark = false
+            primary = Color(0xFF008577)
             var background: Color? = null
+            var button: Color? = null
             setContent {
                 System {
                     around {
                         show {
                             var text by remember { mutableStateOf("") }
                             background = MaterialTheme.colorScheme.background
+                            button = MaterialTheme.colorScheme.primary
                             BasicTextField(text, { text = it }, Modifier.testTag("field"))
                         }
                     }
                 }
             }
             onNodeWithTag("field").performTextInput("typed")
+            runOnIdle { primary = Color(0xFFFF9800) }
+            onNodeWithText("typed").assertExists("$surface in $theme")
+            assertEquals(Color(0xFFFF9800), button, "$surface in $theme has the new colour")
             runOnIdle { dark = true }
             onNodeWithText("typed").assertExists("$surface in $theme")
             assertEquals(true, background!!.luminance() < 0.5f, "$surface in $theme is dark")
