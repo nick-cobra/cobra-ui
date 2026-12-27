@@ -1,4 +1,6 @@
-# Tests (#96), commit b3f362c0e69b30bf3ee932cc9648ad8e0186d2e5
+# Tests (#96)
+
+The iOS results are for commit b3f362c0e69b30bf3ee932cc9648ad8e0186d2e5. The Android results are for d6c253918fbb86e6db094b425aa9b2f61c774e31, which differs from it only in DefaultEnvironmentAndroidTest.kt.
 
 **Android**, all host tests of cobra-ui and checkKotlinAbi: 317 tests, 0 failed. DefaultEnvironmentAndroidTest is 3 of them; two of these go through 3 themes and 3 surfaces.
 
@@ -30,7 +32,7 @@ Test Case '-[PackagingUITests.ThemedSheetUITests testAnOpenStepFollowsThePagesTh
 
 ## A sheet that stopped drawing, once
 
-An earlier run of the same app tests on this same commit failed: 5 passed, and testAnOpenSheetFollowsThePagesThemeAndKeepsTypedText failed ("sheet in cobra"). `frames/one-freeze.png` has its pictures over 10.7 seconds. After the first typed letter the content of the sheet drew nothing new. It still took a tap: the page and the keyboard went dark. The computer was also building and testing other things.
+An earlier run of the same app tests on b3f362c failed: 5 passed, and testAnOpenSheetFollowsThePagesThemeAndKeepsTypedText failed ("sheet in cobra"). `frames/one-freeze.png` has its pictures over 10.7 seconds. After the first typed letter the content of the sheet drew nothing new. It still took a tap: the page and the keyboard went dark. The computer was also building and testing other things.
 
 The cause is not known. The same steps (type, change to dark, look for 6 seconds), half without an environment and half with one:
 
