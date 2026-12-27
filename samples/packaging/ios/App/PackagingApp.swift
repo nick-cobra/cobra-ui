@@ -54,6 +54,11 @@ final class PackagingWindowScene: UIResponder, UIWindowSceneDelegate {
             retireContent = guarded.retire
             return guarded.controller
         }
+        if ProcessInfo.processInfo.arguments.contains(QuickBackScene.launchArgument) {
+            let quick = QuickBackScene()
+            retireContent = quick.retire
+            return quick.controller
+        }
         let content = PackagingScene()
         retireContent = content.retire
         return content.makeShellController()

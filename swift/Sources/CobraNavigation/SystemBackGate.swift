@@ -205,8 +205,8 @@ public final class CobraSystemBackGate: NSObject, UIGestureRecognizerDelegate {
     private var requestOuterPop: ((String?) -> Bool)?
     private var systemPopPermit: CobraSystemPopPermit?
     private var onAuthorisedBackButtonPop: (() -> Void)?
-    private weak var installedBackActionOwner: UIViewController?
-    private var installedBackAction: UIAction?
+    /// The action this gate installed on each page. A page below keeps its own while another one is on top.
+    private let installedBackActions = NSMapTable<UIViewController, UIAction>.weakToStrongObjects()
     private let historyList = CobraBackHistoryList()
     private var leadingEdgeGate: UIScreenEdgePanGestureRecognizer?
     private var contentGate: CobraSystemContentPopGate?
@@ -258,9 +258,14 @@ public final class CobraSystemBackGate: NSObject, UIGestureRecognizerDelegate {
         self.systemPopPermit = systemPopPermit
         self.onAuthorisedBackButtonPop = onAuthorisedBackButtonPop
         installGesturesIfNeeded()
-        installBackAction(on: navigationOwner)
-        if let bar = navigationController?.navigationBar, let installedBackAction {
-            CobraBackEscape.run(installedBackAction, for: bar)
+        guardBack(on: navigationOwner)
+    }
+
+    /// Back and VoiceOver's escape gesture both run this gate's action while the page is on top.
+    private func guardBack(on page: UIViewController) {
+        installBackAction(on: page)
+        if let bar = navigationController?.navigationBar, let action = installedBackActions.object(forKey: page) {
+            CobraBackEscape.run(action, for: bar)
         }
     }
 
@@ -280,8 +285,16 @@ public final class CobraSystemBackGate: NSObject, UIGestureRecognizerDelegate {
 
     /// Permanently retire a host scope, including an in-flight interactive permit.
     public func retire() {
+        retire(replacedBy: nil)
+    }
+
+    /// Pages get an action of the replacement, which does nothing until their own bridge configures it.
+    /// Only a configured page that is still on top gets none: its bridge can install the next action itself.
+    func retire(replacedBy replacement: CobraSystemBackGateRegistry?) {
         guard !retired else { return }
         retired = true
+        let successor = navigationController.flatMap { replacement?.gate(for: $0) }
+        let configuredPageOnTop = navigationOwner.flatMap { $0 === navigationController?.topViewController ? $0 : nil }
         revokeActivePermit()
         if let route { systemPopPermit?.clearVeto(for: route) }
         route = nil
@@ -294,7 +307,10 @@ public final class CobraSystemBackGate: NSObject, UIGestureRecognizerDelegate {
         activeSystemPopGestureID = nil
         invalidationRequested = false
         invalidationBridgeLifetime = nil
-        removeBackAction()
+        historyList.stop()
+        for page in installedBackActions.keyEnumerator().allObjects.compactMap({ $0 as? UIViewController }) {
+            if removeBackAction(from: page), page !== configuredPageOnTop { successor?.guardBack(on: page) }
+        }
         for recogniser in uniqueGestures([edgeSystemPopGesture, contentSystemPopGesture]) {
             recogniser.removeTarget(self, action: #selector(systemPopGestureDidChange(_:)))
         }
@@ -452,13 +468,9 @@ public final class CobraSystemBackGate: NSObject, UIGestureRecognizerDelegate {
     private func installBackAction(on navigationOwner: UIViewController) {
         guard #available(iOS 16.0, *) else { return }
         if let bar = navigationController?.navigationBar {
-            historyList.keepOff(in: bar) { [weak self] in
-                guard let self, let owner = self.navigationOwner else { return false }
-                return self.isCurrent(owner) && !self.invalidationRequested
-            }
+            historyList.keepOff(in: bar) { [weak self] in self?.guardsAPageInTheStack == true }
         }
-        if installedBackActionOwner === navigationOwner,
-           let installedBackAction,
+        if let installedBackAction = installedBackActions.object(forKey: navigationOwner),
            navigationOwner.navigationItem.backAction === installedBackAction {
             return
         }
@@ -471,21 +483,26 @@ public final class CobraSystemBackGate: NSObject, UIGestureRecognizerDelegate {
             else { return }
             self.onAuthorisedBackButtonPop?()
         }
-        installedBackActionOwner = navigationOwner
         navigationOwner.navigationItem.backAction = action
         // UINavigationItem copies the action; compare the installed instance on later updates.
-        installedBackAction = navigationOwner.navigationItem.backAction
+        installedBackActions.setObject(navigationOwner.navigationItem.backAction, forKey: navigationOwner)
     }
 
-    private func removeBackAction() {
-        historyList.stop()
-        if let owner = installedBackActionOwner,
-           let action = installedBackAction,
-           owner.navigationItem.backAction === action {
-            owner.navigationItem.backAction = nil
-        }
-        installedBackActionOwner = nil
-        installedBackAction = nil
+    /// On a page above a guarded one, UIKit's list would remove the guarded page without asking.
+    private var guardsAPageInTheStack: Bool {
+        navigationController?.viewControllers.contains { page in
+            installedBackActions.object(forKey: page) != nil && !(invalidationRequested && page === navigationOwner)
+        } == true
+    }
+
+    /// Leaves an action that something else installed later.
+    @discardableResult
+    private func removeBackAction(from page: UIViewController?) -> Bool {
+        guard let page, let action = installedBackActions.object(forKey: page) else { return false }
+        installedBackActions.removeObject(forKey: page)
+        guard page.navigationItem.backAction === action else { return false }
+        page.navigationItem.backAction = nil
+        return true
     }
 
     public func gestureRecognizerShouldBegin(_ gestureRecognizer: UIGestureRecognizer) -> Bool {
@@ -670,7 +687,8 @@ public final class CobraSystemBackGate: NSObject, UIGestureRecognizerDelegate {
         if let route {
             systemPopPermit?.clearVeto(for: route)
         }
-        removeBackAction()
+        removeBackAction(from: navigationOwner)
+        if !guardsAPageInTheStack { historyList.stop() }
         route = nil
         bridgeLifetime = nil
         navigationOwner = nil

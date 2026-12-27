@@ -5,6 +5,36 @@
 	objectVersion = 56;
 	archiveVersion = 1;
 	objects = {
+		584200000000000000000250 = {
+			path = "App/QuickBack.swift";
+			isa = PBXFileReference;
+			lastKnownFileType = sourcecode.swift;
+			sourceTree = "<group>";
+		};
+		584200000000000000000251 = {
+			isa = PBXBuildFile;
+			fileRef = 584200000000000000000250;
+		};
+		584200000000000000000252 = {
+			path = "UITests/QuickBackUITests.swift";
+			isa = PBXFileReference;
+			lastKnownFileType = sourcecode.swift;
+			sourceTree = "<group>";
+		};
+		584200000000000000000253 = {
+			isa = PBXBuildFile;
+			fileRef = 584200000000000000000252;
+		};
+		584200000000000000000254 = {
+			path = "Tests/PackagingConsumerTests/QuickBackTests.swift";
+			isa = PBXFileReference;
+			lastKnownFileType = sourcecode.swift;
+			sourceTree = "<group>";
+		};
+		584200000000000000000255 = {
+			isa = PBXBuildFile;
+			fileRef = 584200000000000000000254;
+		};
 		584200000000000000000240 = {
 			path = "App/GuardedSwipe.swift";
 			isa = PBXFileReference;
@@ -155,6 +185,7 @@
 				584200000000000000000203,
 				584200000000000000000241,
 				584200000000000000000905,
+				584200000000000000000251,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -288,6 +319,7 @@
 				584200000000000000000205,
 				584200000000000000000243,
 				584200000000000000000903,
+				584200000000000000000253,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -403,11 +435,14 @@
 				584200000000000000000670,
 				584200000000000000000900,
 				584200000000000000000268,
+				584200000000000000000252,
+				584200000000000000000254,
 				584200000000000000000070,
 				584200000000000000000080,
 				584200000000000000000202,
 				584200000000000000000240,
 				584200000000000000000904,
+				584200000000000000000250,
 				584200000000000000000002,
 				584200000000000000000005,
 			);
@@ -587,6 +622,7 @@
 				584200000000000000000671,
 				584200000000000000000901,
 				584200000000000000000269,
+				584200000000000000000255,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

@@ -63,17 +63,69 @@ final class BackHistoryTests: XCTestCase {
         XCTAssertEqual(buttonsWithMenu().count, 1)
     }
 
-    func testAScreenAboveTheGuardedOneKeepsItsList() async throws {
+    func testScreensAboveAGuardedOneOpenNoListUntilItsBridgeIsGone() async throws {
+        for retires in [true, false] {
+            let gate = try await mountGate()
+            for _ in 1...2 {
+                try await push(UIViewController())
+                touch()
+                XCTAssertEqual(buttonsWithMenu().count, 0)
+            }
+            if retires {
+                gate.retire()
+            } else {
+                gate.invalidate(route: AnyHashable("form"), bridgeLifetime: lifetime, navigationOwner: owner)
+            }
+            XCTAssertEqual(buttonsWithMenu().count, 1)
+            touch()
+            XCTAssertEqual(buttonsWithMenu().count, 1)
+        }
+    }
+
+    func testAScreenBelowTheGuardedOneKeepsItsListAfterTheGuardedOneLeft() async throws {
         let gate = try await mountGate()
+        try await push(UIViewController())
         touch()
-        XCTAssertEqual(buttonsWithMenu().count, 0)
-        let above = UIViewController()
-        above.navigationItem.backAction = UIAction { _ in }
-        navigation.pushViewController(above, animated: false)
+        navigation.popToViewController(below, animated: false)
         try await until { self.buttonsWithMenu().count == 1 }
         touch()
         XCTAssertEqual(buttonsWithMenu().count, 1)
         gate.retire()
+    }
+
+    /// Both screens use one gate, which knows only the bridge of the top one.
+    func testRemovingTheUpperBridgeKeepsTheListOffAboveAGuardedScreen() async throws {
+        let gate = try await mountGate()
+        let above = UIViewController(), lifetimeAbove = UUID()
+        try await push(above)
+        gate.configure(route: AnyHashable("above"), bridgeLifetime: lifetimeAbove, navigationOwner: above,
+                       requestOuterPop: { _ in false }, systemPopPermit: CobraSystemPopPermit(),
+                       onAuthorisedBackButtonPop: {})
+        touch()
+        gate.invalidate(route: AnyHashable("above"), bridgeLifetime: lifetimeAbove, navigationOwner: above)
+        XCTAssertNil(above.navigationItem.backAction)
+        try await Task.sleep(nanoseconds: 100_000_000) // UIKit draws its own button.
+        touch()
+        XCTAssertEqual(buttonsWithMenu().count, 0)
+        gate.retire()
+        XCTAssertEqual(buttonsWithMenu().count, 1)
+    }
+
+    func testTheChildBridgeKeepsTheListOffAboveItsScreenUntilItIsDismantled() async throws {
+        let bridge = CobraChildSystemBackBridge(requestOuterPop: { false }, onAuthorisedBack: {})
+        let owner = UIHostingController(rootView: Color.clear.background { bridge })
+        try await mount(owner)
+        try await until { owner.navigationItem.backAction != nil }
+        let controller = try XCTUnwrap(owner.children.first)
+        for _ in 1...2 {
+            try await push(UIViewController())
+            touch()
+            XCTAssertEqual(buttonsWithMenu().count, 0)
+        }
+        CobraChildSystemBackBridge.dismantleUIViewController(controller, coordinator: ())
+        XCTAssertEqual(buttonsWithMenu().count, 1)
+        touch()
+        XCTAssertEqual(buttonsWithMenu().count, 1)
     }
 
     func testOnlyAListThatWasOnIsGivenBack() async throws {
@@ -173,6 +225,11 @@ final class BackHistoryTests: XCTestCase {
         window.rootViewController = navigation
         window.makeKeyAndVisible()
         try await until { !self.buttonsWithMenu().isEmpty }
+    }
+
+    private func push(_ page: UIViewController) async throws {
+        navigation.pushViewController(page, animated: false)
+        try await until { self.buttonsWithMenu().count == 1 }
     }
 
     /// UIKit asks the delegate of a recogniser about each touch as the touch starts.
