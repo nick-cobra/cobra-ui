@@ -46,6 +46,11 @@ final class PackagingWindowScene: UIResponder, UIWindowSceneDelegate {
                 tall: arguments.contains("--tall")
             )
         }
+        if ProcessInfo.processInfo.arguments.contains(GuardedSwipeScene.launchArgument) {
+            let guarded = GuardedSwipeScene()
+            retireContent = guarded.retire
+            return guarded.controller
+        }
         let content = PackagingScene()
         retireContent = content.retire
         return content.makeShellController()

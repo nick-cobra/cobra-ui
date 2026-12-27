@@ -106,6 +106,24 @@ final class ChildBackLifetimeJourneyTests: XCTestCase {
         XCTAssertTrue(fixture.navigation.topViewController === fixture.owner)
     }
 
+    func testTheBridgeAddsOneGateForTheSystemVersionAndTakesItAway() async throws {
+        let fixture = Fixture()
+        defer { fixture.close() }
+        try await ready(fixture)
+        let controller = try XCTUnwrap(bridge(in: fixture.owner))
+        let expected: String
+        if #available(iOS 26.0, *) { expected = "CobraChildContentPopGate" }
+        else { expected = "UIScreenEdgePanGestureRecognizer" }
+        XCTAssertEqual(
+            recognisers(in: fixture.navigation, ownedBy: controller).map { String(describing: type(of: $0)) },
+            [expected]
+        )
+
+        fixture.removeBridge()
+        try await until { self.bridge(in: fixture.owner) == nil }
+        XCTAssertTrue(recognisers(in: fixture.navigation, ownedBy: controller).isEmpty)
+    }
+
     func testRetiredBridgeCannotReinstallWhileNativeDetachmentIsStillPending() async throws {
         let fixture = Fixture()
         defer { fixture.close() }

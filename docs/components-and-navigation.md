@@ -748,6 +748,16 @@ menu, which also lists the screens below the guarded one. Choosing one of those 
 the guarded screen without asking its bridge, and `CobraNavigationHost` reports no
 outcome for that move. Choosing the guarded screen itself is safe.
 
+From iOS 26, a Back swipe can start anywhere on the page. On a page with either
+bridge, a horizontal `UIScrollView` that is scrolled away from its start keeps its own
+drag: the row scrolls and the bridge does not ask. A swipe that starts within 24 points
+of the leading edge still asks, and so does a swipe over a row that is already at its
+start. UIKit's own edge area is narrower than that, and over a scrolled row a finger that
+moves at once does not start its edge swipe. The row can therefore still scroll after the
+bridge has allowed the exit, as it does without a bridge. The bridge cannot recognise a
+horizontal list drawn by Compose, because it is not a `UIScrollView`. A drag that scrolls
+such a list back still asks.
+
 `CobraDeferredExitResponse` releases or cancels the exact entry/token pair
 after gesture settlement. Supply release/cancel callbacks and, when necessary,
 a content-gesture integration predicate; the package contains no application
