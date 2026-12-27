@@ -54,14 +54,17 @@ kotlin {
             implementation("org.jetbrains.compose.foundation:foundation:1.13.0")
             implementation("org.jetbrains.compose.ui:ui-test-junit4:1.13.0")
             implementation("androidx.test.ext:junit:1.3.0")
-            implementation("org.robolectric:robolectric:4.16.1")
+            implementation("org.robolectric:robolectric:${rootProject.extra["robolectricVersion"]}")
         }
     }
 }
 
+val robolectricRuntime = rootProject.tasks.named<Sync>("copyRobolectricRuntime")
 tasks.withType<Test>().configureEach {
-    // Robolectric resolves its instrumented Android runtime outside Gradle's repositories.
-    systemProperty("robolectric.dependency.repo.url", "https://repo.maven.apache.org/maven2")
+    // Gradle gets Robolectric's Android files, and the tests take them from this folder.
+    inputs.files(robolectricRuntime)
+    systemProperty("robolectric.dependency.dir", robolectricRuntime.get().destinationDir.path)
+    systemProperty("robolectric.offline", "true")
     testLogging { exceptionFormat = org.gradle.api.tasks.testing.logging.TestExceptionFormat.FULL }
     jvmArgs("--add-exports=java.base/jdk.internal.access=ALL-UNNAMED")
 }
