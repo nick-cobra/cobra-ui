@@ -119,12 +119,14 @@ final class FullScreenFlowUITests: XCTestCase {
     private func share(of image: UIImage, matching: (Int, Int, Int) -> Bool) -> Double {
         let (width, height) = (200, 400)
         var pixels = [UInt8](repeating: 0, count: width * height * 4)
-        let context = CGContext(
-            data: &pixels, width: width, height: height, bitsPerComponent: 8, bytesPerRow: width * 4,
-            space: CGColorSpace(name: CGColorSpace.sRGB)!, bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue
-        )!
-        context.interpolationQuality = .none
-        context.draw(image.cgImage!, in: CGRect(x: 0, y: 0, width: width, height: height))
+        pixels.withUnsafeMutableBytes { bytes in
+            let context = CGContext(
+                data: bytes.baseAddress, width: width, height: height, bitsPerComponent: 8, bytesPerRow: width * 4,
+                space: CGColorSpace(name: CGColorSpace.sRGB)!, bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue
+            )!
+            context.interpolationQuality = .none
+            context.draw(image.cgImage!, in: CGRect(x: 0, y: 0, width: width, height: height))
+        }
         let found = stride(from: 0, to: pixels.count, by: 4).filter {
             matching(Int(pixels[$0]), Int(pixels[$0 + 1]), Int(pixels[$0 + 2]))
         }
