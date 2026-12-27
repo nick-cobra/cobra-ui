@@ -7,7 +7,7 @@ import platform.UIKit.UIBarButtonItem
 import platform.UIKit.UIBarButtonSystemItem.UIBarButtonSystemItemClose
 import platform.UIKit.UIColor
 import platform.UIKit.UIGestureRecognizer
-import platform.UIKit.UIModalPresentationFullScreen
+import platform.UIKit.UIModalPresentationOverFullScreen
 import platform.UIKit.UINavigationController
 import platform.UIKit.UINavigationControllerDelegateProtocol
 import platform.UIKit.UIPresentationController
@@ -18,6 +18,7 @@ import platform.UIKit.modalInPresentation
 import platform.UIKit.navigationItem
 import platform.UIKit.presentationController
 import platform.UIKit.sheetPresentationController
+import platform.UIKit.systemBackgroundColor
 import platform.UIKit.transitionCoordinator
 import platform.darwin.NSObject
 import platform.darwin.dispatch_async
@@ -388,7 +389,13 @@ internal class IosStepSheetPresenter(
         val navigation = UINavigationController(navigationBarClass = stepNavigationBarClass, toolbarClass = null)
         val fullScreen = request.presentation == NativeStepPresentation.FullScreen
         val transparent = request.usesTransparentSheet
-        if (fullScreen) navigation.modalPresentationStyle = UIModalPresentationFullScreen
+        if (fullScreen) {
+            // UIModalPresentationFullScreen would take the caller's page out of the window. Its lifecycle, which the
+            // steps use, would go down, and it would no longer hear of light and dark.
+            navigation.modalPresentationStyle = UIModalPresentationOverFullScreen
+            navigation.modalPresentationCapturesStatusBarAppearance = true
+            navigation.view.backgroundColor = UIColor.systemBackgroundColor
+        }
         if (transparent) {
             navigation.view.backgroundColor = UIColor.clearColor
             navigation.view.opaque = false

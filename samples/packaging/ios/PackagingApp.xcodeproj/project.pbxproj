@@ -15,6 +15,16 @@
 			isa = PBXBuildFile;
 			fileRef = 584200000000000000000240;
 		};
+		584200000000000000000904 = {
+			path = "App/FullScreenFlow.swift";
+			isa = PBXFileReference;
+			lastKnownFileType = sourcecode.swift;
+			sourceTree = "<group>";
+		};
+		584200000000000000000905 = {
+			isa = PBXBuildFile;
+			fileRef = 584200000000000000000904;
+		};
 		584200000000000000000242 = {
 			path = "UITests/GuardedSwipeUITests.swift";
 			isa = PBXFileReference;
@@ -24,6 +34,16 @@
 		584200000000000000000243 = {
 			isa = PBXBuildFile;
 			fileRef = 584200000000000000000242;
+		};
+		584200000000000000000902 = {
+			path = "UITests/FullScreenFlowUITests.swift";
+			isa = PBXFileReference;
+			lastKnownFileType = sourcecode.swift;
+			sourceTree = "<group>";
+		};
+		584200000000000000000903 = {
+			isa = PBXBuildFile;
+			fileRef = 584200000000000000000902;
 		};
 		584200000000000000000692 = {
 			path = "Tests/PackagingConsumerTests/BackEscapeTests.swift";
@@ -134,6 +154,7 @@
 				584200000000000000000081,
 				584200000000000000000203,
 				584200000000000000000241,
+				584200000000000000000905,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -266,6 +287,7 @@
 				584200000000000000000207,
 				584200000000000000000205,
 				584200000000000000000243,
+				584200000000000000000903,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -374,15 +396,18 @@
 				584200000000000000000206,
 				584200000000000000000204,
 				584200000000000000000242,
+				584200000000000000000902,
 				584200000000000000000072,
 				584200000000000000000082,
 				584200000000000000000690,
 				584200000000000000000670,
+				584200000000000000000900,
 				584200000000000000000268,
 				584200000000000000000070,
 				584200000000000000000080,
 				584200000000000000000202,
 				584200000000000000000240,
+				584200000000000000000904,
 				584200000000000000000002,
 				584200000000000000000005,
 			);
@@ -560,6 +585,7 @@
 				584200000000000000000083,
 				584200000000000000000691,
 				584200000000000000000671,
+				584200000000000000000901,
 				584200000000000000000269,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
@@ -663,6 +689,16 @@
 		584200000000000000000671 = {
 			isa = PBXBuildFile;
 			fileRef = 584200000000000000000670;
+		};
+		584200000000000000000900 = {
+			path = "Tests/PackagingConsumerTests/FullScreenFlowTests.swift";
+			isa = PBXFileReference;
+			lastKnownFileType = sourcecode.swift;
+			sourceTree = "<group>";
+		};
+		584200000000000000000901 = {
+			isa = PBXBuildFile;
+			fileRef = 584200000000000000000900;
 		};
 	};
 	rootObject = 584200000000000000000016;

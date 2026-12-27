@@ -216,6 +216,11 @@ same step. `stepTitle` supplies an optional plain bar title and
 it out. `NativePresentationEnvironment` works as for `NativeSheet`.
 `presentation` is `Sheet(detent)` or `FullScreen`.
 
+On iOS the page that opened a flow stays in the window under it, also under
+`FullScreen`. It is covered, but it stays active: UIKit does not tell it that it
+disappears, and its lifecycle does not go down. The steps use the lifecycle owner
+that you pass, and the steps on screen follow a change between light and dark.
+
 | Callback or flag | Meaning |
 | --- | --- |
 | `onBackRequested` | A system Back tap, VoiceOver's escape gesture or a committed edge swipe on a pushed step. Remove that step if it is still on top, or do something else first. |
