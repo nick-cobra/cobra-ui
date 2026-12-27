@@ -72,6 +72,42 @@ enum CobraBackGestureIntent {
         let projection = velocity * rate / (1000 * (1 - rate))
         return direction * (translation + projection) > width / 2
     }
+
+    /// UIKit does not publish the width of its edge area, so this is the library's own choice.
+    private static let edgeWidth: CGFloat = 24
+
+    /// A drag away from the edge belongs to a list under the finger that can still scroll in the Back direction.
+    @MainActor
+    static func belongsToList(at location: CGPoint, touching touchedView: UIView?, in container: UIView) -> Bool {
+        let rightToLeft = container.effectiveUserInterfaceLayoutDirection == .rightToLeft
+        guard (rightToLeft ? container.bounds.maxX - location.x : location.x - container.bounds.minX) > edgeWidth
+        else { return false }
+        var candidate = touchedView
+        while let view = candidate, view !== container {
+            if let list = view as? UIScrollView, list.isScrollEnabled, list.panGestureRecognizer.isEnabled {
+                let inset = list.adjustedContentInset
+                let remaining = rightToLeft
+                    ? list.contentSize.width + inset.right - list.bounds.width - list.contentOffset.x
+                    : list.contentOffset.x + inset.left
+                if remaining > 0.5 { return true }
+            }
+            candidate = view.superview
+        }
+        return false
+    }
+}
+
+/// Pans in the page otherwise take an edge swipe while a content gate waits for its direction.
+@MainActor
+func prioritiseSystemEdgePop(_ systemEdgePop: UIGestureRecognizer?, overContentPansIn ownerView: UIView?) {
+    guard let systemEdgePop, let ownerView else { return }
+    var pendingViews = [ownerView]
+    while let view = pendingViews.popLast() {
+        pendingViews.append(contentsOf: view.subviews)
+        for recogniser in view.gestureRecognizers ?? [] where recogniser is UIPanGestureRecognizer {
+            recogniser.require(toFail: systemEdgePop)
+        }
+    }
 }
 
 struct CobraBackGestureMotion {
@@ -365,27 +401,6 @@ public final class CobraSystemBackGate: NSObject, UIGestureRecognizerDelegate {
             )
         }
         requireContentBackGestures(in: navigationController.viewIfLoaded, toWaitFor: gate)
-    }
-
-    private func prioritiseSystemEdgePop(
-        _ systemEdgePop: UIGestureRecognizer?,
-        overContentPansIn ownerView: UIView?
-    ) {
-        guard let systemEdgePop, let ownerView else { return }
-        var pendingViews = [ownerView]
-        while let view = pendingViews.popLast() {
-            pendingViews.append(contentsOf: view.subviews)
-            for recogniser in view.gestureRecognizers ?? [] {
-                guard
-                    recogniser is UIPanGestureRecognizer,
-                    recogniser !== systemEdgePop,
-                    recogniser !== contentSystemPopGesture,
-                    recogniser !== leadingEdgeGate,
-                    recogniser !== contentGate
-                else { continue }
-                recogniser.require(toFail: systemEdgePop)
-            }
-        }
     }
 
     private func requireContentBackGestures(
@@ -693,6 +708,7 @@ private final class CobraSystemContentPopGate: UIGestureRecognizer {
     private let prepareForGesture: () -> Void
     private let deferredResponse: CobraDeferredExitResponse
     private var startLocation: CGPoint?
+    private var belongsToList = false
     private var motion = CobraBackGestureMotion()
     private var completedGesture = false
 
@@ -726,6 +742,9 @@ private final class CobraSystemContentPopGate: UIGestureRecognizer {
         }
         let location = touch.location(in: view)
         startLocation = location
+        if let view {
+            belongsToList = CobraBackGestureIntent.belongsToList(at: location, touching: touch.view, in: view)
+        }
         motion.record(x: location.x, at: touch.timestamp)
     }
 
@@ -754,6 +773,11 @@ private final class CobraSystemContentPopGate: UIGestureRecognizer {
             return
         }
 
+        if belongsToList {
+            // Nobody is asked. Begin all the same: a failed gate would release the system's own pops.
+            state = .began
+            return
+        }
         let token = UUID().uuidString
         let preflight = preflightSystemGesture(token)
         if preflight.allowsSystemPop {
@@ -819,6 +843,7 @@ private final class CobraSystemContentPopGate: UIGestureRecognizer {
         if !completedGesture { deferredResponse.cancel() }
         super.reset()
         startLocation = nil
+        belongsToList = false
         motion = CobraBackGestureMotion()
         completedGesture = false
     }

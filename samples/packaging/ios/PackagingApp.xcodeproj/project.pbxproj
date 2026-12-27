@@ -5,6 +5,26 @@
 	objectVersion = 56;
 	archiveVersion = 1;
 	objects = {
+		584200000000000000000240 = {
+			path = "App/GuardedSwipe.swift";
+			isa = PBXFileReference;
+			lastKnownFileType = sourcecode.swift;
+			sourceTree = "<group>";
+		};
+		584200000000000000000241 = {
+			isa = PBXBuildFile;
+			fileRef = 584200000000000000000240;
+		};
+		584200000000000000000242 = {
+			path = "UITests/GuardedSwipeUITests.swift";
+			isa = PBXFileReference;
+			lastKnownFileType = sourcecode.swift;
+			sourceTree = "<group>";
+		};
+		584200000000000000000243 = {
+			isa = PBXBuildFile;
+			fileRef = 584200000000000000000242;
+		};
 		584200000000000000000692 = {
 			path = "Tests/PackagingConsumerTests/BackEscapeTests.swift";
 			isa = PBXFileReference;
@@ -113,6 +133,7 @@
 				584200000000000000000071,
 				584200000000000000000081,
 				584200000000000000000203,
+				584200000000000000000241,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -244,6 +265,7 @@
 				584200000000000000000085,
 				584200000000000000000207,
 				584200000000000000000205,
+				584200000000000000000243,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -351,6 +373,7 @@
 				584200000000000000000692,
 				584200000000000000000206,
 				584200000000000000000204,
+				584200000000000000000242,
 				584200000000000000000072,
 				584200000000000000000082,
 				584200000000000000000690,
@@ -359,6 +382,7 @@
 				584200000000000000000070,
 				584200000000000000000080,
 				584200000000000000000202,
+				584200000000000000000240,
 				584200000000000000000002,
 				584200000000000000000005,
 			);

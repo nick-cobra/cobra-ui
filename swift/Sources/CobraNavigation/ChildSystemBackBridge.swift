@@ -110,12 +110,6 @@ private final class CobraChildSystemBackController: UIViewController, UIGestureR
                 guard let self, let owner = self.installedOwner else { return false }
                 return self.installedNavigationController?.topViewController === owner
             }
-            let edge = UIScreenEdgePanGestureRecognizer(target: self, action: #selector(vetoGesture(_:)))
-            edge.edges = .left
-            edge.delegate = self
-            edge.cancelsTouchesInView = false
-            navigation.view.addGestureRecognizer(edge)
-            edgeGate = edge
             if #available(iOS 26.0, *) {
                 let content = CobraChildContentPopGate(
                     prepare: { [weak self] in
@@ -127,11 +121,21 @@ private final class CobraChildSystemBackController: UIViewController, UIGestureR
                 content.cancelsTouchesInView = false
                 navigation.view.addGestureRecognizer(content)
                 contentGate = content
+            } else {
+                let edge = UIScreenEdgePanGestureRecognizer(target: self, action: #selector(vetoGesture(_:)))
+                edge.edges = .left
+                edge.delegate = self
+                edge.cancelsTouchesInView = false
+                navigation.view.addGestureRecognizer(edge)
+                edgeGate = edge
             }
         }
-        if let edgeGate { navigation.interactivePopGestureRecognizer?.require(toFail: edgeGate) }
-        if #available(iOS 26.0, *), let contentGate {
-            navigation.interactiveContentPopGestureRecognizer?.require(toFail: contentGate)
+        let gate: UIGestureRecognizer? = contentGate ?? edgeGate
+        if let gate {
+            navigation.interactivePopGestureRecognizer?.require(toFail: gate)
+            if #available(iOS 26.0, *) {
+                navigation.interactiveContentPopGestureRecognizer?.require(toFail: gate)
+            }
         }
         if #available(iOS 16.0, *) {
             // Writing backAction invalidates the navigation bar, whose layout pass
@@ -158,6 +162,9 @@ private final class CobraChildSystemBackController: UIViewController, UIGestureR
         // configuration or content-gate prepare pass.
         if forceDiscovery || freshOwner || discoveredRevision != configurationRevision {
             discoveredRevision = configurationRevision
+            if contentGate != nil {
+                prioritiseSystemEdgePop(navigation.interactivePopGestureRecognizer, overContentPansIn: owner.viewIfLoaded)
+            }
             // Embedded content back recognisers must wait for the system preflight.
             var hierarchyRoot = navigation.view!
             while let parent = hierarchyRoot.superview, !(parent is UIWindow) { hierarchyRoot = parent }
@@ -165,8 +172,7 @@ private final class CobraChildSystemBackController: UIViewController, UIGestureR
             while let childView = pendingViews.popLast() {
                 pendingViews.append(contentsOf: childView.subviews)
                 for recogniser in childView.gestureRecognizers ?? [] {
-                    if isContentBackGesture(recogniser),
-                       let gate = (contentGate as UIGestureRecognizer?) ?? edgeGate {
+                    if isContentBackGesture(recogniser), let gate {
                         recogniser.require(toFail: gate)
                     }
                 }
@@ -200,7 +206,7 @@ private final class CobraChildSystemBackController: UIViewController, UIGestureR
     func gestureRecognizer(_ recogniser: UIGestureRecognizer, shouldRecognizeSimultaneouslyWith other: UIGestureRecognizer) -> Bool {
         guard recogniser === contentGate else { return false }
         if #available(iOS 26.0, *), other === installedNavigationController?.interactiveContentPopGestureRecognizer { return false }
-        return other !== installedNavigationController?.interactivePopGestureRecognizer && other !== edgeGate
+        return other !== installedNavigationController?.interactivePopGestureRecognizer
     }
 
     @objc private func vetoGesture(_ recogniser: UIGestureRecognizer) {}
@@ -237,6 +243,7 @@ final class CobraChildContentPopGate: UIGestureRecognizer {
     let prepare: () -> Void
     private let allowsPop: () -> Bool
     private var start: CGPoint?
+    private var belongsToList = false
 
     init(prepare: @escaping () -> Void, allowsPop: @escaping () -> Bool) {
         self.prepare = prepare
@@ -251,7 +258,11 @@ final class CobraChildContentPopGate: UIGestureRecognizer {
             state = .failed
             return
         }
-        start = touch.location(in: view)
+        let location = touch.location(in: view)
+        start = location
+        if let view {
+            belongsToList = CobraBackGestureIntent.belongsToList(at: location, touching: touch.view, in: view)
+        }
     }
 
     override func touchesMoved(_ touches: Set<UITouch>, with event: UIEvent) {
@@ -264,6 +275,11 @@ final class CobraChildContentPopGate: UIGestureRecognizer {
         let leading = view?.effectiveUserInterfaceLayoutDirection == .rightToLeft ? horizontal < 0 : horizontal > 0
         guard abs(horizontal) > abs(vertical), leading else {
             state = .failed
+            return
+        }
+        if belongsToList {
+            // Nobody is asked. Begin all the same: a failed gate would release the system's own pops.
+            state = .began
             return
         }
         cancelsTouchesInView = !allowsPop()
@@ -288,6 +304,7 @@ final class CobraChildContentPopGate: UIGestureRecognizer {
     override func reset() {
         super.reset()
         start = nil
+        belongsToList = false
         cancelsTouchesInView = false
     }
 }

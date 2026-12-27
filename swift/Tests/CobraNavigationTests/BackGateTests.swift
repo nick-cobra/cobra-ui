@@ -50,6 +50,132 @@ final class BackGateTests: XCTestCase {
         XCTAssertEqual(motion.velocity(at: 0.17), 0)
     }
 
+    func testADragBelongsToAListOnlyWhileItCanScrollBack() {
+        for rightToLeft in [false, true] {
+            let fixture = ListFixture(rightToLeft: rightToLeft)
+            for (distance, expected) in [(0, false), (0.5, false), (1, true), (600, true)] as [(CGFloat, Bool)] {
+                fixture.scroll(fromStart: distance)
+                XCTAssertEqual(fixture.belongsToList(), expected, "\(distance) from the start, rtl \(rightToLeft)")
+            }
+            fixture.list.contentInset = UIEdgeInsets(top: 0, left: 20, bottom: 0, right: 30)
+            for (distance, expected) in [(0, false), (0.5, false), (1, true)] as [(CGFloat, Bool)] {
+                fixture.scroll(fromStart: distance)
+                XCTAssertEqual(fixture.belongsToList(), expected, "\(distance) from the inset, rtl \(rightToLeft)")
+            }
+        }
+    }
+
+    func testADragNearTheLeadingEdgeNeverBelongsToAList() {
+        for rightToLeft in [false, true] {
+            let fixture = ListFixture(rightToLeft: rightToLeft)
+            fixture.scroll(fromStart: 600)
+            XCTAssertFalse(fixture.belongsToList(fromEdge: 24), "rtl \(rightToLeft)")
+            XCTAssertTrue(fixture.belongsToList(fromEdge: 25), "rtl \(rightToLeft)")
+        }
+    }
+
+    func testADragDoesNotBelongToAListThatCannotTakeIt() {
+        let fixture = ListFixture(rightToLeft: false)
+        fixture.scroll(fromStart: 600)
+        fixture.list.isScrollEnabled = false
+        XCTAssertFalse(fixture.belongsToList())
+        fixture.list.isScrollEnabled = true
+        XCTAssertTrue(fixture.belongsToList())
+        fixture.list.panGestureRecognizer.isEnabled = false
+        XCTAssertFalse(fixture.belongsToList())
+    }
+
+    func testAListIsFoundInsideAVerticalListWhichAloneNeverTakesTheDrag() {
+        let fixture = ListFixture(rightToLeft: false)
+        let column = UIScrollView(frame: fixture.container.bounds)
+        column.contentSize = CGSize(width: 400, height: 3000)
+        column.contentOffset.y = 500
+        column.addSubview(fixture.list)
+        fixture.container.addSubview(column)
+        XCTAssertFalse(fixture.belongsToList())
+        fixture.scroll(fromStart: 600)
+        XCTAssertTrue(fixture.belongsToList())
+        XCTAssertFalse(CobraBackGestureIntent.belongsToList(
+            at: CGPoint(x: 200, y: 100), touching: column, in: fixture.container))
+    }
+
+    /// UIKit ignores the state of a gate without a real touch, so the UI tests check that these drags do not leave.
+    func testBothGatesAskOnlyWhenADragDoesNotBelongToAList() throws {
+        guard #available(iOS 26.0, *) else { throw XCTSkip("The content gates do not exist on this runtime") }
+        var requests = 0
+        let root = UIViewController(), owner = UIViewController()
+        let navigation = makeCobraNavigationController(root: root)
+        navigation.setViewControllers([root, owner], animated: false)
+        let systemBackGate = makeGate(navigation)
+        defer { systemBackGate.retire() }
+        systemBackGate.configure(route: entry(), bridgeLifetime: UUID(), navigationOwner: owner,
+                                 requestOuterPop: { _ in requests += 1; return true },
+                                 systemPopPermit: CobraSystemPopPermit(), onAuthorisedBackButtonPop: {})
+        let systemGate = try XCTUnwrap(navigation.view.gestureRecognizers?.first { $0.delegate === systemBackGate })
+        let childGate = CobraChildContentPopGate(prepare: {}, allowsPop: { requests += 1; return true })
+        navigation.view.addGestureRecognizer(childGate)
+        let fixture = ListFixture(rightToLeft: false)
+        owner.view.addSubview(fixture.container)
+
+        for gate in [systemGate, childGate] {
+            for (distance, asked) in [(600, 0), (0, 1)] as [(CGFloat, Int)] {
+                fixture.scroll(fromStart: distance)
+                requests = 0
+                gate.reset()
+                let touch = MovedTouch(fixture.list)
+                gate.touchesBegan([touch], with: UIEvent())
+                touch.point.x += 10
+                gate.touchesMoved([touch], with: UIEvent())
+                XCTAssertEqual(requests, asked, "\(type(of: gate)), \(distance) from the start")
+            }
+        }
+    }
+
+    private final class MovedTouch: UITouch {
+        var point = CGPoint(x: 200, y: 100)
+        private let touched: UIView
+        init(_ touched: UIView) { self.touched = touched }
+        override var view: UIView? { touched }
+        override func location(in view: UIView?) -> CGPoint { point }
+    }
+
+    /// UIKit rounds an offset to whole pixels, so half a point would not be tested on every screen.
+    private final class ExactOffsetScrollView: UIScrollView {
+        private var exactOffset = CGPoint.zero
+        override var contentOffset: CGPoint {
+            get { exactOffset }
+            set { exactOffset = newValue; super.contentOffset = newValue }
+        }
+    }
+
+    /// A row of 1,200 points on a page of 400 points, touched on a view inside the row.
+    @MainActor
+    private final class ListFixture {
+        let container = UIView(frame: CGRect(x: 0, y: 0, width: 400, height: 800))
+        let list = ExactOffsetScrollView(frame: CGRect(x: 0, y: 0, width: 400, height: 200))
+        private let tile = UIView(frame: CGRect(x: 0, y: 0, width: 1200, height: 200))
+        private let rightToLeft: Bool
+
+        init(rightToLeft: Bool) {
+            self.rightToLeft = rightToLeft
+            container.semanticContentAttribute = rightToLeft ? .forceRightToLeft : .forceLeftToRight
+            list.contentSize = tile.bounds.size
+            list.addSubview(tile)
+            container.addSubview(list)
+            scroll(fromStart: 0)
+        }
+
+        func scroll(fromStart distance: CGFloat) {
+            list.contentOffset.x = rightToLeft
+                ? 800 + list.contentInset.right - distance : distance - list.contentInset.left
+        }
+
+        func belongsToList(fromEdge distance: CGFloat = 200) -> Bool {
+            CobraBackGestureIntent.belongsToList(
+                at: CGPoint(x: rightToLeft ? 400 - distance : distance, y: 100), touching: tile, in: container)
+        }
+    }
+
     private struct Entry: Hashable {
         let context: String
         let mount: String
