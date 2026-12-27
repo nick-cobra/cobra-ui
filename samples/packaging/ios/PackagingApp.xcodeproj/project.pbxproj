@@ -355,6 +355,7 @@
 				584200000000000000000082,
 				584200000000000000000690,
 				584200000000000000000670,
+				584200000000000000000268,
 				584200000000000000000070,
 				584200000000000000000080,
 				584200000000000000000202,
@@ -535,6 +536,7 @@
 				584200000000000000000083,
 				584200000000000000000691,
 				584200000000000000000671,
+				584200000000000000000269,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -587,6 +589,16 @@
 		584200000000000000000081 = {
 			isa = PBXBuildFile;
 			fileRef = 584200000000000000000080;
+		};
+		584200000000000000000268 = {
+			path = "Tests/PackagingConsumerTests/ClosedWhileArrivingTests.swift";
+			isa = PBXFileReference;
+			lastKnownFileType = sourcecode.swift;
+			sourceTree = "<group>";
+		};
+		584200000000000000000269 = {
+			isa = PBXBuildFile;
+			fileRef = 584200000000000000000268;
 		};
 		584200000000000000000082 = {
 			path = "Tests/PackagingConsumerTests/StackedDismissalTests.swift";

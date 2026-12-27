@@ -1,6 +1,7 @@
 package cobra.ui
 
 import kotlinx.cinterop.ExperimentalForeignApi
+import platform.UIKit.UIViewController
 import platform.UIKit.navigationItem
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -162,6 +163,65 @@ class IosStepSheetBackTest {
         assertEquals(3, sheet.controllers.size)
         assertEquals(emptyList(), sheet.events)
     }
+
+    /**
+     * The caller changes lists, items and date to [steps] while the finger is down, and then the swipe
+     * completes. UIKit reports the shown step before the transition ends, or after it.
+     */
+    private fun changedDuringASwipe(vararg steps: String, check: StepSheetFixture.(date: UIViewController) -> Unit) =
+        assertEach("reported before the end" to true, "reported after the end" to false) { reportsFirst ->
+            val sheet = pushed("lists", "items", "date")
+            val date = sheet.top
+            sheet.driver.interacting = true
+            sheet.steps(*steps, titles = steps.toList())
+            sheet.navigation.popViewControllerAnimated(false)
+            if (reportsFirst) sheet.didShow()
+            sheet.driver.endInteraction()
+            if (!reportsFirst) sheet.didShow()
+            sheet.check(date)
+        }
+
+    private fun StepSheetFixture.assertShowsWithoutAsking(vararg steps: String) {
+        assertEquals(emptyList(), events)
+        assertEquals(0, settlesNeeded)
+        assertShows(*steps)
+    }
+
+    /** Each controller is the one built for its step. The title alone comes from the position. */
+    private fun StepSheetFixture.assertShows(vararg steps: String) {
+        assertEquals<List<Any>>(steps.toList(), controllers.map { shown -> built.single { it.second == shown }.first })
+        assertEquals(steps.toList(), controllers.map { it.navigationItem.title })
+    }
+
+    @Test
+    fun aStepTheCallerRemovedDuringTheSwipeIsNotAskedForAgain() =
+        changedDuringASwipe("lists", "items") { assertShowsWithoutAsking("lists", "items") }
+
+    @Test
+    fun aStepTheCallerReplacedDuringTheSwipeIsNotAskedFor() =
+        changedDuringASwipe("lists", "items", "time") { assertShowsWithoutAsking("lists", "items", "time") }
+
+    @Test
+    fun aStepTheCallerCoveredDuringTheSwipeReturnsWithItsController() =
+        changedDuringASwipe("lists", "items", "date", "note") { date ->
+            assertShowsWithoutAsking("lists", "items", "date", "note")
+            assertEquals(date, controllers[2], "the swiped step returns with its own state")
+        }
+
+    @Test
+    fun twoStepsTheCallerRemovedDuringTheSwipeAreNotAskedFor() =
+        changedDuringASwipe("lists") { assertShowsWithoutAsking("lists") }
+
+    @Test
+    fun aStepStillOnTopAfterAChangeBelowItIsAskedForOnce() =
+        changedDuringASwipe("lists", "filter", "date") {
+            assertEquals(listOf("back"), events)
+            assertEquals(1, settlesNeeded)
+            steps("lists", "filter", titles = listOf("lists", "filter"))
+            presenter.settlePop()
+            assertShows("lists", "filter")
+            assertEquals(listOf("back"), events)
+        }
 
     @Test
     fun popReplaceAndPushNeverReportAUserPop() {

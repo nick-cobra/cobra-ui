@@ -211,7 +211,7 @@ it out. `NativePresentationEnvironment` works as for `NativeSheet`.
 
 | Callback or flag | Meaning |
 | --- | --- |
-| `onBackRequested` | A system Back tap, VoiceOver's escape gesture or a committed edge swipe on a pushed step. Remove the top step, or do something else first. |
+| `onBackRequested` | A system Back tap, VoiceOver's escape gesture or a committed edge swipe on a pushed step. Remove that step if it is still on top, or do something else first. |
 | `popGestureEnabled` | Set false while the caller must intercept Back, such as for an open overlay. The edge swipe cannot begin. |
 | `onDismissRequest` | A user dismissal of the whole flow, or one that [could not return](#ios-when-one-below-closes). Answer `Accepted` if you will end the presentation, or `Refused`. |
 | `confirmBeforeDismiss` | Unsaved changes: a swipe-down keeps the sheet and calls `onDismissAttempt` every time. |
@@ -222,13 +222,20 @@ it out. `NativePresentationEnvironment` works as for `NativeSheet`.
 
 On iOS each step is its own Compose root on a `UINavigationController`. A pushed
 step has no left item, so UIKit shows its system Back; the library sets no back
-image, title or tint. Back does not pop: the caller removes the top step. Holding
+image, title or tint. Back does not pop: the caller removes the step. Holding
 Back does what a tap does. It opens no list of earlier steps, because every row
 of that list would go back one step at most. VoiceOver's escape gesture (a
 two-finger scrub) also does what a tap does, and it does not move a guarded step.
 A committed edge swipe has already popped when it is reported, so a caller that
 keeps the step sees it restored without animation. Changing entries below the top
 reconciles without a pop callback.
+
+If the caller changes its steps during an edge swipe, a completed swipe calls
+`onBackRequested` only if the list still has the same length and the same last
+step. Otherwise the caller has already answered, and its list is shown. The library
+knows a new list only once the caller has recomposed with it. A step removed in the
+frame in which the swipe ends can still be asked for, so remove a step by its value,
+or check that it is still on top.
 
 The root Close disables itself and calls `onDismissRequest` once. `Refused`
 enables it again at once, with no limit on refusals; a caller that asks for
@@ -317,9 +324,6 @@ or because UIKit goes on refusing it. The exception is a step sheet whose Close 
 answered with `Accepted`: it does not ask again, unless it has changed meanwhile.
 `onDismissed` runs for each of these step sheets, and at the limit also for one closed
 with `presented = false`, although UIKit may still show it.
-
-**Known limit:** a step sheet that changes while it takes longer than one or two
-seconds to open can end up over what opened meanwhile.
 
 ## Date and time pickers
 

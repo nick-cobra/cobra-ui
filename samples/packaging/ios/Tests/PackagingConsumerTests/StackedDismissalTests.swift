@@ -6,16 +6,22 @@ import XCTest
 /// Closes an alert or a sheet that has an alert over it, and reads what UIKit then presents.
 @MainActor
 final class StackedDismissalTests: XCTestCase {
-    private var probe = StackedDismissalProbe()
+    private(set) var probe = StackedDismissalProbe()
     private var root = UIViewController()
     /// The last page of `mount`, for a navigation controller to push.
     private var second = UIViewController()
     /// Every controller seen since `mount`. Keeping them stops UIKit from reusing an address.
-    private var seen: [UIViewController] { history.controllers }
+    var seen: [UIViewController] { history.controllers }
+    /// The same, once for each time it came on screen.
+    var arrivals: [UIViewController] { history.arrivals }
     private var history = History()
 
     /// One for each `mount`, whose teardown looks at its own.
-    private final class History { var controllers: [UIViewController] = [] }
+    private final class History {
+        var controllers: [UIViewController] = []
+        var arrivals: [UIViewController] = []
+        var shown: [(controller: UIViewController, presenter: UIViewController?)] = []
+    }
 
     func testClosingTheLowerAlertPresentsTheUpperOneAgainOnce() async throws {
         try await mount(["Lower", "Upper"])
@@ -815,18 +821,18 @@ final class StackedDismissalTests: XCTestCase {
         XCTAssertEqual(probe.received, names[0] == "Steps" ? ["dismissed Steps"] : [])
     }
 
-    private var presented: [UIViewController] {
+    var presented: [UIViewController] {
         Array(sequence(first: root, next: \.presentedViewController).dropFirst())
     }
 
-    private func name(_ controller: UIViewController) -> String {
+    func name(_ controller: UIViewController) -> String {
         (controller as? UIAlertController)?.title ?? probe.sheetName(controller: controller) ?? (controller is UINavigationController ? "Steps" : "Sheet")
     }
 
-    private func mount(_ screens: [String]...) async throws { try await mount(screens) }
+    func mount(_ screens: [String]...) async throws { try await mount(screens) }
 
     /// Each of `screens` is a Compose controller of its own, all in one window.
-    private func mount(_ screens: [[String]], in container: UIViewController? = nil) async throws {
+    func mount(_ screens: [[String]], in container: UIViewController? = nil) async throws {
         let scenes = UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }
         let window = UIWindow(windowScene: try XCTUnwrap(scenes.first))
         let probe = StackedDismissalProbe()
@@ -886,7 +892,7 @@ final class StackedDismissalTests: XCTestCase {
     }
 
     /// Waits for exactly `names` to be up and at rest, in any order, then checks that they stay so.
-    private func settles(
+    func settles(
         _ names: [String], within limit: Duration = .seconds(8), for rest: Duration = .milliseconds(500),
         file: StaticString = #filePath, line: UInt = #line
     ) async throws {
@@ -929,9 +935,15 @@ final class StackedDismissalTests: XCTestCase {
 
     private func note() {
         for controller in presented where !seen.contains(where: { $0 === controller }) { history.controllers.append(controller) }
+        let now = presented.map { (controller: $0, presenter: $0.presentingViewController) }
+        // Without a presenter it is only leaving: UIKit can clear that before the one below lets go of it.
+        history.arrivals += now.filter { new in
+            new.presenter != nil && !history.shown.contains { $0.controller === new.controller && $0.presenter === new.presenter }
+        }.map(\.controller)
+        history.shown = now
     }
 
-    private func eventually(
+    func eventually(
         within limit: Duration = .seconds(8), file: StaticString = #filePath, line: UInt = #line,
         _ predicate: () -> Bool
     ) async throws {
@@ -952,7 +964,7 @@ final class StackedDismissalTests: XCTestCase {
         }
         if try await wait(until: start + limit) { return }
         // It has failed. This looks on, to tell a late transition from one that never ends.
-        let found = "On screen: \(onScreen), received: \(probe.received)"
+        let found = "On screen: \(onScreen), arrivals: \(arrivals.map(name)), received: \(probe.received)"
         let ended = try await wait(until: start + limit + .seconds(20))
         let later = ended ? "as expected after \(ContinuousClock.now - start)" : "20 seconds later: \(onScreen)"
         XCTFail("\(found), \(later), longest pause \(longestPause)", file: file, line: line)
