@@ -41,23 +41,23 @@ final class FullScreenFlowTests: XCTestCase {
     func testStepsFollowLightAndDark() async throws {
         try await mount()
         try await shows("First", dark: false)
-        for dark in [true, false] {
+        for dark in [true, false, true] {
             try await setSystem(dark ? .dark : .light)
             try await shows("First", dark: dark)
         }
 
         try await push("Second")
-        try await shows("Second", dark: false)
-        for dark in [true, false, true] {
+        try await shows("Second", dark: true)
+        for dark in [false, true, false] {
             try await setSystem(dark ? .dark : .light)
             try await shows("Second", dark: dark)
         }
 
-        // It was light when "Second" covered it, and in no window since, so its own theme has not followed yet.
-        XCTAssertEqual(probe.step(name: "First")?.ownIsDark, false)
+        // It was dark when "Second" covered it, and in no window since, so its own theme has not followed yet.
+        XCTAssertEqual(probe.step(name: "First")?.ownIsDark, true)
         probe.steps = ["First"]
         try await atRest(depth: 1)
-        try await shows("First", dark: true)
+        try await shows("First", dark: false)
     }
 
     func testAThemeThatTheCallerSetStays() async throws {
