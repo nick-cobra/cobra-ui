@@ -1,0 +1,7 @@
+The two new tests on commit b21a90ced196d96fabaa8e98fb9d125eb7aaa80e, with IosPresentationHost.kt of its parent.
+iOS 27.0 simulator, task :cobra-ui:iosSimulatorArm64Test, only aTransitionThatStartsAfter*: 2 tests, 2 failed
+
+FAIL iosSimulatorArm64Test.cobra.ui.IosStackedDismissalTest aTransitionThatStartsAfterARefusalUsesNoRetryEither[iosSimulatorArm64]
+     kotlin.AssertionError: kotlin.AssertionError: a transition is not a refusal. Expected <0>, actual <3>.
+FAIL iosSimulatorArm64Test.cobra.ui.IosStackedDismissalTest aTransitionThatStartsAfterARefusedStepSheetUsesNoRetryEither[iosSimulatorArm64]
+     kotlin.AssertionError: kotlin.AssertionError: a transition is not a refusal. Expected <0>, actual <3>.

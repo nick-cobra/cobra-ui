@@ -1,0 +1,11 @@
+Three more runs of the test that failed in whole-scheme.txt. Same source, commit b21a90ced196d96fabaa8e98fb9d125eb7aaa80e, app built again, iPhone 18 Pro simulator, iOS 27.0.
+The load average of the computer was 652, 93 and 942 when they started. It was about 630 a minute or two after the whole scheme had ended; during that run it was not recorded. The computer has 18 cores.
+
+== run 1: Passed, 1 passed, 0 failed, 0 skipped
+Test Case '-[PackagingUITests.FullScreenFlowUITests testThePageBelowIsNeitherSeenNorReached]' passed (42.596 seconds).
+
+== run 2: Passed, 1 passed, 0 failed, 0 skipped
+Test Case '-[PackagingUITests.FullScreenFlowUITests testThePageBelowIsNeitherSeenNorReached]' passed (47.318 seconds).
+
+== run 3: Passed, 1 passed, 0 failed, 0 skipped
+Test Case '-[PackagingUITests.FullScreenFlowUITests testThePageBelowIsNeitherSeenNorReached]' passed (36.687 seconds).
