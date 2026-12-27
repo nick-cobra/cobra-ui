@@ -1,2 +1,2 @@
-Evidence for nick-cobra/cobra-ui issue 75, commit fc73e2942572676cc3d8a0c51a608548f313e815.
+Evidence for nick-cobra/cobra-ui issue 75, commit 7f2b42fc055c7f4e0478e0528a9bfc1fa1f75576.
 frames: labelled sample screens. records: test results; build-tool lines and local paths are removed.

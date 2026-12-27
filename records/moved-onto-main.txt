@@ -1,14 +1,15 @@
-The tested change is commit 10cef71b1560bd44513414ed2aa56d2e865ba3ad. This pull request's head has the same change on the newest main, a5cc9e89c1e32b10ab3e5a38d0bed6d4dc074196.
-The files that differ between the two, all from other pull requests (git diff --stat):
+The tested change is commit 10cef71b1560bd44513414ed2aa56d2e865ba3ad. This pull request's head has the same change with the newest main, 17c1343e8bd40b2d4ec7632404ad014e4c92bf43, merged in, and two sentences of the guide corrected after the first review.
+The files that differ between the two (git diff --stat). Apart from those two sentences, all differences are from other pull requests:
 
  .gitattributes                                               |   4 +
  .github/workflows/ci.yml                                     |  14 ++-
  CHANGELOG.md                                                 |   1 +
- CONTRIBUTING.md                                              |   2 +-
+ CONTRIBUTING.md                                              |   4 +-
+ README.md                                                    |   8 +-
  central_release.py                                           |   3 +-
  check_install.py                                             |   5 +-
- docs/components-and-navigation.md                            |   2 +-
- docs/releasing.md                                            |   7 +-
+ docs/components-and-navigation.md                            |  32 ++++---
+ docs/releasing.md                                            |  32 ++++++-
  gradle/wrapper/gradle-wrapper.jar                            | Bin 0 -> 47505 bytes
  gradle/wrapper/gradle-wrapper.properties                     |  10 +++
  gradlew                                                      | 248 +++++++++++++++++++++++++++++++++++++++++++++++++++
@@ -22,4 +23,4 @@ The files that differ between the two, all from other pull requests (git diff --
  samples/packaging/settings.gradle.kts                        |  17 +++-
  verify_packaging.py                                          | 114 +++++++++++++++++++----
  verify_packaging_test.py                                     | 105 ++++++++++++++++++++--
- 21 files changed, 689 insertions(+), 83 deletions(-)
+ 22 files changed, 741 insertions(+), 96 deletions(-)
