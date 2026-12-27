@@ -296,6 +296,174 @@ final class BackGateTests: XCTestCase {
         XCTAssertTrue(navigation.topViewController === current)
     }
 
+    func testRetiringRemovesTheActionFromEveryPage() {
+        let (gate, _, pages) = guardPages(2)
+        XCTAssertTrue(pages.allSatisfy { $0.navigationItem.backAction != nil })
+        gate.retire()
+        for (index, page) in pages.enumerated() {
+            XCTAssertNil(page.navigationItem.backAction, "page \(index + 1)")
+        }
+    }
+
+    func testRetiringKeepsANewerActionAndRemovesTheOthers() throws {
+        let (gate, _, pages) = guardPages(3)
+        pages[0].navigationItem.backAction = UIAction { _ in }
+        let newer = try XCTUnwrap(pages[0].navigationItem.backAction)
+        gate.retire()
+        XCTAssertTrue(pages[0].navigationItem.backAction === newer)
+        XCTAssertNil(pages[1].navigationItem.backAction)
+        XCTAssertNil(pages[2].navigationItem.backAction)
+    }
+
+    func testAReplacementKeepsBackFromUIKitOnLowerPagesUntilItIsRetired() throws {
+        let navigation = makeCobraNavigationController(root: UIViewController())
+        let first = makeRegistry(), second = makeRegistry(), third = makeRegistry()
+        let pages = guardPages(4, of: navigation, with: try XCTUnwrap(first.gate(for: navigation)))
+        pages[0].navigationItem.backAction = UIAction { _ in }
+        let newer = try XCTUnwrap(pages[0].navigationItem.backAction)
+
+        first.retire(replacedBy: second)
+        second.retire(replacedBy: third)
+        XCTAssertTrue(pages[0].navigationItem.backAction === newer)
+        XCTAssertNotNil(pages[1].navigationItem.backAction)
+        XCTAssertNotNil(pages[2].navigationItem.backAction)
+        XCTAssertNil(pages[3].navigationItem.backAction, "its own bridge installs the next action")
+
+        third.retire()
+        XCTAssertTrue(pages[0].navigationItem.backAction === newer)
+        XCTAssertNil(pages[1].navigationItem.backAction)
+        XCTAssertNil(pages[2].navigationItem.backAction)
+    }
+
+    func testReplacementsKeepBackFromUIKitBelowAPageWithoutABridge() throws {
+        for replacements in 1...2 {
+            let navigation = makeCobraNavigationController(root: UIViewController())
+            var registry = makeRegistry()
+            let page = guardPages(1, of: navigation, with: try XCTUnwrap(registry.gate(for: navigation)))[0]
+            navigation.pushViewController(UIViewController(), animated: false)
+
+            for _ in 1...replacements {
+                let next = makeRegistry()
+                registry.retire(replacedBy: next)
+                registry = next
+            }
+            XCTAssertNotNil(page.navigationItem.backAction, "\(replacements) replacements")
+
+            navigation.popViewController(animated: false)
+            XCTAssertNotNil(page.navigationItem.backAction, "\(replacements) replacements, the page is on top")
+            let gate = try XCTUnwrap(registry.gate(for: navigation))
+            XCTAssertFalse(gate.gestureRecognizerShouldBegin(UIPanGestureRecognizer()), "a swipe is UIKit's own")
+
+            registry.retire()
+            XCTAssertNil(page.navigationItem.backAction, "\(replacements) replacements, then retired")
+        }
+    }
+
+    /// The page that was configured last can have left while the registry is replaced, also when a swipe may still bring it back.
+    func testAReplacementKeepsBackFromUIKitAfterTheConfiguredPageLeft() throws {
+        let navigation = makeCobraNavigationController(root: UIViewController())
+        let first = makeRegistry(), second = makeRegistry()
+        let pages = guardPages(2, of: navigation, with: try XCTUnwrap(first.gate(for: navigation)))
+        navigation.popViewController(animated: false)
+        first.retire(replacedBy: second)
+        XCTAssertNotNil(pages[0].navigationItem.backAction, "the page now on top")
+        XCTAssertNotNil(pages[1].navigationItem.backAction, "the page that left")
+        second.retire()
+        XCTAssertTrue(pages.allSatisfy { $0.navigationItem.backAction == nil })
+    }
+
+    func testAReplacementHandsNothingOnWithoutANavigationController() throws {
+        let first = makeRegistry(), second = makeRegistry()
+        var gate: CobraSystemBackGate?
+        var pages: [UIViewController] = []
+        weak var former: UINavigationController?
+        try autoreleasepool {
+            let navigation = makeCobraNavigationController(root: UIViewController())
+            former = navigation
+            gate = try XCTUnwrap(first.gate(for: navigation))
+            pages = guardPages(2, of: navigation, with: gate!)
+            navigation.setViewControllers([], animated: false)
+        }
+        XCTAssertNil(former)
+        gate?.retire(replacedBy: second)
+        XCTAssertTrue(pages.allSatisfy { $0.navigationItem.backAction == nil })
+    }
+
+    /// A registry lets go of a gate together with its navigation controller, and the action of that gate stays on the page.
+    func testAPageThatOutlivesItsNavigationControllerIsGuardedAndReturnedInTheNextOne() throws {
+        let first = makeRegistry(), second = makeRegistry()
+        var page: UIViewController?
+        try autoreleasepool {
+            let navigation = makeCobraNavigationController(root: UIViewController())
+            page = guardPages(1, of: navigation, with: try XCTUnwrap(first.gate(for: navigation)))[0]
+            navigation.setViewControllers([], animated: false)
+        }
+        let item = try XCTUnwrap(page).navigationItem
+        first.retire(replacedBy: second)
+        let old = item.backAction
+
+        let next = makeCobraNavigationController(root: UIViewController())
+        next.pushViewController(try XCTUnwrap(page), animated: false)
+        configure(try XCTUnwrap(second.gate(for: next)), for: try XCTUnwrap(page), id: 1)
+        XCTAssertNotNil(item.backAction)
+        XCTAssertFalse(item.backAction === old)
+        second.retire()
+        XCTAssertNil(item.backAction)
+    }
+
+    func testARetiredReplacementReturnsBackOnEveryPage() throws {
+        let navigation = makeCobraNavigationController(root: UIViewController())
+        let first = makeRegistry(), second = makeRegistry()
+        let pages = guardPages(2, of: navigation, with: try XCTUnwrap(first.gate(for: navigation)))
+        second.retire()
+        first.retire(replacedBy: second)
+        XCTAssertTrue(pages.allSatisfy { $0.navigationItem.backAction == nil })
+    }
+
+    func testAGateDoesNotKeepAPageAlive() async throws {
+        var (gate, navigation, pages) = guardPages(2)
+        weak var lower = pages[0]
+        weak var upper = pages[1]
+        pages = []
+        navigation.setViewControllers([navigation.viewControllers[0]], animated: false)
+        // UIKit lets go of a page that left in a later turn of the run loop.
+        let deadline = Date().addingTimeInterval(5)
+        while autoreleasepool(invoking: { lower != nil || upper != nil }), Date() < deadline {
+            try await Task.sleep(nanoseconds: 20_000_000)
+        }
+        XCTAssertNil(lower)
+        XCTAssertNil(upper)
+        gate.retire()
+    }
+
+    /// Opens pages one above the other and configures one gate for each page while it is on top.
+    private func guardPages(_ count: Int) -> (CobraSystemBackGate, UINavigationController, [UIViewController]) {
+        let navigation = makeCobraNavigationController(root: UIViewController())
+        let gate = makeGate(navigation)
+        return (gate, navigation, guardPages(count, of: navigation, with: gate))
+    }
+
+    private func guardPages(
+        _ count: Int, of navigation: UINavigationController, with gate: CobraSystemBackGate
+    ) -> [UIViewController] {
+        (1...count).map { id in
+            let page = UIViewController()
+            navigation.pushViewController(page, animated: false)
+            configure(gate, for: page, id: id)
+            return page
+        }
+    }
+
+    private func configure(_ gate: CobraSystemBackGate, for page: UIViewController, id: Int) {
+        gate.configure(route: entry(id), bridgeLifetime: UUID(), navigationOwner: page,
+                       requestOuterPop: { _ in true }, systemPopPermit: CobraSystemPopPermit(),
+                       onAuthorisedBackButtonPop: {})
+    }
+
+    private func makeRegistry() -> CobraSystemBackGateRegistry {
+        CobraSystemBackGateRegistry(onReleaseDeferredResponse: { _, _ in }, onCancelDeferredResponse: { _, _ in })
+    }
+
     func testSystemReplacedActionIsReboundOnce() throws {
         let root = UIViewController()
         let owner = UIViewController()

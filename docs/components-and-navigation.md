@@ -730,7 +730,14 @@ needed by the caller's teardown; they do not execute navigation.
 `CobraSystemBackBridge` receives an opaque entry, current exit callback,
 one-shot permit and a registry owned by that host. Reconfiguration within the
 same host uses current callbacks; replacing the registry permanently retires its
-old handlers before binding the new scope. `CobraChildSystemBackBridge`
+old handlers before binding the new scope. Give the new registry to the bridge of
+every page that had the old one. Until the bridge of a page below the top one has it,
+the Back button on that page does nothing, whether or not the top page has a bridge.
+A Back swipe is not guarded there in that time. A guarded page on top gives Back to
+UIKit until its own bridge has the new registry. Retiring a registry without a
+replacement gives Back to UIKit again on every page that the registry guarded, also on
+pages below the top one. A handler that something else installed later stays.
+`CobraChildSystemBackBridge`
 preflights an enclosing child without interpreting the child's command.
 Dismantling permanently retires its native bridge controller and queued work.
 It removes only its own installed Back action, preserving a newer handler.

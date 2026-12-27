@@ -104,7 +104,7 @@ private final class CobraSystemBackBridgeController: UIViewController {
         if self.registry !== registry {
             let previous = self.registry
             self.registry = registry
-            previous.retire()
+            previous.retire(replacedBy: registry)
         }
         guard revision == configurationRevision else { return }
         self.route = route
@@ -217,11 +217,16 @@ public final class CobraSystemBackGateRegistry {
 
     /// Detach only this host's handlers before releasing any deferred caller response.
     public func retire() {
+        retire(replacedBy: nil)
+    }
+
+    /// The replacement keeps the Back buttons of the other pages from UIKit until their bridges follow.
+    func retire(replacedBy replacement: CobraSystemBackGateRegistry?) {
         guard !retired else { return }
         retired = true
         let owned = gates.objectEnumerator()?.allObjects as? [CobraSystemBackGate] ?? []
         gates.removeAllObjects()
-        for gate in owned { gate.retire() }
+        for gate in owned { gate.retire(replacedBy: replacement) }
     }
 
     public func gate(for navigationController: UINavigationController) -> CobraSystemBackGate? {
