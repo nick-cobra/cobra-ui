@@ -1,4 +1,4 @@
-iPhone 18 Pro simulator, iOS 27.2. Head: 64abc936a73b235f120b1546298a1ed7f5c628d1
+iPhone 18 Pro simulator, iOS 27.2. Head: 547904456fc9723fd22eb23f3cbcc4dcd7218f0e
 
 ## App-hosted FullScreenFlowTests and the UI test WITH the change
 The tests use Cobra iPhone 18 Pro 27.2 Qualification, iOS 27.2
@@ -33,9 +33,14 @@ The tests use Cobra iPhone 18 Pro 27.2 Qualification, iOS 27.2
 
 [exited with code 0]
 
-## The UI test at this head
-Test Case '-[PackagingUITests.FullScreenFlowUITests testThePageBelowIsNeitherSeenNorReached]' passed (30.396 seconds).
+## The new tests at this head
 ** TEST SUCCEEDED **
+Test Case '-[PackagingConsumerTests.FullScreenFlowTests testAThemeThatTheCallerSetStays]' passed (3.492 seconds).
+Test Case '-[PackagingConsumerTests.FullScreenFlowTests testStepsFollowLightAndDark]' passed (1.998 seconds).
+Test Case '-[PackagingConsumerTests.FullScreenFlowTests testStepsStayActiveAndShowNewValues]' passed (1.267 seconds).
+Test Case '-[PackagingConsumerTests.FullScreenFlowTests testTheCallersOwnLifecycleIsPassedOnUnchanged]' passed (1.173 seconds).
+Test Case '-[PackagingConsumerTests.FullScreenFlowTests testTheFlowCoversThePageAndDecidesTheStatusBar]' passed (0.688 seconds).
+Test Case '-[PackagingUITests.FullScreenFlowUITests testThePageBelowIsNeitherSeenNorReached]' passed (34.394 seconds).
 
 ## The system switched while the flow is open, app launched normally: colour of a pixel in the step
 with the change: flow 0 [('light', (247, 242, 250), (0, 0, 0), (247, 242, 250)), ('dark', (29, 27, 32), (29, 27, 32), (255, 255, 255)), ('light', (247, 242, 250), (0, 0, 0), (247, 242, 250))]
