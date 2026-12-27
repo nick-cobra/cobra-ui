@@ -10,6 +10,7 @@ import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.movableContentOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -130,6 +131,23 @@ class CallerThemeIosTest {
                 own = colors
                 settleBoth()
                 assertEquals(colors?.primary ?: Color.Green, sheet!!.material.primary)
+                assertSame(memory, sheet!!.memory, "the content was kept")
+            }
+        }
+    }
+
+    @Test
+    fun theContentIsKeptWhenAnAppMovesItsPageIntoACobraTheme() {
+        var inCobraTheme by mutableStateOf(false)
+        pageAndSheet({ content ->
+            val moved = remember { movableContentOf { content() } }
+            if (inCobraTheme) CobraTheme(content = moved) else AppMaterial(moved)
+        }) {
+            val memory = sheet!!.memory
+            for (cobra in listOf(true, false)) {
+                inCobraTheme = cobra
+                settleBoth()
+                assertEquals(if (cobra) Color.Green else primary, sheet!!.material.primary)
                 assertSame(memory, sheet!!.memory, "the content was kept")
             }
         }

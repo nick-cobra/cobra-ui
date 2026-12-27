@@ -211,7 +211,7 @@ internal data class CobraThemeSource(val arguments: CobraThemeArguments, val mat
 internal val LocalCobraThemeSource: ProvidableCompositionLocal<CobraThemeSource?> = compositionLocalOf { null }
 
 @Composable
-internal fun ProvideCobraTheme(arguments: CobraThemeArguments, content: @Composable () -> Unit) {
+private fun ProvideCobraTheme(arguments: CobraThemeArguments, content: @Composable () -> Unit) {
     val state = rememberPlatformCobraThemeState(arguments.androidColorScheme, arguments.darkTheme, arguments.accent)
     CompositionLocalProvider(
         LocalCobraColors provides state.colors,

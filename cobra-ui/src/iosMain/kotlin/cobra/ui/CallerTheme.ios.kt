@@ -39,22 +39,27 @@ internal actual fun rememberCallerTheme(): @Composable (content: @Composable () 
 private fun ApplyCallerTheme(theme: CallerTheme, content: @Composable () -> Unit) {
     val cobra = theme.cobra
     val material = cobra?.material?.takeIf { it.colors === theme.colors }
-    // The content below has one place whichever colours these are, so it is kept when they change.
-    val colors = if (material == null) theme.colors else rememberCobraMaterialColors(material.arguments)
-    MaterialTheme(colorScheme = colors, shapes = theme.shapes, typography = theme.typography) {
-        if (cobra == null) {
-            content()
+    val colors = material?.let {
+        val made = rememberCobraThemeState(it.arguments)
+        remember(made) { cobraMaterialColorScheme(made.colors, made.appearance.isDark) }
+    }
+    val state = cobra?.let { rememberCobraThemeState(it.arguments) }
+    MaterialTheme(colorScheme = colors ?: theme.colors, shapes = theme.shapes, typography = theme.typography) {
+        val provided = if (cobra == null || state == null) {
+            emptyArray()
         } else {
-            val source = cobra.copy(material = material?.copy(colors = MaterialTheme.colorScheme))
-            CompositionLocalProvider(LocalCobraThemeSource provides source) {
-                ProvideCobraTheme(cobra.arguments.copy(applyMaterialTheme = false), content)
-            }
+            arrayOf(
+                LocalCobraColors provides state.colors,
+                LocalCobraTypography provides state.typography,
+                LocalCobraAppearance provides state.appearance,
+                LocalCobraThemeSource provides cobra.copy(material = material?.copy(colors = MaterialTheme.colorScheme)),
+            )
         }
+        // The content has this one place with every theme, so what it remembers is kept when the theme changes.
+        CompositionLocalProvider(*provided, content = content)
     }
 }
 
 @Composable
-private fun rememberCobraMaterialColors(arguments: CobraThemeArguments): ColorScheme {
-    val state = rememberPlatformCobraThemeState(arguments.androidColorScheme, arguments.darkTheme, arguments.accent)
-    return remember(state) { cobraMaterialColorScheme(state.colors, state.appearance.isDark) }
-}
+private fun rememberCobraThemeState(arguments: CobraThemeArguments): CobraThemeState =
+    rememberPlatformCobraThemeState(arguments.androidColorScheme, arguments.darkTheme, arguments.accent)
