@@ -20,6 +20,7 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertNotEquals
+import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 /** More frames than either presenter waits before it treats a presentation as declined. */
@@ -620,6 +621,53 @@ class IosStepSheetCompletionTest {
         assertEquals(emptyList(), sheet.events, "the dismissal has not ended")
         sheet.driver.completeDismissals().forEach { it() }
 
+        assertEquals(listOf("dismissed"), sheet.events)
+    }
+
+    /** [sheet] was given up before it appeared. A second caller of the same screen waits until it has left. */
+    private fun assertNothingGoesOver(sheet: StepSheetFixture, givenUp: UIViewController) {
+        val other = sheet.presentationHost()
+        assertNull(other.topMostPresentableController(), "it would leave with the sheet below it")
+        sheet.driver.completePresentations()
+        assertNull(other.topMostPresentableController())
+        assertEquals(listOf(givenUp), sheet.driver.dismissed)
+
+        sheet.hostTakesPresentations = false
+        sheet.takenLate = null
+        sheet.driver.completeDismissals()
+        assertEquals(sheet.host, other.topMostPresentableController())
+        assertFalse(leavingControllers.containsObject(givenUp))
+    }
+
+    @Test
+    fun nothingGoesOverASheetGivenUpWhileUIKitShowsIt() = assertEach<StepSheetFixture.() -> Unit>(
+        "removed" to { presenter.dispose() },
+        "closed" to { change { copy(presented = false) } },
+        "changed to full screen" to { change { copy(presentation = NativeStepPresentation.FullScreen) } },
+        "changed background" to { change { copy(background = NativeSheetBackground.SystemMaterial) } },
+    ) { giveUp ->
+        val sheet = StepSheetFixture()
+        sheet.driver.holdPresentations = true
+        sheet.hostTakesPresentations = true
+        sheet.presenter.update(sheet.state)
+        assertTrue(sheet.presenter.present())
+        assertEquals<UIViewController?>(sheet.navigation, sheet.presentationHost().topMostPresentableController())
+
+        sheet.giveUp()
+
+        assertNothingGoesOver(sheet, sheet.navigation)
+    }
+
+    @Test
+    fun nothingGoesOverAGivenUpAttemptThatUIKitTookLate() {
+        val sheet = declined()
+        val attempt = sheet.navigation
+        sheet.change { copy(presented = false) }
+        assertEquals(sheet.host, sheet.presentationHost().topMostPresentableController(), "UIKit has not taken it")
+
+        sheet.takenLate = attempt
+
+        assertNothingGoesOver(sheet, attempt)
         assertEquals(listOf("dismissed"), sheet.events)
     }
 

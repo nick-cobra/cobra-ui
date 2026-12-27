@@ -440,7 +440,7 @@ internal class IosStepSheetPresenter(
         sheet.dismissing = true
         if (pendingSheet === sheet) pendingSheet = null
         refresh(sheet)
-        if (sheet.appeared) startDismissal(sheet)
+        leave(sheet)
     }
 
     private fun supersede(sheet: Presentation) {
@@ -472,7 +472,13 @@ internal class IosStepSheetPresenter(
     private fun retire(sheet: Presentation) {
         sheet.close?.enabled = false
         sheet.navigation.modalInPresentation = false
-        if (sheet.appeared && !sheet.dismissing) startDismissal(sheet)
+        if (!sheet.dismissing) leave(sheet)
+    }
+
+    /** Dismisses [sheet] once it has appeared. Nothing may be presented over it meanwhile: it would leave too. */
+    private fun leave(sheet: Presentation) {
+        leavingControllers.addObject(sheet.navigation)
+        if (sheet.appeared) startDismissal(sheet)
     }
 
     private fun startDismissal(sheet: Presentation) {
@@ -487,6 +493,7 @@ internal class IosStepSheetPresenter(
     }
 
     private fun left(sheet: Presentation) {
+        leavingControllers.removeObject(sheet.navigation)
         if (sheet.gone) return
         release(sheet)
         when {
@@ -558,10 +565,16 @@ internal class IosStepSheetPresenter(
         val shown = sheet.navigation.viewControllers
         if (shown.isEmpty() || shown.size >= sheet.stack.size) return
         if (shown != sheet.stack.take(shown.size).map { it.controller }) return
+        // Asked to go back, the caller removes its top step. If that is another one by now, it has already answered.
+        val stillOnTop = state?.steps?.let { it.size == sheet.stack.size && it.last() == sheet.stack.last().value } == true
         sheet.swipedAway = sheet.stack.drop(shown.size) + sheet.swipedAway
         sheet.stack = sheet.stack.take(shown.size)
         if (state?.let(::isGuarded) == true) {
             reconcile(sheet, animated = false)
+            return
+        }
+        if (!stillOnTop) {
+            reconcile(sheet, animated = true)
             return
         }
         sheet.awaitingPop = true

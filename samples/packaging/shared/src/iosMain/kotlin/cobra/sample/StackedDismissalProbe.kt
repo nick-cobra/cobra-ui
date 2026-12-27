@@ -40,6 +40,7 @@ public class StackedDismissalProbe {
     public var open: Set<String> by mutableStateOf(emptySet())
     public var lowerTitle: String by mutableStateOf("Lower")
     public var flowSteps: List<String> by mutableStateOf(listOf("First"))
+    public var stepsAreComposed: Boolean by mutableStateOf(true)
     public var flowIsFullScreen: Boolean by mutableStateOf(false)
     public var flowIsHalfHeight: Boolean by mutableStateOf(false)
     public var overTitle: String? by mutableStateOf("Close")
@@ -136,7 +137,7 @@ public class StackedDismissalProbe {
             presented = name in open,
             onDismissed = { calls += "dismissed $name" },
         ) { step -> Field(name, page = step) }
-        "Steps" -> NativeStepSheet(
+        "Steps" -> if (stepsAreComposed) NativeStepSheet(
             steps = listOf(name),
             onBackRequested = { calls += "back $name" },
             onDismissRequest = { calls += "request $name"; NativeDismissResult.Refused },
@@ -144,7 +145,7 @@ public class StackedDismissalProbe {
             environment = rememberNativePresentationEnvironment { it() },
             presented = name in open,
             onDismissed = { calls += "dismissed $name" },
-        ) { Inside() }
+        ) { Inside() } else Unit
         else -> Alert(name)
     }
 

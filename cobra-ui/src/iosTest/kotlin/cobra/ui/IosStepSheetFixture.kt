@@ -14,6 +14,7 @@ import platform.UIKit.UIPresentationController
 import platform.UIKit.UIViewController
 import platform.UIKit.accessibilityPerformEscape
 import platform.UIKit.navigationItem
+import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
 
@@ -87,16 +88,19 @@ internal class StepSheetFixture(
     var presentationsNeeded = 0
     var settlesNeeded = 0
 
+    /** As in the library, each caller has its own host object over the same screen. */
+    fun presentationHost() = IosPresentationHost(
+        root = host,
+        presentedController = lookup@{
+            if (it !== host) return@lookup null
+            (takenLate ?: driver.presented.lastOrNull().takeIf { hostTakesPresentations })?.let(::asUIKitReturnsIt)
+        },
+        isDismissing = { false },
+        isAttachedToWindow = { hostReady && (it === host || presentationsOnScreen) },
+    )
+
     val presenter = IosStepSheetPresenter(
-        presentationHost = IosPresentationHost(
-            root = host,
-            presentedController = lookup@{
-                if (it !== host) return@lookup null
-                (takenLate ?: driver.presented.lastOrNull().takeIf { hostTakesPresentations })?.let(::asUIKitReturnsIt)
-            },
-            isDismissing = { false },
-            isAttachedToWindow = { hostReady && (it === host || presentationsOnScreen) },
-        ),
+        presentationHost = presentationHost(),
         controllerFactory = { step, _ -> UIViewController(nibName = null, bundle = null).also { built += step to it } },
         callbacks = IosStepSheetCallbacks(
             onBackRequested = { events += "back" },
@@ -166,6 +170,12 @@ internal class StepSheetFixture(
 @OptIn(ExperimentalForeignApi::class, BetaInteropApi::class)
 internal fun asUIKitReturnsIt(controller: UIViewController): UIViewController =
     interpretObjCPointer(controller.objcPtr())
+
+/** Runs [check] for every one of [cases], and names each that fails. */
+internal fun <T> assertEach(vararg cases: Pair<String, T>, check: (T) -> Unit) = assertEquals(
+    emptyList(),
+    cases.mapNotNull { (name, case) -> runCatching { check(case) }.exceptionOrNull()?.let { "$name: ${it.message}" } },
+)
 
 internal fun stepState(vararg steps: String) = IosStepSheetState(
     steps = steps.toList(),

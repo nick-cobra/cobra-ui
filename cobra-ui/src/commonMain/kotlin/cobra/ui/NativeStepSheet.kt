@@ -37,7 +37,10 @@ public expect val nativeStepSheetHostsSteps: Boolean
  *
  * iOS hosts each step on a navigation stack, in its own Compose root:
  * - [onBackRequested] reports a system Back tap or a committed edge swipe on a pushed step, and the
- *   caller removes the top step. The edge swipe can begin only while [popGestureEnabled].
+ *   caller removes that step. The edge swipe can begin only while [popGestureEnabled].
+ * - A completed swipe is not reported if [steps] by then has another length or another last step. A
+ *   change in the frame in which the swipe ends can come too late for that, so remove the step by its
+ *   value, or check that it is still on top.
  * - [dismissButtonTitle] names the leading system Close on the root step; null leaves it out.
  * - Close calls [onDismissRequest], whose answer decides whether Close stays disabled.
  * - A swipe-down dismisses a sheet and then calls [onDismissRequest], ignoring its answer. With
