@@ -1,0 +1,89 @@
+The build with this change's library code
+cobra-ui/src/commonMain in the build folder has the same files, by git blob id, as commit d9e8cee7bdc355f30d1b6ba9a671469b4ae05a2b, git tree f0482ee2544b17cc8c34abd22c5185567522a915:
+7018630c57f24f14d5e7424f56afc34f76732b3b cobra-ui/src/commonMain/kotlin/cobra/ui/CobraTheme.kt
+ac331ffd99fb170b7e3ed9902a07891bfee70444 cobra-ui/src/commonMain/kotlin/cobra/ui/NativeActionGroup.kt
+b6f76900f75078fbd968af45b39fae44139b3bb9 cobra-ui/src/commonMain/kotlin/cobra/ui/NativeAlertDialog.kt
+06f4ba9e4230e315b75f5f76d239eeb353f7b064 cobra-ui/src/commonMain/kotlin/cobra/ui/NativeButton.kt
+360c2e1568a2bdba33daabf338ff32d30b35bfde cobra-ui/src/commonMain/kotlin/cobra/ui/NativeClockFormat.kt
+e959698ed860e1c32ea8b303fe674ede2c841820 cobra-ui/src/commonMain/kotlin/cobra/ui/NativeMenuItem.kt
+e2254b689fa77c37dd65a8d5f3f834659311ecdf cobra-ui/src/commonMain/kotlin/cobra/ui/NativePickerSheets.kt
+efc47a157bdeb8126fa3f88afd934a8a08b417fe cobra-ui/src/commonMain/kotlin/cobra/ui/NativePresentationAppearance.kt
+c4675ea887fa1f361d754eb825215b56f724b9be cobra-ui/src/commonMain/kotlin/cobra/ui/NativePresentationEnvironment.kt
+a9cab6b46fd69af63e6f6efee225cc179efc08cc cobra-ui/src/commonMain/kotlin/cobra/ui/NativeSheet.kt
+ee27936883c686f08b46686f121bc319d8975f1e cobra-ui/src/commonMain/kotlin/cobra/ui/NativeStepSheet.kt
+720341e281c886a1f9000f028872c217f72c299d cobra-ui/src/commonMain/kotlin/cobra/ui/SheetPresentationDriver.kt
+cobra-ui/src/iosMain in the build folder has the same files, by git blob id, as commit d9e8cee7bdc355f30d1b6ba9a671469b4ae05a2b, git tree 0e877ed4edc0acd5cda2285a0fd2e08be7445bfe:
+e943fe92076df0ac4a18e5436555182bb0b4f44b cobra-ui/src/iosMain/kotlin/cobra/ui/CobraTheme.ios.kt
+2f1f5e8e2fd04a14aafdbdafa10d52987db5a147 cobra-ui/src/iosMain/kotlin/cobra/ui/CobraTypography.ios.kt
+eb03cdf07abc7907141ea25a9564892731228efa cobra-ui/src/iosMain/kotlin/cobra/ui/CobraUIContentController.kt
+6008012c66d87fe9bb5660bd6baced5815c1a77b cobra-ui/src/iosMain/kotlin/cobra/ui/IosBackHistoryList.kt
+ca543fa5dc63a530d7b14818349c2ad7c4690142 cobra-ui/src/iosMain/kotlin/cobra/ui/IosContentSizeChangeObserver.kt
+632cae375b4571acde9056feb6ef273353e9745c cobra-ui/src/iosMain/kotlin/cobra/ui/IosPresentationHost.kt
+34d0bdc52a8f58f6cd0f6cd680fa314d54fccfbb cobra-ui/src/iosMain/kotlin/cobra/ui/IosStepNavigationBar.kt
+8763d72c51bfa32e36fac81b13f185ef69f379dd cobra-ui/src/iosMain/kotlin/cobra/ui/IosStepSheetPresenter.kt
+d4aa8f1912c149f39d359e8e683aa872fb3f4164 cobra-ui/src/iosMain/kotlin/cobra/ui/NativeAlertDialog.ios.kt
+4648922e4bbbb5389e1289aabc43fcd99f455d0b cobra-ui/src/iosMain/kotlin/cobra/ui/NativeButton.ios.kt
+d53849f0637e26fdb4964233c4a06c015ba1509f cobra-ui/src/iosMain/kotlin/cobra/ui/NativeClockFormat.ios.kt
+f32b9fbbce4ca04021da88f7ecc28816150d5472 cobra-ui/src/iosMain/kotlin/cobra/ui/NativeOverflowMenu.ios.kt
+cbf180096ce6ad4380371240be5e4cafcec8ff34 cobra-ui/src/iosMain/kotlin/cobra/ui/NativePickerAccessibility.ios.kt
+71d230899d0dffaa9a1bb3160bfa498a61a6ea0e cobra-ui/src/iosMain/kotlin/cobra/ui/NativePickerSheets.ios.kt
+ea50950ef7e063dfb60344f4af6a6d8b6609a61e cobra-ui/src/iosMain/kotlin/cobra/ui/NativeSheet.ios.kt
+bb521e9b785cd4c46900d74cbcd1a4812f77bb0f cobra-ui/src/iosMain/kotlin/cobra/ui/NativeStepSheet.ios.kt
+dc41ff173f8362a3e30e10896e63c825a1a7f937 cobra-ui/src/iosMain/kotlin/cobra/ui/SheetClearance.ios.kt
+All other sources in the build folder have the blob ids of commit d9e8cee7bdc355f30d1b6ba9a671469b4ae05a2b.
+Made from that folder, in this order (sha256):
+33f1fb996ab2b6bc78c3f7da75e75ee5a22cd3b1e6a44f55ff4d0e8530833bd5 library: cobra-ui-iossimulatorarm64-0.2.2.klib
+764c026dd79ce6a35f4c1bcf5e13384cf3d6c205d1d978b7032f51f8f822d9ae framework of the sample, linked with that library: PackagingSample
+c322f3b28ecc895f6b012b2a7f9a85ef56e4233e0bc18846916c3a2767036325 in the tested build: Debug-iphonesimulator/PackagingApp.app.dSYM/Contents/Resources/DWARF/PackagingApp
+19bb0368147952f4d49431b93cb332c337194ee556cd83868465e2773b395e8d in the tested build: Debug-iphonesimulator/PackagingApp.app.dSYM/Contents/Resources/DWARF/PackagingApp.debug.dylib
+d7d608ba139163a5fc6ec67877997d219ea82a78d2578d898298eb4215577067 in the tested build: Debug-iphonesimulator/PackagingApp.app/Frameworks/PackagingSample.framework/PackagingSample
+9ed092d68ca265de76279427aab21e3f017ae456993b42f7f02dfb9331cb1cba in the tested build: Debug-iphonesimulator/PackagingApp.app/PackagingApp
+92e39291f76a0a9897d6a93d438417d9f86186394c2d82cf5825a5220d98b605 in the tested build: Debug-iphonesimulator/PackagingApp.app/PackagingApp.debug.dylib
+1e26338a24afc4273db161021e917fcdb54f78960c6bad2a1b1641936931c3b6 in the tested build: Debug-iphonesimulator/PackagingApp.app/PlugIns/PackagingConsumerTests.xctest.dSYM/Contents/Resources/DWARF/PackagingConsumerTests
+4219ef96b21022adddb7be21e574cc89cdc7e0fcb534b0fb3bc1204897b4f4ba in the tested build: Debug-iphonesimulator/PackagingApp.app/PlugIns/PackagingConsumerTests.xctest/PackagingConsumerTests
+764c026dd79ce6a35f4c1bcf5e13384cf3d6c205d1d978b7032f51f8f822d9ae in the tested build: Debug-iphonesimulator/PackagingSample.framework/PackagingSample
+
+The build with the library code before this change
+cobra-ui/src/commonMain in the build folder has the same files, by git blob id, as commit edf9ac1b45e4fe01e336f5e135ddbfd2120f6eb3, git tree c92a8a7895d4f3b1b44bb23fd56d30471a2c29d3:
+7018630c57f24f14d5e7424f56afc34f76732b3b cobra-ui/src/commonMain/kotlin/cobra/ui/CobraTheme.kt
+ac331ffd99fb170b7e3ed9902a07891bfee70444 cobra-ui/src/commonMain/kotlin/cobra/ui/NativeActionGroup.kt
+b6f76900f75078fbd968af45b39fae44139b3bb9 cobra-ui/src/commonMain/kotlin/cobra/ui/NativeAlertDialog.kt
+06f4ba9e4230e315b75f5f76d239eeb353f7b064 cobra-ui/src/commonMain/kotlin/cobra/ui/NativeButton.kt
+360c2e1568a2bdba33daabf338ff32d30b35bfde cobra-ui/src/commonMain/kotlin/cobra/ui/NativeClockFormat.kt
+e959698ed860e1c32ea8b303fe674ede2c841820 cobra-ui/src/commonMain/kotlin/cobra/ui/NativeMenuItem.kt
+e2254b689fa77c37dd65a8d5f3f834659311ecdf cobra-ui/src/commonMain/kotlin/cobra/ui/NativePickerSheets.kt
+efc47a157bdeb8126fa3f88afd934a8a08b417fe cobra-ui/src/commonMain/kotlin/cobra/ui/NativePresentationAppearance.kt
+c4675ea887fa1f361d754eb825215b56f724b9be cobra-ui/src/commonMain/kotlin/cobra/ui/NativePresentationEnvironment.kt
+a9cab6b46fd69af63e6f6efee225cc179efc08cc cobra-ui/src/commonMain/kotlin/cobra/ui/NativeSheet.kt
+255ea98d8748d802308ffffb59add4a97fc1d39c cobra-ui/src/commonMain/kotlin/cobra/ui/NativeStepSheet.kt
+720341e281c886a1f9000f028872c217f72c299d cobra-ui/src/commonMain/kotlin/cobra/ui/SheetPresentationDriver.kt
+cobra-ui/src/iosMain in the build folder has the same files, by git blob id, as commit edf9ac1b45e4fe01e336f5e135ddbfd2120f6eb3, git tree 17f0b90bc02a2772aeb66467187c47886933facf:
+e943fe92076df0ac4a18e5436555182bb0b4f44b cobra-ui/src/iosMain/kotlin/cobra/ui/CobraTheme.ios.kt
+2f1f5e8e2fd04a14aafdbdafa10d52987db5a147 cobra-ui/src/iosMain/kotlin/cobra/ui/CobraTypography.ios.kt
+eb03cdf07abc7907141ea25a9564892731228efa cobra-ui/src/iosMain/kotlin/cobra/ui/CobraUIContentController.kt
+6008012c66d87fe9bb5660bd6baced5815c1a77b cobra-ui/src/iosMain/kotlin/cobra/ui/IosBackHistoryList.kt
+ca543fa5dc63a530d7b14818349c2ad7c4690142 cobra-ui/src/iosMain/kotlin/cobra/ui/IosContentSizeChangeObserver.kt
+632cae375b4571acde9056feb6ef273353e9745c cobra-ui/src/iosMain/kotlin/cobra/ui/IosPresentationHost.kt
+34d0bdc52a8f58f6cd0f6cd680fa314d54fccfbb cobra-ui/src/iosMain/kotlin/cobra/ui/IosStepNavigationBar.kt
+61f9cb28bb650dec7b8bfbfb17c3c89b91e0b381 cobra-ui/src/iosMain/kotlin/cobra/ui/IosStepSheetPresenter.kt
+d4aa8f1912c149f39d359e8e683aa872fb3f4164 cobra-ui/src/iosMain/kotlin/cobra/ui/NativeAlertDialog.ios.kt
+4648922e4bbbb5389e1289aabc43fcd99f455d0b cobra-ui/src/iosMain/kotlin/cobra/ui/NativeButton.ios.kt
+d53849f0637e26fdb4964233c4a06c015ba1509f cobra-ui/src/iosMain/kotlin/cobra/ui/NativeClockFormat.ios.kt
+f32b9fbbce4ca04021da88f7ecc28816150d5472 cobra-ui/src/iosMain/kotlin/cobra/ui/NativeOverflowMenu.ios.kt
+cbf180096ce6ad4380371240be5e4cafcec8ff34 cobra-ui/src/iosMain/kotlin/cobra/ui/NativePickerAccessibility.ios.kt
+71d230899d0dffaa9a1bb3160bfa498a61a6ea0e cobra-ui/src/iosMain/kotlin/cobra/ui/NativePickerSheets.ios.kt
+ea50950ef7e063dfb60344f4af6a6d8b6609a61e cobra-ui/src/iosMain/kotlin/cobra/ui/NativeSheet.ios.kt
+bb521e9b785cd4c46900d74cbcd1a4812f77bb0f cobra-ui/src/iosMain/kotlin/cobra/ui/NativeStepSheet.ios.kt
+dc41ff173f8362a3e30e10896e63c825a1a7f937 cobra-ui/src/iosMain/kotlin/cobra/ui/SheetClearance.ios.kt
+All other sources in the build folder have the blob ids of commit d9e8cee7bdc355f30d1b6ba9a671469b4ae05a2b.
+Made from that folder, in this order (sha256):
+5f8593647579fd58a42e6a0e05d38e6e4aaa5b8e6f270703557381d1c0cc0590 library: cobra-ui-iossimulatorarm64-0.2.2.klib
+b46476950e3e532dd0b0f1ea68046dbde44a786b18fda526c9808b8407721e03 framework of the sample, linked with that library: PackagingSample
+2e3ede8c9c625d84e1aff29a3d0ce95c3e7b1a7c7120dfa9cdcce2ffed067bf6 in the tested build: Debug-iphonesimulator/PackagingApp.app.dSYM/Contents/Resources/DWARF/PackagingApp
+c7009d4974501b2748475fea05e46df544eca99f9b3302af03bb7ea2b5f9f93c in the tested build: Debug-iphonesimulator/PackagingApp.app.dSYM/Contents/Resources/DWARF/PackagingApp.debug.dylib
+d7d608ba139163a5fc6ec67877997d219ea82a78d2578d898298eb4215577067 in the tested build: Debug-iphonesimulator/PackagingApp.app/Frameworks/PackagingSample.framework/PackagingSample
+e0b20bd7ca529b5ec2c35b46e26e93706e7743ce8c4f9b89fd5c0bee75c8edda in the tested build: Debug-iphonesimulator/PackagingApp.app/PackagingApp
+977d0cc3fc240dd7661ea29b8df909292a5aa46bc259f262bafe219092577c3d in the tested build: Debug-iphonesimulator/PackagingApp.app/PackagingApp.debug.dylib
+588975188366cf538c120a302e8f15150e8b95f2644733a53f4db1ccc36ea0fb in the tested build: Debug-iphonesimulator/PackagingApp.app/PlugIns/PackagingConsumerTests.xctest.dSYM/Contents/Resources/DWARF/PackagingConsumerTests
+52aadcc1bc3b244892c52432c6440649a51051ab5c5d2e2f10740962d01003fd in the tested build: Debug-iphonesimulator/PackagingApp.app/PlugIns/PackagingConsumerTests.xctest/PackagingConsumerTests
+b46476950e3e532dd0b0f1ea68046dbde44a786b18fda526c9808b8407721e03 in the tested build: Debug-iphonesimulator/PackagingSample.framework/PackagingSample
