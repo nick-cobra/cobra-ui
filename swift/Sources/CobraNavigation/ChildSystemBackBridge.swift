@@ -108,7 +108,8 @@ private final class CobraChildSystemBackController: UIViewController, UIGestureR
             installedNavigationController = navigation
             historyList.keepOff(in: navigation.navigationBar) { [weak self] in
                 guard let self, let owner = self.installedOwner else { return false }
-                return self.installedNavigationController?.topViewController === owner
+                // On a page above this one, UIKit's list would remove this one without asking.
+                return self.installedNavigationController?.viewControllers.contains(owner) == true
             }
             if #available(iOS 26.0, *) {
                 let content = CobraChildContentPopGate(

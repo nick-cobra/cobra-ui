@@ -2,12 +2,13 @@ import CobraNavigation
 import SwiftUI
 import UIKit
 
-/// Lists > Tasks > Form > Details on one native stack. Only the form has a Back bridge, and its buttons decide what
-/// Back may do.
+/// Lists > Tasks > Form > Details > Notes on one native stack. Only the form has a Back bridge, and its buttons decide
+/// what Back may do.
 @MainActor
 final class GuardedBackScene {
     static let launchArgument = "--guarded-back"
     static let childArgument = "--child-bridge"
+    static let noBridgeArgument = "--no-bridge"
 
     let state = GuardedBackState()
     private(set) var isReady = false
@@ -26,6 +27,7 @@ final class GuardedBackScene {
 
     init(usesChildBridge: Bool = ProcessInfo.processInfo.arguments.contains(childArgument)) {
         state.usesChildBridge = usesChildBridge
+        state.hasBridge = !ProcessInfo.processInfo.arguments.contains(Self.noBridgeArgument)
         open("Tasks", from: "Lists")
     }
 
@@ -63,9 +65,9 @@ final class GuardedBackScene {
 
     private func makePage(_ id: String) -> UIViewController {
         let page = UIHostingController(rootView: GuardedBackPage(
-            state: state, isForm: id == "Form", registry: registry, permit: permit,
+            state: state, id: id, registry: registry, permit: permit,
             goBack: { [weak self] in self?.execute(.pop(parentID: "Tasks"), from: "Form") },
-            openDetails: { [weak self] in self?.open("Details", from: "Form") },
+            open: { [weak self] in self?.open($0, from: id) },
             retireBridges: { [weak self] in self?.registry.retire() }
         ))
         page.title = id
@@ -79,6 +81,7 @@ final class GuardedBackState: ObservableObject {
     @Published var note = ""
     @Published var mayLeave = false
     @Published var isSaving = false
+    @Published var isRead = false
     @Published var hasBridge = true
     @Published var isAsking = false
     @Published var asked = 0
@@ -94,12 +97,13 @@ final class GuardedBackState: ObservableObject {
 
 private struct GuardedBackPage: View {
     @ObservedObject var state: GuardedBackState
-    let isForm: Bool
+    let id: String
     let registry: CobraSystemBackGateRegistry
     let permit: CobraSystemPopPermit
     let goBack: () -> Void
-    let openDetails: () -> Void
+    let open: (String) -> Void
     let retireBridges: () -> Void
+    private var isForm: Bool { id == "Form" }
 
     var body: some View {
         VStack(spacing: 16) {
@@ -107,9 +111,13 @@ private struct GuardedBackPage: View {
                 TextField("Note", text: $state.note)
                 Button(state.mayLeave ? "Refuse Back" : "Allow Back") { state.mayLeave.toggle() }
                 Button("Start saving") { state.isSaving = true }
-                Button("Open details", action: openDetails)
+                Button("Open details") { open("Details") }
                 Button("Remove bridge") { state.hasBridge = false }
                 Button("Retire bridge", action: retireBridges)
+            }
+            if id == "Details" {
+                Button("Open notes") { open("Notes") }
+                if state.isRead { Text("Marked as read") }
             }
             Text("Asked: \(state.asked)")
             Text("Outcomes: \(state.outcomes.joined(separator: ", "))")
@@ -123,6 +131,11 @@ private struct GuardedBackPage: View {
             if isForm {
                 ToolbarItem(placement: .navigationBarTrailing) {
                     Menu("More") { Button("Clear note") { state.note = "" } }
+                }
+            }
+            if id == "Details" {
+                ToolbarItem(placement: .navigationBarTrailing) {
+                    Menu("More") { Button("Mark as read") { state.isRead = true } }
                 }
             }
         }
