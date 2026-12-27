@@ -24,10 +24,23 @@ final class FullScreenFlowUITests: XCTestCase {
         assertCovered(capture("first"))
         assertPageIsNotReached()
 
-        let push = captures("push") { app.buttons["Next"].tap() }
-        XCTAssertTrue(app.staticTexts["Second shows 0"].waitForExistence(timeout: 20))
+        // Screenshots come about four times a second, so one push can pass between two of them.
+        var isSeen = false
+        for attempt in 1...6 where !isSeen {
+            if attempt > 1 {
+                app.navigationBars.buttons.firstMatch.tap()
+                XCTAssertTrue(app.staticTexts["First shows 0"].waitForExistence(timeout: 20))
+                settle()
+            }
+            let push = captures("push-\(attempt)") {
+                app.buttons["Next"].tap()
+                Thread.sleep(forTimeInterval: 1)
+            }
+            push.forEach(assertCovered)
+            isSeen = push.contains { (0.05...0.8).contains(secondStep(in: $0)) }
+        }
+        XCTAssertTrue(isSeen, "A screen shows both steps in a push")
         settle()
-        push.forEach(assertCovered)
         assertCovered(capture("second"))
         assertPageIsNotReached()
 
@@ -37,6 +50,7 @@ final class FullScreenFlowUITests: XCTestCase {
         let held = captures("held-swipe") {
             edge.press(forDuration: 0.05, thenDragTo: middle, withVelocity: 300, thenHoldForDuration: 1.5)
         }
+        XCTAssertGreaterThan(held.count { (0.3...0.6).contains(secondStep(in: $0)) }, 1, "The swipe is held halfway")
         held.forEach(assertCovered)
         settle()
         assertCovered(capture("after-swipe"))
@@ -93,8 +107,16 @@ final class FullScreenFlowUITests: XCTestCase {
         return shots.map(\.image)
     }
 
-    /// The share of magenta pixels, on a grid of 200 by 400.
     private func magenta(in image: UIImage) -> Double {
+        share(of: image) { red, green, blue in red - green > 60 && blue - green > 60 }
+    }
+
+    private func secondStep(in image: UIImage) -> Double {
+        share(of: image) { red, green, blue in green - red > 60 && green - blue > 60 }
+    }
+
+    /// The share of pixels that match, on a grid of 200 by 400.
+    private func share(of image: UIImage, matching: (Int, Int, Int) -> Bool) -> Double {
         let (width, height) = (200, 400)
         var pixels = [UInt8](repeating: 0, count: width * height * 4)
         let context = CGContext(
@@ -104,7 +126,7 @@ final class FullScreenFlowUITests: XCTestCase {
         context.interpolationQuality = .none
         context.draw(image.cgImage!, in: CGRect(x: 0, y: 0, width: width, height: height))
         let found = stride(from: 0, to: pixels.count, by: 4).filter {
-            Int(pixels[$0]) - Int(pixels[$0 + 1]) > 60 && Int(pixels[$0 + 2]) - Int(pixels[$0 + 1]) > 60
+            matching(Int(pixels[$0]), Int(pixels[$0 + 1]), Int(pixels[$0 + 2]))
         }
         return Double(found.count) / Double(width * height)
     }

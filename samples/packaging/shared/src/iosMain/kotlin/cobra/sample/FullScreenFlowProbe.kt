@@ -7,17 +7,19 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.material3.Button
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.material3.darkColorScheme
+import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.luminance
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleOwner
 import androidx.lifecycle.LifecycleRegistry
@@ -33,13 +35,11 @@ import cobra.ui.rememberNativePresentationEnvironment
 import kotlinx.coroutines.flow.MutableStateFlow
 import platform.UIKit.UIViewController
 
-private val LocalCallerIsDark = staticCompositionLocalOf { false }
-
 /** What a step shows, and the state of the lifecycle it gets. */
 public class FullScreenFlowStep(
     public val lifecycle: String,
     public val value: Int,
-    /** With a theme chosen on the caller's page. */
+    /** The Material colours it is drawn with, which the caller's page chooses. */
     public val callerIsDark: Boolean,
     /** With a theme that reads the setting inside `themedRoot`. */
     public val ownIsDark: Boolean,
@@ -72,7 +72,10 @@ public class FullScreenFlowProbe {
             Button(onClick = { isOpen = true }, Modifier.safeDrawingPadding()) { Text("The page below") }
         }
         val page = rememberNativePresentationEnvironment { body ->
-            CompositionLocalProvider(LocalCallerIsDark provides callerIsDark) { CobraTheme(darkTheme = forcedDark) { body() } }
+            // The colours come from the page. CobraTheme reads the setting itself.
+            MaterialTheme(if (callerIsDark) darkColorScheme() else lightColorScheme()) {
+                CobraTheme(darkTheme = forcedDark, applyMaterialTheme = false) { body() }
+            }
         }
         val own = remember { CreatedOwner() }
         NativeStepSheet(
@@ -91,9 +94,11 @@ public class FullScreenFlowProbe {
         ) { name ->
             val value by values.collectAsStateWithLifecycle()
             val lifecycle by LocalLifecycleOwner.current.lifecycle.currentStateFlow.collectAsState()
-            val step = FullScreenFlowStep(lifecycle.name, value, LocalCallerIsDark.current, CobraTheme.appearance.isDark)
+            val step = FullScreenFlowStep(lifecycle.name, value, MaterialTheme.colorScheme.surface.luminance() < 0.5f, CobraTheme.appearance.isDark)
             SideEffect { shown[name] = step }
-            Column {
+            // The second step is green, so that a screenshot shows how far it has come.
+            val ground = if (name == "Second") Modifier.background(Color.Green) else Modifier
+            Column(ground.fillMaxSize()) {
                 Text("$name shows $value")
                 Text("Lifecycle: ${step.lifecycle}, the page's theme: ${if (step.callerIsDark) "dark" else "light"}")
                 Button(onClick = { steps = steps + "Second" }, enabled = name == "First") { Text("Next") }
