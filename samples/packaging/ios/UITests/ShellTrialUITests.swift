@@ -51,6 +51,30 @@ final class ShellTrialUITests: XCTestCase {
         capture("typing")
     }
 
+    /// iOS 26 gives a badge no value, so the library does. Other versions have their own words for it.
+    func testTheValueOfATabFollowsItsBadge() {
+        let app = launchTrial()
+        let updates = app.tabBars.buttons["Updates"]
+        var value: String { updates.value as? String ?? "" }
+        var words = " items"
+        if #available(iOS 26, *) { words = "" }
+        if #available(iOS 27, *) { words = " items" }
+        XCTAssertTrue(updates.waitForExistence(timeout: 10), app.debugDescription)
+        print("TAB_VALUE badge 3: \(value)")
+        XCTAssertEqual(value, "3" + words)
+        XCTAssertEqual(app.tabBars.buttons["Plan"].value as? String ?? "", "")
+        app.buttons["Add to badge"].tap()
+        XCTAssertTrue(waitUntil { value == "4" + words }, value)
+        print("TAB_VALUE badge 4: \(value)")
+        updates.tap()
+        XCTAssertTrue(app.buttons["Remove badge"].waitForExistence(timeout: 5), app.debugDescription)
+        XCTAssertEqual(value, "4" + words)
+        app.buttons["Remove badge"].tap()
+        XCTAssertTrue(waitUntil { value.isEmpty }, value)
+        print("TAB_VALUE no badge: \(value)")
+        XCTAssertTrue(updates.isSelected)
+    }
+
     func testCaptureThePageAtTheTopAndScrolled() {
         print("SHELL_TRIAL_REDUCE_TRANSPARENCY \(UIAccessibility.isReduceTransparencyEnabled)")
         for (background, arguments) in [("gradient", []), ("solid", ["--shell-trial-solid"])] {

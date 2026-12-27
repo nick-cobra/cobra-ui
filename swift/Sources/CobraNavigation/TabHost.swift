@@ -34,10 +34,22 @@ public struct CobraTabHost<ID: Hashable, Content: View>: View {
         TabView(selection: $selection) {
             ForEach(tabs) { tab in
                 content(tab.id)
-                    .tabItem { Label(tab.title, systemImage: tab.systemImage) }
+                    .tabItem { label(of: tab) }
                     .badge(tab.badge)
                     .tag(tab.id)
             }
+        }
+    }
+
+    /// iOS 26 draws a badge but gives its tab no accessibility value. Other versions have their own words for it.
+    @ViewBuilder private func label(of tab: CobraTabDescriptor<ID>) -> some View {
+        let label = Label(tab.title, systemImage: tab.systemImage)
+        if #available(iOS 27, *) {
+            label
+        } else if #available(iOS 26, *) {
+            label.accessibilityValue(tab.badge == 0 ? Text(verbatim: "") : Text(tab.badge, format: .number))
+        } else {
+            label
         }
     }
 }

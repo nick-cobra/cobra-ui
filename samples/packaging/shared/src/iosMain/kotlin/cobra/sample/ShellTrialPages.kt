@@ -90,6 +90,8 @@ class ShellTrialDemo(solidBackground: Boolean) {
 
     fun changeBadge() = updateTab(UPDATES) { it.copy(badge = it.badge + 1) }
 
+    fun removeBadge() = updateTab(UPDATES) { it.copy(badge = 0) }
+
     fun toggleEnabled() = updateAction { it.copy(state = it.state.copy(enabled = !it.state.enabled)) }
 
     fun toggleBusy() = updateAction { it.copy(state = it.state.copy(busy = !it.state.busy)) }
@@ -122,7 +124,7 @@ fun createShellTrialPage(demo: ShellTrialDemo, tabId: String): UIViewController 
             Box(Modifier.fillMaxSize().then(background?.let { Modifier.background(it.brush(dark)) } ?: Modifier)) {
                 val scroll = rememberScrollState()
                 ReportScroll(demo.shell, tabId, scroll)
-                if (tabId == ShellTrialDemo.PLAN) PlanPage(demo, scroll) else UpdatesPage(scroll)
+                if (tabId == ShellTrialDemo.PLAN) PlanPage(demo, scroll) else UpdatesPage(demo, scroll)
             }
         }
     }
@@ -168,11 +170,12 @@ private fun PlanPage(demo: ShellTrialDemo, scroll: ScrollState) {
 }
 
 @Composable
-private fun UpdatesPage(scroll: ScrollState) {
+private fun UpdatesPage(demo: ShellTrialDemo, scroll: ScrollState) {
     Column(
         Modifier.fillMaxSize().verticalScroll(scroll).windowInsetsPadding(WindowInsets.safeDrawing).padding(24.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
+        Button(demo::removeBadge) { Text("Remove badge") }
         repeat(ROWS) { Text("Example update ${it + 1}", style = MaterialTheme.typography.titleMedium) }
     }
 }
