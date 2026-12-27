@@ -1,0 +1,9 @@
+The pictures, the pixel comparisons and the runs of AdaptiveThemeJourneyTest in the other records were made on an earlier version of the code: commit 47e8b75310a6c74fa28e1149d946fbfb358a2b6a, with and without this change.
+This pull request's version is commit 2ade6cc69ca2b671fdb3c9f282109af66465b4a3, on top of e6bc88daf068765aa4d1e19a44db489558e95b2e. Other files of the libraries and the sample changed between the two versions. The files of this change did not. Their git blob ids:
+
+samples/packaging/shared/src/commonMain/kotlin/cobra/sample/AdaptiveThemeDemonstration.kt
+  without the change: daf1ec4a7b2bb1a78c56b3f56c4aafe5389b4d6d in the earlier version, daf1ec4a7b2bb1a78c56b3f56c4aafe5389b4d6d here
+  with the change:    974defea3882033bb75bee311b873d9de112557e in the earlier version, 974defea3882033bb75bee311b873d9de112557e here
+samples/packaging/shared/src/androidHostTest/kotlin/cobra/sample/AdaptiveThemeJourneyTest.kt
+  without the change: 7e6b88980949fc26c294af3923d3ecaec5832778 in the earlier version, 7e6b88980949fc26c294af3923d3ecaec5832778 here
+  with the change:    c79706d52a1198190ba49ebcb05025966442ecc1 in the earlier version, c79706d52a1198190ba49ebcb05025966442ecc1 here

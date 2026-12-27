@@ -1,0 +1,4 @@
+The theme card drawn by an Android host test (Robolectric, SDK 36, two pixels per dp), without and with the change.
+
+default text size, window 411 dp wide: 822 x 870 and 822 x 870 pixels, every pixel is the same
+default text size, window 320 dp wide: 640 x 870 and 640 x 870 pixels, every pixel is the same

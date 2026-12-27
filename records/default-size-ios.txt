@@ -1,0 +1,6 @@
+The theme card on iOS simulators at the default text size, without and with the change. Three pixels per point.
+
+iOS 27.0, the full window, 402 points wide: 1206 x 1230 pixels around the card, every pixel is the same
+iOS 27.0, a window 320 points wide: 960 x 1302 pixels around the card, every pixel is the same
+iOS 26.5, the full window, 402 points wide: 1206 x 1230 pixels around the card, every pixel is the same
+iOS 26.5, a window 320 points wide: 960 x 1302 pixels around the card, every pixel is the same

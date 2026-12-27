@@ -1,0 +1,15 @@
+AdaptiveThemeJourneyTest with the final tests, on the sample without the change.
+
+FAIL cobra.sample.AdaptiveThemeJourneyTest everyLineOfAWrappedButtonLabelStaysInsideTheButtonsShape
+ok cobra.sample.AdaptiveThemeJourneyTest aCustomDarkSchemeReachesTheContentAndTheOpenStepSheet
+ok cobra.sample.AdaptiveThemeJourneyTest aCustomLightSchemeReachesTheContentAndTheOpenStepSheet
+FAIL cobra.sample.AdaptiveThemeJourneyTest everySwatchShowsItsTextOnOneWholeLineAtTheLargestTextSizes
+ok cobra.sample.AdaptiveThemeJourneyTest changingTheSchemeKeepsTheControl
+5 run 2 failed 0 skipped
+
+Failure messages. Each test stops at its first failure.
+
+everyLineOfAWrappedButtonLabelStaysInsideTheButtonsShape
+    java.lang.AssertionError: line 0 has a corner at Offset(24.0, 8.0) outside RoundRect(rect=0.0, 0.0, 240.0, 256.0, radius=120.0) at 3.0
+everySwatchShowsItsTextOnOneWholeLineAtTheLargestTextSizes
+    java.lang.AssertionError: swatch 0 is 72 x 22 at 2.0 and its text is at Rect.fromLTRB(22.0, 0.0, 50.0, 32.0)
