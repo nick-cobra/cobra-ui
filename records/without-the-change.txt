@@ -1,0 +1,38 @@
+The same tests without the change in NativeSheet.ios.kt, iOS 27.0, before the change was moved onto #145.
+
+PickerGroundTests.swift:18: error: -[PackagingConsumerTests.PickerGroundTests testAnAppsOwnViewHasTheColourOfItsSheet] : failed - OwnView, CobraTheme, dark: ground [[0, 0, 0], [0, 0, 0], [0, 0, 0], [0, 0, 0]], sheet [44, 44, 46]
+OwnView, CobraTheme, light: ground [[255, 255, 255], [255, 255, 255], [255, 255, 255], [255, 255, 255]], sheet [255, 255, 255]
+PickerGroundTests.swift:18: error: -[PackagingConsumerTests.PickerGroundTests testAnAppsOwnViewHasTheColourOfItsSheet] : failed - OwnView, CobraTheme, dark: ground [[0, 0, 0], [0, 0, 0], [0, 0, 0], [0, 0, 0]], sheet [44, 44, 46]
+PickerGroundTests.swift:18: error: -[PackagingConsumerTests.PickerGroundTests testAnAppsOwnViewHasTheColourOfItsSheet] : failed - OwnView, Material, dark: ground [[0, 0, 0], [0, 0, 0], [0, 0, 0], [0, 0, 0]], sheet [29, 27, 32]
+PickerGroundTests.swift:18: error: -[PackagingConsumerTests.PickerGroundTests testAnAppsOwnViewHasTheColourOfItsSheet] : failed - OwnView, Material, light: ground [[255, 255, 255], [255, 255, 255], [255, 255, 255], [255, 255, 255]], sheet [247, 242, 250]
+PickerGroundTests.swift:18: error: -[PackagingConsumerTests.PickerGroundTests testAnAppsOwnViewHasTheColourOfItsSheet] : failed - OwnView, Material, dark: ground [[0, 0, 0], [0, 0, 0], [0, 0, 0], [0, 0, 0]], sheet [29, 27, 32]
+Test Case '-[PackagingConsumerTests.PickerGroundTests testAnAppsOwnViewHasTheColourOfItsSheet]' failed (27.874 seconds).
+Test Case '-[PackagingConsumerTests.PickerGroundTests testASheetOfSystemMaterialKeepsItsClearView]' passed (1.597 seconds).
+PickerGroundTests.swift:10: error: -[PackagingConsumerTests.PickerGroundTests testTheCalendarHasTheColourOfItsSheet] : failed - DateSheet, CobraTheme, dark: ground [[0, 0, 0], [0, 0, 0], [0, 0, 0], [0, 0, 0]], sheet [44, 44, 46]
+DateSheet, CobraTheme, light: ground [[255, 255, 255], [255, 255, 255], [255, 255, 255], [255, 255, 255]], sheet [255, 255, 255]
+PickerGroundTests.swift:10: error: -[PackagingConsumerTests.PickerGroundTests testTheCalendarHasTheColourOfItsSheet] : failed - DateSheet, CobraTheme, dark: ground [[0, 0, 0], [0, 0, 0], [0, 0, 0], [0, 0, 0]], sheet [44, 44, 46]
+PickerGroundTests.swift:10: error: -[PackagingConsumerTests.PickerGroundTests testTheCalendarHasTheColourOfItsSheet] : failed - DateSheet, Material, dark: ground [[0, 0, 0], [0, 0, 0], [0, 0, 0], [0, 0, 0]], sheet [29, 27, 32]
+PickerGroundTests.swift:10: error: -[PackagingConsumerTests.PickerGroundTests testTheCalendarHasTheColourOfItsSheet] : failed - DateSheet, Material, light: ground [[255, 255, 255], [255, 255, 255], [255, 255, 255], [255, 255, 255]], sheet [247, 242, 250]
+PickerGroundTests.swift:10: error: -[PackagingConsumerTests.PickerGroundTests testTheCalendarHasTheColourOfItsSheet] : failed - DateSheet, Material, dark: ground [[0, 0, 0], [0, 0, 0], [0, 0, 0], [0, 0, 0]], sheet [29, 27, 32]
+Test Case '-[PackagingConsumerTests.PickerGroundTests testTheCalendarHasTheColourOfItsSheet]' failed (28.088 seconds).
+PickerGroundTests.swift:14: error: -[PackagingConsumerTests.PickerGroundTests testTheCalendarInAStepHasTheColourOfTheStep] : failed - DateStep, CobraTheme, dark: ground [[0, 0, 0], [0, 0, 0], [0, 0, 0], [0, 0, 0]], sheet [44, 44, 46]
+DateStep, CobraTheme, light: ground [[255, 255, 255], [255, 255, 255], [255, 255, 255], [255, 255, 255]], sheet [255, 255, 255]
+PickerGroundTests.swift:14: error: -[PackagingConsumerTests.PickerGroundTests testTheCalendarInAStepHasTheColourOfTheStep] : failed - DateStep, CobraTheme, dark: ground [[0, 0, 0], [0, 0, 0], [0, 0, 0], [0, 0, 0]], sheet [44, 44, 46]
+PickerGroundTests.swift:14: error: -[PackagingConsumerTests.PickerGroundTests testTheCalendarInAStepHasTheColourOfTheStep] : failed - DateStep, Material, dark: ground [[0, 0, 0], [0, 0, 0], [0, 0, 0], [0, 0, 0]], sheet [29, 27, 32]
+PickerGroundTests.swift:14: error: -[PackagingConsumerTests.PickerGroundTests testTheCalendarInAStepHasTheColourOfTheStep] : failed - DateStep, Material, light: ground [[255, 255, 255], [255, 255, 255], [255, 255, 255], [255, 255, 255]], sheet [247, 242, 250]
+PickerGroundTests.swift:14: error: -[PackagingConsumerTests.PickerGroundTests testTheCalendarInAStepHasTheColourOfTheStep] : failed - DateStep, Material, dark: ground [[0, 0, 0], [0, 0, 0], [0, 0, 0], [0, 0, 0]], sheet [29, 27, 32]
+Test Case '-[PackagingConsumerTests.PickerGroundTests testTheCalendarInAStepHasTheColourOfTheStep]' failed (27.735 seconds).
+PickerGroundTests.swift:12: error: -[PackagingConsumerTests.PickerGroundTests testTheWheelsHaveTheColourOfTheirSheet] : failed - TimeSheet, CobraTheme, dark: ground [[0, 0, 0], [0, 0, 0], [0, 0, 0], [0, 0, 0]], sheet [44, 44, 46]
+TimeSheet, CobraTheme, light: ground [[255, 255, 255], [255, 255, 255], [255, 255, 255], [255, 255, 255]], sheet [255, 255, 255]
+PickerGroundTests.swift:12: error: -[PackagingConsumerTests.PickerGroundTests testTheWheelsHaveTheColourOfTheirSheet] : failed - TimeSheet, CobraTheme, dark: ground [[0, 0, 0], [0, 0, 0], [0, 0, 0], [0, 0, 0]], sheet [44, 44, 46]
+PickerGroundTests.swift:12: error: -[PackagingConsumerTests.PickerGroundTests testTheWheelsHaveTheColourOfTheirSheet] : failed - TimeSheet, Material, dark: ground [[0, 0, 0], [0, 0, 0], [0, 0, 0], [0, 0, 0]], sheet [29, 27, 32]
+PickerGroundTests.swift:12: error: -[PackagingConsumerTests.PickerGroundTests testTheWheelsHaveTheColourOfTheirSheet] : failed - TimeSheet, Material, light: ground [[255, 255, 255], [255, 255, 255], [255, 255, 255], [255, 255, 255]], sheet [247, 242, 250]
+PickerGroundTests.swift:12: error: -[PackagingConsumerTests.PickerGroundTests testTheWheelsHaveTheColourOfTheirSheet] : failed - TimeSheet, Material, dark: ground [[0, 0, 0], [0, 0, 0], [0, 0, 0], [0, 0, 0]], sheet [29, 27, 32]
+Test Case '-[PackagingConsumerTests.PickerGroundTests testTheWheelsHaveTheColourOfTheirSheet]' failed (27.514 seconds).
+PickerGroundTests.swift:16: error: -[PackagingConsumerTests.PickerGroundTests testTheWheelsInAStepHaveTheColourOfTheStep] : failed - TimeStep, CobraTheme, dark: ground [[0, 0, 0], [0, 0, 0], [0, 0, 0], [0, 0, 0]], sheet [44, 44, 46]
+TimeStep, CobraTheme, light: ground [[255, 255, 255], [255, 255, 255], [255, 255, 255], [255, 255, 255]], sheet [255, 255, 255]
+PickerGroundTests.swift:16: error: -[PackagingConsumerTests.PickerGroundTests testTheWheelsInAStepHaveTheColourOfTheStep] : failed - TimeStep, CobraTheme, dark: ground [[0, 0, 0], [0, 0, 0], [0, 0, 0], [0, 0, 0]], sheet [44, 44, 46]
+PickerGroundTests.swift:16: error: -[PackagingConsumerTests.PickerGroundTests testTheWheelsInAStepHaveTheColourOfTheStep] : failed - TimeStep, Material, dark: ground [[0, 0, 0], [0, 0, 0], [0, 0, 0], [0, 0, 0]], sheet [29, 27, 32]
+PickerGroundTests.swift:16: error: -[PackagingConsumerTests.PickerGroundTests testTheWheelsInAStepHaveTheColourOfTheStep] : failed - TimeStep, Material, light: ground [[255, 255, 255], [255, 255, 255], [255, 255, 255], [255, 255, 255]], sheet [247, 242, 250]
+PickerGroundTests.swift:16: error: -[PackagingConsumerTests.PickerGroundTests testTheWheelsInAStepHaveTheColourOfTheStep] : failed - TimeStep, Material, dark: ground [[0, 0, 0], [0, 0, 0], [0, 0, 0], [0, 0, 0]], sheet [29, 27, 32]
+Test Case '-[PackagingConsumerTests.PickerGroundTests testTheWheelsInAStepHaveTheColourOfTheStep]' failed (27.619 seconds).
