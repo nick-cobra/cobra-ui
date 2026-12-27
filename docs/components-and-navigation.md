@@ -13,6 +13,16 @@ An iOS dismissal callback is accepted only for the presenter's currently owned
 controller. Disposed, replaced, unrelated and repeated callbacks cannot notify
 the caller or release ownership of a newer presentation.
 
+On iOS, `dismissButtonTitle` adds the system Close to the sheet's bar. Each tap
+on Close is a request and calls `onDismissRequest` once. A caller may keep the
+sheet, and Close then works again. A caller that needs time before it closes the
+sheet sets `dismissGuarded` meanwhile, because a second tap would otherwise be
+reported. A swipe that dismisses the sheet is always reported, also after a Close
+that the caller did not accept. The sheet has then gone, and the library does not
+present it again.
+The text of `dismissButtonTitle` can change while the sheet is open: only the name
+of Close changes. A change to or from null presents a new sheet.
+
 Pass `holdDetent = saving` to keep an open sheet at its current resting height
 and prevent user dismissal during a write. Android ignores drag, Back and scrim
 dismissal while held. A new or recreated sheet can still open at its configured
@@ -295,8 +305,9 @@ return.
 Several return one after another, in the order they had, and one that changes
 meanwhile keeps its place. Each waits until the one before it has arrived. What opens
 meanwhile goes over them, also over a full-screen step sheet that covers its screen.
-A sheet whose close button title or background changes, or a step sheet that changes
-between `Sheet` and `FullScreen`, is a new one and loses what its content remembered.
+A sheet that gains or loses its Close or changes its background, or a step sheet that
+changes between `Sheet` and `FullScreen`, is a new one and loses what its content
+remembered.
 
 UIKit has a limit for each step, about 20 seconds or a little longer: to finish what
 it is already doing with them, then to remove them, and then for each to open. If it

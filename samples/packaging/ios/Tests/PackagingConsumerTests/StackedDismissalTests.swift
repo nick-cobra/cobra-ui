@@ -513,10 +513,10 @@ final class StackedDismissalTests: XCTestCase {
         }
     }
 
-    /// A changed title or background needs a new sheet, which takes the place of the old one.
+    /// Without its Close, or with another background, it is a new sheet, which takes the place of the old one.
     func testChangingASheetKeepsItsPlaceBelowWhatIsOverIt() async throws {
         let changes: [(String, (StackedDismissalProbe) -> Void)] = [
-            ("title", { $0.overTitle = "Done" }), ("background", { $0.overIsMaterial = true }),
+            ("no Close", { $0.overTitle = nil }), ("background", { $0.overIsMaterial = true }),
         ]
         for (change, apply) in changes {
             // Without and with another sheet that closes in the same state change.

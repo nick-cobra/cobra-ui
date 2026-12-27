@@ -42,7 +42,7 @@ public class StackedDismissalProbe {
     public var flowSteps: List<String> by mutableStateOf(listOf("First"))
     public var flowIsFullScreen: Boolean by mutableStateOf(false)
     public var flowIsHalfHeight: Boolean by mutableStateOf(false)
-    public var overTitle: String by mutableStateOf("Close")
+    public var overTitle: String? by mutableStateOf("Close")
     public var overIsMaterial: Boolean by mutableStateOf(false)
 
     /** How often UIKit was asked to present something, where the app counts it. */
