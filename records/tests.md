@@ -1,24 +1,43 @@
-# Tests (#96), commit aa2bf70902e58c7ec0c9cb8af24343fee265d8af
+# Tests (#96), commit b3f362c0e69b30bf3ee932cc9648ad8e0186d2e5
 
-Android, all host tests of cobra-ui and checkKotlinAbi: 317 tests, 0 failed. DefaultEnvironmentAndroidTest is 3 of them; two of these go through 3 themes and 3 surfaces.
+**Android**, all host tests of cobra-ui and checkKotlinAbi: 317 tests, 0 failed. DefaultEnvironmentAndroidTest is 3 of them; two of these go through 3 themes and 3 surfaces.
 
-iOS library, CallerThemeIosTest, run with the setup of run_ios_tests.py on an iPhone 18 Pro simulator, iOS 27.2. "old" is the same tests with the library code of the first commit, cff0dd3 (numbers: ran, failed):
+**iOS library**, CallerThemeIosTest, run with the setup of run_ios_tests.py on an iPhone 18 Pro simulator, iOS 27.2: 8 ran, 0 failed. Against earlier library code (numbers: ran, failed):
+
+First commit, cff0dd3, with the 7 tests of that time:
 ```
-ok 7 0
---- old
 FAILED 7 2
 iosSimulatorArm64Test.cobra.ui.CallerThemeIosTest.coloursOfAnOuterCobraThemeAreMadeAgainToo[iosSimulatorArm64]: kotlin.AssertionError: kotlin.AssertionError: the sheet is not dimmed. Expected <Color(0.0, 1.0, 0.0, 1.0, sRGB IEC61966-2.1)>, actual <Color(0.8627451, 0.8627451, 0.8627451, 0.8, sRGB IEC61966-2.1)>.
 iosSimulatorArm64Test.cobra.ui.CallerThemeIosTest.theContentIsKeptWhenAnAppReplacesTheColoursOfItsCobraTheme[iosSimulatorArm64]: kotlin.AssertionError: kotlin.AssertionError: the content was kept. Expected <kotlin.Any@a7e3f38>, actual <kotlin.Any@a7e5f48> is not same.
 ```
-CI runs all iOS library tests; the full run on this computer did not start its simulator, because the computer was overloaded.
+Second commit, aa2bf70, with all 8 tests:
+```
+FAILED 8 1
+theContentIsKeptWhenAnAppMovesItsPageIntoACobraTheme: the content was kept. Expected <kotlin.Any@ae45798>, actual <kotlin.Any@ae48d08> is not same.
+```
+CI runs all iOS library tests. The full run on this computer did not start its simulator, because the computer was overloaded.
 
-iOS sample app:
+**iOS sample app:**
 ```
 ** TEST SUCCEEDED **
-Test Case '-[PackagingConsumerTests.AccentTests testAnAppsOwnAccentStaysBehindAnAlertAndASheet]' passed (5.624 seconds).
-Test Case '-[PackagingConsumerTests.AccentTests testTheAccentIsGreyBehindASheetAndHasItsColourAfterwards]' passed (2.310 seconds).
-Test Case '-[PackagingConsumerTests.AccentTests testTheAccentIsGreyBehindAnAlertAndHasItsColourAfterwards]' passed (2.077 seconds).
-Test Case '-[PackagingUITests.KeyboardFormUITests testALowFieldInAStepSheetIsAboveTheKeyboard]' passed (36.434 seconds).
-Test Case '-[PackagingUITests.ThemedSheetUITests testAnOpenSheetFollowsThePagesThemeAndKeepsTypedText]' passed (46.461 seconds).
-Test Case '-[PackagingUITests.ThemedSheetUITests testAnOpenStepFollowsThePagesThemeAndKeepsTypedText]' passed (178.034 seconds).
+Test Case '-[PackagingConsumerTests.AccentTests testAnAppsOwnAccentStaysBehindAnAlertAndASheet]' passed (5.525 seconds).
+Test Case '-[PackagingConsumerTests.AccentTests testTheAccentIsGreyBehindASheetAndHasItsColourAfterwards]' passed (2.271 seconds).
+Test Case '-[PackagingConsumerTests.AccentTests testTheAccentIsGreyBehindAnAlertAndHasItsColourAfterwards]' passed (2.081 seconds).
+Test Case '-[PackagingUITests.KeyboardFormUITests testALowFieldInAStepSheetIsAboveTheKeyboard]' passed (28.278 seconds).
+Test Case '-[PackagingUITests.ThemedSheetUITests testAnOpenSheetFollowsThePagesThemeAndKeepsTypedText]' passed (37.232 seconds).
+Test Case '-[PackagingUITests.ThemedSheetUITests testAnOpenStepFollowsThePagesThemeAndKeepsTypedText]' passed (34.173 seconds).
 ```
+
+## A sheet that stopped drawing, once
+
+An earlier run of the same app tests on this same commit failed: 5 passed, and testAnOpenSheetFollowsThePagesThemeAndKeepsTypedText failed ("sheet in cobra"). `frames/one-freeze.png` has its pictures over 10.7 seconds. After the first typed letter the content of the sheet drew nothing new. It still took a tap: the page and the keyboard went dark. The computer was also building and testing other things.
+
+The cause is not known. The same steps (type, change to dark, look for 6 seconds), half without an environment and half with one:
+
+| Runs | Without | With | Stopped drawing |
+| --- | --- | --- | --- |
+| One simulator | 12 | 12 | 0 |
+| Two simulators and the Android tests at once | 70 | 70 | 0 |
+| A new simulator each time, same tests before it, also busy | 5 | 5 | 0 |
+
+In the last row 2 more runs, one of each kind, ended before a sheet opened, because the simulator could not start the app. The slowest change to dark there was 3.9 seconds, with an environment.
