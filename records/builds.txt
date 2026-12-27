@@ -1,0 +1,161 @@
+The build with this change's library code
+cobra-ui/src/commonMain in the build folder has the same files, by git blob id, as commit cde324c1998d02b5f152cf15bc0c0a59b9af8257, git tree c92a8a7895d4f3b1b44bb23fd56d30471a2c29d3:
+7018630c57f24f14d5e7424f56afc34f76732b3b cobra-ui/src/commonMain/kotlin/cobra/ui/CobraTheme.kt
+ac331ffd99fb170b7e3ed9902a07891bfee70444 cobra-ui/src/commonMain/kotlin/cobra/ui/NativeActionGroup.kt
+b6f76900f75078fbd968af45b39fae44139b3bb9 cobra-ui/src/commonMain/kotlin/cobra/ui/NativeAlertDialog.kt
+06f4ba9e4230e315b75f5f76d239eeb353f7b064 cobra-ui/src/commonMain/kotlin/cobra/ui/NativeButton.kt
+360c2e1568a2bdba33daabf338ff32d30b35bfde cobra-ui/src/commonMain/kotlin/cobra/ui/NativeClockFormat.kt
+e959698ed860e1c32ea8b303fe674ede2c841820 cobra-ui/src/commonMain/kotlin/cobra/ui/NativeMenuItem.kt
+e2254b689fa77c37dd65a8d5f3f834659311ecdf cobra-ui/src/commonMain/kotlin/cobra/ui/NativePickerSheets.kt
+efc47a157bdeb8126fa3f88afd934a8a08b417fe cobra-ui/src/commonMain/kotlin/cobra/ui/NativePresentationAppearance.kt
+c4675ea887fa1f361d754eb825215b56f724b9be cobra-ui/src/commonMain/kotlin/cobra/ui/NativePresentationEnvironment.kt
+a9cab6b46fd69af63e6f6efee225cc179efc08cc cobra-ui/src/commonMain/kotlin/cobra/ui/NativeSheet.kt
+255ea98d8748d802308ffffb59add4a97fc1d39c cobra-ui/src/commonMain/kotlin/cobra/ui/NativeStepSheet.kt
+720341e281c886a1f9000f028872c217f72c299d cobra-ui/src/commonMain/kotlin/cobra/ui/SheetPresentationDriver.kt
+cobra-ui/src/iosMain in the build folder has the same files, by git blob id, as commit cde324c1998d02b5f152cf15bc0c0a59b9af8257, git tree 17f0b90bc02a2772aeb66467187c47886933facf:
+e943fe92076df0ac4a18e5436555182bb0b4f44b cobra-ui/src/iosMain/kotlin/cobra/ui/CobraTheme.ios.kt
+2f1f5e8e2fd04a14aafdbdafa10d52987db5a147 cobra-ui/src/iosMain/kotlin/cobra/ui/CobraTypography.ios.kt
+eb03cdf07abc7907141ea25a9564892731228efa cobra-ui/src/iosMain/kotlin/cobra/ui/CobraUIContentController.kt
+6008012c66d87fe9bb5660bd6baced5815c1a77b cobra-ui/src/iosMain/kotlin/cobra/ui/IosBackHistoryList.kt
+ca543fa5dc63a530d7b14818349c2ad7c4690142 cobra-ui/src/iosMain/kotlin/cobra/ui/IosContentSizeChangeObserver.kt
+632cae375b4571acde9056feb6ef273353e9745c cobra-ui/src/iosMain/kotlin/cobra/ui/IosPresentationHost.kt
+34d0bdc52a8f58f6cd0f6cd680fa314d54fccfbb cobra-ui/src/iosMain/kotlin/cobra/ui/IosStepNavigationBar.kt
+61f9cb28bb650dec7b8bfbfb17c3c89b91e0b381 cobra-ui/src/iosMain/kotlin/cobra/ui/IosStepSheetPresenter.kt
+d4aa8f1912c149f39d359e8e683aa872fb3f4164 cobra-ui/src/iosMain/kotlin/cobra/ui/NativeAlertDialog.ios.kt
+4648922e4bbbb5389e1289aabc43fcd99f455d0b cobra-ui/src/iosMain/kotlin/cobra/ui/NativeButton.ios.kt
+d53849f0637e26fdb4964233c4a06c015ba1509f cobra-ui/src/iosMain/kotlin/cobra/ui/NativeClockFormat.ios.kt
+f32b9fbbce4ca04021da88f7ecc28816150d5472 cobra-ui/src/iosMain/kotlin/cobra/ui/NativeOverflowMenu.ios.kt
+cbf180096ce6ad4380371240be5e4cafcec8ff34 cobra-ui/src/iosMain/kotlin/cobra/ui/NativePickerAccessibility.ios.kt
+71d230899d0dffaa9a1bb3160bfa498a61a6ea0e cobra-ui/src/iosMain/kotlin/cobra/ui/NativePickerSheets.ios.kt
+ea50950ef7e063dfb60344f4af6a6d8b6609a61e cobra-ui/src/iosMain/kotlin/cobra/ui/NativeSheet.ios.kt
+bb521e9b785cd4c46900d74cbcd1a4812f77bb0f cobra-ui/src/iosMain/kotlin/cobra/ui/NativeStepSheet.ios.kt
+dc41ff173f8362a3e30e10896e63c825a1a7f937 cobra-ui/src/iosMain/kotlin/cobra/ui/SheetClearance.ios.kt
+All other sources in the build folder have the blob ids of commit cde324c1998d02b5f152cf15bc0c0a59b9af8257, except SheetCloseTests.swift. In the build folder it also has the two tests that take the pictures:
+81a82,116
+>     // Only in the build copy: pictures of the states that the tests above check.
+>     func testPictureOfCloseAfterItWasPressed() async throws {
+>         try await mount()
+>         _ = try await openAtRest()
+>         await picture("open")
+>         try pressClose()
+>         await settle()
+>         await settle()
+>         print("PICTURE close enabled \(close?.isEnabled ?? false)")
+>         await picture("pressed")
+>     }
+> 
+>     func testPictureOfARenamedClose() async throws {
+>         try await mount()
+>         let sheet = try await openAtRest()
+>         probe.draft?.text = "Kept"
+>         await settle()
+>         await picture("typed")
+>         probe.title = "Cancel"
+>         try await eventually { self.close?.accessibilityLabel == "Cancel" }
+>         await settle()
+>         _ = try await atRest()
+>         print("PICTURE same sheet \(screen.presentedViewController === sheet) text \(probe.draft?.text ?? "none")")
+>         await picture("renamed")
+>     }
+> 
+>     private func picture(_ name: String) async {
+>         let folder = "green"
+>         try? await Task.sleep(for: .milliseconds(700))
+>         FileManager.default.createFile(atPath: "\(folder)/\(name).want", contents: nil)
+>         for _ in 0..<1200 where !FileManager.default.fileExists(atPath: "\(folder)/\(name).png") {
+>             try? await Task.sleep(for: .milliseconds(50))
+>         }
+>     }
+> 
+Made from that folder, in this order (sha256):
+16f6f59f341b35bf51d33bc4cd6205f56a7c8e9a13d7e90b8cfdd49f38754563 library: cobra-ui-iossimulatorarm64-0.2.2.klib
+22ab5e4c220fadf0da1b67bcdca4b23d348e591d95ba0f74b2a06f4f36a497f7 framework of the sample, linked with that library: PackagingSample
+0becdbf9ad3d0ce286e10967f46cd679b5a6695333ebeba005df258cdc55aa24 in the tested build: Debug-iphonesimulator/PackagingApp.app.dSYM/Contents/Resources/DWARF/PackagingApp
+0ea344cb133cd8516d0624bf0e3d0956a2f6f8713c03f4be53fabffabac43fdf in the tested build: Debug-iphonesimulator/PackagingApp.app.dSYM/Contents/Resources/DWARF/PackagingApp.debug.dylib
+d7d608ba139163a5fc6ec67877997d219ea82a78d2578d898298eb4215577067 in the tested build: Debug-iphonesimulator/PackagingApp.app/Frameworks/PackagingSample.framework/PackagingSample
+674c718316b415a130099f95c3614e8b20be37fa2f89087cbf9343bb59de4304 in the tested build: Debug-iphonesimulator/PackagingApp.app/PackagingApp
+122b42bb40455c8d8a2b08b5c7194d3c0d6f2e8373f56a268dc6e4bf55d69b17 in the tested build: Debug-iphonesimulator/PackagingApp.app/PackagingApp.debug.dylib
+ebe66f1c196769a6e275e078c830e6651a3b9724cbde225b108b0ed134ecef03 in the tested build: Debug-iphonesimulator/PackagingApp.app/PlugIns/PackagingConsumerTests.xctest.dSYM/Contents/Resources/DWARF/PackagingConsumerTests
+fa960c53baec0c0e0d9eaebe72eb764b7f2443d5d853b3a4c457d6688b35aa38 in the tested build: Debug-iphonesimulator/PackagingApp.app/PlugIns/PackagingConsumerTests.xctest/PackagingConsumerTests
+22ab5e4c220fadf0da1b67bcdca4b23d348e591d95ba0f74b2a06f4f36a497f7 in the tested build: Debug-iphonesimulator/PackagingSample.framework/PackagingSample
+
+The build with the library code before this change
+cobra-ui/src/commonMain in the build folder has the same files, by git blob id, as commit c71e977ce68729dc74ee14924d655150eb259cde, git tree 01ff626f9a05e7f862e720b5ba5be65aaf35523a:
+7018630c57f24f14d5e7424f56afc34f76732b3b cobra-ui/src/commonMain/kotlin/cobra/ui/CobraTheme.kt
+ac331ffd99fb170b7e3ed9902a07891bfee70444 cobra-ui/src/commonMain/kotlin/cobra/ui/NativeActionGroup.kt
+b6f76900f75078fbd968af45b39fae44139b3bb9 cobra-ui/src/commonMain/kotlin/cobra/ui/NativeAlertDialog.kt
+06f4ba9e4230e315b75f5f76d239eeb353f7b064 cobra-ui/src/commonMain/kotlin/cobra/ui/NativeButton.kt
+360c2e1568a2bdba33daabf338ff32d30b35bfde cobra-ui/src/commonMain/kotlin/cobra/ui/NativeClockFormat.kt
+e959698ed860e1c32ea8b303fe674ede2c841820 cobra-ui/src/commonMain/kotlin/cobra/ui/NativeMenuItem.kt
+e2254b689fa77c37dd65a8d5f3f834659311ecdf cobra-ui/src/commonMain/kotlin/cobra/ui/NativePickerSheets.kt
+efc47a157bdeb8126fa3f88afd934a8a08b417fe cobra-ui/src/commonMain/kotlin/cobra/ui/NativePresentationAppearance.kt
+c4675ea887fa1f361d754eb825215b56f724b9be cobra-ui/src/commonMain/kotlin/cobra/ui/NativePresentationEnvironment.kt
+6655601d5c486a5e82ed9e55393393f025c6c944 cobra-ui/src/commonMain/kotlin/cobra/ui/NativeSheet.kt
+255ea98d8748d802308ffffb59add4a97fc1d39c cobra-ui/src/commonMain/kotlin/cobra/ui/NativeStepSheet.kt
+720341e281c886a1f9000f028872c217f72c299d cobra-ui/src/commonMain/kotlin/cobra/ui/SheetPresentationDriver.kt
+cobra-ui/src/iosMain in the build folder has the same files, by git blob id, as commit c71e977ce68729dc74ee14924d655150eb259cde, git tree a565153a4c4ef325bf4aeb959924fe4dbbec9590:
+e943fe92076df0ac4a18e5436555182bb0b4f44b cobra-ui/src/iosMain/kotlin/cobra/ui/CobraTheme.ios.kt
+2f1f5e8e2fd04a14aafdbdafa10d52987db5a147 cobra-ui/src/iosMain/kotlin/cobra/ui/CobraTypography.ios.kt
+eb03cdf07abc7907141ea25a9564892731228efa cobra-ui/src/iosMain/kotlin/cobra/ui/CobraUIContentController.kt
+6008012c66d87fe9bb5660bd6baced5815c1a77b cobra-ui/src/iosMain/kotlin/cobra/ui/IosBackHistoryList.kt
+ca543fa5dc63a530d7b14818349c2ad7c4690142 cobra-ui/src/iosMain/kotlin/cobra/ui/IosContentSizeChangeObserver.kt
+632cae375b4571acde9056feb6ef273353e9745c cobra-ui/src/iosMain/kotlin/cobra/ui/IosPresentationHost.kt
+34d0bdc52a8f58f6cd0f6cd680fa314d54fccfbb cobra-ui/src/iosMain/kotlin/cobra/ui/IosStepNavigationBar.kt
+61f9cb28bb650dec7b8bfbfb17c3c89b91e0b381 cobra-ui/src/iosMain/kotlin/cobra/ui/IosStepSheetPresenter.kt
+d4aa8f1912c149f39d359e8e683aa872fb3f4164 cobra-ui/src/iosMain/kotlin/cobra/ui/NativeAlertDialog.ios.kt
+4648922e4bbbb5389e1289aabc43fcd99f455d0b cobra-ui/src/iosMain/kotlin/cobra/ui/NativeButton.ios.kt
+d53849f0637e26fdb4964233c4a06c015ba1509f cobra-ui/src/iosMain/kotlin/cobra/ui/NativeClockFormat.ios.kt
+f32b9fbbce4ca04021da88f7ecc28816150d5472 cobra-ui/src/iosMain/kotlin/cobra/ui/NativeOverflowMenu.ios.kt
+cbf180096ce6ad4380371240be5e4cafcec8ff34 cobra-ui/src/iosMain/kotlin/cobra/ui/NativePickerAccessibility.ios.kt
+71d230899d0dffaa9a1bb3160bfa498a61a6ea0e cobra-ui/src/iosMain/kotlin/cobra/ui/NativePickerSheets.ios.kt
+5f23f797ff3d23cc2c5e5ec218998549e8dc96c6 cobra-ui/src/iosMain/kotlin/cobra/ui/NativeSheet.ios.kt
+bb521e9b785cd4c46900d74cbcd1a4812f77bb0f cobra-ui/src/iosMain/kotlin/cobra/ui/NativeStepSheet.ios.kt
+dc41ff173f8362a3e30e10896e63c825a1a7f937 cobra-ui/src/iosMain/kotlin/cobra/ui/SheetClearance.ios.kt
+All other sources in the build folder have the blob ids of commit cde324c1998d02b5f152cf15bc0c0a59b9af8257, except SheetCloseTests.swift. In the build folder it also has the two tests that take the pictures:
+81a82,116
+>     // Only in the build copy: pictures of the states that the tests above check.
+>     func testPictureOfCloseAfterItWasPressed() async throws {
+>         try await mount()
+>         _ = try await openAtRest()
+>         await picture("open")
+>         try pressClose()
+>         await settle()
+>         await settle()
+>         print("PICTURE close enabled \(close?.isEnabled ?? false)")
+>         await picture("pressed")
+>     }
+> 
+>     func testPictureOfARenamedClose() async throws {
+>         try await mount()
+>         let sheet = try await openAtRest()
+>         probe.draft?.text = "Kept"
+>         await settle()
+>         await picture("typed")
+>         probe.title = "Cancel"
+>         try await eventually { self.close?.accessibilityLabel == "Cancel" }
+>         await settle()
+>         _ = try await atRest()
+>         print("PICTURE same sheet \(screen.presentedViewController === sheet) text \(probe.draft?.text ?? "none")")
+>         await picture("renamed")
+>     }
+> 
+>     private func picture(_ name: String) async {
+>         let folder = "red"
+>         try? await Task.sleep(for: .milliseconds(700))
+>         FileManager.default.createFile(atPath: "\(folder)/\(name).want", contents: nil)
+>         for _ in 0..<1200 where !FileManager.default.fileExists(atPath: "\(folder)/\(name).png") {
+>             try? await Task.sleep(for: .milliseconds(50))
+>         }
+>     }
+> 
+Made from that folder, in this order (sha256):
+370123cb82b00433be73f75ecd448ca9484219dd04fb854614cd25f0d486c8ba library: cobra-ui-iossimulatorarm64-0.2.2.klib
+c963c4d7d5cda0d3846cb0669866ae779366ffeef93b89dc1a1e022f1c85139f framework of the sample, linked with that library: PackagingSample
+0ad74b9e2beb2658b41e3969feacd92f7f11300ff61c3deb17a3272ddb20897d in the tested build: Debug-iphonesimulator/PackagingApp.app.dSYM/Contents/Resources/DWARF/PackagingApp
+cb5ce24cc77f6094aa6ca93b3bcfe5ee2c000a82ebbd9e0e6faf04d11b8934ac in the tested build: Debug-iphonesimulator/PackagingApp.app.dSYM/Contents/Resources/DWARF/PackagingApp.debug.dylib
+d7d608ba139163a5fc6ec67877997d219ea82a78d2578d898298eb4215577067 in the tested build: Debug-iphonesimulator/PackagingApp.app/Frameworks/PackagingSample.framework/PackagingSample
+8fcaff07bdd53fbc90cd39e7ede7916de8f921f7d899aaf05035a75474275ece in the tested build: Debug-iphonesimulator/PackagingApp.app/PackagingApp
+a56f7caf0ab2c1aad8bf19d83cf531dda9e76ff14e285e04c7f6e3dd58f9f9df in the tested build: Debug-iphonesimulator/PackagingApp.app/PackagingApp.debug.dylib
+94623bb83f88a32ad7d51e2e908b5995ed6895e44362ddc83c33118407676cbf in the tested build: Debug-iphonesimulator/PackagingApp.app/PlugIns/PackagingConsumerTests.xctest.dSYM/Contents/Resources/DWARF/PackagingConsumerTests
+1c3bab7297716fa7522d2f8da17ebad273ca87772500249287556d08633b4593 in the tested build: Debug-iphonesimulator/PackagingApp.app/PlugIns/PackagingConsumerTests.xctest/PackagingConsumerTests
+c963c4d7d5cda0d3846cb0669866ae779366ffeef93b89dc1a1e022f1c85139f in the tested build: Debug-iphonesimulator/PackagingSample.framework/PackagingSample

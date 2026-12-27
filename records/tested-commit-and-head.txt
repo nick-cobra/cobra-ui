@@ -1,0 +1,138 @@
+The tested commit cde324c1998d02b5f152cf15bc0c0a59b9af8257 against the head of #67.
+
+Files that differ, all of them files of #60 and none of #67 (git diff --stat):
+ .../kotlin/cobra/ui/IosStepNavigationBar.kt        | 22 ++++++++--
+ .../PackagingConsumerTests/BackEscapeTests.swift   | 51 +++++++++++++++++++++-
+ 2 files changed, 68 insertions(+), 5 deletions(-)
+
+diff --git a/cobra-ui/src/iosMain/kotlin/cobra/ui/IosStepNavigationBar.kt b/cobra-ui/src/iosMain/kotlin/cobra/ui/IosStepNavigationBar.kt
+index 34d0bdc..e95f104 100644
+--- a/cobra-ui/src/iosMain/kotlin/cobra/ui/IosStepNavigationBar.kt
++++ b/cobra-ui/src/iosMain/kotlin/cobra/ui/IosStepNavigationBar.kt
+@@ -41,6 +41,7 @@ internal val stepNavigationBarClass: ObjCClass? by lazy {
+ }
+ 
+ private const val BAR_CLASS_NAME = "CobraStepNavigationBar"
++private const val ESCAPE = "accessibilityPerformEscape"
+ 
+ /**
+  * Kotlin's own bindings turn the new class into a Kotlin object before it is registered. The Objective-C
+@@ -53,7 +54,7 @@ private fun registerBarClass() = memScoped {
+     val register = runtimeFunction<(COpaquePointer?) -> Unit>("objc_registerClassPair")
+     val uiKitClass = interpretCPointer<ByteVar>(checkNotNull(UINavigationBar.`class`()).objcPtr())
+     allocate(uiKitClass, BAR_CLASS_NAME.cstr.ptr, 0u)?.let {
+-        addMethod(it, sel_registerName("accessibilityPerformEscape"), staticCFunction(::answerEscape), "B@:".cstr.ptr)
++        addMethod(it, sel_registerName(ESCAPE), staticCFunction(::answerEscape), "B@:".cstr.ptr)
+         register(it)
+     }
+ }
+@@ -62,10 +63,23 @@ private fun registerBarClass() = memScoped {
+ private inline fun <reified F : Function<*>> runtimeFunction(name: String): CPointer<CFunction<F>> =
+     checkNotNull(dlsym(RTLD_DEFAULT, name)).reinterpret()
+ 
+-/** The root has no `backAction`: unanswered, the gesture goes on to whoever closes the sheet, as with UIKit's bar. */
++/**
++ * UIKit first ends an open search, which leaves nothing. The root has no `backAction`: unanswered, the gesture goes
++ * on to whoever closes the sheet, as with UIKit's bar.
++ */
+ @OptIn(ExperimentalForeignApi::class, BetaInteropApi::class)
+-private fun answerEscape(bar: COpaquePointer?, @Suppress("UNUSED_PARAMETER") selector: COpaquePointer?): Boolean {
+-    val action = interpretObjCPointer<UINavigationBar>(bar!!.rawValue).topItem?.backAction ?: return false
++private fun answerEscape(bar: COpaquePointer?, selector: COpaquePointer?): Boolean {
++    val item = interpretObjCPointer<UINavigationBar>(bar!!.rawValue).topItem
++    if (item?.searchController?.active == true) return uiKitsAnswer(bar, selector)
++    val action = item?.backAction ?: return false
+     UIControl(CGRectZero.readValue()).sendAction(action)
+     return true
+ }
++
++@OptIn(ExperimentalForeignApi::class, BetaInteropApi::class)
++private fun uiKitsAnswer(bar: COpaquePointer?, selector: COpaquePointer?): Boolean {
++    val implementation = runtimeFunction<(COpaquePointer?, COpaquePointer?) -> COpaquePointer?>("class_getMethodImplementation")
++    val uiKitClass = interpretCPointer<ByteVar>(checkNotNull(UINavigationBar.`class`()).objcPtr())
++    val answer = checkNotNull(implementation(uiKitClass, selector))
++    return answer.reinterpret<CFunction<(COpaquePointer?, COpaquePointer?) -> Boolean>>()(bar, selector)
++}
+diff --git a/samples/packaging/ios/Tests/PackagingConsumerTests/BackEscapeTests.swift b/samples/packaging/ios/Tests/PackagingConsumerTests/BackEscapeTests.swift
+index c9a8f2f..ccce9fa 100644
+--- a/samples/packaging/ios/Tests/PackagingConsumerTests/BackEscapeTests.swift
++++ b/samples/packaging/ios/Tests/PackagingConsumerTests/BackEscapeTests.swift
+@@ -95,6 +95,25 @@ final class BackEscapeTests: XCTestCase {
+         try await assertUIKitAnswers(form, asked: 1, leaves: ["Lists", "Tasks"])
+     }
+ 
++    func testABridgeKeepsTheBackItemThatTheAppSetBeforeIt() async throws {
++        try await eachBridge { form in
++            form.state.hasBridge = false
++            try await eventually { form.top?.navigationItem.backAction == nil }
++            let own = UIBarButtonItem(title: "Own", style: .plain, target: nil, action: nil)
++            form.below.navigationItem.backBarButtonItem = own
++            form.state.hasBridge = true
++            try await eventually { form.top?.navigationItem.backAction != nil }
++            try await form.settle()
++            XCTAssertTrue(form.below.navigationItem.backBarButtonItem === own, "after the bridge was added")
++            form.escape()
++            XCTAssertEqual(form.state.asked, 1)
++            if form.state.usesChildBridge { form.state.hasBridge = false } else { form.scene.registry.retire() }
++            try await eventually { form.top?.navigationItem.backAction == nil }
++            XCTAssertTrue(form.below.navigationItem.backBarButtonItem === own, "after it was removed or retired")
++            try await assertUIKitAnswers(form, asked: 1, leaves: ["Lists", "Tasks"])
++        }
++    }
++
+     func testEscapeFirstEndsASearch() async throws {
+         try await eachBridge { form in
+             let search = UISearchController()
+@@ -179,6 +198,28 @@ final class BackEscapeTests: XCTestCase {
+         }
+     }
+ 
++    func testEscapeFirstEndsASearchInAStep() async throws {
++        try await eachStepSheet { steps in
++            let search = UISearchController()
++            steps.top?.navigationItem.searchController = search
++            steps.navigation.navigationBar.layoutIfNeeded()
++            search.isActive = true
++            try await eventually { search.presentingViewController != nil && !search.isBeingPresented }
++            let isAnswered = steps.escape()
++            try await steps.settle()
++            if UIAccessibility.isVoiceOverRunning { XCTAssertTrue(isAnswered) }
++            XCTAssertEqual(search.isActive, !isAnswered)
++            XCTAssertEqual(steps.probe.received, [])
++            XCTAssertEqual(steps.pages, ["Lists", "Items", "Date"])
++
++            search.isActive = false
++            try await eventually { search.presentingViewController == nil }
++            XCTAssertTrue(steps.escape())
++            try await steps.settle()
++            XCTAssertEqual(steps.probe.received, ["back"], "Without an open search it asks again")
++        }
++    }
++
+     private func assertUIKitAnswers(_ form: OpenForm, asked: Int, leaves pages: [String]) async throws {
+         let before = form.pages
+         let isAnswered = form.escape()
+@@ -238,6 +279,10 @@ private func eventually(
+     XCTAssertTrue(predicate(), "The screen did not reach the expected state", file: file, line: line)
+ }
+ 
++private struct UnfinishedTransition: Error {
++    let pages: [String]
++}
++
+ @MainActor
+ private protocol OpenStack {
+     var navigation: UINavigationController { get }
+@@ -262,7 +307,11 @@ private extension OpenStack {
+     /// A late question or a second move would arrive within these frames.
+     func settle() async throws {
+         try await Task.sleep(for: .milliseconds(500))
+-        while navigation.transitionCoordinator != nil { try await Task.sleep(for: .milliseconds(20)) }
++        let deadline = ContinuousClock.now + .seconds(8)
++        while navigation.transitionCoordinator != nil {
++            guard ContinuousClock.now < deadline else { throw UnfinishedTransition(pages: pages) }
++            try await Task.sleep(for: .milliseconds(20))
++        }
+         try await Task.sleep(for: .milliseconds(100))
+     }
+ }

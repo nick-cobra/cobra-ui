@@ -1,0 +1,45 @@
+The same tests on commit cde324c1998d02b5f152cf15bc0c0a59b9af8257.
+
+== iOS 27.0
+
+SheetCloseTests, app tests: 4 passed, 0 failed
+app-green-27 exit 0
+Test Case '-[PackagingConsumerTests.SheetCloseTests testANewCloseNameKeepsASheetThatIsStillArriving]' passed (1.214 seconds).
+Test Case '-[PackagingConsumerTests.SheetCloseTests testANewCloseNameKeepsTheSheetAndWhatItRemembers]' passed (1.681 seconds).
+Test Case '-[PackagingConsumerTests.SheetCloseTests testChangingBetweenNoCloseAndCloseGivesANewSheet]' passed (2.795 seconds).
+Test Case '-[PackagingConsumerTests.SheetCloseTests testCloseWorksAgainWhenTheCallerKeepsTheSheet]' passed (1.196 seconds).
+
+IosSheetCloseTest and IosSheetDismissalTest, library tests: 10 passed, 0 failed
+ok iosSimulatorArm64Test.cobra.ui.IosSheetCloseTest closeWorksAgainWhenTheCallerKeepsTheSheet[iosSimulatorArm64] 
+ok iosSimulatorArm64Test.cobra.ui.IosSheetCloseTest closeStaysDisabledForAsLongAsTheCallerGuardsTheSheet[iosSimulatorArm64] 
+ok iosSimulatorArm64Test.cobra.ui.IosSheetCloseTest closeStaysDisabledForAsLongAsTheCallerHoldsTheSheet[iosSimulatorArm64] 
+ok iosSimulatorArm64Test.cobra.ui.IosSheetCloseTest aCallerThatClosesTheSheetIsAskedOnce[iosSimulatorArm64] 
+ok iosSimulatorArm64Test.cobra.ui.IosSheetCloseTest aSheetThatIsNotBuiltYetGetsTheNewestCloseName[iosSimulatorArm64] 
+ok iosSimulatorArm64Test.cobra.ui.IosSheetCloseTest aNewCloseNameDoesNotEnableAGuardedClose[iosSimulatorArm64] 
+ok iosSimulatorArm64Test.cobra.ui.IosSheetCloseTest addingAndRemovingCloseGivesANewSheetWithAndWithoutIt[iosSimulatorArm64] 
+ok iosSimulatorArm64Test.cobra.ui.IosSheetCloseTest aNewBackgroundOrHostStillGivesANewSheet[iosSimulatorArm64] 
+ok iosSimulatorArm64Test.cobra.ui.IosSheetDismissalTest explicitDismissalUsesANativeBarAndCannotCloseTwiceOrAfterRetirement[iosSimulatorArm64] 
+ok iosSimulatorArm64Test.cobra.ui.IosSheetDismissalTest aSwipeAfterACloseThatTheCallerDidNotAcceptIsReported[iosSimulatorArm64] 
+10 run 0 failed 0 skipped
+
+== iOS 26.5
+
+SheetCloseTests, app tests: 4 passed, 0 failed
+app-green-26 exit 0
+Test Case '-[PackagingConsumerTests.SheetCloseTests testANewCloseNameKeepsASheetThatIsStillArriving]' passed (1.209 seconds).
+Test Case '-[PackagingConsumerTests.SheetCloseTests testANewCloseNameKeepsTheSheetAndWhatItRemembers]' passed (1.669 seconds).
+Test Case '-[PackagingConsumerTests.SheetCloseTests testChangingBetweenNoCloseAndCloseGivesANewSheet]' passed (2.827 seconds).
+Test Case '-[PackagingConsumerTests.SheetCloseTests testCloseWorksAgainWhenTheCallerKeepsTheSheet]' passed (1.208 seconds).
+
+IosSheetCloseTest and IosSheetDismissalTest, library tests: 10 passed, 0 failed
+ok iosSimulatorArm64Test.cobra.ui.IosSheetCloseTest closeWorksAgainWhenTheCallerKeepsTheSheet[iosSimulatorArm64] 
+ok iosSimulatorArm64Test.cobra.ui.IosSheetCloseTest closeStaysDisabledForAsLongAsTheCallerGuardsTheSheet[iosSimulatorArm64] 
+ok iosSimulatorArm64Test.cobra.ui.IosSheetCloseTest closeStaysDisabledForAsLongAsTheCallerHoldsTheSheet[iosSimulatorArm64] 
+ok iosSimulatorArm64Test.cobra.ui.IosSheetCloseTest aCallerThatClosesTheSheetIsAskedOnce[iosSimulatorArm64] 
+ok iosSimulatorArm64Test.cobra.ui.IosSheetCloseTest aSheetThatIsNotBuiltYetGetsTheNewestCloseName[iosSimulatorArm64] 
+ok iosSimulatorArm64Test.cobra.ui.IosSheetCloseTest aNewCloseNameDoesNotEnableAGuardedClose[iosSimulatorArm64] 
+ok iosSimulatorArm64Test.cobra.ui.IosSheetCloseTest addingAndRemovingCloseGivesANewSheetWithAndWithoutIt[iosSimulatorArm64] 
+ok iosSimulatorArm64Test.cobra.ui.IosSheetCloseTest aNewBackgroundOrHostStillGivesANewSheet[iosSimulatorArm64] 
+ok iosSimulatorArm64Test.cobra.ui.IosSheetDismissalTest explicitDismissalUsesANativeBarAndCannotCloseTwiceOrAfterRetirement[iosSimulatorArm64] 
+ok iosSimulatorArm64Test.cobra.ui.IosSheetDismissalTest aSwipeAfterACloseThatTheCallerDidNotAcceptIsReported[iosSimulatorArm64] 
+10 run 0 failed 0 skipped

@@ -1,0 +1,61 @@
+The tests of commit cde324c1998d02b5f152cf15bc0c0a59b9af8257 with the library code of its parent, c71e977ce68729dc74ee14924d655150eb259cde (cobra-ui/src/commonMain and iosMain).
+
+== iOS 27.0
+
+SheetCloseTests, app tests: 1 passed, 3 failed
+app-red-27 exit 65
+SheetCloseTests.swift:65: error: -[PackagingConsumerTests.SheetCloseTests testANewCloseNameKeepsASheetThatIsStillArriving] : failed - Sheets seen: 1, Close: Close enabled false, requests: 0, arriving: false, leaving: true
+SheetCloseTests.swift:184: error: -[PackagingConsumerTests.SheetCloseTests testANewCloseNameKeepsASheetThatIsStillArriving] : failed: caught error: "CancellationError()"
+Test Case '-[PackagingConsumerTests.SheetCloseTests testANewCloseNameKeepsASheetThatIsStillArriving]' failed (20.258 seconds).
+SheetCloseTests.swift:70: error: -[PackagingConsumerTests.SheetCloseTests testANewCloseNameKeepsTheSheetAndWhatItRemembers] : XCTAssertTrue failed - The sheet stays
+SheetCloseTests.swift:71: error: -[PackagingConsumerTests.SheetCloseTests testANewCloseNameKeepsTheSheetAndWhatItRemembers] : XCTAssertEqual failed: ("[<UINavigationController>, <UINavigationController>]") is not equal to ("[<UINavigationController>]") - No other sheet was presented
+SheetCloseTests.swift:72: error: -[PackagingConsumerTests.SheetCloseTests testANewCloseNameKeepsTheSheetAndWhatItRemembers] : XCTAssertTrue failed - The content still remembers its draft
+SheetCloseTests.swift:73: error: -[PackagingConsumerTests.SheetCloseTests testANewCloseNameKeepsTheSheetAndWhatItRemembers] : XCTAssertEqual failed: ("Optional("")") is not equal to ("Optional("Kept")")
+Test Case '-[PackagingConsumerTests.SheetCloseTests testANewCloseNameKeepsTheSheetAndWhatItRemembers]' failed (2.803 seconds).
+Test Case '-[PackagingConsumerTests.SheetCloseTests testChangingBetweenNoCloseAndCloseGivesANewSheet]' passed (2.801 seconds).
+SheetCloseTests.swift:20: error: -[PackagingConsumerTests.SheetCloseTests testCloseWorksAgainWhenTheCallerKeepsTheSheet] : failed - Sheets seen: 1, Close: Close enabled false, requests: 1, arriving: false, leaving: false
+SheetCloseTests.swift:184: error: -[PackagingConsumerTests.SheetCloseTests testCloseWorksAgainWhenTheCallerKeepsTheSheet] : failed: caught error: "CancellationError()"
+Test Case '-[PackagingConsumerTests.SheetCloseTests testCloseWorksAgainWhenTheCallerKeepsTheSheet]' failed (20.581 seconds).
+
+IosSheetCloseTest and IosSheetDismissalTest, library tests: 5 passed, 5 failed
+FAIL iosSimulatorArm64Test.cobra.ui.IosSheetCloseTest closeWorksAgainWhenTheCallerKeepsTheSheet[iosSimulatorArm64] kotlin.AssertionError: kotlin.AssertionError: The caller kept the sheet
+FAIL iosSimulatorArm64Test.cobra.ui.IosSheetCloseTest closeStaysDisabledForAsLongAsTheCallerGuardsTheSheet[iosSimulatorArm64] kotlin.AssertionError: kotlin.AssertionError: Expected value to be true.
+FAIL iosSimulatorArm64Test.cobra.ui.IosSheetCloseTest closeStaysDisabledForAsLongAsTheCallerHoldsTheSheet[iosSimulatorArm64] kotlin.AssertionError: kotlin.AssertionError: Expected value to be true.
+ok iosSimulatorArm64Test.cobra.ui.IosSheetCloseTest aCallerThatClosesTheSheetIsAskedOnce[iosSimulatorArm64] 
+ok iosSimulatorArm64Test.cobra.ui.IosSheetCloseTest aSheetThatIsNotBuiltYetGetsTheNewestCloseName[iosSimulatorArm64] 
+FAIL iosSimulatorArm64Test.cobra.ui.IosSheetCloseTest aNewCloseNameDoesNotEnableAGuardedClose[iosSimulatorArm64] kotlin.AssertionError: kotlin.AssertionError: Expected <Cancel>, actual <Close>.
+ok iosSimulatorArm64Test.cobra.ui.IosSheetCloseTest addingAndRemovingCloseGivesANewSheetWithAndWithoutIt[iosSimulatorArm64] 
+ok iosSimulatorArm64Test.cobra.ui.IosSheetCloseTest aNewBackgroundOrHostStillGivesANewSheet[iosSimulatorArm64] 
+ok iosSimulatorArm64Test.cobra.ui.IosSheetDismissalTest explicitDismissalUsesANativeBarAndCannotCloseTwiceOrAfterRetirement[iosSimulatorArm64] 
+FAIL iosSimulatorArm64Test.cobra.ui.IosSheetDismissalTest aSwipeAfterACloseThatTheCallerDidNotAcceptIsReported[iosSimulatorArm64] kotlin.AssertionError: kotlin.AssertionError: Close and the swipe are two actions of the person. Expected <2>, actual <1>.
+10 run 5 failed 0 skipped
+
+== iOS 26.5
+
+SheetCloseTests, app tests: 1 passed, 3 failed
+app-red-26 exit 65
+SheetCloseTests.swift:65: error: -[PackagingConsumerTests.SheetCloseTests testANewCloseNameKeepsASheetThatIsStillArriving] : failed - Sheets seen: 1, Close: Close enabled false, requests: 0, arriving: false, leaving: true
+SheetCloseTests.swift:184: error: -[PackagingConsumerTests.SheetCloseTests testANewCloseNameKeepsASheetThatIsStillArriving] : failed: caught error: "CancellationError()"
+Test Case '-[PackagingConsumerTests.SheetCloseTests testANewCloseNameKeepsASheetThatIsStillArriving]' failed (20.250 seconds).
+SheetCloseTests.swift:70: error: -[PackagingConsumerTests.SheetCloseTests testANewCloseNameKeepsTheSheetAndWhatItRemembers] : XCTAssertTrue failed - The sheet stays
+SheetCloseTests.swift:71: error: -[PackagingConsumerTests.SheetCloseTests testANewCloseNameKeepsTheSheetAndWhatItRemembers] : XCTAssertEqual failed: ("[<UINavigationController>, <UINavigationController>]") is not equal to ("[<UINavigationController>]") - No other sheet was presented
+SheetCloseTests.swift:72: error: -[PackagingConsumerTests.SheetCloseTests testANewCloseNameKeepsTheSheetAndWhatItRemembers] : XCTAssertTrue failed - The content still remembers its draft
+SheetCloseTests.swift:73: error: -[PackagingConsumerTests.SheetCloseTests testANewCloseNameKeepsTheSheetAndWhatItRemembers] : XCTAssertEqual failed: ("Optional("")") is not equal to ("Optional("Kept")")
+Test Case '-[PackagingConsumerTests.SheetCloseTests testANewCloseNameKeepsTheSheetAndWhatItRemembers]' failed (2.818 seconds).
+Test Case '-[PackagingConsumerTests.SheetCloseTests testChangingBetweenNoCloseAndCloseGivesANewSheet]' passed (2.831 seconds).
+SheetCloseTests.swift:20: error: -[PackagingConsumerTests.SheetCloseTests testCloseWorksAgainWhenTheCallerKeepsTheSheet] : failed - Sheets seen: 1, Close: Close enabled false, requests: 1, arriving: false, leaving: false
+SheetCloseTests.swift:184: error: -[PackagingConsumerTests.SheetCloseTests testCloseWorksAgainWhenTheCallerKeepsTheSheet] : failed: caught error: "CancellationError()"
+Test Case '-[PackagingConsumerTests.SheetCloseTests testCloseWorksAgainWhenTheCallerKeepsTheSheet]' failed (20.574 seconds).
+
+IosSheetCloseTest and IosSheetDismissalTest, library tests: 5 passed, 5 failed
+FAIL iosSimulatorArm64Test.cobra.ui.IosSheetCloseTest closeWorksAgainWhenTheCallerKeepsTheSheet[iosSimulatorArm64] kotlin.AssertionError: kotlin.AssertionError: The caller kept the sheet
+FAIL iosSimulatorArm64Test.cobra.ui.IosSheetCloseTest closeStaysDisabledForAsLongAsTheCallerGuardsTheSheet[iosSimulatorArm64] kotlin.AssertionError: kotlin.AssertionError: Expected value to be true.
+FAIL iosSimulatorArm64Test.cobra.ui.IosSheetCloseTest closeStaysDisabledForAsLongAsTheCallerHoldsTheSheet[iosSimulatorArm64] kotlin.AssertionError: kotlin.AssertionError: Expected value to be true.
+ok iosSimulatorArm64Test.cobra.ui.IosSheetCloseTest aCallerThatClosesTheSheetIsAskedOnce[iosSimulatorArm64] 
+ok iosSimulatorArm64Test.cobra.ui.IosSheetCloseTest aSheetThatIsNotBuiltYetGetsTheNewestCloseName[iosSimulatorArm64] 
+FAIL iosSimulatorArm64Test.cobra.ui.IosSheetCloseTest aNewCloseNameDoesNotEnableAGuardedClose[iosSimulatorArm64] kotlin.AssertionError: kotlin.AssertionError: Expected <Cancel>, actual <Close>.
+ok iosSimulatorArm64Test.cobra.ui.IosSheetCloseTest addingAndRemovingCloseGivesANewSheetWithAndWithoutIt[iosSimulatorArm64] 
+ok iosSimulatorArm64Test.cobra.ui.IosSheetCloseTest aNewBackgroundOrHostStillGivesANewSheet[iosSimulatorArm64] 
+ok iosSimulatorArm64Test.cobra.ui.IosSheetDismissalTest explicitDismissalUsesANativeBarAndCannotCloseTwiceOrAfterRetirement[iosSimulatorArm64] 
+FAIL iosSimulatorArm64Test.cobra.ui.IosSheetDismissalTest aSwipeAfterACloseThatTheCallerDidNotAcceptIsReported[iosSimulatorArm64] kotlin.AssertionError: kotlin.AssertionError: Close and the swipe are two actions of the person. Expected <2>, actual <1>.
+10 run 5 failed 0 skipped
