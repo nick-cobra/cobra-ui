@@ -15,7 +15,7 @@ On a Mac with Apple silicon and Xcode with an iOS simulator, run the iOS simulat
 python3 run_ios_tests.py
 ```
 
-CI runs the same command in `verify (macos-latest)`. It prints how many tests ran in each suite, and fails when a test fails or a suite runs none.
+CI runs the same command in `verify-ios-tests (macos-latest)`. It prints how many tests ran in each suite, and fails when a test fails or a suite runs none.
 
 Build the iOS sample using the [sample instructions](../samples/packaging/README.md). When checking a new release in a clean iOS consumer, add the library by Git URL at the exact proposed version and build against an XCFramework linked from the publicly available Kotlin coordinates. Running the sample's own test suites on a simulator is optional.
 
