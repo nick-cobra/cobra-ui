@@ -1,0 +1,8 @@
+App tests of the whole scheme on commit 49c5011decdd8c189644e11406479db1beb8f581, iOS 27.0, before the test was corrected: 120 passed, 1 failed, 2 skipped
+Test Case '-[PackagingConsumerTests.QuickBackTests testAReplacedRegistryAsksItsOwnGuardOnTheLowerPage]' passed (0.681 seconds).
+Test Case '-[PackagingConsumerTests.QuickBackTests testAReplacedRegistryNeverLeavesAPageBelowOneWithoutABridgeWithoutAnAction]' passed (1.658 seconds).
+Test Case '-[PackagingConsumerTests.QuickBackTests testAReplacedRegistryNeverLeavesTheLowerPageWithoutAnAction]' passed (0.631 seconds).
+QuickBackTests.swift:78: error: -[PackagingConsumerTests.QuickBackTests testBackDoesNothingOnALowerPageUntilItsOwnBridgeHasTheNewRegistry] : XCTAssertEqual failed: ("["lower with registry 2", "lower with registry 2"]") is not equal to ("["lower with registry 2"]")
+Test Case '-[PackagingConsumerTests.QuickBackTests testBackDoesNothingOnALowerPageUntilItsOwnBridgeHasTheNewRegistry]' failed (1.107 seconds).
+Test Case '-[PackagingConsumerTests.QuickBackTests testThreeQuickPopsCommitEachEntryThatLeft]' passed (1.645 seconds).
+Test Case '-[PackagingConsumerTests.QuickBackTests testTwoQuickPopsCommitEachEntryThatLeft]' passed (1.110 seconds).

@@ -1,0 +1,30 @@
+The tested change is commit c0a85d06fe118243ac96cc99ba12eab061270a55. This pull request's head has the same change on the newest main, 6cb043323864713d3ee75ef0ea29c11fa51c529d.
+The files that differ between the two, all from other pull requests (git diff --stat):
+
+ .gitattributes                                               |   4 +
+ .github/workflows/ci.yml                                     |  14 ++-
+ CHANGELOG.md                                                 |   1 +
+ CONTRIBUTING.md                                              |   4 +-
+ README.md                                                    |   8 +-
+ build.gradle.kts                                             |  16 ++++
+ central_release.py                                           |   3 +-
+ check_install.py                                             |   5 +-
+ cobra-navigation/build.gradle.kts                            |   9 +-
+ cobra-ui/build.gradle.kts                                    |   9 +-
+ docs/components-and-navigation.md                            |  32 ++++---
+ docs/releasing.md                                            |  32 ++++++-
+ gradle/wrapper/gradle-wrapper.jar                            | Bin 0 -> 47505 bytes
+ gradle/wrapper/gradle-wrapper.properties                     |  10 +++
+ gradlew                                                      | 248 +++++++++++++++++++++++++++++++++++++++++++++++++++
+ gradlew.bat                                                  |  82 +++++++++++++++++
+ run_ios_tests.py                                             |   5 +-
+ run_ios_tests_test.py                                        |   2 +-
+ samples/packaging/README.md                                  |  67 +++++++++++---
+ samples/packaging/ios/Package.swift                          |   9 --
+ samples/packaging/ios/PackagingApp.xcodeproj/project.pbxproj |  50 +++++++----
+ samples/packaging/ios/build-kotlin.sh                        |  25 ++++++
+ samples/packaging/settings.gradle.kts                        |  17 +++-
+ samples/packaging/shared/build.gradle.kts                    |  23 ++++-
+ verify_packaging.py                                          | 114 +++++++++++++++++++----
+ verify_packaging_test.py                                     | 105 ++++++++++++++++++++--
+ 26 files changed, 789 insertions(+), 105 deletions(-)

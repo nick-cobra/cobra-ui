@@ -1,0 +1,22 @@
+Package tests, UI tests and Android tests ran on commit 49c5011decdd8c189644e11406479db1beb8f581, all app tests on commit c0a85d06fe118243ac96cc99ba12eab061270a55. Only this test file differs.
+
+ .../packaging/ios/Tests/PackagingConsumerTests/QuickBackTests.swift   | 4 +++-
+ 1 file changed, 3 insertions(+), 1 deletion(-)
+
+diff --git a/samples/packaging/ios/Tests/PackagingConsumerTests/QuickBackTests.swift b/samples/packaging/ios/Tests/PackagingConsumerTests/QuickBackTests.swift
+index cce4d42..788bd00 100644
+--- a/samples/packaging/ios/Tests/PackagingConsumerTests/QuickBackTests.swift
++++ b/samples/packaging/ios/Tests/PackagingConsumerTests/QuickBackTests.swift
+@@ -72,9 +72,11 @@ final class QuickBackTests: XCTestCase {
+ 
+         lowerState.adopt(upperState)
+         try await until {
+-            try? useBackButton(of: navigation)
++            // `until` looks once more at the end, which must not press Back again.
++            if lowerState.asked.isEmpty { try? useBackButton(of: navigation) }
+             return !lowerState.asked.isEmpty
+         }
++        try await Task.sleep(for: .milliseconds(100))
+         XCTAssertEqual(lowerState.asked, ["lower with registry 2"])
+         XCTAssertTrue(navigation.topViewController === lower)
+         upperState.registry.retire()
