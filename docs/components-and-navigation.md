@@ -43,11 +43,23 @@ raised after the finger has started the gesture, Back is refused but the sheet
 can stay slightly smaller while the guard is on, and after that until a later
 gesture is cancelled or the sheet opens again. Material offers no way to reset it.
 
-Supply `NativePresentationEnvironment` with the current feature
-`ViewModelStoreOwner`, `LifecycleOwner` and a composable themed-root function.
-`rememberNativePresentationEnvironment { body -> MyTheme { body() } }` reads the
-current ambient owners; a caller may also construct the explicit environment.
-Both platforms use those owners. On iOS, only these owners and the caller theme
+Sheets, step sheets and pickers use the `ViewModelStoreOwner`, `LifecycleOwner`
+and theme around the call, and follow changes to them while they are open. That
+is the nearest `CobraTheme`, and the colours, typography and shapes of your
+`MaterialTheme`. On iOS the sheet applies your `CobraTheme` again with the same
+arguments, so its colours fit the sheet and not the dimmed page behind it.
+
+**From 0.3.0** you need to pass an `environment` only for something else:
+
+- composition locals of your app in a sheet on iOS, such as your own spacing or
+  colours: `rememberNativePresentationEnvironment { body -> MyTheme { body() } }`.
+  That theme function runs inside the sheet and can observe live settings itself.
+- Material colours that you make from `CobraTheme.colors`. Without it, they are
+  those of the page, with a grey accent while the page is dimmed.
+- another theme in the sheet, or other owners. Construct
+  `NativePresentationEnvironment` yourself for those.
+
+Earlier versions always need one. On iOS, only these owners and the theme
 cross into the new Compose controller. Focus, text input and window information
 belong to the presented root. The library never copies the complete host
 composition-local context. The open presentation reads updated environment and
@@ -113,7 +125,6 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import cobra.ui.CobraTheme
 import cobra.ui.NativeSheet
-import cobra.ui.rememberNativePresentationEnvironment
 
 private val AppLightColors = lightColorScheme(primary = Color(0xFF9A3F12), onPrimary = Color.White)
 private val AppDarkColors = darkColorScheme(primary = Color(0xFFFFB68F), onPrimary = Color(0xFF552000))
@@ -145,10 +156,7 @@ fun App() {
             }
         }
         if (showFilters) {
-            NativeSheet(
-                onDismissRequest = { showFilters = false },
-                environment = rememberNativePresentationEnvironment { body -> AppTheme(body) },
-            ) {
+            NativeSheet(onDismissRequest = { showFilters = false }) {
                 Text("Filters", Modifier.padding(24.dp), color = CobraTheme.colors.label)
             }
         }
@@ -165,8 +173,8 @@ Android components take their colours, typography and shapes from a `MaterialThe
 
 | Component | Where its theme comes from on Android |
 | --- | --- |
-| `NativeSheet` | `themedRoot` in its `NativePresentationEnvironment`, for the sheet surface and its content. |
-| `NativeStepSheet` | `themedRoot` in its `NativePresentationEnvironment`, for the sheet surface and every step. |
+| `NativeSheet` | The theme in place around the call, or `themedRoot` if you pass an `environment`, for the sheet surface and its content. |
+| `NativeStepSheet` | The theme in place around the call, or `themedRoot` if you pass an `environment`, for the sheet surface and every step. |
 | `NativeAlertDialog` | The theme in place around the call. |
 | `NativeDatePickerSheet`, `NativeTimePickerSheet` | The theme in place around the call. They accept an environment, but Android does not use its `themedRoot`. |
 | `NativeDatePickerContent`, `NativeTimePickerContent` | The theme in place around the call. Inside a sheet or step, that is the sheet's theme. |

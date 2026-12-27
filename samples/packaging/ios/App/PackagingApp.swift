@@ -42,6 +42,15 @@ final class PackagingWindowScene: UIResponder, UIWindowSceneDelegate {
         if arguments.contains("--full-screen-flow") {
             return makeFullScreenFlow()
         }
+        if let page = arguments.firstIndex(of: "--themed-sheet") {
+            // The window's traits change as they do when the system goes dark.
+            return ThemedSheetPageKt.createThemedSheetPage(
+                surface: arguments[page + 1], theme: arguments[page + 2], repeatsTheme: arguments.contains("--repeats-theme")
+            ) { [weak self] in
+                guard let window = self?.window else { return }
+                window.overrideUserInterfaceStyle = window.traitCollection.userInterfaceStyle == .dark ? .light : .dark
+            }
+        }
         if let form = arguments.firstIndex(of: "--keyboard-form") {
             return KeyboardFormsKt.createKeyboardForm(
                 container: arguments[form + 1],

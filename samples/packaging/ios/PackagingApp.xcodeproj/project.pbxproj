@@ -71,9 +71,19 @@
 			lastKnownFileType = sourcecode.swift;
 			sourceTree = "<group>";
 		};
+		584200000000000000000906 = {
+			path = "UITests/ThemedSheetUITests.swift";
+			isa = PBXFileReference;
+			lastKnownFileType = sourcecode.swift;
+			sourceTree = "<group>";
+		};
 		584200000000000000000903 = {
 			isa = PBXBuildFile;
 			fileRef = 584200000000000000000902;
+		};
+		584200000000000000000907 = {
+			isa = PBXBuildFile;
+			fileRef = 584200000000000000000906;
 		};
 		584200000000000000000692 = {
 			path = "Tests/PackagingConsumerTests/BackEscapeTests.swift";
@@ -319,6 +329,7 @@
 				584200000000000000000205,
 				584200000000000000000243,
 				584200000000000000000903,
+				584200000000000000000907,
 				584200000000000000000253,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
@@ -429,6 +440,7 @@
 				584200000000000000000204,
 				584200000000000000000242,
 				584200000000000000000902,
+				584200000000000000000906,
 				584200000000000000000072,
 				584200000000000000000082,
 				584200000000000000000690,

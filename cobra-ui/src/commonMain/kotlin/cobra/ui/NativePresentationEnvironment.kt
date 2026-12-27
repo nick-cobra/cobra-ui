@@ -27,3 +27,17 @@ public fun rememberNativePresentationEnvironment(
         NativePresentationEnvironment(storeOwner, lifecycleOwner, themedRoot)
     }
 }
+
+/**
+ * What a sheet or picker uses when its caller passes no environment: the current feature owners and the theme around
+ * this call, live. That is the nearest [CobraTheme], and the colours, typography and shapes of the `MaterialTheme`.
+ * Pass an environment of your own for other owners, for another theme in the sheet, or to provide composition locals
+ * of the app there: on iOS a sheet does not get those by itself.
+ */
+@Composable
+public fun rememberNativePresentationEnvironment(): NativePresentationEnvironment =
+    rememberNativePresentationEnvironment(rememberCallerTheme())
+
+/** Applies the theme around this call to another place. What it returns stays the same while the theme changes. */
+@Composable
+internal expect fun rememberCallerTheme(): @Composable (content: @Composable () -> Unit) -> Unit
