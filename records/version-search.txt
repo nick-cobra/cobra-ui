@@ -1,0 +1,35 @@
+git grep -n -F 0.2.2 at 4580dacf58ab1c908c486a9237a7082ed299e73e
+
+CHANGELOG.md:13:- Publish Cobra UI and Cobra Navigation to Maven Central from 0.3.0, so that an app needs only the dependency lines. An app that comes from 0.2.2 must remove the `exclusiveContent` block for `io.github.nick-cobra`, or Gradle does not find the new version. Versions 0.2.0 to 0.2.2 stay available at the address in their release manifests (#94).
+CHANGELOG.md:29:- Recognise a step sheet, or a sheet with a close button, as soon as UIKit has taken it. The check in 0.2.1 and 0.2.2 (#24) never matched these, so they were recognised only once they had finished appearing. `IosPresentationHost.containsPresentedController` had the same fault and now finds controllers that UIKit created, such as alerts and navigation controllers (#25, #27).
+CHANGELOG.md:79:## 0.2.2
+README.md:56:This page describes `main`; features marked **From X.Y.Z** are not in the current release, 0.2.2.
+README.md:64:#### Current release (`0.2.2`)
+README.md:66:Version `0.2.2` is hosted in the repository specified by the [v0.2.2 release manifest](https://github.com/nick-cobra/cobra-ui/releases/tag/v0.2.2). Set its `mavenRepository` value as `cobraUiMavenRepository` in your Gradle properties, register it in `settings.gradle.kts` inside `dependencyResolutionManagement.repositories`, and keep `google()` and `mavenCentral()` for Android and Compose dependencies:
+README.md:80:implementation("io.github.nick-cobra:cobra-ui:0.2.2")
+README.md:81:implementation("io.github.nick-cobra:cobra-navigation:0.2.2")
+README.md:86:These steps work once `0.3.0` is published. From that version, the packages are on Maven Central — `google()` and `mavenCentral()` are all you need. If you come from `0.2.2`, remove its `exclusiveContent` block from `settings.gradle.kts`: with it, Gradle looks for Cobra UI only in the old repository and does not find `0.3.0`.
+README.md:97:**Current release (`0.2.2`):**
+README.md:100:.package(url: "https://github.com/nick-cobra/cobra-ui", exact: "0.2.2")
+README.md:115:**From 0.3.0:** omitting `environment` uses the surrounding presentation environment by default. For `0.2.2`, pass `environment` explicitly as shown in the [v0.2.2 README](https://github.com/nick-cobra/cobra-ui/blob/v0.2.2/README.md#quick-start).
+central_files_test.py:100:        write(self.file(".pom"), POM.format(module="cobra-ui", version="0.2.2").encode())
+central_files_test.py:101:        with self.assertRaisesRegex(ValueError, "version is 0.2.2"):
+central_release_test.py:901:                      {**right, "purls": ["pkg:maven/io.github.nick-cobra/cobra-ui@0.2.2"]},
+central_release_test.py:922:        for wrong in ({"published": "no"}, {"published": False, "version": "0.2.2"},
+central_release_test.py:1151:        for version in ("0.2.2", "0.3.0-SNAPSHOT", "0.3"):
+check_install.py:23:    "0.2.2": "6401bcef6c026c47148b485087ffbbb10bdfa47a3614934d2d0e7b050fd46408",
+check_install.py:173:    commands.add_parser("old-releases", help="Check every file of 0.2.0, 0.2.1 and 0.2.2, and install 0.2.2")
+check_install_test.py:17:            "version": "0.2.2", "sourceTag": "v0.2.2", "sourceCommit": "1" * 40,
+check_install_test.py:18:            "mavenTag": "maven-v0.2.2", "mavenCommit": "2" * 40, "mavenRepository": "https://example.invalid/maven/",
+check_install_test.py:21:        self.tags = {"v0.2.2": "1" * 40, "maven-v0.2.2": "2" * 40}
+check_install_test.py:26:        if url.endswith("/v0.2.2/release-manifest.json"):
+check_install_test.py:34:        return check_install.check_release("0.2.2", self.sha256, self.fetch, self.tags)
+check_install_test.py:51:        with self.assertRaisesRegex(ValueError, "manifest of 0.2.2 has changed"):
+check_install_test.py:60:                        check_install.check_release("0.2.2", self.sha256, self.fetch, tags)
+docs/components-and-navigation.md:3:This guide describes the `main` branch. The current release is 0.2.2. A mark with a later version, in the form
+docs/components-and-navigation.md:6:[its own guide](https://github.com/nick-cobra/cobra-ui/blob/v0.2.2/docs/components-and-navigation.md).
+docs/releasing.md:124:2. Check that the older versions still install: `python3 check_install.py --output <path> old-releases`. The commits, `maven-v*` tags and GitHub releases of 0.2.0, 0.2.1 and 0.2.2 must stay as they are.
+docs/trials/kotlin-ios-shell.md:3:Phase 1 of #34, tracked in #37. Recorded on 22 December 2026 against version 0.2.2.
+samples/packaging/README.md:68:the tag of that release. For the current release that is `v0.2.2`:
+samples/packaging/README.md:71:git checkout v0.2.2
+samples/packaging/README.md:75:`mavenRepository` URL from the [release manifest](https://github.com/nick-cobra/cobra-ui/releases/tag/v0.2.2).

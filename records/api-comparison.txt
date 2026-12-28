@@ -1,0 +1,130 @@
+git diff v0.2.2 4580dacf58ab1c908c486a9237a7082ed299e73e -- '*/api/*'
+115 lines added, 5 removed. The removed lines are the iOS signatures whose environment became optional (#96).
+
+ cobra-ui/api/android/cobra-ui.api | 50 ++++++++++++++++++++++++++++
+ cobra-ui/api/cobra-ui.klib.api    | 70 ++++++++++++++++++++++++++++++++++++---
+ 2 files changed, 115 insertions(+), 5 deletions(-)
+
+Removed:
+-final fun <#A: kotlin/Any> cobra.ui/NativeStepSheet(kotlin.collections/List<#A>, kotlin/Function0<kotlin/Unit>, kotlin/Boolean, kotlin/Function1<#A, kotlin/String?>?, kotlin/Function0<cobra.ui/NativeDismissResult>, kotlin/String?, cobra.ui/NativePresentationEnvironment, cobra.ui/NativeStepPresentation?, kotlin/Boolean, kotlin/Boolean, kotlin/Function0<kotlin/Unit>?, kotlin/Boolean, kotlin/Function0<kotlin/Unit>?, androidx.compose.ui/Modifier?, cobra.ui/NativeSheetBackground?, kotlin/Function0<kotlin/Boolean>?, kotlin/Function3<#A, androidx.compose.runtime/Composer, kotlin/Int, kotlin/Unit>, androidx.compose.runtime/Composer?, kotlin/Int, kotlin/Int, kotlin/Int) // cobra.ui/NativeStepSheet|NativeStepSheet(kotlin.collections.List<0:0>;kotlin.Function0<kotlin.Unit>;kotlin.Boolean;kotlin.Function1<0:0,kotlin.String?>?;kotlin.Function0<cobra.ui.NativeDismissResult>;kotlin.String?;cobra.ui.NativePresentationEnvironment;cobra.ui.NativeStepPresentation?;kotlin.Boolean;kotlin.Boolean;kotlin.Function0<kotlin.Unit>?;kotlin.Boolean;kotlin.Function0<kotlin.Unit>?;androidx.compose.ui.Modifier?;cobra.ui.NativeSheetBackground?;kotlin.Function0<kotlin.Boolean>?;kotlin.Function3<0:0,androidx.compose.runtime.Composer,kotlin.Int,kotlin.Unit>;androidx.compose.runtime.Composer?;kotlin.Int;kotlin.Int;kotlin.Int){0§<kotlin.Any>}[0]
+-final fun cobra.ui/NativeDatePickerSheet(kotlin/String, kotlinx.datetime/LocalDate?, cobra.ui/NativePresentationEnvironment, cobra.ui/NativePickerLabels, kotlin.ranges/ClosedRange<kotlinx.datetime/LocalDate>?, kotlin.ranges/IntRange?, kotlin/Function1<kotlinx.datetime/LocalDate, kotlin/Boolean>?, kotlin/String?, kotlin/Function0<kotlin/Unit>?, kotlin/Function1<kotlinx.datetime/LocalDate, kotlin/Unit>, kotlin/Function0<kotlin/Unit>, androidx.compose.runtime/Composer?, kotlin/Int, kotlin/Int, kotlin/Int) // cobra.ui/NativeDatePickerSheet|NativeDatePickerSheet(kotlin.String;kotlinx.datetime.LocalDate?;cobra.ui.NativePresentationEnvironment;cobra.ui.NativePickerLabels;kotlin.ranges.ClosedRange<kotlinx.datetime.LocalDate>?;kotlin.ranges.IntRange?;kotlin.Function1<kotlinx.datetime.LocalDate,kotlin.Boolean>?;kotlin.String?;kotlin.Function0<kotlin.Unit>?;kotlin.Function1<kotlinx.datetime.LocalDate,kotlin.Unit>;kotlin.Function0<kotlin.Unit>;androidx.compose.runtime.Composer?;kotlin.Int;kotlin.Int;kotlin.Int){}[0]
+-final fun cobra.ui/NativeSheet(kotlin/Boolean, kotlin/Function0<kotlin/Unit>, cobra.ui/NativePresentationEnvironment, cobra.ui/NativeSheetDetent?, kotlin/Boolean, androidx.compose.ui/Modifier?, kotlin/String?, cobra.ui/NativeSheetBackground?, kotlin/Function2<androidx.compose.runtime/Composer, kotlin/Int, kotlin/Unit>, androidx.compose.runtime/Composer?, kotlin/Int, kotlin/Int) // cobra.ui/NativeSheet|NativeSheet(kotlin.Boolean;kotlin.Function0<kotlin.Unit>;cobra.ui.NativePresentationEnvironment;cobra.ui.NativeSheetDetent?;kotlin.Boolean;androidx.compose.ui.Modifier?;kotlin.String?;cobra.ui.NativeSheetBackground?;kotlin.Function2<androidx.compose.runtime.Composer,kotlin.Int,kotlin.Unit>;androidx.compose.runtime.Composer?;kotlin.Int;kotlin.Int){}[0]
+-final fun cobra.ui/NativeSheet(kotlin/Function0<kotlin/Unit>, cobra.ui/NativePresentationEnvironment, cobra.ui/NativeSheetDetent?, kotlin/Boolean, androidx.compose.ui/Modifier?, kotlin/String?, cobra.ui/NativeSheetBackground?, kotlin/Function2<androidx.compose.runtime/Composer, kotlin/Int, kotlin/Unit>, androidx.compose.runtime/Composer?, kotlin/Int, kotlin/Int) // cobra.ui/NativeSheet|NativeSheet(kotlin.Function0<kotlin.Unit>;cobra.ui.NativePresentationEnvironment;cobra.ui.NativeSheetDetent?;kotlin.Boolean;androidx.compose.ui.Modifier?;kotlin.String?;cobra.ui.NativeSheetBackground?;kotlin.Function2<androidx.compose.runtime.Composer,kotlin.Int,kotlin.Unit>;androidx.compose.runtime.Composer?;kotlin.Int;kotlin.Int){}[0]
+-final fun cobra.ui/NativeTimePickerSheet(kotlin/String, kotlinx.datetime/LocalTime, cobra.ui/NativePresentationEnvironment, cobra.ui/NativePickerLabels, kotlin/Boolean?, kotlin/Function1<kotlinx.datetime/LocalTime, kotlin/Unit>, kotlin/Function0<kotlin/Unit>, androidx.compose.runtime/Composer?, kotlin/Int, kotlin/Int) // cobra.ui/NativeTimePickerSheet|NativeTimePickerSheet(kotlin.String;kotlinx.datetime.LocalTime;cobra.ui.NativePresentationEnvironment;cobra.ui.NativePickerLabels;kotlin.Boolean?;kotlin.Function1<kotlinx.datetime.LocalTime,kotlin.Unit>;kotlin.Function0<kotlin.Unit>;androidx.compose.runtime.Composer?;kotlin.Int;kotlin.Int){}[0]
+
+Added:
++	public final fun getTypography (Landroidx/compose/runtime/Composer;I)Lcobra/ui/CobraTypography;
++	public static final fun CobraTheme-et4H-rQ (Landroidx/compose/material3/ColorScheme;Ljava/lang/Boolean;Landroidx/compose/ui/graphics/Color;ZLkotlin/jvm/functions/Function2;Landroidx/compose/runtime/Composer;II)V
++	public static final fun getLocalCobraTypography ()Landroidx/compose/runtime/ProvidableCompositionLocal;
++}
++
++public final class cobra/ui/CobraTypography {
++	public static final field $stable I
++	public fun <init> (Landroidx/compose/ui/text/TextStyle;Landroidx/compose/ui/text/TextStyle;Landroidx/compose/ui/text/TextStyle;Landroidx/compose/ui/text/TextStyle;Landroidx/compose/ui/text/TextStyle;Landroidx/compose/ui/text/TextStyle;)V
++	public final fun component1 ()Landroidx/compose/ui/text/TextStyle;
++	public final fun component2 ()Landroidx/compose/ui/text/TextStyle;
++	public final fun component3 ()Landroidx/compose/ui/text/TextStyle;
++	public final fun component4 ()Landroidx/compose/ui/text/TextStyle;
++	public final fun component5 ()Landroidx/compose/ui/text/TextStyle;
++	public final fun component6 ()Landroidx/compose/ui/text/TextStyle;
++	public final fun copy (Landroidx/compose/ui/text/TextStyle;Landroidx/compose/ui/text/TextStyle;Landroidx/compose/ui/text/TextStyle;Landroidx/compose/ui/text/TextStyle;Landroidx/compose/ui/text/TextStyle;Landroidx/compose/ui/text/TextStyle;)Lcobra/ui/CobraTypography;
++	public static synthetic fun copy$default (Lcobra/ui/CobraTypography;Landroidx/compose/ui/text/TextStyle;Landroidx/compose/ui/text/TextStyle;Landroidx/compose/ui/text/TextStyle;Landroidx/compose/ui/text/TextStyle;Landroidx/compose/ui/text/TextStyle;Landroidx/compose/ui/text/TextStyle;ILjava/lang/Object;)Lcobra/ui/CobraTypography;
++	public fun equals (Ljava/lang/Object;)Z
++	public final fun getBody ()Landroidx/compose/ui/text/TextStyle;
++	public final fun getCaption ()Landroidx/compose/ui/text/TextStyle;
++	public final fun getHeadline ()Landroidx/compose/ui/text/TextStyle;
++	public final fun getLargeTitle ()Landroidx/compose/ui/text/TextStyle;
++	public final fun getSecondary ()Landroidx/compose/ui/text/TextStyle;
++	public final fun getTitle ()Landroidx/compose/ui/text/TextStyle;
++	public fun hashCode ()I
++	public fun toString ()Ljava/lang/String;
++public final class cobra/ui/NativeActionGroupKt {
++	public static final fun NativeActionGroup-uFdPcIQ (Landroidx/compose/ui/Modifier;FLkotlin/jvm/functions/Function2;Landroidx/compose/runtime/Composer;II)V
++}
++
++public final class cobra/ui/NativeButtonRole : java/lang/Enum {
++	public static final field Destructive Lcobra/ui/NativeButtonRole;
++	public static final field Normal Lcobra/ui/NativeButtonRole;
++	public static fun getEntries ()Lkotlin/enums/EnumEntries;
++	public static fun valueOf (Ljava/lang/String;)Lcobra/ui/NativeButtonRole;
++	public static fun values ()[Lcobra/ui/NativeButtonRole;
++}
++
++public final class cobra/ui/NativeButtonStyle : java/lang/Enum {
++	public static final field Prominent Lcobra/ui/NativeButtonStyle;
++	public static final field Standard Lcobra/ui/NativeButtonStyle;
++	public static fun getEntries ()Lkotlin/enums/EnumEntries;
++	public static fun valueOf (Ljava/lang/String;)Lcobra/ui/NativeButtonStyle;
++	public static fun values ()[Lcobra/ui/NativeButtonStyle;
++}
++
++public final class cobra/ui/NativeButton_androidKt {
++	public static final fun NativeButton (Ljava/lang/String;Lkotlin/jvm/functions/Function0;Landroidx/compose/ui/Modifier;Lcobra/ui/NativeButtonStyle;Lcobra/ui/NativeButtonRole;ZZLjava/lang/String;Landroidx/compose/runtime/Composer;II)V
++}
++
++	public static final fun rememberNativePresentationEnvironment (Landroidx/compose/runtime/Composer;I)Lcobra/ui/NativePresentationEnvironment;
++final enum class cobra.ui/NativeButtonRole : kotlin/Enum<cobra.ui/NativeButtonRole> { // cobra.ui/NativeButtonRole|null[0]
++    enum entry Destructive // cobra.ui/NativeButtonRole.Destructive|null[0]
++    enum entry Normal // cobra.ui/NativeButtonRole.Normal|null[0]
++
++    final val entries // cobra.ui/NativeButtonRole.entries|#static{}entries[0]
++        final fun <get-entries>(): kotlin.enums/EnumEntries<cobra.ui/NativeButtonRole> // cobra.ui/NativeButtonRole.entries.<get-entries>|<get-entries>#static(){}[0]
++
++    final fun valueOf(kotlin/String): cobra.ui/NativeButtonRole // cobra.ui/NativeButtonRole.valueOf|valueOf#static(kotlin.String){}[0]
++    final fun values(): kotlin/Array<cobra.ui/NativeButtonRole> // cobra.ui/NativeButtonRole.values|values#static(){}[0]
++}
++
++final enum class cobra.ui/NativeButtonStyle : kotlin/Enum<cobra.ui/NativeButtonStyle> { // cobra.ui/NativeButtonStyle|null[0]
++    enum entry Prominent // cobra.ui/NativeButtonStyle.Prominent|null[0]
++    enum entry Standard // cobra.ui/NativeButtonStyle.Standard|null[0]
++
++    final val entries // cobra.ui/NativeButtonStyle.entries|#static{}entries[0]
++        final fun <get-entries>(): kotlin.enums/EnumEntries<cobra.ui/NativeButtonStyle> // cobra.ui/NativeButtonStyle.entries.<get-entries>|<get-entries>#static(){}[0]
++
++    final fun valueOf(kotlin/String): cobra.ui/NativeButtonStyle // cobra.ui/NativeButtonStyle.valueOf|valueOf#static(kotlin.String){}[0]
++    final fun values(): kotlin/Array<cobra.ui/NativeButtonStyle> // cobra.ui/NativeButtonStyle.values|values#static(){}[0]
++}
++
++final class cobra.ui/CobraTypography { // cobra.ui/CobraTypography|null[0]
++    constructor <init>(androidx.compose.ui.text/TextStyle, androidx.compose.ui.text/TextStyle, androidx.compose.ui.text/TextStyle, androidx.compose.ui.text/TextStyle, androidx.compose.ui.text/TextStyle, androidx.compose.ui.text/TextStyle) // cobra.ui/CobraTypography.<init>|<init>(androidx.compose.ui.text.TextStyle;androidx.compose.ui.text.TextStyle;androidx.compose.ui.text.TextStyle;androidx.compose.ui.text.TextStyle;androidx.compose.ui.text.TextStyle;androidx.compose.ui.text.TextStyle){}[0]
++
++    final val body // cobra.ui/CobraTypography.body|{}body[0]
++        final fun <get-body>(): androidx.compose.ui.text/TextStyle // cobra.ui/CobraTypography.body.<get-body>|<get-body>(){}[0]
++    final val caption // cobra.ui/CobraTypography.caption|{}caption[0]
++        final fun <get-caption>(): androidx.compose.ui.text/TextStyle // cobra.ui/CobraTypography.caption.<get-caption>|<get-caption>(){}[0]
++    final val headline // cobra.ui/CobraTypography.headline|{}headline[0]
++        final fun <get-headline>(): androidx.compose.ui.text/TextStyle // cobra.ui/CobraTypography.headline.<get-headline>|<get-headline>(){}[0]
++    final val largeTitle // cobra.ui/CobraTypography.largeTitle|{}largeTitle[0]
++        final fun <get-largeTitle>(): androidx.compose.ui.text/TextStyle // cobra.ui/CobraTypography.largeTitle.<get-largeTitle>|<get-largeTitle>(){}[0]
++    final val secondary // cobra.ui/CobraTypography.secondary|{}secondary[0]
++        final fun <get-secondary>(): androidx.compose.ui.text/TextStyle // cobra.ui/CobraTypography.secondary.<get-secondary>|<get-secondary>(){}[0]
++    final val title // cobra.ui/CobraTypography.title|{}title[0]
++        final fun <get-title>(): androidx.compose.ui.text/TextStyle // cobra.ui/CobraTypography.title.<get-title>|<get-title>(){}[0]
++
++    final fun component1(): androidx.compose.ui.text/TextStyle // cobra.ui/CobraTypography.component1|component1(){}[0]
++    final fun component2(): androidx.compose.ui.text/TextStyle // cobra.ui/CobraTypography.component2|component2(){}[0]
++    final fun component3(): androidx.compose.ui.text/TextStyle // cobra.ui/CobraTypography.component3|component3(){}[0]
++    final fun component4(): androidx.compose.ui.text/TextStyle // cobra.ui/CobraTypography.component4|component4(){}[0]
++    final fun component5(): androidx.compose.ui.text/TextStyle // cobra.ui/CobraTypography.component5|component5(){}[0]
++    final fun component6(): androidx.compose.ui.text/TextStyle // cobra.ui/CobraTypography.component6|component6(){}[0]
++    final fun copy(androidx.compose.ui.text/TextStyle = ..., androidx.compose.ui.text/TextStyle = ..., androidx.compose.ui.text/TextStyle = ..., androidx.compose.ui.text/TextStyle = ..., androidx.compose.ui.text/TextStyle = ..., androidx.compose.ui.text/TextStyle = ...): cobra.ui/CobraTypography // cobra.ui/CobraTypography.copy|copy(androidx.compose.ui.text.TextStyle;androidx.compose.ui.text.TextStyle;androidx.compose.ui.text.TextStyle;androidx.compose.ui.text.TextStyle;androidx.compose.ui.text.TextStyle;androidx.compose.ui.text.TextStyle){}[0]
++    final fun equals(kotlin/Any?): kotlin/Boolean // cobra.ui/CobraTypography.equals|equals(kotlin.Any?){}[0]
++    final fun hashCode(): kotlin/Int // cobra.ui/CobraTypography.hashCode|hashCode(){}[0]
++    final fun toString(): kotlin/String // cobra.ui/CobraTypography.toString|toString(){}[0]
++}
++
++    final val typography // cobra.ui/CobraTheme.typography|{}typography[0]
++        final fun <get-typography>(androidx.compose.runtime/Composer?, kotlin/Int): cobra.ui/CobraTypography // cobra.ui/CobraTheme.typography.<get-typography>|<get-typography>(androidx.compose.runtime.Composer?;kotlin.Int){}[0]
++final val cobra.ui/LocalCobraTypography // cobra.ui/LocalCobraTypography|{}LocalCobraTypography[0]
++    final fun <get-LocalCobraTypography>(): androidx.compose.runtime/ProvidableCompositionLocal<cobra.ui/CobraTypography> // cobra.ui/LocalCobraTypography.<get-LocalCobraTypography>|<get-LocalCobraTypography>(){}[0]
++final val cobra.ui/cobra_ui_CobraTypography$stableprop // cobra.ui/cobra_ui_CobraTypography$stableprop|#static{}cobra_ui_CobraTypography$stableprop[0]
++final fun <#A: kotlin/Any> cobra.ui/NativeStepSheet(kotlin.collections/List<#A>, kotlin/Function0<kotlin/Unit>, kotlin/Boolean, kotlin/Function1<#A, kotlin/String?>?, kotlin/Function0<cobra.ui/NativeDismissResult>, kotlin/String?, cobra.ui/NativePresentationEnvironment?, cobra.ui/NativeStepPresentation?, kotlin/Boolean, kotlin/Boolean, kotlin/Function0<kotlin/Unit>?, kotlin/Boolean, kotlin/Function0<kotlin/Unit>?, androidx.compose.ui/Modifier?, cobra.ui/NativeSheetBackground?, kotlin/Function0<kotlin/Boolean>?, kotlin/Function3<#A, androidx.compose.runtime/Composer, kotlin/Int, kotlin/Unit>, androidx.compose.runtime/Composer?, kotlin/Int, kotlin/Int, kotlin/Int) // cobra.ui/NativeStepSheet|NativeStepSheet(kotlin.collections.List<0:0>;kotlin.Function0<kotlin.Unit>;kotlin.Boolean;kotlin.Function1<0:0,kotlin.String?>?;kotlin.Function0<cobra.ui.NativeDismissResult>;kotlin.String?;cobra.ui.NativePresentationEnvironment?;cobra.ui.NativeStepPresentation?;kotlin.Boolean;kotlin.Boolean;kotlin.Function0<kotlin.Unit>?;kotlin.Boolean;kotlin.Function0<kotlin.Unit>?;androidx.compose.ui.Modifier?;cobra.ui.NativeSheetBackground?;kotlin.Function0<kotlin.Boolean>?;kotlin.Function3<0:0,androidx.compose.runtime.Composer,kotlin.Int,kotlin.Unit>;androidx.compose.runtime.Composer?;kotlin.Int;kotlin.Int;kotlin.Int){0§<kotlin.Any>}[0]
++final fun cobra.ui/CobraTheme(androidx.compose.material3/ColorScheme, kotlin/Boolean?, androidx.compose.ui.graphics/Color?, kotlin/Boolean, kotlin/Function2<androidx.compose.runtime/Composer, kotlin/Int, kotlin/Unit>, androidx.compose.runtime/Composer?, kotlin/Int, kotlin/Int) // cobra.ui/CobraTheme|CobraTheme(androidx.compose.material3.ColorScheme;kotlin.Boolean?;androidx.compose.ui.graphics.Color?;kotlin.Boolean;kotlin.Function2<androidx.compose.runtime.Composer,kotlin.Int,kotlin.Unit>;androidx.compose.runtime.Composer?;kotlin.Int;kotlin.Int){}[0]
++final fun cobra.ui/NativeActionGroup(androidx.compose.ui/Modifier?, androidx.compose.ui.unit/Dp, kotlin/Function2<androidx.compose.runtime/Composer, kotlin/Int, kotlin/Unit>, androidx.compose.runtime/Composer?, kotlin/Int, kotlin/Int) // cobra.ui/NativeActionGroup|NativeActionGroup(androidx.compose.ui.Modifier?;androidx.compose.ui.unit.Dp;kotlin.Function2<androidx.compose.runtime.Composer,kotlin.Int,kotlin.Unit>;androidx.compose.runtime.Composer?;kotlin.Int;kotlin.Int){}[0]
++final fun cobra.ui/NativeButton(kotlin/String, kotlin/Function0<kotlin/Unit>, androidx.compose.ui/Modifier?, cobra.ui/NativeButtonStyle?, cobra.ui/NativeButtonRole?, kotlin/Boolean, kotlin/Boolean, kotlin/String?, androidx.compose.runtime/Composer?, kotlin/Int, kotlin/Int) // cobra.ui/NativeButton|NativeButton(kotlin.String;kotlin.Function0<kotlin.Unit>;androidx.compose.ui.Modifier?;cobra.ui.NativeButtonStyle?;cobra.ui.NativeButtonRole?;kotlin.Boolean;kotlin.Boolean;kotlin.String?;androidx.compose.runtime.Composer?;kotlin.Int;kotlin.Int){}[0]
++final fun cobra.ui/NativeDatePickerSheet(kotlin/String, kotlinx.datetime/LocalDate?, cobra.ui/NativePresentationEnvironment?, cobra.ui/NativePickerLabels, kotlin.ranges/ClosedRange<kotlinx.datetime/LocalDate>?, kotlin.ranges/IntRange?, kotlin/Function1<kotlinx.datetime/LocalDate, kotlin/Boolean>?, kotlin/String?, kotlin/Function0<kotlin/Unit>?, kotlin/Function1<kotlinx.datetime/LocalDate, kotlin/Unit>, kotlin/Function0<kotlin/Unit>, androidx.compose.runtime/Composer?, kotlin/Int, kotlin/Int, kotlin/Int) // cobra.ui/NativeDatePickerSheet|NativeDatePickerSheet(kotlin.String;kotlinx.datetime.LocalDate?;cobra.ui.NativePresentationEnvironment?;cobra.ui.NativePickerLabels;kotlin.ranges.ClosedRange<kotlinx.datetime.LocalDate>?;kotlin.ranges.IntRange?;kotlin.Function1<kotlinx.datetime.LocalDate,kotlin.Boolean>?;kotlin.String?;kotlin.Function0<kotlin.Unit>?;kotlin.Function1<kotlinx.datetime.LocalDate,kotlin.Unit>;kotlin.Function0<kotlin.Unit>;androidx.compose.runtime.Composer?;kotlin.Int;kotlin.Int;kotlin.Int){}[0]
++final fun cobra.ui/NativeSheet(kotlin/Boolean, kotlin/Function0<kotlin/Unit>, cobra.ui/NativePresentationEnvironment?, cobra.ui/NativeSheetDetent?, kotlin/Boolean, androidx.compose.ui/Modifier?, kotlin/String?, cobra.ui/NativeSheetBackground?, kotlin/Function2<androidx.compose.runtime/Composer, kotlin/Int, kotlin/Unit>, androidx.compose.runtime/Composer?, kotlin/Int, kotlin/Int) // cobra.ui/NativeSheet|NativeSheet(kotlin.Boolean;kotlin.Function0<kotlin.Unit>;cobra.ui.NativePresentationEnvironment?;cobra.ui.NativeSheetDetent?;kotlin.Boolean;androidx.compose.ui.Modifier?;kotlin.String?;cobra.ui.NativeSheetBackground?;kotlin.Function2<androidx.compose.runtime.Composer,kotlin.Int,kotlin.Unit>;androidx.compose.runtime.Composer?;kotlin.Int;kotlin.Int){}[0]
++final fun cobra.ui/NativeSheet(kotlin/Function0<kotlin/Unit>, cobra.ui/NativePresentationEnvironment?, cobra.ui/NativeSheetDetent?, kotlin/Boolean, androidx.compose.ui/Modifier?, kotlin/String?, cobra.ui/NativeSheetBackground?, kotlin/Function2<androidx.compose.runtime/Composer, kotlin/Int, kotlin/Unit>, androidx.compose.runtime/Composer?, kotlin/Int, kotlin/Int) // cobra.ui/NativeSheet|NativeSheet(kotlin.Function0<kotlin.Unit>;cobra.ui.NativePresentationEnvironment?;cobra.ui.NativeSheetDetent?;kotlin.Boolean;androidx.compose.ui.Modifier?;kotlin.String?;cobra.ui.NativeSheetBackground?;kotlin.Function2<androidx.compose.runtime.Composer,kotlin.Int,kotlin.Unit>;androidx.compose.runtime.Composer?;kotlin.Int;kotlin.Int){}[0]
++final fun cobra.ui/NativeTimePickerSheet(kotlin/String, kotlinx.datetime/LocalTime, cobra.ui/NativePresentationEnvironment?, cobra.ui/NativePickerLabels, kotlin/Boolean?, kotlin/Function1<kotlinx.datetime/LocalTime, kotlin/Unit>, kotlin/Function0<kotlin/Unit>, androidx.compose.runtime/Composer?, kotlin/Int, kotlin/Int) // cobra.ui/NativeTimePickerSheet|NativeTimePickerSheet(kotlin.String;kotlinx.datetime.LocalTime;cobra.ui.NativePresentationEnvironment?;cobra.ui.NativePickerLabels;kotlin.Boolean?;kotlin.Function1<kotlinx.datetime.LocalTime,kotlin.Unit>;kotlin.Function0<kotlin.Unit>;androidx.compose.runtime.Composer?;kotlin.Int;kotlin.Int){}[0]
++final fun cobra.ui/cobra_ui_CobraTypography$stableprop_getter(): kotlin/Int // cobra.ui/cobra_ui_CobraTypography$stableprop_getter|cobra_ui_CobraTypography$stableprop_getter(){}[0]
++final fun cobra.ui/rememberNativePresentationEnvironment(androidx.compose.runtime/Composer?, kotlin/Int): cobra.ui/NativePresentationEnvironment // cobra.ui/rememberNativePresentationEnvironment|rememberNativePresentationEnvironment(androidx.compose.runtime.Composer?;kotlin.Int){}[0]

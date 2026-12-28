@@ -1,0 +1,530 @@
+Cobra UI and Cobra Navigation 0.3.0 compared with 0.2.2 (tag v0.2.2), judged on the state of commit 4580dacf58ab1c908c486a9237a7082ed299e73e
+
+Every behaviour that the merged changes removed or replaced, with a test that protects it, or the changelog entry that announces it.
+Made by reading the source and the tests. No test was run for this list; each pull request has its own runs.
+The iOS tests under samples/ do not run in CI; its Android tests do.
+
+
+## iOS sheets, step sheets and alerts
+
+1. #27, iOS
+   0.2.2: Closing a step sheet that UIKit had declined waited for a completion that never came
+   0.3.0: It ends at once and reports onDismissed once
+   Test: IosStepSheetCompletionTest: closingASheetUIKitDeclinedEndsItAtOnceAndItCanBeShownAgain, restylingThenClosingADeclinedSheetReportsOneDismissal
+   Announced: changelog, #27
+
+2. #27, iOS
+   0.2.2: Restyling a declined step sheet waited for ever; no replacement appeared
+   0.3.0: The replacement is presented once
+   Test: IosStepSheetCompletionTest: aDeclinedSheetSwitchedToFullScreenIsReplacedOnce, aDeclinedFullScreenSwitchedToASheetIsReplacedOnce, aDeclinedOpaqueSheetSwitchedToSystemMaterialIsReplacedOnce, severalChangesWhileUIKitDeclinesPresentOnlyTheLastOne
+   Announced: changelog, #27
+
+3. #27, iOS
+   0.2.2: A declined attempt was forgotten, also if UIKit took it late
+   0.3.0: A late one is taken away without a report, and a newer sheet waits for it
+   Test: IosStepSheetCompletionTest: aLateCompletionAfterADeclinedSheetWasClosedOnlyTakesThatSheetAway, aLateCompletionAfterTheFlowWasShownAgainLeavesTheNewSheetOpen, aLateCompletionAfterADeclinedSheetWasReplacedOnlyTakesThatSheetAway, aReplacementIsNotStackedOnADroppedSheetThatUIKitTookLate, aRetryIsNotStackedOnAnAttemptUIKitTookAfterItsWaitingPeriod
+   Announced: changelog, #27
+
+4. #25, #27, iOS
+   0.2.2: Controllers were compared with ===, which never matched one that UIKit made
+   0.3.0: Compared with ==, so step sheets, sheets with Close and alerts count as taken at once
+   Test: IosPresentationHostTest: aTakenControllerIsRecognisedThroughTheReferenceUIKitReturns; IosAlertPresenterTest: aSlowAlertIsRecognisedThroughTheReferenceUIKitReturns
+   Announced: changelog, #25, #27
+
+5. #25, iOS
+   0.2.2: Public IosPresentationHost.containsPresentedController missed controllers that UIKit made
+   0.3.0: It finds them. The library itself no longer calls it
+   Test: none
+   Announced: changelog, #25
+
+6. #25, iOS
+   0.2.2: A slow alert counted as refused: a second one could open, or onDismissRequest ran
+   0.3.0: Accepted once UIKit records it, also on the last allowed frame
+   Test: NativeAlertPresentationTest: aSlowAlertThatUIKitTookIsNeitherRepeatedNorLost, aSlowAlertCanBeAnsweredBeforeUIKitHasFinishedShowingIt, anAlertTakenOnTheLastAllowedFrameIsNotReportedAsDismissed
+   Announced: changelog, #25
+
+7. #25, iOS
+   0.2.2: Removing or changing an alert dismissed it at once, even while it was appearing
+   0.3.0: Dismissed once it has appeared; its replaced predecessor is dismissed only once
+   Test: IosAlertPresenterTest: anAlertRemovedWhileShowingIsDismissedOnceItHasShown, aChangedSpecWaitsForTheTakenAlertToFinishShowing, anAlertRemovedWhileItsPredecessorLeavesDoesNotDismissItAgain, anAlertThatHasShownIsDismissedAtOnce
+   Announced: changelog, #25
+
+8. #25, iOS
+   0.2.2: An alert, sheet or step sheet behind a slow or leaving alert was presented over it or given up
+   0.3.0: It waits, and the wait uses no retry
+   Test: IosAlertPresenterTest: anotherAlertIsNotPresentedOverOneThatIsWaitingToLeave; NativeAlertPresentationTest: aChangedAlertOutlastsASlowPredecessor, anAlertOutlastsAnotherCallersSlowAlert; SheetBehindSlowAlertTest: aSheetOutlastsTheAlert, aStepSheetOutlastsTheAlert, aStepSheetWithdrawnWhileItWaitsEndsAtOnce
+   Announced: changelog, #25
+
+9. #51, iOS
+   0.2.2: Closing or changing an alert or NativeSheet with another alert or sheet over it removed only the upper one
+   0.3.0: The one the app closed leaves, and a wanted upper alert is presented again without a callback
+   Test: StackedDismissalTests (sample app): testClosingTheLowerAlertPresentsTheUpperOneAgainOnce, testChangingTheLowerAlertKeepsBoth, testRemovingASheetWithItsAlertLeavesNeither; IosStackedDismissalTest: anAlertThatLeftWithAnotherIsPresentedAgainAndOnlyTheNewOneAnswers
+   Announced: changelog, #51
+
+10. #51, iOS
+   0.2.2: The step sheet driver itself waited for a leaving child and dismissed from the presenting controller
+   0.3.0: The dismissal that all alerts and sheets share (dismissWithAllOver) does both
+   Test: StackedDismissalTests (sample app): testDismissingAStepSheetWithItsAlertLeavesNeither, testRemovingASheetWhileItsAlertIsLeavingLeavesNeither, testDismissingAStepSheetPresentsAnAlertOfTheScreenBelowAgainOnce
+   Announced: changelog, #51
+
+11. #58, #118, iOS
+   0.2.2: A sheet that left the screen with one below it was gone, with no callback
+   0.3.0: The same sheet returns with its state and steps, in order, and waits for running transitions
+   Test: IosStackedDismissalTest: aSheetThatLeftWithAnotherReturnsAsTheSameController, aStepSheetThatLeftWithAnotherReturnsWithTheStepsOfItsCaller, sheetsReturnInTheOrderTheyHadWhicheverAsksFirst, aTransitionThatStartsAfterARefusalUsesNoRetryEither, aTransitionThatStartsAfterARefusedStepSheetUsesNoRetryEither
+   Announced: changelog, #58, #118
+
+12. #58, iOS
+   0.2.2: A blocked presentation used up its 120 retries (about 2 seconds) and was then reported as closed
+   0.3.0: Waiting for a turn, a dismissal or UIKit's detaching uses no retry for up to about 20 seconds, then the caller hears once
+   Test: IosStackedDismissalTest: aNewcomerWaitsWithoutARetryUntilWhatReturnsIsBack, theLimitIsATimeAndNotANumberOfFrames, aDismissalThatNeverEndsIsReported, aDismissalThatUIKitDoesNotEndIsReportedToEachThatWasToReturnAndHoldsUpNothingElse
+   Announced: changelog, #58
+
+13. #58, iOS
+   0.2.2: topMostPresentableController (public) gave none for a screen out of the window under a full-screen controller
+   0.3.0: It gives the uppermost controller that covers the screen
+   Test: IosStackedDismissalTest: aScreenPresentsOverAFullScreenOneOnlyIfThatOneCoversIt
+   Announced: changelog, #58
+
+14. #58, #68, iOS
+   0.2.2: topMostPresentableController (public) looked only at UIKit's chain
+   0.3.0: It also gives none while alerts or sheets of the library in the same window wait or are being removed
+   Test: IosStepSheetCompletionTest: nothingGoesOverASheetGivenUpWhileUIKitShowsIt, nothingGoesOverAGivenUpAttemptThatUIKitTookLate
+   Announced: changelog, #58, #68
+
+15. #58, iOS
+   0.2.2: When the retries of a step flow ran out, onDismissRequest ran even after an accepted Close
+   0.3.0: After an accepted Close only onDismissed runs
+   Test: IosStackedDismissalTest: aStepSheetWhoseCloseWasAcceptedDoesNotAskAgainWhenItCannotReturn
+
+16. #60, iOS
+   0.2.2: VoiceOver's escape gesture went back without asking the guard with both Swift bridges. A pushed step of NativeStepSheet left for a moment and came back when it was guarded or the app kept it
+   0.3.0: It runs the Back action once; without a guarded action UIKit's answer stays
+   Test: IosStepSheetBackTest: voiceOversEscapeAsksTheCallerOnceAndTheStackWaits; swift BackEscapeTests: testOnlyTheGuardedScreenIsAsked, testARetiredGateIsNotAsked, testAGuardedRootKeepsUIKitsAnswer; sample BackEscapeTests: testEscapeAsksOnceAndKeepsARefusedForm, testEscapeDoesNotMoveAGuardedStep
+   Announced: changelog, #60
+
+17. #67, #124, iOS
+   0.2.2: Close of NativeSheet stayed disabled after a tap for as long as the sheet was open
+   0.3.0: It works again two frames after each tap, unless dismissGuarded or holdDetent is set
+   Test: IosSheetCloseTest: closeWorksAgainWhenTheCallerKeepsTheSheet, closeIsDisabledForTwoFramesAfterATap, theWaitOfAReplacedSheetDoesNotEnableCloseOfTheNextOne, closeStaysDisabledForAsLongAsTheCallerGuardsTheSheet, aCallerThatClosesTheSheetIsAskedOnce
+   Announced: changelog, #67, #124
+
+18. #67, iOS
+   0.2.2: A swipe that closed the sheet after a tap on Close was not reported
+   0.3.0: It is reported
+   Test: IosSheetDismissalTest: aSwipeAfterACloseThatTheCallerDidNotAcceptIsReported
+   Announced: changelog, #67
+
+19. #67, iOS
+   0.2.2: A new dismissButtonTitle replaced the open sheet
+   0.3.0: Only the name of Close changes; to or from null, or a new background, still gives a new sheet
+   Test: SheetCloseTests (sample app): testANewCloseNameKeepsTheSheetAndWhatItRemembers, testANewCloseNameKeepsASheetThatIsStillArriving; IosSheetCloseTest: aNewCloseNameDoesNotEnableAGuardedClose, addingAndRemovingCloseGivesANewSheetWithAndWithoutIt, aNewBackgroundOrHostStillGivesANewSheet
+   Announced: changelog, #67
+
+20. #67, iOS
+   0.2.2: A new dismissButtonTitle presented a NativeSheet again that the user had swiped away while the app kept the call composed
+   0.3.0: It does not; a new detent, background or host still does
+   Test: none
+   Announced: changelog, #67
+
+21. #68, iOS
+   0.2.2: A completed Back swipe always called onBackRequested, also when the app had already changed its steps
+   0.3.0: Only if the list has the same length and last step; otherwise the app's list is shown
+   Test: IosStepSheetBackTest: aStepTheCallerRemovedDuringTheSwipeIsNotAskedForAgain, aStepTheCallerReplacedDuringTheSwipeIsNotAskedFor, aStepTheCallerCoveredDuringTheSwipeReturnsWithItsController, aStepStillOnTopAfterAChangeBelowItIsAskedForOnce; IosNativeStepSheetCompositionTest: aStepRemovedDuringItsSwipeTakesNoOtherWithIt
+   Announced: changelog, #68
+
+22. #68, iOS
+   0.2.2: A sheet or alert could be presented over a closed step sheet that was still arriving, and left with it
+   0.3.0: It waits until the step sheet has gone
+   Test: SheetBehindSlowAlertTest: aSheetOutlastsAClosedStepSheetThatIsStillArriving, aStepSheetThatChangesWhileItArrivesKeepsItsPlace; ClosedWhileArrivingTests (sample app): testASheetOpenedAsAnArrivingStepSheetClosesIsPresentedOnce
+   Announced: changelog, #68
+
+23. #90, iOS
+   0.2.2: A full-screen flow used UIModalPresentationFullScreen: the page left the window, the lifecycle of the steps fell to CREATED
+   0.3.0: UIModalPresentationOverFullScreen with an opaque background: page and steps stay active and follow light and dark
+   Test: IosStepSheetGuardTest: fullScreenHasTheSameRootCloseAndStackWithNoInteractiveDismissal; FullScreenFlowTests (sample app): testStepsStayActiveAndShowNewValues, testStepsFollowLightAndDark, testTheFlowCoversThePageAndDecidesTheStatusBar; FullScreenFlowUITests: testThePageBelowIsNeitherSeenNorReached
+   Announced: changelog, #90
+
+24. #163, iOS
+   0.2.2: The bar with Close of an opaque NativeSheet showed the system background
+   0.3.0: It has the colour of the sheet, also when the theme changes
+   Test: PickerGroundTests (sample app): testTheBarWithCloseHasTheColourOfItsSheet, testASheetOfSystemMaterialKeepsItsClearView
+   Announced: changelog, #163
+
+25. #64, iOS
+   0.2.2: Compose moved the whole sheet content up when a tall field got the focus
+   0.3.0: Sheets and steps use OnFocusBehavior.DoNothing and end at the keyboard; app pages keep Compose's default
+   Test: SheetKeyboardTest: aFieldTallerThanTheSheetDoesNotMoveTheSheetsContentAwayFromTheKeyboard; NativeSheetArchitectureTest: bothSheetsLeaveTheKeyboardToTheirHost, thePublicControllerKeepsComposesFocusBehaviourAndNamesBothChoices
+   Announced: changelog, #64
+
+26. #139, iOS
+   0.2.2: Behind a picker or an app's UIKitView in an opaque sheet or step the system background showed, black in dark mode
+   0.3.0: The colour of the sheet shows
+   Test: PickerGroundTests (sample app): testTheCalendarHasTheColourOfItsSheet, testTheWheelsHaveTheColourOfTheirSheet, testTheCalendarInAStepHasTheColourOfTheStep, testTheWheelsInAStepHaveTheColourOfTheStep, testAnAppsOwnViewHasTheColourOfItsSheet
+   Announced: changelog, #139
+
+27. #96, Android and iOS
+   0.2.2: environment was required in the two sheets and the two picker sheets
+   0.3.0: Optional: the owners and the theme around the call, live
+   Test: DefaultEnvironmentAndroidTest: contentHasTheThemeAndOwnersAroundTheCall, typedTextStaysWhenTheThemeChanges, pickersNeedNoEnvironment; CallerThemeIosTest: aMaterialThemeReachesTheSheet, aCobraThemeIsAppliedAgainInTheSheet, theArgumentsOfACobraThemeReachTheSheetLive
+   Announced: changelog, #96
+
+28. #96, iOS binary
+   0.2.2: Five functions had a non-null NativePresentationEnvironment in their Kotlin/Native signature
+   0.3.0: The parameter is nullable, so libraries compiled for the earlier form do not link
+   Test: none
+   Announced: changelog, #96
+
+29. #51, iOS
+   0.2.2: Closing a NativeSheet called UIKit's dismiss at once, even while the sheet was still sliding in or something over it was arriving or leaving
+   0.3.0: It waits until none of them is arriving or leaving, for 1,200 frames at most, about 20 seconds at 60 frames a second and longer when frames are slow. Then the library asks UIKit to dismiss it, also if one still has not finished. UIKit decides whether that succeeds (dismissWithAllOver in IosPresentationHost.kt)
+   Test: IosStackedDismissalTest: aLowerSheetIsDismissedAlsoWhenTheUpperOneNeverArrives. No test closes a single NativeSheet while it slides in
+   Announced: changelog, #51
+
+
+## Navigation and Back
+
+30. #59, iOS
+   0.2.2: Holding Back on a screen with a bridge opened UIKit's list, and a row left without asking
+   0.3.0: No list; holding Back asks once, as a tap does
+   Test: swift/Tests/CobraNavigationTests/BackHistoryTests.swift: testAGateTurnsOnlyTheBackListOffAtEachTouchAndRetiringReturnsIt, testTheChildBridgeTurnsTheListOffAndReturnsItWhenDismantled; samples/packaging/ios/UITests/GuardedBackUITests.swift: testHoldingBackAsksTheGuardOnceAndKeepsARefusedForm
+   Announced: changelog, #59
+
+31. #81, iOS
+   0.2.2: Screens above a guarded one had the list, and a row could remove the guarded screen without asking
+   0.3.0: No list on any screen above a guarded one; holding Back goes back one screen. Screens below, and stacks without a bridge, keep it
+   Test: swift/Tests/CobraNavigationTests/BackHistoryTests.swift: testScreensAboveAGuardedOneOpenNoListUntilItsBridgeIsGone, testTheChildBridgeKeepsTheListOffAboveItsScreenUntilItIsDismantled, testRemovingTheUpperBridgeKeepsTheListOffAboveAGuardedScreen, testAScreenBelowTheGuardedOneKeepsItsListAfterTheGuardedOneLeft
+   Announced: changelog, #81
+
+32. #59, iOS (cobra-ui, NativeStepSheet)
+   0.2.2: Holding Back on a pushed step opened UIKit's list, where each row went back one step at most
+   0.3.0: No list; holding Back does what a tap does
+   Test: samples/packaging/ios/UITests/PackagingStepSheetTests.swift: testHoldingBackDoesNotLeaveAGuardedStep, testHoldingBackCannotSkipAStep
+   Announced: changelog, #59
+
+33. #59, iOS
+   0.2.2: After `CobraSystemBackBridge` was removed, its Back action stayed and did nothing
+   0.3.0: The action goes and UIKit's own Back works
+   Test: swift/Tests/CobraNavigationTests/BackHistoryTests.swift: testRemovingTheBridgeReturnsTheListAndUIKitsOwnBack; samples/packaging/ios/UITests/GuardedBackUITests.swift: testATapGoesBackOnceTheBridgeIsRemoved
+   Announced: changelog, #59
+
+34. #74, Android, and Compose hosts through ComposeNav3NavigationHost
+   0.2.2: `onBack()` returned at once while an operation was pending, so the Back was lost without an outcome
+   0.3.0: The pending operation ends as `Cancelled` and a pop with its own ID follows in the same call
+   Test: cobra-navigation/src/androidHostTest/kotlin/cobra/navigation/AndroidNav3NavigationHostJourneyTest.kt: backDuringAPushLeavesTheNewPageAtOnceAndPublishesOnlyTheSettledRoot, twoQuickBacksGoBackTwoLevels, backDuringAReplacementReturnsToTheParent, backBeforeTheNewPageIsDrawnReturnsToItsParent
+   Announced: changelog, #74
+
+35. #74, Android, and Compose hosts through ComposeNav3NavigationHost
+   0.2.2: A covered guarded page could not be removed by a second quick Back, because that Back was ignored
+   0.3.0: Two Backs in one turn remove it before a handler inside it can ask; a policy in `onBack` keeps it
+   Test: cobra-navigation/src/androidHostTest/kotlin/cobra/navigation/AndroidNav3NavigationHostJourneyTest.kt: twoBacksInOneTurnRemoveACoveredPageBeforeTheHandlerInsideItCanAsk, anExitPolicyInOnBackKeepsACoveredPageAfterTwoBacksInOneTurn
+   Announced: changelog, #74
+
+36. #74, Android, and Compose hosts through ComposeNav3NavigationHost
+   0.2.2: Every Back during a transition left the pending operation alone
+   0.3.0: Kept only when there is no known parent, the app is paused, or the stack is not the expected one
+   Test: cobra-navigation/src/androidHostTest/kotlin/cobra/navigation/AndroidNav3NavigationHostJourneyTest.kt: backDuringAPopToTheRootLeavesTheRootAndThatPopAlone, aBackThatCannotPopLeavesThePendingOperationAlone, aBackWhileTheAppIsPausedLeavesThePendingOperationAlone, aBackInsideTheHostsOwnStackChangeLeavesThePendingOperationAlone
+   Announced: changelog, #74
+
+37. #75, iOS 26 and later
+   0.2.2: The child bridge added an edge recogniser and a content recogniser, and both asked for one edge swipe
+   0.3.0: One recogniser for each iOS version, which asks once; both UIKit pop gestures wait for it
+   Test: swift/Tests/CobraNavigationTests/ChildBackLifetimeJourneyTests.swift: testTheBridgeAddsOneGateForTheSystemVersionAndTakesItAway; samples/packaging/ios/UITests/GuardedSwipeUITests.swift: testOneEdgeSwipeOnlyClosesThePanelAndTheNextOneLeaves, testTheChildBridgeAsksOnceFromTheEdgeAndFromTheMiddle
+   Announced: changelog, #75
+
+38. #75, #128, iOS 26 and later
+   0.2.2: Both bridges asked when a drag only scrolled a horizontal list back to its start
+   0.3.0: A drag from more than 24 points inside, over a UIScrollView that can scroll sideways and back, belongs to the list and asks nobody. A vertical list that only bounces sideways does not take it
+   Test: swift/Tests/CobraNavigationTests/BackGateTests.swift: testBothGatesAskOnlyWhenADragDoesNotBelongToAList, testADragBelongsToAListOnlyWhileItCanScrollBack, testADragNearTheLeadingEdgeNeverBelongsToAList, testADragNeverBelongsToAVerticalListThatBouncesSideways
+   Announced: changelog, #75, #128
+
+39. #75, iOS 26 and later
+   0.2.2: With the child bridge, pans of the page's content did not wait for UIKit's edge swipe (the system bridge already did this)
+   0.3.0: They wait with both bridges, also after the bridge is removed. The test covers the child bridge while it is there; the changelog announces the rest
+   Announced: changelog, #75
+   Test: swift/Tests/CobraNavigationTests/ChildBackPassCostJourneyTests.swift: testPansInThePageWaitForTheSystemEdgeSwipeAndLayoutPassesAddNothing
+
+40. #76, iOS
+   0.2.2: A retired registry removed only the action of the last configured page; pages below kept a visible, dead Back button
+   0.3.0: Every action that is still its own is removed; a newer action of something else stays
+   Test: swift/Tests/CobraNavigationTests/BackGateTests.swift: testRetiringRemovesTheActionFromEveryPage, testRetiringKeepsANewerActionAndRemovesTheOthers; samples/packaging/ios/UITests/QuickBackUITests.swift: testRetiringTheRegistryReturnsBackOnEveryPage
+   Announced: changelog, #76
+
+41. #76, iOS
+   0.2.2: After a registry was replaced, lower pages kept the dead action of the old one. A guarded page below a top page without a bridge lost its action, so Back could leave it without asking
+   0.3.0: The new registry takes the lower pages over at once. Back there does nothing until their own bridge has it, and UIKit gets Back when the new one is retired
+   Test: swift/Tests/CobraNavigationTests/BackGateTests.swift: testAReplacementKeepsBackFromUIKitOnLowerPagesUntilItIsRetired, testReplacementsKeepBackFromUIKitBelowAPageWithoutABridge, testARetiredReplacementReturnsBackOnEveryPage; samples/packaging/ios/Tests/PackagingConsumerTests/QuickBackTests.swift: testBackDoesNothingOnALowerPageUntilItsOwnBridgeHasTheNewRegistry
+   Announced: changelog, #76
+
+42. #63, iOS 26 only
+   0.2.2: A tab with a badge had no accessibility value
+   0.3.0: The badge number is the value, and it goes with the badge
+   Test: samples/packaging/ios/UITests/ShellTrialUITests.swift: testTheValueOfATabFollowsItsBadge
+   Announced: changelog, #63
+
+43. #103, iOS
+   0.2.2: A bridge put its Back action on the first page of a stack too, where UIKit could draw a Back button
+   0.3.0: No action on the first page; it comes when another page is below it and goes when it is first again
+   Test: swift/Tests/CobraNavigationTests/ListDetailHostJourneyTests.swift: testAGuardedDetailHasABackActionOnlyWhenTheListIsBelowIt; swift/Tests/CobraNavigationTests/BackEscapeTests.swift: testAGuardedRootKeepsUIKitsAnswer
+   Announced: changelog, #103
+
+44. #103, iOS
+   0.2.2: A swipe on the first page asked the guard
+   0.3.0: It asks nobody
+   Test: samples/packaging/ios/UITests/ListDetailUITests.swift: testASwipeBesideTheListDoesNotAsk (`CobraSystemBackBridge` only; no test found for a swipe with `CobraChildSystemBackBridge`)
+   Announced: changelog, #103
+
+
+## Pickers, menus and Android sheets
+
+45. #31, Android
+   0.2.2: The picker watched state that selectable had read for every day it had ever asked about
+   0.3.0: It watches only days of drawn months and the selected day
+   Test: NativeDatePickerChangingLimitsAndroidTest: stateThatAnEarlierRuleReadForAMonthThatHasLeftCausesNoRefresh, stateReadForADayThatNewLimitsExcludeCausesNoRefresh, stateReadForAMonthThatHasLeftCausesNoRefreshAndIsReadAgainOnReturn, stateReadForTheMonthJustLeftCausesNoRefresh, aMonthThatHasLeftIsNoLongerWatched, aMonthSeenInAnUnfinishedSwipeIsNotWatchedOnceItHasLeft, aDayTypedAndThenReplacedIsNotWatched, stateReadForADayNoLongerSelectedCausesNoRefresh, stateReadForAnInitialDayThatIsNotSelectedCausesNoRefresh, stateReadForTheDaysBesideAMonthWithNoDayToOfferCausesNoRefresh
+   Announced: changelog, #31
+
+46. #31, Android
+   0.2.2: A typed date was checked against the limits and rule from when text entry was opened
+   0.3.0: It is checked against the current ones
+   Test: NativeDatePickerChangingLimitsAndroidTest: aTypedDayFollowsTheLatestRule, aTypedDayThatWiderLimitsAllowIsReturned
+   Announced: changelog, #31
+
+47. #31, Android
+   0.2.2: A drawn month kept its answers from selectable; only a changed rule or watched state asked again
+   0.3.0: selectable is asked about every day of a drawn month on each composition of that month
+   Test: none
+   Announced: changelog, #31
+
+48. #31, Android
+   0.2.2: The picker's own SnapshotStateObserver and a wrapper state refreshed the calendar
+   0.3.0: Both are removed; Compose watches the reads and one object holds the current limits. Kept result: days follow changed state, limits and rule
+   Test: NativeDatePickerChangingLimitsAndroidTest: aDayTheSameRuleStartsToAllowCanBeChosen, aDayTheSameRuleNowRefusesCannotBeChosen, stateReadForANeighbouringMonthStillDrawnRefreshesIt, aDayInANeighbouringMonthShowsItsNewAnswerWhenItArrives, aDayThatWiderLimitsAllowCanBeChosen, aDayOutsideTheNewLimitsCannotBeChosen, aDayANewRuleRefusesIsNeverReturned
+
+49. #72, Android and iOS
+   0.2.2: Limits in the wrong order threw IllegalArgumentException ("Date picker bounds must not be inverted"), and UIKit ended the app
+   0.3.0: They allow no day; the picker opens with no day chosen and Confirm or Done disabled
+   Test: NativeDatePickerSelectionTest: limitsInTheWrongOrderAllowNoDay; NativePickerSheetsAndroidTest, NativePickerContentAndroidTest and NativePickerContentTest (iOS): anInitialDateWithLimitsInTheWrongOrderOpensWithNoDayChosen; NativeDatePickerChangingLimitsTest (iOS): aDayTappedWithLimitsInTheWrongOrderCannotBeConfirmed
+   Announced: changelog, #72
+
+50. #72, Android and iOS
+   0.2.2: When limits got into the wrong order while open, Android moved the selection to another day and iOS crashed
+   0.3.0: The selected day stays and cannot be confirmed; it is kept or moved to the nearest limit once they are in order
+   Test: NativeDatePickerChangingLimitsAndroidTest and NativeDatePickerChangingLimitsTest (iOS): limitsInTheWrongOrderKeepTheSelectedDayWithoutConfirm, limitsBackInOrderMoveTheSelectionToTheNearestOne
+   Announced: changelog, #72
+
+51. #72, iOS
+   0.2.2: UIKit ended the app when an open picker's new first day was after its old last day
+   0.3.0: The old last day is taken away first, and the selection moves to the nearest limit
+   Test: NativeDatePickerChangingLimitsTest (iOS): limitsThatAreAllLaterThanTheOldOnesMoveTheSelection
+   Announced: changelog, #72
+
+52. #72, iOS
+   0.2.2: The time picker returned the seconds and smaller parts of initial
+   0.3.0: It returns whole minutes, dropped and not rounded
+   Test: NativePickerContentTest (iOS): theTimeContentReturnsWholeMinutes, aChangedInitialTimeReturnsWholeMinutes
+   Announced: changelog, #72
+
+53. #71, Android
+   0.2.2: In a short window the date dialog cut off most weeks
+   0.3.0: The calendar scrolls and the actions stay on screen
+   Test: NativeDatePickerLandscapeTest (in NativeDatePickerDialogAndroidTest.kt): theLastWeekCanBeReachedAndChosen, theFirstWeekCanBeReachedAgainAndChosen, theActionsStayOnScreenAndTheMonthsStillTurnSideways
+   Announced: changelog, #71
+
+54. #71, Android
+   0.2.2: Actions of all four pickers used onPrimaryContainer
+   0.3.0: They use primary, Material's own text button colour
+   Test: NativePickerColoursAndroidTest: aHighContrastSchemeKeepsEveryActionReadable, actionsHaveThePrimaryColourAndADisabledConfirmIsUnchanged
+   Announced: changelog, #71
+
+55. #71, Android
+   0.2.2: The date dialog ignored title and showed "Select date"
+   0.3.0: It shows title there. The embedded content keeps Material's heading
+   Test: NativeDatePickerDialogAndroidTest: theTitleTakesThePlaceOfMaterialsHeading, aLongTitleWrapsAndAnEmptyOneKeepsItsLine, theEmbeddedContentKeepsMaterialsHeading
+   Announced: changelog, #71
+
+56. #71, Android
+   0.2.2: Without a chosen day the calendar opened on the month of initial or today, even when every day there was disabled
+   0.3.0: It opens on the month of the nearest limit
+   Test: NativeDatePickerOpeningMonthTest (in NativeDatePickerDialogAndroidTest.kt): laterLimitsOpenOnTheirFirstMonth, earlierLimitsOpenOnTheirLastMonth, anInitialDayWhoseNearestLimitIsRefusedOpensOnTheMonthOfThatLimit
+   Announced: changelog, #71
+
+57. #71, Android
+   0.2.2: onClear alone gave a Cancel button that cleared; clearActionLabel alone gave a clear button that only dismissed
+   0.3.0: One without the other is ignored and Cancel is shown, which dismisses
+   Test: NativeDatePickerDialogAndroidTest: aClearCallbackWithoutALabelIsNeverCalled, aClearLabelWithoutACallbackIsNotShown
+   Announced: changelog, #71
+
+58. #71, Android and iOS
+   0.2.2: In the embedded date picker the actions were always in one row, and a long clear label squeezed Confirm or Done
+   0.3.0: They stack when they do not fit; positions are unchanged when they do
+   Test: NativePickerActionsLayoutTest (run by NativePickerActionsAndroidLayoutTest and NativePickerActionsIosLayoutTest): aLongClearLabelLeavesTheConfirmActionItsLine, actionsAreStackedAtTheEndAsSoonAsTheyDoNotFit, labelsWiderThanTheRowEachHaveTheirLineAndAreWhole, actionsThatFitKeepTheirPlaces
+   Announced: changelog, #71
+
+59. #70, Android and iOS
+   0.2.2: NativeMenuAnchor with no items hid its content too
+   0.3.0: The content stays, with its state and the caller's modifier, without a menu. NativeOverflowMenu still shows nothing
+   Test: NativeMenuAndroidTest and NativeMenuAnchorIosTest: anEmptyListShowsTheContentWithoutAMenu, theContentKeepsItsStateWhileTheListIsEmpty; NativeMenuAndroidTest: emptyOverflowDoesNotExposeATrigger; NativeMenuAnchorIosTest: anEmptyOverflowMenuShowsNothing
+   Announced: changelog, #70
+
+60. #70, iOS
+   0.2.2: The second of two items with equal labels (equal IDs) ran the first one's callback; a disabled item could run a later one's
+   0.3.0: Each runs its own, and a disabled item runs nothing
+   Test: IosNativeMenuHostTest: itemsWithTheSameLabelRunTheirOwnCallbacks, aDisabledItemDoesNotGiveItsActionToTheNextItemWithTheSameLabel
+   Announced: changelog, #70
+
+61. #70, iOS
+   0.2.2: An action of an old menu could run until the host rebuilt its menu
+   0.3.0: It is rejected as soon as items or menuKey have changed; a callback-only change still runs the latest callback
+   Test: NativeMenuAnchorIosTest: anActionOfTheOldMenuRunsNothingOnceTheCompositionShowsAnotherRow; IosNativeMenuHostTest: aChangedMenuKeyRejectsTheOldActionBeforeTheUpdate, aChangedLabelRejectsTheOldActionBeforeTheUpdate, anyOtherVisibleChangeRejectsTheOldActionBeforeTheUpdate, aChangedCallbackAloneRunsBeforeTheUpdate
+   Announced: changelog, #70
+
+62. #70, Android
+   0.2.2: A disabled destructive label and the second line of a disabled item had their full colour
+   0.3.0: They have Material's disabled colour
+   Test: NativeMenuAndroidTest: onlyEnabledItemsReplaceMaterialsTextColour
+   Announced: changelog, #70
+
+63. #73, Android
+   0.2.2: A refused Back gesture left a guarded NativeSheet or NativeStepSheet smaller
+   0.3.0: The sheet does not move; Material's Back handler is off while a guard would refuse. Two limits stay: a guard raised after the gesture has started, and a dismissGuard that changes without Compose state
+   Test: NativeSheetBackGestureTest: aGuardedLargeSheetKeepsItsWidth, aMediumSheetGuardedAtItsPartialHeightKeepsItsWidth, aStepSheetWithDismissGuardedKeepsItsWidth, aStepSheetWhoseDismissGuardReadsComposeStateKeepsItsWidth, aGuardedExpandedMediumSheetCollapsesAtFullWidthAndThenStays
+   Announced: changelog, #73
+
+64. #73, Android
+   0.2.2: On a step sheet whose dismissGuard had refused in the last composition, Material handled Back and asked the guard while hiding
+   0.3.0: Only in that case the library's own handler asks once, and an allowed Back is final and reported once. Otherwise Material handles Back as before. A step's own Back handler still comes first
+   Test: NativeSheetBackGestureTest: backAsksAPlainDismissGuardAgain, earlyBackIsRefusedWhileAPlainDismissGuardIsTrue, oneAnswerDecidesABackUntilTheSheetIsGone, anotherBackChangesNothingAboutAnAllowedBack, aTapOutsideChangesNothingAboutAnAllowedBack, aSwipeThatTakesOverTheSheetDoesNotStopAnAllowedBack, theCallersDismissalDuringAnAllowedBackIsReportedOnce, aStepsOwnBackHandlerComesBeforeTheGuard
+   Announced: changelog, #73
+
+65. #73, Android
+   0.2.2: dismissGuard was called only when the user tried to leave
+   0.3.0: It is also called during composition
+   Test: none
+   Announced: changelog, #73
+
+66. #73, Android
+   0.2.2: A long NativeAlertDialog message was cut off
+   0.3.0: It scrolls with title and actions in place; a changed message starts at its top
+   Test: NativeAlertMessageScrollTest: aLongMessageWithTwoActionsScrollsToItsEndInLandscape, aLongMessageWithThreeStackedActionsScrollsToItsEnd, aNewMessageInTheSameAlertStartsAtItsTop, aMessageThatFitsLooksAsBefore
+   Announced: changelog, #73
+
+67. #72, Android and iOS
+   0.2.2: Opening with an initial day and limits in the wrong order crashed
+   0.3.0: The initial day is dropped at opening and is not chosen later when the limits are in order again, so the person must choose a day.
+   Test: NativePickerContentAndroidTest and NativePickerContentTest (iOS): anInitialDateRefusedAtOpeningIsNotChosenOnceTheLimitsAreBackInOrder
+   Announced: changelog, #72
+
+68. #73, Android
+   0.2.2: Every refused Back gesture left a guarded step sheet smaller
+   0.3.0: It still does when `dismissGuard` became true through a value that Compose cannot observe and nothing recomposed.
+   Test: NativeSheetBackGestureTest: aPlainDismissGuardThatBecomesTrueUnseenRefusesBackButCanLeaveTheSheetSmaller
+   Announced: changelog, #73
+
+
+## Theme and new components
+
+69. #52, Android and iOS
+   0.2.2: With an app `accent`, `onAccent` was white unless the accent's luminance was above 0.5, so orange got white text.
+   0.3.0: Black or white, whichever has more contrast. Accents with a luminance from about 0.179 to 0.5 change to black.
+   Test: AccentForegroundTest: everyAppAccentGetsAReadableForeground, theMoreReadableForegroundIsChosenWhereBlackAndWhiteAreNearlyEqual; CobraThemeAndroidTest: anAppsAccentGetsTheMoreReadableForeground; CobraThemeIosTest: anAppsAccentGetsTheMoreReadableForeground
+   Announced: changelog, #52
+
+70. #52, Android and iOS
+   0.2.2: The platform's own accent got white text unless its luminance was above 0.5.
+   0.3.0: Kept.
+   Test: AccentForegroundTest: aPlatformAccentOfMediumBrightnessKeepsItsWhiteForeground; CobraThemeAndroidTest: theStandardSchemesKeepTheirForegrounds, aPlatformAccentOfMediumBrightnessKeepsItsForegroundInTheColors; CobraThemeIosTest: theSystemBlueAndRedKeepTheirWhiteForeground
+   Announced: changelog, #52
+
+71. #69, iOS
+   0.2.2: Without an `accent`, the tint was read only when the theme computed again for another reason, so a new window tint did not show.
+   0.3.0: A new tint shows at once.
+   Test: CobraThemeTintTest: theAccentFollowsANewTint, aNewTintWhileThePageIsDimmedIsTheAccentAfterwards
+   Announced: changelog, #69
+
+72. #69, iOS
+   0.2.2: The accent could stay grey after an alert or sheet closed, or keep its colour while the page was dimmed.
+   0.3.0: It is grey exactly while the page is dimmed, also when light or dark changes meanwhile.
+   Test: CobraThemeTintTest: theAccentIsGreyOnlyWhileThePageIsDimmed, aThemeThatChangesWhileThePageIsDimmedHasItsColourAfterwards, aThemeFirstShownWhileThePageIsDimmedHasItsColourAfterwards, theGreyIsThatOfThePageWhenTheSystemGoesDark
+   Announced: changelog, #69
+
+73. #69, iOS
+   0.2.2: An `accent` that the app passes ignored the tint and the dimming.
+   0.3.0: Kept.
+   Test: CobraThemeTintTest: anAppsOwnAccentIgnoresTheTint
+   Announced: changelog, #69
+
+74. #69, iOS
+   0.2.2: If the hosting controller's view was not loaded yet, the theme did not observe it. A new tint or trait showed only when the theme computed again for another reason
+   0.3.0: The theme loads the view (`controller.view`) and follows it.
+   Test: CobraThemeTintTest: theAccentFollowsAControllerWhoseViewWasNotLoaded, aViewThatLoadsWhileTheThemeIsFirstComposedIsFollowed
+
+75. #42, iOS
+   0.2.2: There were no text styles, so Bold Text changed nothing in the theme
+   0.3.0: It does, and the text styles change on the open screen, which keeps its state.
+   Test: CobraTypographyIosTest: turningBoldTextOnChangesTheOpenScreenAndKeepsItsState
+   Announced: changelog, #42
+
+76. #33, Android
+   0.2.2: Colours always came from the wallpaper or the standard palettes.
+   0.3.0: Kept without a scheme. With `androidColorScheme` they come from that scheme, and `onAccent` is its `onPrimary` unless an `accent` is passed.
+   Test: CobraThemeAndroidTest: withoutASuppliedSchemeTheWallpaperColorsAreUsed, aSuppliedSchemeGivesEveryColorThroughTheRoleMapping, anAccentReplacesOnlyTheAccentPairOfASuppliedScheme, replacingTheSchemeUpdatesColorsAndKeepsTheContent
+   Announced: changelog, #33
+
+77. #33, iOS
+   0.2.2: System colours.
+   0.3.0: Kept, also when the app passes an Android scheme.
+   Test: CobraThemeIosTest: aSuppliedAndroidSchemeChangesNoColorOnIos
+   Announced: changelog, #33
+
+78. #33, #42, Android
+   0.2.2: `applyMaterialTheme = false` left the app's `MaterialTheme` in place.
+   0.3.0: Kept. The new text styles are taken from the `MaterialTheme` around the call.
+   Test: CobraThemeAndroidTest: applyMaterialThemeFalsePreservesCallersCustomMaterialTheme, aSuppliedSchemeLeavesTheAppsMaterialThemeInPlace, theTextStylesAreThoseOfTheMaterialThemeAroundTheCall
+   Announced: changelog, #33, #42
+
+79. #39, Android and iOS
+   0.2.2: No such component.
+   0.3.0: `NativeButton` is new and replaces nothing.
+   Test: NativeButtonAndroidTest: eachStyleAndRoleTakesItsColoursFromTheAppsMaterialTheme, everyChangeIsShownAndATapCallsTheCurrentCallbackOnce; NativeButtonHostTest: eachStyleAndRoleHasItsConfigurationInBothIosRanges, everyChangeUpdatesTheSameButtonAndATapCallsTheCurrentCallbackOnce
+   Announced: changelog, #39
+
+80. #43, Android and iOS
+   0.2.2: No such component.
+   0.3.0: `NativeActionGroup` is new and replaces nothing.
+   Test: NativeActionGroupLayoutTest: theGroupIsSideBySideAtExactlyTheWidthThatFitsAndStackedOnePixelBelow; NativeActionGroupAndroidTest: aLongerLabelOrLargerTextStacksTheSameActionsAndTheOppositePutsThemBack; NativeActionGroupHostTest: aLongerLabelOrLargerTextStacksTheSameButtonsAndTheOppositePutsThemBack
+   Announced: changelog, #43
+
+81. #52, Android and iOS
+   0.2.2: With an app accent and applyMaterialTheme = true, Material's onPrimary was white unless the accent's luminance was above 0.5
+   0.3.0: onPrimary is the new onAccent, so labels of Material components on such an accent can change to black
+   Test: none
+   Announced: changelog, #52
+
+
+## Sample app
+
+82. #50, iOS
+   0.2.2: The Tasks list and the Gallery both observed one confirmation, so a tab that was not in front also opened an alert
+   0.3.0: Each has its own confirmation, and one alert opens
+   Test: PackagingJourneyTests (sample app): testTasksConfirmationIsPresentedOnceByTheTasksListAfterBothTabsHaveOpened, testGalleryConfirmationIsPresentedOnceByTheGalleryAfterBothTabsHaveOpened
+   Announced: changelog, #50
+
+83. #65, Android and iOS
+   0.2.2: The text of the Adaptive theme card was cut off at the largest text size
+   0.3.0: The whole text shows
+   Test: everySwatchShowsItsTextOnOneWholeLineAtTheLargestTextSizes, everyLineOfAWrappedButtonLabelStaysInsideTheButtonsShape
+   Announced: changelog, #65
+
+84. #92, Android and iOS
+   0.2.2: The sample took the libraries from the release's Maven address. It needed an installed Gradle, and an XCFramework copied by hand for iOS
+   0.3.0: It builds from a fresh clone with the library source beside it, the clone's own Gradle wrapper and Run in Xcode
+   Test: none for a fresh clone as such. CI builds both samples in this way, in its steps "Build the Android sample" and "Build the iOS sample as Run in Xcode does"
+   Announced: changelog, #92
+
+
+## Getting the libraries
+
+85. #94, Android and iOS (Kotlin packages)
+   0.2.2: The Kotlin packages come from the Maven address in the release manifest, in an exclusiveContent block
+   0.3.0: They come from Maven Central. An app that keeps the exclusiveContent block of 0.2.2 cannot find 0.3.0, so it must remove that block. The README and the changelog now say so. The Swift package still comes from the GitHub repository
+   Test: none before publication. check_install.py checks an installation from the public address after it
+   Announced: changelog, #94, and the README's install steps
