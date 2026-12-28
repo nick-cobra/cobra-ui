@@ -72,14 +72,14 @@ xcodebuild -project samples/packaging/ios/PackagingApp.xcodeproj -scheme Packagi
 ## Build against a public release
 
 The sample on `main` can use parts of the library that are not released yet. To build it against a release, check out
-the tag of that release. For the current release that is `v0.2.2`:
+the tag of that release. For the current release that is `v0.3.0`:
 
 ```sh
-git checkout v0.2.2
+git checkout v0.3.0
 ```
 
-Then follow `samples/packaging/README.md` at that tag. It asks for an installed Gradle 9.7.0, and for the
-`mavenRepository` URL from the [release manifest](https://github.com/nick-cobra/cobra-ui/releases/tag/v0.2.2).
+Then follow `samples/packaging/README.md` at that tag. The sample there uses the library source of that release. To use
+the packages from Maven Central instead, see the next section and give `https://repo1.maven.org/maven2/` as the repository.
 
 ## Build from published packages
 
