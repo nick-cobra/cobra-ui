@@ -7,8 +7,8 @@ import XCTest
 final class SheetCloseTests: XCTestCase {
     private var probe = SheetCloseProbe()
     private var screen = UIViewController()
-    /// Every sheet seen since `mount`. Keeping them stops UIKit from reusing an address.
-    private var seen: [UIViewController] = []
+    /// Every controller that UIKit was asked to present since `mount`, also one that left at once.
+    private var asked: [UIViewController] { PresentationRequests.shared.asked }
 
     func testCloseWorksAgainWhenTheCallerKeepsTheSheet() async throws {
         try await mount()
@@ -21,8 +21,34 @@ final class SheetCloseTests: XCTestCase {
             XCTAssertTrue(screen.presentedViewController === sheet)
         }
         await settle()
-        XCTAssertEqual(seen, [sheet])
+        XCTAssertEqual(asked, [sheet])
         XCTAssertEqual(probe.requests, 2)
+    }
+
+    func testCloseTakesTheSheetAwayWhenTheCallerAccepts() async throws {
+        try await mount()
+        let sheet = try await openAtRest()
+        probe.accepts = true
+        try pressClose()
+        try await eventually { self.screen.presentedViewController == nil && sheet.viewIfLoaded?.window == nil }
+        await settle()
+        XCTAssertNil(screen.presentedViewController, "The sheet stays away")
+        XCTAssertNil(probe.draft, "Its content has gone")
+        XCTAssertEqual(asked, [sheet])
+        XCTAssertEqual(probe.requests, 1)
+    }
+
+    func testASheetThatComesAndGoesAtOnceIsRecorded() async throws {
+        try await mount()
+        let sheet = try await openAtRest()
+        let brief = UIViewController()
+        sheet.present(brief, animated: false)
+        XCTAssertTrue(sheet.presentedViewController === brief, "UIKit has taken it")
+        sheet.dismiss(animated: false)
+        // UIKit lets go of it only after this turn.
+        try await eventually { sheet.presentedViewController == nil && brief.viewIfLoaded?.window == nil }
+        XCTAssertTrue(screen.presentedViewController === sheet)
+        XCTAssertEqual(asked, [sheet, brief])
     }
 
     func testANewCloseNameKeepsTheSheetAndWhatItRemembers() async throws {
@@ -52,7 +78,7 @@ final class SheetCloseTests: XCTestCase {
         let third = try await atRest(after: second)
         XCTAssertEqual(close?.accessibilityLabel, "Close")
         XCTAssertEqual(close?.isEnabled, true)
-        XCTAssertEqual(seen, [first, second, third])
+        XCTAssertEqual(asked, [first, second, third])
         XCTAssertEqual(probe.requests, 0)
     }
 
@@ -60,15 +86,15 @@ final class SheetCloseTests: XCTestCase {
     private func renamingCloseKeeps(_ sheet: UIViewController, whileArriving: Bool = false) async throws {
         let draft = try XCTUnwrap(probe.draft)
         draft.text = "Kept"
-        XCTAssertEqual(sheet.isBeingPresented, whileArriving)
+        try require(sheet, isArriving: whileArriving)
         probe.title = "Cancel"
         try await eventually { self.close?.accessibilityLabel == "Cancel" }
-        XCTAssertEqual(sheet.isBeingPresented, whileArriving)
+        try require(sheet, isArriving: whileArriving)
         screen.view.window?.layer.speed = 1
         _ = try await atRest()
         await settle()
         XCTAssertTrue(screen.presentedViewController === sheet, "The sheet stays")
-        XCTAssertEqual(seen, [sheet], "No other sheet was presented")
+        XCTAssertEqual(asked, [sheet], "No other sheet was presented")
         XCTAssertTrue(probe.draft === draft, "The content still remembers its draft")
         XCTAssertEqual(probe.draft?.text, "Kept")
         XCTAssertEqual(close?.accessibilityLabel, "Cancel")
@@ -77,6 +103,13 @@ final class SheetCloseTests: XCTestCase {
         try pressClose()
         await settle()
         XCTAssertEqual(probe.requests, 1)
+    }
+
+    /// Ends the test otherwise, because it would then try another case than its name says.
+    private func require(_ sheet: UIViewController, isArriving: Bool, line: UInt = #line) throws {
+        guard sheet.isBeingPresented != isArriving else { return }
+        XCTFail(isArriving ? "The sheet has already arrived" : "The sheet is still arriving", line: line)
+        throw CancellationError()
     }
 
     private var close: UIBarButtonItem? {
@@ -92,7 +125,8 @@ final class SheetCloseTests: XCTestCase {
         let window = UIWindow(windowScene: try XCTUnwrap(scenes.first))
         let probe = SheetCloseProbe()
         let screen = probe.createScreen()
-        (self.probe, self.screen, seen) = (probe, screen, [])
+        (self.probe, self.screen) = (probe, screen)
+        PresentationRequests.shared.record()
         window.rootViewController = screen
         window.makeKeyAndVisible()
         addTeardownBlock { @MainActor in
@@ -100,6 +134,7 @@ final class SheetCloseTests: XCTestCase {
             screen.dismiss(animated: false)
             window.isHidden = true
             window.rootViewController = nil
+            PresentationRequests.shared.stop()
         }
         try await eventually { screen.viewIfLoaded?.window != nil && screen.transitionCoordinator == nil }
     }
@@ -121,27 +156,18 @@ final class SheetCloseTests: XCTestCase {
 
     /// Looks on for half a second, for what comes late.
     private func settle() async {
-        for _ in 0..<25 {
-            try? await Task.sleep(for: .milliseconds(20))
-            note()
-        }
-    }
-
-    private func note() {
-        guard let sheet = screen.presentedViewController, !seen.contains(sheet) else { return }
-        seen.append(sheet)
+        try? await Task.sleep(for: .milliseconds(500))
     }
 
     private func eventually(
         file: StaticString = #filePath, line: UInt = #line, _ predicate: () -> Bool
     ) async throws {
         let deadline = ContinuousClock.now + .seconds(20)
-        note()
         while !predicate() {
             guard ContinuousClock.now < deadline else {
                 let sheet = screen.presentedViewController
                 XCTFail(
-                    "Sheets seen: \(seen.count), Close: \(close?.accessibilityLabel ?? "none")"
+                    "Presented: \(asked.count), Close: \(close?.accessibilityLabel ?? "none")"
                         + " enabled \(close?.isEnabled ?? false), requests: \(probe.requests),"
                         + " arriving: \(sheet?.isBeingPresented ?? false), leaving: \(sheet?.isBeingDismissed ?? false)",
                     file: file, line: line
@@ -149,7 +175,6 @@ final class SheetCloseTests: XCTestCase {
                 throw CancellationError()
             }
             try await Task.sleep(for: .milliseconds(10))
-            note()
         }
     }
 }

@@ -24,6 +24,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.withFrameNanos
@@ -40,6 +41,8 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.viewmodel.compose.LocalViewModelStoreOwner
 import kotlinx.cinterop.ExperimentalForeignApi
 import kotlinx.cinterop.useContents
+import kotlinx.coroutines.CoroutineStart
+import kotlinx.coroutines.launch
 import platform.Foundation.NSProcessInfo
 import platform.UIKit.UIAdaptivePresentationControllerDelegateProtocol
 import platform.UIKit.UIAction
@@ -111,10 +114,19 @@ public actual fun NativeSheet(
         hasDismissButton = dismissButtonTitle != null,
         transparent = background == NativeSheetBackground.SystemMaterial,
     )
+    // A caller that accepts Close removes this call, and with it the wait.
+    val closeWaits = rememberCoroutineScope()
     val presenter = remember(hostController) {
         IosSheetPresenter(
             host = hostController,
             onDismissedByUser = { currentOnDismissRequest.value() },
+            awaitCloseAnswer = { onKept ->
+                // At once, so that the next frame counts. A wait that began with a composition would miss it.
+                closeWaits.launch(start = CoroutineStart.UNDISPATCHED) {
+                    repeat(CLOSE_SETTLE_FRAMES) { withFrameNanos { } }
+                    onKept()
+                }
+            },
             controllerFactory = { current ->
                 createSheetContentController(
                     environment = currentEnvironment,
@@ -142,13 +154,6 @@ public actual fun NativeSheet(
         )
     }
     LaunchedEffect(presenter, dismissGuarded) { presenter.setGuarded(dismissGuarded) }
-    // A caller that accepts Close removes this call, and with it the wait.
-    LaunchedEffect(presenter, presenter.closeRequests) {
-        if (presenter.closeRequests > 0) {
-            repeat(CLOSE_SETTLE_FRAMES) { withFrameNanos { } }
-            presenter.settleClose()
-        }
-    }
 }
 
 /** [SheetHost] ends at the keyboard. With Compose's default, the whole content could also move up out of the sheet. */
@@ -238,6 +243,8 @@ internal class IosSheetPresenter(
         target.presentViewController(controller, animated = true, completion = onPresented)
     },
     private val useLegacyMaterial: () -> Boolean = { !isIos26OrLater() },
+    /** Runs `onKept` once the caller has had time to answer a tap on Close, unless it takes the sheet away. */
+    private val awaitCloseAnswer: (onKept: () -> Unit) -> Unit = {},
 ) : NSObject(), UIAdaptivePresentationControllerDelegateProtocol {
 
     private data class PendingPresentation(
@@ -263,11 +270,9 @@ internal class IosSheetPresenter(
     private var away: UIViewController? = null
     private var guarded: Boolean = false
     private var dismissButton: UIBarButtonItem? = null
-    private var dismissalRequested = false
 
-    /** How often Close has asked the caller to dismiss this sheet. */
-    var closeRequests: Int by mutableIntStateOf(0)
-        private set
+    /** The tap on Close that the caller has yet to answer. It belongs to the newest sheet. */
+    private var closeRequest: Any? = null
 
     init {
         presentationHost.onNoReturn = ::presentationGaveUp
@@ -365,7 +370,7 @@ internal class IosSheetPresenter(
         if (transparent) {
             configureTransparentSheetController(controller, installLegacyMaterial = useLegacyMaterial())
         }
-        dismissalRequested = false
+        closeRequest = null
         return controller
     }
 
@@ -458,28 +463,33 @@ internal class IosSheetPresenter(
     fun setGuarded(value: Boolean) {
         guarded = value
         (presented ?: pending?.controller ?: away)?.modalInPresentation = value
-        dismissButton?.enabled = !value && !dismissalRequested
+        dismissButton?.enabled = !value && closeRequest == null
     }
 
-    /** Names Close anew, on the open sheet or on the next one built. Without a name, the next one has no Close. */
+    /**
+     * Names Close anew, on the open sheet or on the next one built. Null changes nothing: [IosSheetChrome.hasDismissButton]
+     * decides whether there is a Close.
+     */
     fun setDismissButtonTitle(value: String?) {
         if (value == null) return
         dismissButtonTitle = value
         dismissButton?.accessibilityLabel = value
     }
 
-    /** The caller has kept the sheet after a tap on Close, so Close can ask again. */
-    fun settleClose() {
-        dismissalRequested = false
+    /** The caller has kept the sheet after [request], so Close can ask again. Another tap or sheet waits for its own. */
+    private fun settleClose(request: Any) {
+        if (closeRequest !== request) return
+        closeRequest = null
         dismissButton?.enabled = !guarded
     }
 
     private fun requestDismissal(controller: UIViewController) {
         val active = presented ?: pending?.controller ?: away
-        if (active !== controller || guarded || dismissalRequested) return
-        dismissalRequested = true
+        if (active !== controller || guarded || closeRequest != null) return
+        val request = Any()
+        closeRequest = request
         dismissButton?.enabled = false
-        closeRequests++
+        awaitCloseAnswer { settleClose(request) }
         onDismissedByUser()
     }
 
