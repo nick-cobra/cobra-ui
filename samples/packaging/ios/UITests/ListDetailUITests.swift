@@ -1,0 +1,149 @@
+import XCTest
+
+/// A wide window shows recipes beside the open one. Needs an iPad, or an open iPhone Duo.
+final class ListDetailUITests: XCTestCase {
+    private let app = XCUIApplication(bundleIdentifier: "cobra.sample")
+
+    override func setUpWithError() throws {
+        continueAfterFailure = false
+        try XCTSkipUnless(UIDevice.current.userInterfaceIdiom == .pad, "A narrow screen has no room for two columns")
+        app.launchArguments = ["--list-detail", "--changes-width"]
+        app.launch()
+        assertShown(app.staticTexts["Choose a recipe"])
+        assertShown(recipe("Apple cake"))
+    }
+
+    func testTheRecipeKeepsItsCommentAndPlaceWhenTheWidthChanges() {
+        recipe("Apple cake").tap()
+        assertShown(steps)
+        steps.swipeUp()
+        let field = app.descendants(matching: .any)["comment"].firstMatch
+        field.tap()
+        field.typeText("More")
+        let place = steps.identifier
+        XCTAssertFalse(place.hasSuffix("step 1"), place)
+        take("wide")
+        for _ in 1...2 {
+            changeWidth()
+            assertShown(back)
+            XCTAssertFalse(recipe("Bean soup").isHittable)
+            XCTAssertEqual(steps.identifier, place)
+            XCTAssertEqual(field.value as? String, "More")
+            changeWidth()
+            assertShown(recipe("Bean soup"))
+            XCTAssertEqual(steps.identifier, place)
+            XCTAssertEqual(field.value as? String, "More")
+        }
+        field.tap()
+        field.typeText(" salt")
+        XCTAssertEqual(field.value as? String, "More salt")
+    }
+
+    func testTheListAndAPageAboveTheRecipeStayWhenTheWidthChanges() {
+        changeWidth()
+        assertShown(recipe("Apple cake"))
+        XCTAssertFalse(app.staticTexts["Choose a recipe"].exists)
+        changeWidth()
+        assertShown(app.staticTexts["Choose a recipe"])
+        recipe("Apple cake").tap()
+        app.buttons["Earlier versions"].tap()
+        assertShown(app.staticTexts["Third version"])
+        changeWidth()
+        assertShown(app.staticTexts["Third version"])
+        take("narrow page above")
+        changeWidth()
+        assertShown(app.staticTexts["Third version"])
+        back.tap()
+        assertShown(steps)
+        XCTAssertTrue(back.waitForNonExistence(timeout: 5), "a recipe beside the list has nothing to go back to")
+        changeWidth()
+        back.tap()
+        assertShown(recipe("Apple cake"))
+        changeWidth()
+        assertShown(app.staticTexts["Choose a recipe"])
+    }
+
+    func testBackAsksOnceAfterTheWidthChanged() {
+        comment()
+        for _ in 1...3 { changeWidth() }
+        back.tap()
+        answer("Keep editing")
+        XCTAssertTrue(steps.exists)
+        swipeBack()
+        answer("Keep editing")
+        XCTAssertTrue(steps.exists)
+        back.tap()
+        answer("Discard")
+        assertShown(recipe("Apple cake"))
+        XCTAssertFalse(app.alerts.firstMatch.waitForExistence(timeout: 1))
+    }
+
+    func testASwipeBesideTheListDoesNotAsk() {
+        comment()
+        let start = steps.coordinate(withNormalizedOffset: CGVector(dx: 0.1, dy: 0.5))
+        start.press(forDuration: 0.05, thenDragTo: start.withOffset(CGVector(dx: 300, dy: 0)))
+        XCTAssertFalse(app.alerts.firstMatch.waitForExistence(timeout: 2))
+        XCTAssertTrue(app.navigationBars["Apple cake"].exists)
+    }
+
+    func testAnotherRecipeOpensOnlyAfterTheAnswer() {
+        comment()
+        recipe("Bean soup").tap()
+        take("question")
+        answer("Keep editing")
+        XCTAssertTrue(recipe("Apple cake").isSelected)
+        XCTAssertTrue(app.navigationBars["Apple cake"].exists)
+        recipe("Bean soup").tap()
+        answer("Discard")
+        assertShown(app.navigationBars["Bean soup"])
+        XCTAssertTrue(recipe("Bean soup").isSelected)
+        XCTAssertFalse(app.navigationBars["Apple cake"].exists)
+    }
+
+    private var steps: XCUIElement {
+        app.descendants(matching: .any).matching(NSPredicate(format: "identifier BEGINSWITH 'page '")).firstMatch
+    }
+    private var back: XCUIElement { app.navigationBars.buttons["BackButton"].firstMatch }
+
+    private func recipe(_ name: String) -> XCUIElement {
+        app.descendants(matching: .any).matching(NSPredicate(format: "label BEGINSWITH %@ AND label CONTAINS 'Serves'", name)).firstMatch
+    }
+
+    private func comment() {
+        recipe("Apple cake").tap()
+        let field = app.descendants(matching: .any)["comment"].firstMatch
+        assertShown(field)
+        field.tap()
+        field.typeText("More")
+    }
+
+    private func changeWidth() {
+        app.buttons["Change width"].tap()
+        // The columns move without a sign that a test can wait for.
+        Thread.sleep(forTimeInterval: 1)
+    }
+
+    private func swipeBack() {
+        let bar = app.navigationBars.firstMatch.frame
+        let edge = app.coordinate(withNormalizedOffset: .zero).withOffset(CGVector(dx: bar.minX + 2, dy: 500))
+        edge.press(forDuration: 0.05, thenDragTo: edge.withOffset(CGVector(dx: 300, dy: 0)))
+    }
+
+    private func answer(_ button: String) {
+        let question = app.alerts["Discard your comment?"]
+        assertShown(question)
+        question.buttons[button].tap()
+        XCTAssertTrue(question.waitForNonExistence(timeout: 5))
+    }
+
+    private func assertShown(_ element: XCUIElement, line: UInt = #line) {
+        XCTAssertTrue(element.waitForExistence(timeout: 15), app.debugDescription, line: line)
+    }
+
+    private func take(_ name: String) {
+        let picture = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
+        picture.name = name
+        picture.lifetime = .keepAlways
+        add(picture)
+    }
+}

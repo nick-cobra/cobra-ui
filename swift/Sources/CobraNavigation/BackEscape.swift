@@ -39,6 +39,12 @@ enum CobraBackEscape {
         }
     }
 
+    /// Takes a bridge's action away from a page that becomes the first in its stack. The bridge knows when to put it back.
+    static func removeAction(from page: UIViewController) {
+        guard let action = page.navigationItem.backAction, guarded.contains(action) else { return }
+        page.navigationItem.backAction = nil
+    }
+
     private static func hasAnswer(_ barClass: AnyClass) -> Bool { class_getInstanceMethod(barClass, marker) != nil }
 
     private static func addAnswer(to barClass: AnyClass, over uiKitClass: AnyClass) {

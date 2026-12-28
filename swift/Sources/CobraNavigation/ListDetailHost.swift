@@ -56,6 +56,9 @@ public final class CobraListDetailHost: NSObject {
         splitViewController.delegate = self
         splitViewController.preferredDisplayMode = .oneBesideSecondary
         splitViewController.preferredSplitBehavior = .tile
+        // A wide window shows both parts, so nothing hides the list.
+        splitViewController.presentsWithGesture = false
+        splitViewController.displayModeButtonVisibility = .never
         splitViewController.setViewController(listColumn, for: .primary)
         splitViewController.setViewController(UINavigationController(), for: .compact)
         showListBesidePages()
@@ -76,7 +79,7 @@ public final class CobraListDetailHost: NSObject {
         }
     }
 
-    /// Ends the host. A later answer or call does nothing. The pages stay where they are.
+    /// Ends the host. Call this when you remove `splitViewController` from your app. A later answer or call does nothing.
     public func retire() {
         guard !retired else { return }
         retired = true
@@ -104,6 +107,8 @@ public final class CobraListDetailHost: NSObject {
     }
 
     private func showListBesidePages() {
+        // Its bridge would take it away only when the detail is on top, and by then UIKit has drawn a Back button.
+        if let detail = pages.viewControllers.dropFirst().first { CobraBackEscape.removeAction(from: detail) }
         navigation.releaseRoot(leaving: emptyDetail)
         listColumn.setViewControllers([list], animated: false)
         splitViewController.setViewController(pages, for: .secondary)

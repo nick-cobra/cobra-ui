@@ -18,6 +18,8 @@
 - Give the iOS date and time pickers the colour of the sheet or step around them. In dark mode they were in a black rectangle. This also holds for an app's own `UIKitView` in an opaque `NativeSheet` or `NativeStepSheet` (#139).
 - Show Cobra UI in the README with pictures from the sample app, say why to choose it, and compare it with Calf 1.0.0 (#105).
 - Take a Back swipe over a vertical list that is still bouncing sideways, on an iOS page with `CobraSystemBackBridge` or `CobraChildSystemBackBridge`. The swipe did nothing (#128).
+- Show a list beside its detail on an iPad and an open iPhone Duo with the new Swift `CobraListDetailHost`. The open pages, their text and their scroll position stay when the device folds or the window changes size (#103).
+- Leave the first page of a stack alone with `CobraSystemBackBridge` and `CobraChildSystemBackBridge`. UIKit could draw a Back button there with no page to go back to, and a swipe asked the guard (#103).
 
 ## 0.2.2
 

@@ -781,6 +781,9 @@ when nothing there answers it. An open search closes first, as without a bridge.
 without a bridge keep UIKit's answer, and so do the root of a stack and a screen whose
 bridge was removed or retired.
 
+The first page of a stack has nothing to go back to. A bridge on it shows no Back button and asks
+nobody, until another page comes below it.
+
 A screen with either bridge has no history menu, and neither has any screen above it in
 the same stack. UIKit's list of earlier screens, which opens when Back is held, leaves
 without asking the bridge, and from a screen above it also removes the guarded screen.
@@ -820,6 +823,47 @@ Back before its native leaf, and a dirty exit presents the extracted platform
 confirmation after settlement. Real UIKit interactive tests require an active
 `UIWindowScene` and therefore live in the hosted consumer test target; hostless
 Swift-package tests cover nonanimated mechanics and callback/identity lifetimes.
+
+### A list beside its detail
+
+`CobraListDetailHost` shows a list beside the detail of its selected item on an iPad and an open
+iPhone Duo. Where there is room for only one part, it shows the list or the detail. It needs iOS 16.
+
+```swift
+let recipes = CobraListDetailHost(
+    identity: CobraNavigationHostIdentity(context: "recipes", mount: UUID().uuidString),
+    list: makeRecipeList(),
+    listEntry: CobraNavigationEntry(id: "recipes", destination: "Recipes", parentID: nil),
+    emptyDetail: makeChooseARecipePage(),
+    makeController: { entry in makeRecipePage(entry) },
+    mayLeaveDetail: { visible, answer in askAboutUnsavedChanges(visible, then: answer) },
+    onSelectionChange: { entry in markInList(entry?.destination) }
+)
+window.rootViewController = recipes.splitViewController
+```
+
+Call `recipes.select("Bean soup")` when someone taps an item. The text becomes the `destination` of the
+entry that `makeController` gets. Open and close pages above the detail with `recipes.navigation`,
+a `CobraNavigationHost`: `push` and `pop` work as in any other stack. Do not push or pop on the
+navigation controllers yourself, and keep the host as the delegate of `splitViewController`. Call
+`recipes.retire()` when you remove it from your app.
+
+UIKit decides whether there is room for both parts, also when someone rotates an iPad, resizes a window
+or folds an iPhone Duo. The pages move, and are not made again, so text, scroll position and the pages above the
+detail stay. An open detail stays in front when the window becomes narrow. The keyboard may close.
+
+- The host holds the selection. In a wide window with nothing selected, it shows `emptyDetail`.
+- Back goes from the detail to the list only while one part is shown, and it clears the selection.
+  In a wide window the list cannot be hidden, and the detail has no Back button. Pages above the detail go back one by one in both layouts.
+- `mayLeaveDetail` is asked when another item is selected. Call the closure once, now or later. With `false`
+  the old item stays open and selected. Until the answer, `select` does nothing. An answer that comes after the detail
+  has closed does nothing. Folding the device does not end the question.
+- Back does not call `mayLeaveDetail`. Guard it with a Back bridge on the page, as in any other stack.
+
+On a half-open iPhone Duo, UIKit puts the fold between the two parts. The safe area keeps the content of
+the detail away from it, so let your page respect the safe area.
+
+Android has no such host [yet](https://github.com/nick-cobra/cobra-ui/issues/159).
 
 ## Native tabs and container canvas
 

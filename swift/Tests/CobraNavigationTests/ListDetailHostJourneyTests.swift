@@ -1,4 +1,5 @@
 @testable import CobraNavigation
+import SwiftUI
 import UIKit
 import XCTest
 
@@ -9,6 +10,7 @@ final class ListDetailHostJourneyTests: XCTestCase {
     private let container = UIViewController()
     private let window = UIWindow(frame: CGRect(x: 0, y: 0, width: 1000, height: 700))
     private var made: [String: UIViewController] = [:]
+    private var bridges: [String: AnyView] = [:]
     private var asked: [CobraNavigationEntryAddress] = []
     private var answer: ((Bool) -> Void)?
     private var selections: [String?] = []
@@ -26,7 +28,7 @@ final class ListDetailHostJourneyTests: XCTestCase {
             list: list, listEntry: CobraNavigationEntry(id: "list", destination: "list", parentID: nil),
             emptyDetail: empty,
             makeController: { [unowned self] entry in
-                let page = UIViewController()
+                let page = bridges[entry.destination].map { UIHostingController(rootView: $0) } ?? UIViewController()
                 made[entry.destination] = page
                 return page
             },
@@ -75,6 +77,37 @@ final class ListDetailHostJourneyTests: XCTestCase {
         }
         XCTAssertEqual(made.count, 2)
         XCTAssertEqual(selections, ["a"])
+    }
+
+    func testAGuardedDetailHasABackActionOnlyWhenTheListIsBelowIt() async throws {
+        let registry = CobraSystemBackGateRegistry(
+            onReleaseDeferredResponse: { _, _ in }, onCancelDeferredResponse: { _, _ in }
+        )
+        bridges["gate"] = AnyView(CobraSystemBackBridge(
+            route: "gate", registry: registry, requestOuterPop: { _ in false },
+            systemPopPermit: CobraSystemPopPermit(), onAuthorisedBackButtonPop: {}
+        ))
+        bridges["child"] = AnyView(CobraChildSystemBackBridge(requestOuterPop: { false }, onAuthorisedBack: {}))
+        for name in ["gate", "child"] {
+            try await select(name, asking: host.selection != nil)
+            let item = try XCTUnwrap(made[name]).navigationItem
+            try await show(narrow: false)
+            XCTAssertNil(item.backAction, "UIKit would draw a Back button for it")
+            for _ in 1...2 {
+                try await show(narrow: true)
+                XCTAssertNotNil(item.backAction, name)
+                try await show(narrow: false)
+                XCTAssertNil(item.backAction, name)
+            }
+            try await show(narrow: true)
+            try await open("above " + name)
+            try await show(narrow: false)
+            XCTAssertNil(item.backAction, "gone before the page above it closes")
+            try await show(narrow: true)
+            try XCTUnwrap(made[name]?.navigationController).popViewController(animated: false)
+            try await until { self.visible == name && item.backAction != nil }
+            try await show(narrow: false)
+        }
     }
 
     func testANarrowWindowShowsTheListWhenNothingIsSelected() async throws {
