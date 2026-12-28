@@ -1,0 +1,213 @@
+PickerGroundTests of commit e7f21dd1db139b70cf531e0f7c49ed32133ecda2. "before" has NativeSheet.ios.kt of main b43e64d7cb3f5b258c19928d9854e67bd7ec658b.
+"ground" lists red, green and blue at the measured points, "sheet" beside or below them.
+
+Device and result of each run, from its xcresult:
+before 27 cobra-ui-suite lib27 | iPhone 18 Pro | iOS Simulator 27.0 24A434 7 passed 1 failed
+before 26 cobra-ui-suite lib26 | iPhone 17 Pro | iOS Simulator 26.5 23F77 7 passed 1 failed
+after 27 cobra-ui-suite lib27 | iPhone 18 Pro | iOS Simulator 27.0 24A434 8 passed 0 failed
+after 26 cobra-ui-suite lib26 | iPhone 17 Pro | iOS Simulator 26.5 23F77 8 passed 0 failed
+
+== before iOS 27.0 exit 65
+OwnView, CobraTheme, dark: ground [[44, 44, 46], [44, 44, 46], [44, 44, 46], [44, 44, 46]], sheet [44, 44, 46]
+OwnView, CobraTheme, light: ground [[255, 255, 255], [255, 255, 255], [255, 255, 255], [255, 255, 255]], sheet [255, 255, 255]
+OwnView, CobraTheme, dark: ground [[44, 44, 46], [44, 44, 46], [44, 44, 46], [44, 44, 46]], sheet [44, 44, 46]
+OwnView, Material, dark: ground [[29, 27, 32], [29, 27, 32], [29, 27, 32], [29, 27, 32]], sheet [29, 27, 32]
+OwnView, Material, light: ground [[247, 242, 250], [247, 242, 250], [247, 242, 250], [247, 242, 250]], sheet [247, 242, 250]
+OwnView, Material, dark: ground [[29, 27, 32], [29, 27, 32], [29, 27, 32], [29, 27, 32]], sheet [29, 27, 32]
+Test Case '-[PackagingConsumerTests.PickerGroundTests testAnAppsOwnViewHasTheColourOfItsSheet]' passed (3.025 seconds).
+Test Case '-[PackagingConsumerTests.PickerGroundTests testASheetOfSystemMaterialKeepsItsClearView]' passed (3.202 seconds).
+DateStep bar, CobraTheme, dark: ground [[44, 44, 46], [44, 44, 46], [44, 44, 46]], sheet [44, 44, 46]
+DateStep bar, CobraTheme, light: ground [[255, 255, 255], [255, 255, 255], [255, 255, 255]], sheet [255, 255, 255]
+DateStep bar, CobraTheme, dark: ground [[44, 44, 46], [44, 44, 46], [44, 44, 46]], sheet [44, 44, 46]
+DateStep bar, Material, dark: ground [[29, 27, 32], [29, 27, 32], [29, 27, 32]], sheet [29, 27, 32]
+DateStep bar, Material, light: ground [[247, 242, 250], [247, 242, 250], [247, 242, 250]], sheet [247, 242, 250]
+DateStep bar, Material, dark: ground [[29, 27, 32], [29, 27, 32], [29, 27, 32]], sheet [29, 27, 32]
+Test Case '-[PackagingConsumerTests.PickerGroundTests testTheBarOfAStepHasTheColourOfTheStep]' passed (3.250 seconds).
+PickerGroundTests.swift:20: error: -[PackagingConsumerTests.PickerGroundTests testTheBarWithCloseHasTheColourOfItsSheet] : failed - CloseSheet bar, CobraTheme, dark: ground [[28, 28, 30], [28, 28, 30], [44, 44, 46]], sheet [44, 44, 46]
+CloseSheet bar, CobraTheme, light: ground [[255, 255, 255], [255, 255, 255], [255, 255, 255]], sheet [255, 255, 255]
+PickerGroundTests.swift:20: error: -[PackagingConsumerTests.PickerGroundTests testTheBarWithCloseHasTheColourOfItsSheet] : failed - CloseSheet bar, CobraTheme, dark: ground [[28, 28, 30], [28, 28, 30], [44, 44, 46]], sheet [44, 44, 46]
+PickerGroundTests.swift:20: error: -[PackagingConsumerTests.PickerGroundTests testTheBarWithCloseHasTheColourOfItsSheet] : failed - CloseSheet bar, Material, dark: ground [[28, 28, 30], [28, 28, 30], [29, 27, 32]], sheet [29, 27, 32]
+PickerGroundTests.swift:20: error: -[PackagingConsumerTests.PickerGroundTests testTheBarWithCloseHasTheColourOfItsSheet] : failed - CloseSheet bar, Material, light: ground [[255, 255, 255], [255, 255, 255], [247, 242, 250]], sheet [247, 242, 250]
+PickerGroundTests.swift:20: error: -[PackagingConsumerTests.PickerGroundTests testTheBarWithCloseHasTheColourOfItsSheet] : failed - CloseSheet bar, Material, dark: ground [[28, 28, 30], [28, 28, 30], [29, 27, 32]], sheet [29, 27, 32]
+Test Case '-[PackagingConsumerTests.PickerGroundTests testTheBarWithCloseHasTheColourOfItsSheet]' failed (26.923 seconds).
+DateSheet, CobraTheme, dark: ground [[44, 44, 46], [44, 44, 46], [44, 44, 46], [44, 44, 46]], sheet [44, 44, 46]
+DateSheet, CobraTheme, light: ground [[255, 255, 255], [255, 255, 255], [255, 255, 255], [255, 255, 255]], sheet [255, 255, 255]
+DateSheet, CobraTheme, dark: ground [[44, 44, 46], [44, 44, 46], [44, 44, 46], [44, 44, 46]], sheet [44, 44, 46]
+DateSheet, Material, dark: ground [[29, 27, 32], [29, 27, 32], [29, 27, 32], [29, 27, 32]], sheet [29, 27, 32]
+DateSheet, Material, light: ground [[247, 242, 250], [247, 242, 250], [247, 242, 250], [247, 242, 250]], sheet [247, 242, 250]
+DateSheet, Material, dark: ground [[29, 27, 32], [29, 27, 32], [29, 27, 32], [29, 27, 32]], sheet [29, 27, 32]
+Test Case '-[PackagingConsumerTests.PickerGroundTests testTheCalendarHasTheColourOfItsSheet]' passed (3.238 seconds).
+DateStep, CobraTheme, dark: ground [[44, 44, 46], [44, 44, 46], [44, 44, 46], [44, 44, 46]], sheet [44, 44, 46]
+DateStep, CobraTheme, light: ground [[255, 255, 255], [255, 255, 255], [255, 255, 255], [255, 255, 255]], sheet [255, 255, 255]
+DateStep, CobraTheme, dark: ground [[44, 44, 46], [44, 44, 46], [44, 44, 46], [44, 44, 46]], sheet [44, 44, 46]
+DateStep, Material, dark: ground [[29, 27, 32], [29, 27, 32], [29, 27, 32], [29, 27, 32]], sheet [29, 27, 32]
+DateStep, Material, light: ground [[247, 242, 250], [247, 242, 250], [247, 242, 250], [247, 242, 250]], sheet [247, 242, 250]
+DateStep, Material, dark: ground [[29, 27, 32], [29, 27, 32], [29, 27, 32], [29, 27, 32]], sheet [29, 27, 32]
+Test Case '-[PackagingConsumerTests.PickerGroundTests testTheCalendarInAStepHasTheColourOfTheStep]' passed (3.260 seconds).
+TimeSheet, CobraTheme, dark: ground [[44, 44, 46], [44, 44, 46], [44, 44, 46], [44, 44, 46]], sheet [44, 44, 46]
+TimeSheet, CobraTheme, light: ground [[255, 255, 255], [255, 255, 255], [255, 255, 255], [255, 255, 255]], sheet [255, 255, 255]
+TimeSheet, CobraTheme, dark: ground [[44, 44, 46], [44, 44, 46], [44, 44, 46], [44, 44, 46]], sheet [44, 44, 46]
+TimeSheet, Material, dark: ground [[29, 27, 32], [29, 27, 32], [29, 27, 32], [29, 27, 32]], sheet [29, 27, 32]
+TimeSheet, Material, light: ground [[247, 242, 250], [247, 242, 250], [247, 242, 250], [247, 242, 250]], sheet [247, 242, 250]
+TimeSheet, Material, dark: ground [[29, 27, 32], [29, 27, 32], [29, 27, 32], [29, 27, 32]], sheet [29, 27, 32]
+Test Case '-[PackagingConsumerTests.PickerGroundTests testTheWheelsHaveTheColourOfTheirSheet]' passed (3.179 seconds).
+TimeStep, CobraTheme, dark: ground [[44, 44, 46], [44, 44, 46], [44, 44, 46], [44, 44, 46]], sheet [44, 44, 46]
+TimeStep, CobraTheme, light: ground [[255, 255, 255], [255, 255, 255], [255, 255, 255], [255, 255, 255]], sheet [255, 255, 255]
+TimeStep, CobraTheme, dark: ground [[44, 44, 46], [44, 44, 46], [44, 44, 46], [44, 44, 46]], sheet [44, 44, 46]
+TimeStep, Material, dark: ground [[29, 27, 32], [29, 27, 32], [29, 27, 32], [29, 27, 32]], sheet [29, 27, 32]
+TimeStep, Material, light: ground [[247, 242, 250], [247, 242, 250], [247, 242, 250], [247, 242, 250]], sheet [247, 242, 250]
+TimeStep, Material, dark: ground [[29, 27, 32], [29, 27, 32], [29, 27, 32], [29, 27, 32]], sheet [29, 27, 32]
+Test Case '-[PackagingConsumerTests.PickerGroundTests testTheWheelsInAStepHaveTheColourOfTheStep]' passed (3.298 seconds).
+== before iOS 26.5 exit 65
+OwnView, CobraTheme, dark: ground [[44, 44, 46], [44, 44, 46], [44, 44, 46], [44, 44, 46]], sheet [44, 44, 46]
+OwnView, CobraTheme, light: ground [[255, 255, 255], [255, 255, 255], [255, 255, 255], [255, 255, 255]], sheet [255, 255, 255]
+OwnView, CobraTheme, dark: ground [[44, 44, 46], [44, 44, 46], [44, 44, 46], [44, 44, 46]], sheet [44, 44, 46]
+OwnView, Material, dark: ground [[29, 27, 32], [29, 27, 32], [29, 27, 32], [29, 27, 32]], sheet [29, 27, 32]
+OwnView, Material, light: ground [[247, 242, 250], [247, 242, 250], [247, 242, 250], [247, 242, 250]], sheet [247, 242, 250]
+OwnView, Material, dark: ground [[29, 27, 32], [29, 27, 32], [29, 27, 32], [29, 27, 32]], sheet [29, 27, 32]
+Test Case '-[PackagingConsumerTests.PickerGroundTests testAnAppsOwnViewHasTheColourOfItsSheet]' passed (3.089 seconds).
+Test Case '-[PackagingConsumerTests.PickerGroundTests testASheetOfSystemMaterialKeepsItsClearView]' passed (3.243 seconds).
+DateStep bar, CobraTheme, dark: ground [[44, 44, 46], [44, 44, 46], [44, 44, 46]], sheet [44, 44, 46]
+DateStep bar, CobraTheme, light: ground [[255, 255, 255], [255, 255, 255], [255, 255, 255]], sheet [255, 255, 255]
+DateStep bar, CobraTheme, dark: ground [[44, 44, 46], [44, 44, 46], [44, 44, 46]], sheet [44, 44, 46]
+DateStep bar, Material, dark: ground [[29, 27, 32], [29, 27, 32], [29, 27, 32]], sheet [29, 27, 32]
+DateStep bar, Material, light: ground [[247, 242, 250], [247, 242, 250], [247, 242, 250]], sheet [247, 242, 250]
+DateStep bar, Material, dark: ground [[29, 27, 32], [29, 27, 32], [29, 27, 32]], sheet [29, 27, 32]
+Test Case '-[PackagingConsumerTests.PickerGroundTests testTheBarOfAStepHasTheColourOfTheStep]' passed (3.259 seconds).
+PickerGroundTests.swift:20: error: -[PackagingConsumerTests.PickerGroundTests testTheBarWithCloseHasTheColourOfItsSheet] : failed - CloseSheet bar, CobraTheme, dark: ground [[28, 28, 30], [28, 28, 30], [44, 44, 46]], sheet [44, 44, 46]
+CloseSheet bar, CobraTheme, light: ground [[255, 255, 255], [255, 255, 255], [255, 255, 255]], sheet [255, 255, 255]
+PickerGroundTests.swift:20: error: -[PackagingConsumerTests.PickerGroundTests testTheBarWithCloseHasTheColourOfItsSheet] : failed - CloseSheet bar, CobraTheme, dark: ground [[28, 28, 30], [28, 28, 30], [44, 44, 46]], sheet [44, 44, 46]
+PickerGroundTests.swift:20: error: -[PackagingConsumerTests.PickerGroundTests testTheBarWithCloseHasTheColourOfItsSheet] : failed - CloseSheet bar, Material, dark: ground [[28, 28, 30], [28, 28, 30], [29, 27, 32]], sheet [29, 27, 32]
+PickerGroundTests.swift:20: error: -[PackagingConsumerTests.PickerGroundTests testTheBarWithCloseHasTheColourOfItsSheet] : failed - CloseSheet bar, Material, light: ground [[255, 255, 255], [255, 255, 255], [247, 242, 250]], sheet [247, 242, 250]
+PickerGroundTests.swift:20: error: -[PackagingConsumerTests.PickerGroundTests testTheBarWithCloseHasTheColourOfItsSheet] : failed - CloseSheet bar, Material, dark: ground [[28, 28, 30], [28, 28, 30], [29, 27, 32]], sheet [29, 27, 32]
+Test Case '-[PackagingConsumerTests.PickerGroundTests testTheBarWithCloseHasTheColourOfItsSheet]' failed (26.979 seconds).
+DateSheet, CobraTheme, dark: ground [[44, 44, 46], [44, 44, 46], [44, 44, 46], [44, 44, 46]], sheet [44, 44, 46]
+DateSheet, CobraTheme, light: ground [[255, 255, 255], [255, 255, 255], [255, 255, 255], [255, 255, 255]], sheet [255, 255, 255]
+DateSheet, CobraTheme, dark: ground [[44, 44, 46], [44, 44, 46], [44, 44, 46], [44, 44, 46]], sheet [44, 44, 46]
+DateSheet, Material, dark: ground [[29, 27, 32], [29, 27, 32], [29, 27, 32], [29, 27, 32]], sheet [29, 27, 32]
+DateSheet, Material, light: ground [[247, 242, 250], [247, 242, 250], [247, 242, 250], [247, 242, 250]], sheet [247, 242, 250]
+DateSheet, Material, dark: ground [[29, 27, 32], [29, 27, 32], [29, 27, 32], [29, 27, 32]], sheet [29, 27, 32]
+Test Case '-[PackagingConsumerTests.PickerGroundTests testTheCalendarHasTheColourOfItsSheet]' passed (3.207 seconds).
+DateStep, CobraTheme, dark: ground [[44, 44, 46], [44, 44, 46], [44, 44, 46], [44, 44, 46]], sheet [44, 44, 46]
+DateStep, CobraTheme, light: ground [[255, 255, 255], [255, 255, 255], [255, 255, 255], [255, 255, 255]], sheet [255, 255, 255]
+DateStep, CobraTheme, dark: ground [[44, 44, 46], [44, 44, 46], [44, 44, 46], [44, 44, 46]], sheet [44, 44, 46]
+DateStep, Material, dark: ground [[29, 27, 32], [29, 27, 32], [29, 27, 32], [29, 27, 32]], sheet [29, 27, 32]
+DateStep, Material, light: ground [[247, 242, 250], [247, 242, 250], [247, 242, 250], [247, 242, 250]], sheet [247, 242, 250]
+DateStep, Material, dark: ground [[29, 27, 32], [29, 27, 32], [29, 27, 32], [29, 27, 32]], sheet [29, 27, 32]
+Test Case '-[PackagingConsumerTests.PickerGroundTests testTheCalendarInAStepHasTheColourOfTheStep]' passed (3.239 seconds).
+TimeSheet, CobraTheme, dark: ground [[44, 44, 46], [44, 44, 46], [44, 44, 46], [44, 44, 46]], sheet [44, 44, 46]
+TimeSheet, CobraTheme, light: ground [[255, 255, 255], [255, 255, 255], [255, 255, 255], [255, 255, 255]], sheet [255, 255, 255]
+TimeSheet, CobraTheme, dark: ground [[44, 44, 46], [44, 44, 46], [44, 44, 46], [44, 44, 46]], sheet [44, 44, 46]
+TimeSheet, Material, dark: ground [[29, 27, 32], [29, 27, 32], [29, 27, 32], [29, 27, 32]], sheet [29, 27, 32]
+TimeSheet, Material, light: ground [[247, 242, 250], [247, 242, 250], [247, 242, 250], [247, 242, 250]], sheet [247, 242, 250]
+TimeSheet, Material, dark: ground [[29, 27, 32], [29, 27, 32], [29, 27, 32], [29, 27, 32]], sheet [29, 27, 32]
+Test Case '-[PackagingConsumerTests.PickerGroundTests testTheWheelsHaveTheColourOfTheirSheet]' passed (3.155 seconds).
+TimeStep, CobraTheme, dark: ground [[44, 44, 46], [44, 44, 46], [44, 44, 46], [44, 44, 46]], sheet [44, 44, 46]
+TimeStep, CobraTheme, light: ground [[255, 255, 255], [255, 255, 255], [255, 255, 255], [255, 255, 255]], sheet [255, 255, 255]
+TimeStep, CobraTheme, dark: ground [[44, 44, 46], [44, 44, 46], [44, 44, 46], [44, 44, 46]], sheet [44, 44, 46]
+TimeStep, Material, dark: ground [[29, 27, 32], [29, 27, 32], [29, 27, 32], [29, 27, 32]], sheet [29, 27, 32]
+TimeStep, Material, light: ground [[247, 242, 250], [247, 242, 250], [247, 242, 250], [247, 242, 250]], sheet [247, 242, 250]
+TimeStep, Material, dark: ground [[29, 27, 32], [29, 27, 32], [29, 27, 32], [29, 27, 32]], sheet [29, 27, 32]
+Test Case '-[PackagingConsumerTests.PickerGroundTests testTheWheelsInAStepHaveTheColourOfTheStep]' passed (3.226 seconds).
+== after iOS 27.0 exit 0
+OwnView, CobraTheme, dark: ground [[44, 44, 46], [44, 44, 46], [44, 44, 46], [44, 44, 46]], sheet [44, 44, 46]
+OwnView, CobraTheme, light: ground [[255, 255, 255], [255, 255, 255], [255, 255, 255], [255, 255, 255]], sheet [255, 255, 255]
+OwnView, CobraTheme, dark: ground [[44, 44, 46], [44, 44, 46], [44, 44, 46], [44, 44, 46]], sheet [44, 44, 46]
+OwnView, Material, dark: ground [[29, 27, 32], [29, 27, 32], [29, 27, 32], [29, 27, 32]], sheet [29, 27, 32]
+OwnView, Material, light: ground [[247, 242, 250], [247, 242, 250], [247, 242, 250], [247, 242, 250]], sheet [247, 242, 250]
+OwnView, Material, dark: ground [[29, 27, 32], [29, 27, 32], [29, 27, 32], [29, 27, 32]], sheet [29, 27, 32]
+Test Case '-[PackagingConsumerTests.PickerGroundTests testAnAppsOwnViewHasTheColourOfItsSheet]' passed (3.020 seconds).
+Test Case '-[PackagingConsumerTests.PickerGroundTests testASheetOfSystemMaterialKeepsItsClearView]' passed (3.187 seconds).
+DateStep bar, CobraTheme, dark: ground [[44, 44, 46], [44, 44, 46], [44, 44, 46]], sheet [44, 44, 46]
+DateStep bar, CobraTheme, light: ground [[255, 255, 255], [255, 255, 255], [255, 255, 255]], sheet [255, 255, 255]
+DateStep bar, CobraTheme, dark: ground [[44, 44, 46], [44, 44, 46], [44, 44, 46]], sheet [44, 44, 46]
+DateStep bar, Material, dark: ground [[29, 27, 32], [29, 27, 32], [29, 27, 32]], sheet [29, 27, 32]
+DateStep bar, Material, light: ground [[247, 242, 250], [247, 242, 250], [247, 242, 250]], sheet [247, 242, 250]
+DateStep bar, Material, dark: ground [[29, 27, 32], [29, 27, 32], [29, 27, 32]], sheet [29, 27, 32]
+Test Case '-[PackagingConsumerTests.PickerGroundTests testTheBarOfAStepHasTheColourOfTheStep]' passed (3.248 seconds).
+CloseSheet bar, CobraTheme, dark: ground [[44, 44, 46], [44, 44, 46], [44, 44, 46]], sheet [44, 44, 46]
+CloseSheet bar, CobraTheme, light: ground [[255, 255, 255], [255, 255, 255], [255, 255, 255]], sheet [255, 255, 255]
+CloseSheet bar, CobraTheme, dark: ground [[44, 44, 46], [44, 44, 46], [44, 44, 46]], sheet [44, 44, 46]
+CloseSheet bar, Material, dark: ground [[29, 27, 32], [29, 27, 32], [29, 27, 32]], sheet [29, 27, 32]
+CloseSheet bar, Material, light: ground [[247, 242, 250], [247, 242, 250], [247, 242, 250]], sheet [247, 242, 250]
+CloseSheet bar, Material, dark: ground [[29, 27, 32], [29, 27, 32], [29, 27, 32]], sheet [29, 27, 32]
+Test Case '-[PackagingConsumerTests.PickerGroundTests testTheBarWithCloseHasTheColourOfItsSheet]' passed (3.092 seconds).
+DateSheet, CobraTheme, dark: ground [[44, 44, 46], [44, 44, 46], [44, 44, 46], [44, 44, 46]], sheet [44, 44, 46]
+DateSheet, CobraTheme, light: ground [[255, 255, 255], [255, 255, 255], [255, 255, 255], [255, 255, 255]], sheet [255, 255, 255]
+DateSheet, CobraTheme, dark: ground [[44, 44, 46], [44, 44, 46], [44, 44, 46], [44, 44, 46]], sheet [44, 44, 46]
+DateSheet, Material, dark: ground [[29, 27, 32], [29, 27, 32], [29, 27, 32], [29, 27, 32]], sheet [29, 27, 32]
+DateSheet, Material, light: ground [[247, 242, 250], [247, 242, 250], [247, 242, 250], [247, 242, 250]], sheet [247, 242, 250]
+DateSheet, Material, dark: ground [[29, 27, 32], [29, 27, 32], [29, 27, 32], [29, 27, 32]], sheet [29, 27, 32]
+Test Case '-[PackagingConsumerTests.PickerGroundTests testTheCalendarHasTheColourOfItsSheet]' passed (3.239 seconds).
+DateStep, CobraTheme, dark: ground [[44, 44, 46], [44, 44, 46], [44, 44, 46], [44, 44, 46]], sheet [44, 44, 46]
+DateStep, CobraTheme, light: ground [[255, 255, 255], [255, 255, 255], [255, 255, 255], [255, 255, 255]], sheet [255, 255, 255]
+DateStep, CobraTheme, dark: ground [[44, 44, 46], [44, 44, 46], [44, 44, 46], [44, 44, 46]], sheet [44, 44, 46]
+DateStep, Material, dark: ground [[29, 27, 32], [29, 27, 32], [29, 27, 32], [29, 27, 32]], sheet [29, 27, 32]
+DateStep, Material, light: ground [[247, 242, 250], [247, 242, 250], [247, 242, 250], [247, 242, 250]], sheet [247, 242, 250]
+DateStep, Material, dark: ground [[29, 27, 32], [29, 27, 32], [29, 27, 32], [29, 27, 32]], sheet [29, 27, 32]
+Test Case '-[PackagingConsumerTests.PickerGroundTests testTheCalendarInAStepHasTheColourOfTheStep]' passed (3.192 seconds).
+TimeSheet, CobraTheme, dark: ground [[44, 44, 46], [44, 44, 46], [44, 44, 46], [44, 44, 46]], sheet [44, 44, 46]
+TimeSheet, CobraTheme, light: ground [[255, 255, 255], [255, 255, 255], [255, 255, 255], [255, 255, 255]], sheet [255, 255, 255]
+TimeSheet, CobraTheme, dark: ground [[44, 44, 46], [44, 44, 46], [44, 44, 46], [44, 44, 46]], sheet [44, 44, 46]
+TimeSheet, Material, dark: ground [[29, 27, 32], [29, 27, 32], [29, 27, 32], [29, 27, 32]], sheet [29, 27, 32]
+TimeSheet, Material, light: ground [[247, 242, 250], [247, 242, 250], [247, 242, 250], [247, 242, 250]], sheet [247, 242, 250]
+TimeSheet, Material, dark: ground [[29, 27, 32], [29, 27, 32], [29, 27, 32], [29, 27, 32]], sheet [29, 27, 32]
+Test Case '-[PackagingConsumerTests.PickerGroundTests testTheWheelsHaveTheColourOfTheirSheet]' passed (3.187 seconds).
+TimeStep, CobraTheme, dark: ground [[44, 44, 46], [44, 44, 46], [44, 44, 46], [44, 44, 46]], sheet [44, 44, 46]
+TimeStep, CobraTheme, light: ground [[255, 255, 255], [255, 255, 255], [255, 255, 255], [255, 255, 255]], sheet [255, 255, 255]
+TimeStep, CobraTheme, dark: ground [[44, 44, 46], [44, 44, 46], [44, 44, 46], [44, 44, 46]], sheet [44, 44, 46]
+TimeStep, Material, dark: ground [[29, 27, 32], [29, 27, 32], [29, 27, 32], [29, 27, 32]], sheet [29, 27, 32]
+TimeStep, Material, light: ground [[247, 242, 250], [247, 242, 250], [247, 242, 250], [247, 242, 250]], sheet [247, 242, 250]
+TimeStep, Material, dark: ground [[29, 27, 32], [29, 27, 32], [29, 27, 32], [29, 27, 32]], sheet [29, 27, 32]
+Test Case '-[PackagingConsumerTests.PickerGroundTests testTheWheelsInAStepHaveTheColourOfTheStep]' passed (3.273 seconds).
+== after iOS 26.5 exit 0
+OwnView, CobraTheme, dark: ground [[44, 44, 46], [44, 44, 46], [44, 44, 46], [44, 44, 46]], sheet [44, 44, 46]
+OwnView, CobraTheme, light: ground [[255, 255, 255], [255, 255, 255], [255, 255, 255], [255, 255, 255]], sheet [255, 255, 255]
+OwnView, CobraTheme, dark: ground [[44, 44, 46], [44, 44, 46], [44, 44, 46], [44, 44, 46]], sheet [44, 44, 46]
+OwnView, Material, dark: ground [[29, 27, 32], [29, 27, 32], [29, 27, 32], [29, 27, 32]], sheet [29, 27, 32]
+OwnView, Material, light: ground [[247, 242, 250], [247, 242, 250], [247, 242, 250], [247, 242, 250]], sheet [247, 242, 250]
+OwnView, Material, dark: ground [[29, 27, 32], [29, 27, 32], [29, 27, 32], [29, 27, 32]], sheet [29, 27, 32]
+Test Case '-[PackagingConsumerTests.PickerGroundTests testAnAppsOwnViewHasTheColourOfItsSheet]' passed (3.063 seconds).
+Test Case '-[PackagingConsumerTests.PickerGroundTests testASheetOfSystemMaterialKeepsItsClearView]' passed (3.278 seconds).
+DateStep bar, CobraTheme, dark: ground [[44, 44, 46], [44, 44, 46], [44, 44, 46]], sheet [44, 44, 46]
+DateStep bar, CobraTheme, light: ground [[255, 255, 255], [255, 255, 255], [255, 255, 255]], sheet [255, 255, 255]
+DateStep bar, CobraTheme, dark: ground [[44, 44, 46], [44, 44, 46], [44, 44, 46]], sheet [44, 44, 46]
+DateStep bar, Material, dark: ground [[29, 27, 32], [29, 27, 32], [29, 27, 32]], sheet [29, 27, 32]
+DateStep bar, Material, light: ground [[247, 242, 250], [247, 242, 250], [247, 242, 250]], sheet [247, 242, 250]
+DateStep bar, Material, dark: ground [[29, 27, 32], [29, 27, 32], [29, 27, 32]], sheet [29, 27, 32]
+Test Case '-[PackagingConsumerTests.PickerGroundTests testTheBarOfAStepHasTheColourOfTheStep]' passed (3.239 seconds).
+CloseSheet bar, CobraTheme, dark: ground [[44, 44, 46], [44, 44, 46], [44, 44, 46]], sheet [44, 44, 46]
+CloseSheet bar, CobraTheme, light: ground [[255, 255, 255], [255, 255, 255], [255, 255, 255]], sheet [255, 255, 255]
+CloseSheet bar, CobraTheme, dark: ground [[44, 44, 46], [44, 44, 46], [44, 44, 46]], sheet [44, 44, 46]
+CloseSheet bar, Material, dark: ground [[29, 27, 32], [29, 27, 32], [29, 27, 32]], sheet [29, 27, 32]
+CloseSheet bar, Material, light: ground [[247, 242, 250], [247, 242, 250], [247, 242, 250]], sheet [247, 242, 250]
+CloseSheet bar, Material, dark: ground [[29, 27, 32], [29, 27, 32], [29, 27, 32]], sheet [29, 27, 32]
+Test Case '-[PackagingConsumerTests.PickerGroundTests testTheBarWithCloseHasTheColourOfItsSheet]' passed (3.145 seconds).
+DateSheet, CobraTheme, dark: ground [[44, 44, 46], [44, 44, 46], [44, 44, 46], [44, 44, 46]], sheet [44, 44, 46]
+DateSheet, CobraTheme, light: ground [[255, 255, 255], [255, 255, 255], [255, 255, 255], [255, 255, 255]], sheet [255, 255, 255]
+DateSheet, CobraTheme, dark: ground [[44, 44, 46], [44, 44, 46], [44, 44, 46], [44, 44, 46]], sheet [44, 44, 46]
+DateSheet, Material, dark: ground [[29, 27, 32], [29, 27, 32], [29, 27, 32], [29, 27, 32]], sheet [29, 27, 32]
+DateSheet, Material, light: ground [[247, 242, 250], [247, 242, 250], [247, 242, 250], [247, 242, 250]], sheet [247, 242, 250]
+DateSheet, Material, dark: ground [[29, 27, 32], [29, 27, 32], [29, 27, 32], [29, 27, 32]], sheet [29, 27, 32]
+Test Case '-[PackagingConsumerTests.PickerGroundTests testTheCalendarHasTheColourOfItsSheet]' passed (3.213 seconds).
+DateStep, CobraTheme, dark: ground [[44, 44, 46], [44, 44, 46], [44, 44, 46], [44, 44, 46]], sheet [44, 44, 46]
+DateStep, CobraTheme, light: ground [[255, 255, 255], [255, 255, 255], [255, 255, 255], [255, 255, 255]], sheet [255, 255, 255]
+DateStep, CobraTheme, dark: ground [[44, 44, 46], [44, 44, 46], [44, 44, 46], [44, 44, 46]], sheet [44, 44, 46]
+DateStep, Material, dark: ground [[29, 27, 32], [29, 27, 32], [29, 27, 32], [29, 27, 32]], sheet [29, 27, 32]
+DateStep, Material, light: ground [[247, 242, 250], [247, 242, 250], [247, 242, 250], [247, 242, 250]], sheet [247, 242, 250]
+DateStep, Material, dark: ground [[29, 27, 32], [29, 27, 32], [29, 27, 32], [29, 27, 32]], sheet [29, 27, 32]
+Test Case '-[PackagingConsumerTests.PickerGroundTests testTheCalendarInAStepHasTheColourOfTheStep]' passed (3.215 seconds).
+TimeSheet, CobraTheme, dark: ground [[44, 44, 46], [44, 44, 46], [44, 44, 46], [44, 44, 46]], sheet [44, 44, 46]
+TimeSheet, CobraTheme, light: ground [[255, 255, 255], [255, 255, 255], [255, 255, 255], [255, 255, 255]], sheet [255, 255, 255]
+TimeSheet, CobraTheme, dark: ground [[44, 44, 46], [44, 44, 46], [44, 44, 46], [44, 44, 46]], sheet [44, 44, 46]
+TimeSheet, Material, dark: ground [[29, 27, 32], [29, 27, 32], [29, 27, 32], [29, 27, 32]], sheet [29, 27, 32]
+TimeSheet, Material, light: ground [[247, 242, 250], [247, 242, 250], [247, 242, 250], [247, 242, 250]], sheet [247, 242, 250]
+TimeSheet, Material, dark: ground [[29, 27, 32], [29, 27, 32], [29, 27, 32], [29, 27, 32]], sheet [29, 27, 32]
+Test Case '-[PackagingConsumerTests.PickerGroundTests testTheWheelsHaveTheColourOfTheirSheet]' passed (3.153 seconds).
+TimeStep, CobraTheme, dark: ground [[44, 44, 46], [44, 44, 46], [44, 44, 46], [44, 44, 46]], sheet [44, 44, 46]
+TimeStep, CobraTheme, light: ground [[255, 255, 255], [255, 255, 255], [255, 255, 255], [255, 255, 255]], sheet [255, 255, 255]
+TimeStep, CobraTheme, dark: ground [[44, 44, 46], [44, 44, 46], [44, 44, 46], [44, 44, 46]], sheet [44, 44, 46]
+TimeStep, Material, dark: ground [[29, 27, 32], [29, 27, 32], [29, 27, 32], [29, 27, 32]], sheet [29, 27, 32]
+TimeStep, Material, light: ground [[247, 242, 250], [247, 242, 250], [247, 242, 250], [247, 242, 250]], sheet [247, 242, 250]
+TimeStep, Material, dark: ground [[29, 27, 32], [29, 27, 32], [29, 27, 32], [29, 27, 32]], sheet [29, 27, 32]
+Test Case '-[PackagingConsumerTests.PickerGroundTests testTheWheelsInAStepHaveTheColourOfTheStep]' passed (3.200 seconds).
