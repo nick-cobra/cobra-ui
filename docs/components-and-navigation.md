@@ -99,7 +99,7 @@ Without an `accent`, the accent on iOS is the page's tint colour. It follows the
 
 ### Use your app's own Material theme
 
-By default, `CobraTheme.colors` on Android comes from the wallpaper or the standard Material schemes, even inside your own `MaterialTheme`. **From 0.3.0**, pass your scheme as `androidColorScheme` to take the colours from it instead. Put both themes in one function, and give that same function to every presentation environment:
+By default, `CobraTheme.colors` on Android comes from the wallpaper or the standard Material schemes, even inside your own `MaterialTheme`. **From 0.3.0**, pass your scheme as `androidColorScheme` to take the colours from it instead. A call with `androidColorScheme` compiles for Android only when your app has its own Material 3 dependency, such as `org.jetbrains.compose.material3:material3:1.13.0`. Put both themes in one function. **From 0.3.0**, a sheet or picker without an `environment` takes the theme around its call:
 
 ```kotlin
 import androidx.compose.foundation.isSystemInDarkTheme
