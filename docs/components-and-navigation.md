@@ -480,7 +480,7 @@ Every segment has the same width. The control is as wide as its labels need unle
 
 - **iOS:** labels follow the system text size, which UIKit's own do not. If they do not all fit on one line, every label gets the largest size that fits, but never less than UIKit's standard 13 points. A label that is too long even at that size is cut off with an ellipsis. Its accessibility label is still the full label, and VoiceOver reads all of it.
 - **Long press on iOS:** at the largest accessibility text size, a long press shows the full label of the pressed segment in UIKit's large content viewer. It selects nothing, and works on a disabled control too. Without this, UIKit would show a list of all the labels, in which a tap selects.
-- **Android:** labels wrap and the whole control grows taller. A word that is wider than its segment is hyphenated where Android knows the language, and otherwise breaks at any letter.
+- **Android:** labels wrap and the whole control grows taller. A word that is wider than its segment is hyphenated where Android can. Otherwise it breaks at any letter without a hyphen. In a very narrow segment, that can happen in a language that Android knows too.
 
 Keep labels to one short word, and use fewer segments or the full width in a narrow window.
 

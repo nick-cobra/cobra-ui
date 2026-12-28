@@ -27,6 +27,7 @@ import platform.UIKit.sizeWithAttributes
 import kotlin.math.floor
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertSame
 import kotlin.test.assertTrue
 
 private val Bookings = listOf("Upcoming", "Completed")
@@ -56,6 +57,15 @@ class NativeSegmentedControlMeasuringTest {
             assertTrue(label.widthInPoints >= needed.first - 0.5, "$case: ${label.text} needs $needed, has ${label.widthInPoints}")
             assertTrue(heightInPoints >= needed.second, "$case: ${label.text} needs $needed, control has $heightInPoints")
         }
+    }
+
+    private fun UISegmentedControl.assertLargestLabelsThatFit(labels: List<String>, width: Int) {
+        val case = "$labels in $width"
+        assertEquals(width.toDouble(), widthInPoints, 0.01, case)
+        assertLabelsFit(labels, case)
+        val room = floor(width.toDouble() / labels.size) - 12
+        assertTrue(widestLabel() <= room, case)
+        assertTrue(widestLabel(extraSize = 0.5) > room, "$case: a larger size than $fontSize fits")
     }
 
     @Test
@@ -107,12 +117,36 @@ class NativeSegmentedControlMeasuringTest {
         for (labels in listOf(Bookings, Appearance)) for (width in listOf(200, 272)) {
             buttonWindow({ TestControl(labels, Modifier.width(width.dp)) }, TestTextSize.Largest) {
                 val control = segmentedControls.single()
-                val case = "$labels in $width"
-                control.assertLabelsFit(labels, case)
-                assertTrue(control.fontSize > 15, "$case: ${control.fontSize}")
-                val room = floor(width.toDouble() / labels.size) - 12
-                assertTrue(control.widestLabel() <= room, case)
-                assertTrue(control.widestLabel(extraSize = 0.5) > room, "$case: a larger size than ${control.fontSize} fits")
+                assertTrue(control.fontSize > 15, "$labels in $width: ${control.fontSize}")
+                control.assertLargestLabelsThatFit(labels, width)
+            }
+        }
+    }
+
+    /** Such as after a rotation, or in a window that the person resizes. */
+    @Test
+    fun aMountedControlChoosesItsFontAgainForANewWidthAndForANewTextSize() {
+        for (labels in listOf(Bookings, Appearance)) {
+            var width by mutableStateOf(200)
+            buttonWindow({ TestControl(labels, Modifier.width(width.dp)) }, TestTextSize.Largest) {
+                val control = segmentedControls.single()
+                control.assertLargestLabelsThatFit(labels, 200)
+                val narrow = control.fontSize
+                width = 272
+                settle()
+                assertSame(control, segmentedControls.single())
+                assertTrue(control.fontSize > narrow + 1, "$labels: $narrow in 200, then ${control.fontSize} in 272")
+                control.assertLargestLabelsThatFit(labels, 272)
+                val wide = control.fontSize
+                setTextSize(TestTextSize.Default)
+                assertEquals(13.0, control.fontSize, "$labels at the default text size")
+                setTextSize(TestTextSize.Largest)
+                assertEquals(wide, control.fontSize, "$labels at the largest text size again")
+                width = 200
+                settle()
+                assertSame(control, segmentedControls.single())
+                assertEquals(narrow, control.fontSize, "$labels in 200 again")
+                control.assertLargestLabelsThatFit(labels, 200)
             }
         }
     }
