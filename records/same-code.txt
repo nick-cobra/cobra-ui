@@ -1,0 +1,38 @@
+The whole scheme ran on 356582e931754574beb3a3ba38893c3b7d1a67df.
+This pull request is de1fdd0247b77136ddb4fb60f33c3e5f0f8fa070, on main 9621c82b8ddae2d826214186cf8a816eef2b1345.
+
+Everything that differs between the two:
+.../iosTest/kotlin/cobra/ui/IosSheetCloseTest.kt   |  30 +-
+ .../PackagingConsumerTests/SheetCloseTests.swift   |   4 +
+ .../ios/UITests/FullScreenFlowUITests.swift        |   5 +-
+ verify_packaging.py                                | 152 +++++++-
+ verify_packaging_test.py                           | 394 +++++++++++++++++++--
+ 5 files changed, 526 insertions(+), 59 deletions(-)
+
+Git trees and blobs, first of the tested commit and then of this one:
+cobra-ui/src/iosMain
+  7a40e13db5e27a1cfb40ab7b26848b059fe2df4f
+  7a40e13db5e27a1cfb40ab7b26848b059fe2df4f
+cobra-ui/src/commonMain
+  037f1fb785c748114c6d135ee12110f602adad8b
+  037f1fb785c748114c6d135ee12110f602adad8b
+cobra-ui/src/androidMain
+  9ae775d1859e7bd21e81d0120ee5b174810ec0e8
+  9ae775d1859e7bd21e81d0120ee5b174810ec0e8
+cobra-navigation
+  cf3131abd28abc50037e5ee4d96e3ab34fb52472
+  cf3131abd28abc50037e5ee4d96e3ab34fb52472
+swift
+  2d174b46bd73425b3b3edba46d28c2ed8a0835f6
+  2d174b46bd73425b3b3edba46d28c2ed8a0835f6
+samples/packaging/shared
+  86d601beb1aed0b5af306cddc717c42dac62a60e
+  86d601beb1aed0b5af306cddc717c42dac62a60e
+samples/packaging/ios/App
+  d2c6fbdd1127629af40fa6abaa8d30614c8898fb
+  d2c6fbdd1127629af40fa6abaa8d30614c8898fb
+samples/packaging/ios/PackagingApp.xcodeproj
+  e9981a8558777afa795c324a38ae9ecb3866b11b
+  e9981a8558777afa795c324a38ae9ecb3866b11b
+
+The two Python files are the packaging check of #157. The library and the app do not use them.

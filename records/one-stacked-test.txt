@@ -1,0 +1,27 @@
+testWhatOpensWhileAFullScreenFlowReturnsGoesOverItInTurn, iOS 26.5, on a calm computer
+It failed once, in a run of the same library code on commit 1acbb589: StackedDismissalTests.swift:498, ("["request Upper"]") is not equal to ("[]")
+
+== with the change
+Commit de1fdd0247b77136ddb4fb60f33c3e5f0f8fa070, exit 0
+Test Case '-[PackagingConsumerTests.StackedDismissalTests testWhatOpensWhileAFullScreenFlowReturnsGoesOverItInTurn]' passed (48.442 seconds).
+Test Case '-[PackagingConsumerTests.StackedDismissalTests testWhatOpensWhileAFullScreenFlowReturnsGoesOverItInTurn]' passed (47.395 seconds).
+Test Case '-[PackagingConsumerTests.StackedDismissalTests testWhatOpensWhileAFullScreenFlowReturnsGoesOverItInTurn]' passed (47.086 seconds).
+Test Case '-[PackagingConsumerTests.StackedDismissalTests testWhatOpensWhileAFullScreenFlowReturnsGoesOverItInTurn]' passed (47.351 seconds).
+Test Case '-[PackagingConsumerTests.StackedDismissalTests testWhatOpensWhileAFullScreenFlowReturnsGoesOverItInTurn]' passed (47.105 seconds).
+Test Case '-[PackagingConsumerTests.StackedDismissalTests testWhatOpensWhileAFullScreenFlowReturnsGoesOverItInTurn]' passed (47.162 seconds).
+Test Case '-[PackagingConsumerTests.StackedDismissalTests testWhatOpensWhileAFullScreenFlowReturnsGoesOverItInTurn]' passed (47.480 seconds).
+Test Case '-[PackagingConsumerTests.StackedDismissalTests testWhatOpensWhileAFullScreenFlowReturnsGoesOverItInTurn]' passed (48.734 seconds).
+Test Case '-[PackagingConsumerTests.StackedDismissalTests testWhatOpensWhileAFullScreenFlowReturnsGoesOverItInTurn]' passed (47.912 seconds).
+Test Case '-[PackagingConsumerTests.StackedDismissalTests testWhatOpensWhileAFullScreenFlowReturnsGoesOverItInTurn]' passed (47.691 seconds).
+
+== with the library code of main 9621c82b8ddae2d826214186cf8a816eef2b1345
+Test Case '-[PackagingConsumerTests.StackedDismissalTests testWhatOpensWhileAFullScreenFlowReturnsGoesOverItInTurn]' passed (47.729 seconds).
+Test Case '-[PackagingConsumerTests.StackedDismissalTests testWhatOpensWhileAFullScreenFlowReturnsGoesOverItInTurn]' passed (46.943 seconds).
+Test Case '-[PackagingConsumerTests.StackedDismissalTests testWhatOpensWhileAFullScreenFlowReturnsGoesOverItInTurn]' passed (47.343 seconds).
+Test Case '-[PackagingConsumerTests.StackedDismissalTests testWhatOpensWhileAFullScreenFlowReturnsGoesOverItInTurn]' passed (46.987 seconds).
+Test Case '-[PackagingConsumerTests.StackedDismissalTests testWhatOpensWhileAFullScreenFlowReturnsGoesOverItInTurn]' passed (47.220 seconds).
+Test Case '-[PackagingConsumerTests.StackedDismissalTests testWhatOpensWhileAFullScreenFlowReturnsGoesOverItInTurn]' passed (47.421 seconds).
+Test Case '-[PackagingConsumerTests.StackedDismissalTests testWhatOpensWhileAFullScreenFlowReturnsGoesOverItInTurn]' passed (47.350 seconds).
+Test Case '-[PackagingConsumerTests.StackedDismissalTests testWhatOpensWhileAFullScreenFlowReturnsGoesOverItInTurn]' passed (49.081 seconds).
+Test Case '-[PackagingConsumerTests.StackedDismissalTests testWhatOpensWhileAFullScreenFlowReturnsGoesOverItInTurn]' passed (47.550 seconds).
+Test Case '-[PackagingConsumerTests.StackedDismissalTests testWhatOpensWhileAFullScreenFlowReturnsGoesOverItInTurn]' passed (47.530 seconds).

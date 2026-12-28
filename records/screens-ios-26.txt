@@ -1,0 +1,5 @@
+iOS 26.5
+Commit 764108bb825fc9bec09c562d92493fe8aea6854e, exit 0
+Test Case '-[PackagingUITests.FullScreenFlowUITests testThePageBelowIsNeitherSeenNorReached]' passed (29.170 seconds).
+Test Case '-[PackagingUITests.FullScreenFlowUITests testThePageBelowIsNeitherSeenNorReached]' passed (28.379 seconds).
+Test Case '-[PackagingUITests.FullScreenFlowUITests testThePageBelowIsNeitherSeenNorReached]' passed (28.560 seconds).

@@ -1,0 +1,16 @@
+IosSheetCloseTest of commit de1fdd0247b77136ddb4fb60f33c3e5f0f8fa070, iOS 26.5
+
+== with the library code of main
+FAIL iosSimulatorArm64Test.cobra.ui.IosSheetCloseTest closeIsDisabledForTwoFramesAfterATap[iosSimulatorArm64] kotlin.AssertionError: kotlin.AssertionError: Expected value to be true.
+FAIL iosSimulatorArm64Test.cobra.ui.IosSheetCloseTest theWaitOfAReplacedSheetDoesNotEnableCloseOfTheNextOne[iosSimulatorArm64] kotlin.AssertionError: kotlin.AssertionError: One frame after a tap that came 2 after the first one
+10 run 2 failed
+124 red3 exit 1
+
+== with the change, but without the line "if (closeRequest !== request) return"
+FAIL iosSimulatorArm64Test.cobra.ui.IosSheetCloseTest theWaitOfAReplacedSheetDoesNotEnableCloseOfTheNextOne[iosSimulatorArm64] kotlin.AssertionError: kotlin.AssertionError: One frame after a tap that came 1 after the first one
+10 run 1 failed
+124 unchecked3 exit 1
+
+== with the change
+10 run 0 failed
+124 green3 exit 0
