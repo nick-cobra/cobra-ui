@@ -342,7 +342,7 @@ class IsolatedBuildTest(unittest.TestCase):
             self.verify("--check-contracts", stop_returncode=1, stop_stderr=b"bad bytes \xff\xfe")
         self.assertEqual(self.remaining_homes, ["gradle-home-without-cobra-ui"])
 
-        with self.assertRaisesRegex(ValueError, "did not stop"):
+        with self.assertRaisesRegex(ValueError, "did not stop") as err:
             self.verify(
                 "--check-contracts",
                 unnoticed="android-without-cobra-ui",
@@ -350,7 +350,44 @@ class IsolatedBuildTest(unittest.TestCase):
                 stop_stderr=b"daemon stop failed \xff",
             )
         self.assertIn("Failed to stop Gradle daemon", self.stderr)
+        attached = "\n".join(getattr(err.exception, "__notes__", ()) or [str(arg) for arg in err.exception.args])
+        self.assertIn("Failed to stop Gradle daemon", attached)
         self.assertEqual(self.remaining_homes, ["gradle-home-without-cobra-ui"])
+
+        # Even if writing the shutdown diagnostic to stderr fails with OSError, the original ValueError is preserved.
+        class FailingStderr:
+            def write(self, _text):
+                raise OSError("broken stderr pipe")
+
+            def flush(self):
+                raise OSError("broken stderr pipe")
+
+        with mock.patch("sys.stderr", FailingStderr()):
+            with self.assertRaisesRegex(ValueError, "did not stop") as err:
+                with tempfile.TemporaryDirectory() as directory:
+                    out_dir = (Path(directory) / "out").resolve()
+                    def gradle_fail(command, stdout=None, **_):
+                        if "--stop" in command:
+                            return mock.Mock(returncode=1, stdout=b"", stderr=b"stop failed")
+                        if stdout is not None:
+                            stdout.write("Could not find io.github.nick-cobra:cobra-ui:0.2.2.")
+                        if ":androidApp:cobraOrigins" in command or ":shared:cobraOrigins" in command:
+                            options = dict(option[2:].split("=") for option in command if option.startswith("-P"))
+                            apple = ":shared:cobraOrigins" in command
+                            Path(options["cobraOrigins"]).write_text(
+                                origins_of(Path(options["packagingRepository"]),
+                                           verify_packaging.APPLE if apple else verify_packaging.ANDROID))
+                        return mock.Mock(returncode=0)
+                    with mock.patch.dict(os.environ, {"GRADLE_USER_HOME": str(Path(directory) / "empty")}, clear=False), \
+                            mock.patch("sys.argv", ["verify_packaging.py", "--output", str(out_dir), "--check-contracts"]), \
+                            mock.patch("shutil.which", return_value="gradle"), \
+                            mock.patch("central_files.check_files"), \
+                            mock.patch("verify_packaging.check_repository", return_value={}), \
+                            mock.patch("subprocess.run", side_effect=gradle_fail), \
+                            contextlib.redirect_stdout(io.StringIO()):
+                        verify_packaging.main()
+        attached = "\n".join(getattr(err.exception, "__notes__", ()) or [str(arg) for arg in err.exception.args])
+        self.assertIn("Failed to stop Gradle daemon", attached)
 
         with self.assertRaisesRegex(ValueError, "did not stop"):
             self.verify(
@@ -372,19 +409,28 @@ class IsolatedBuildTest(unittest.TestCase):
             external = root / "outside-readonly.txt"
             external.write_text("keep-readonly")
             external.chmod(0o444)
+            external_dir = root / "outside-readonly-dir"
+            external_dir.mkdir()
+            external_dir.chmod(0o555)
             home = root / "home"
             ro_dir = home / "ro-dir"
             ro_dir.mkdir(parents=True)
             link = ro_dir / "link-to-outside"
             os.symlink(external, link)
+            dir_link = ro_dir / "dir-link-to-outside"
+            os.symlink(external_dir, dir_link)
             ro_dir.chmod(0o555)
             try:
-                verify_packaging.remove_tree(home)
+                with mock.patch("os.chmod", side_effect=AssertionError("os.chmod must not be called")):
+                    verify_packaging.remove_tree(home)
                 self.assertFalse(home.exists())
                 self.assertTrue(external.exists())
                 self.assertEqual(stat.S_IMODE(external.stat().st_mode), 0o444)
+                self.assertTrue(external_dir.exists())
+                self.assertEqual(stat.S_IMODE(external_dir.stat().st_mode), 0o555)
             finally:
                 external.chmod(0o644)
+                external_dir.chmod(0o755)
 
             # A transient FileNotFoundError during traversal must NOT return early while target still exists.
             target = root / "home-enoent"

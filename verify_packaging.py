@@ -143,10 +143,26 @@ def check_repository(repository, version, android_only=False):
     return {"version": version, "androidOnly": android_only, "modules": modules, "payloads": digests}
 
 
+def chmod_in_root_dir(root_path, target_dir):
+    """Open target_dir strictly under root_path with O_NOFOLLOW/O_DIRECTORY and fchmod the verified descriptor."""
+    rel = target_dir.relative_to(root_path)
+    flags = os.O_RDONLY | getattr(os, "O_DIRECTORY", 0) | getattr(os, "O_NOFOLLOW", 0)
+    fd = os.open(root_path, flags)
+    try:
+        for part in rel.parts:
+            next_fd = os.open(part, flags, dir_fd=fd)
+            os.close(fd)
+            fd = next_fd
+        st = os.fstat(fd)
+        if stat.S_ISDIR(st.st_mode):
+            os.fchmod(fd, st.st_mode | stat.S_IWUSR | stat.S_IXUSR)
+    finally:
+        os.close(fd)
+
+
 def remove_tree(path, retries=10, delay=0.5):
-    """Remove a private tree, fixing only in-root directories without following symlinks and retrying transient races."""
+    """Remove a private tree, fixing only in-root directories via verified descriptors and retrying transient races."""
     target_root = Path(path)
-    resolved_root = target_root.resolve()
 
     def is_missing_error(exc):
         return isinstance(exc, FileNotFoundError) or (
@@ -159,17 +175,9 @@ def remove_tree(path, retries=10, delay=0.5):
         target_path = Path(target)
         for candidate in (target_path.parent, target_path):
             try:
-                st = os.lstat(candidate)
-            except FileNotFoundError:
+                chmod_in_root_dir(target_root, candidate)
+            except (ValueError, OSError):
                 continue
-            if not stat.S_ISDIR(st.st_mode):
-                continue
-            candidate_resolved = candidate.resolve()
-            if candidate_resolved == resolved_root or candidate_resolved.is_relative_to(resolved_root):
-                try:
-                    os.chmod(candidate, st.st_mode | stat.S_IWUSR | stat.S_IXUSR)
-                except FileNotFoundError:
-                    pass
         try:
             func(target)
         except FileNotFoundError:
@@ -332,7 +340,14 @@ class ExtractionFailureFixtureTest {
                 if stop_error is not None:
                     if check_error is None:
                         raise stop_error
-                    print(stop_error, file=sys.stderr, flush=True)
+                    if hasattr(check_error, "add_note"):
+                        check_error.add_note(str(stop_error))
+                    else:
+                        check_error.args = (*check_error.args, str(stop_error))
+                    try:
+                        print(stop_error, file=sys.stderr, flush=True)
+                    except OSError:
+                        pass
             remove_tree(home)
         central_files.check_files(repository, args.version, args.android_only)
     manifest = {
