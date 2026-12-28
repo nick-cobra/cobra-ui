@@ -6,6 +6,7 @@ import io
 import json
 import os
 from pathlib import Path
+import stat
 import tempfile
 import unittest
 from unittest import mock
@@ -181,12 +182,14 @@ class IsolatedBuildTest(unittest.TestCase):
         bad_reason_for=None,
         caller_gradle_home=None,
         stop_returncode=0,
+        stop_stderr=None,
         stop_exception=None,
         precreate_home=None,
     ):
         """Run the whole verifier with a stand-in for Gradle. `unnoticed` builds although a package is missing."""
         commands, stops, homes, events = [], [], [], []
         self.homes, self.stops, self.events = homes, stops, events
+        self.stderr = ""
         unnoticed_set = {unnoticed} if isinstance(unnoticed, str) else set(unnoticed or ())
         bad_reason_set = {bad_reason_for} if isinstance(bad_reason_for, str) else set(bad_reason_for or ())
 
@@ -201,7 +204,12 @@ class IsolatedBuildTest(unittest.TestCase):
                     events.append(("stop", home, command))
                     if stop_exception is not None:
                         raise stop_exception
-                    return mock.Mock(returncode=stop_returncode, stdout="", stderr="stop failed" if stop_returncode else "")
+                    stderr_value = (
+                        stop_stderr
+                        if stop_stderr is not None
+                        else (b"stop failed" if stop_returncode else b"")
+                    )
+                    return mock.Mock(returncode=stop_returncode, stdout=b"", stderr=stderr_value)
                 log_stem = Path(stdout.name).stem
                 if precreate_home and log_stem == "apple-consumer":
                     (out_dir / precreate_home).mkdir(parents=True, exist_ok=True)
@@ -236,13 +244,16 @@ class IsolatedBuildTest(unittest.TestCase):
             arguments = ["verify_packaging.py", "--output", str(out_dir), *arguments]
             effective_gradle_home = caller_gradle_home if caller_gradle_home is not None else Path(directory) / "empty-gradle-home"
             env_patch = mock.patch.dict(os.environ, {"GRADLE_USER_HOME": str(effective_gradle_home)}, clear=False)
+            stderr_buffer = io.StringIO()
             with env_patch, mock.patch("sys.argv", arguments), mock.patch("shutil.which", return_value="gradle"), \
                     mock.patch("central_files.check_files"), \
                     mock.patch("verify_packaging.check_repository", return_value={}), \
-                    mock.patch("subprocess.run", side_effect=gradle), contextlib.redirect_stdout(io.StringIO()):
+                    mock.patch("subprocess.run", side_effect=gradle), \
+                    contextlib.redirect_stdout(io.StringIO()), contextlib.redirect_stderr(stderr_buffer):
                 try:
                     verify_packaging.main()
                 finally:
+                    self.stderr = stderr_buffer.getvalue()
                     self.remaining_homes = sorted(p.name for p in out_dir.glob("gradle-home-*")) if out_dir.exists() else []
                     self.home_exists = {
                         family: (out_dir / f"gradle-home-without-{family}").exists()
@@ -328,7 +339,17 @@ class IsolatedBuildTest(unittest.TestCase):
 
     def test_daemon_shutdown_and_cleanup_failures_are_surfaced_without_masking_check_error(self):
         with self.assertRaisesRegex(RuntimeError, "Failed to stop Gradle daemon"):
-            self.verify("--check-contracts", stop_returncode=1)
+            self.verify("--check-contracts", stop_returncode=1, stop_stderr=b"bad bytes \xff\xfe")
+        self.assertEqual(self.remaining_homes, ["gradle-home-without-cobra-ui"])
+
+        with self.assertRaisesRegex(ValueError, "did not stop"):
+            self.verify(
+                "--check-contracts",
+                unnoticed="android-without-cobra-ui",
+                stop_returncode=1,
+                stop_stderr=b"daemon stop failed \xff",
+            )
+        self.assertIn("Failed to stop Gradle daemon", self.stderr)
         self.assertEqual(self.remaining_homes, ["gradle-home-without-cobra-ui"])
 
         with self.assertRaisesRegex(ValueError, "did not stop"):
@@ -337,6 +358,7 @@ class IsolatedBuildTest(unittest.TestCase):
                 unnoticed="android-without-cobra-ui",
                 stop_exception=OSError("stop launch failed"),
             )
+        self.assertIn("stop launch failed", self.stderr)
         self.assertEqual(self.remaining_homes, ["gradle-home-without-cobra-ui"])
 
         with mock.patch("verify_packaging.remove_tree", side_effect=OSError("permission denied")), \
@@ -344,12 +366,61 @@ class IsolatedBuildTest(unittest.TestCase):
             self.verify("--check-contracts")
         self.assertEqual(self.remaining_homes, ["gradle-home-without-cobra-ui"])
 
-    def test_remove_tree_retries_transient_enotempty_and_surfaces_persistent_error(self):
+    def test_remove_tree_handles_symlinks_without_modifying_external_targets_and_requires_absence(self):
         with tempfile.TemporaryDirectory() as directory:
-            target = Path(directory) / "home"
+            root = Path(directory)
+            external = root / "outside-readonly.txt"
+            external.write_text("keep-readonly")
+            external.chmod(0o444)
+            home = root / "home"
+            ro_dir = home / "ro-dir"
+            ro_dir.mkdir(parents=True)
+            link = ro_dir / "link-to-outside"
+            os.symlink(external, link)
+            ro_dir.chmod(0o555)
+            try:
+                verify_packaging.remove_tree(home)
+                self.assertFalse(home.exists())
+                self.assertTrue(external.exists())
+                self.assertEqual(stat.S_IMODE(external.stat().st_mode), 0o444)
+            finally:
+                external.chmod(0o644)
+
+            # A transient FileNotFoundError during traversal must NOT return early while target still exists.
+            target = root / "home-enoent"
             target.mkdir()
             calls = 0
             real_rmtree = verify_packaging.shutil.rmtree
+
+            def enoent_then_remove(path, **kwargs):
+                nonlocal calls
+                calls += 1
+                if calls == 1:
+                    raise FileNotFoundError(errno.ENOENT, "child vanished", str(Path(path) / "gone"))
+                real_rmtree(path, **kwargs)
+
+            with mock.patch("verify_packaging.shutil.rmtree", side_effect=enoent_then_remove), \
+                    mock.patch("verify_packaging.time.sleep") as sleep:
+                verify_packaging.remove_tree(target, retries=3, delay=0.1)
+            self.assertEqual(calls, 2)
+            self.assertFalse(target.exists())
+            sleep.assert_called_once_with(0.1)
+
+            stuck = root / "home-still-there"
+            stuck.mkdir()
+            with mock.patch(
+                "verify_packaging.shutil.rmtree",
+                side_effect=FileNotFoundError(errno.ENOENT, "child vanished", str(stuck / "gone")),
+            ), mock.patch("verify_packaging.time.sleep") as sleep:
+                with self.assertRaises(FileNotFoundError):
+                    verify_packaging.remove_tree(stuck, retries=3, delay=0.1)
+            self.assertTrue(stuck.exists())
+            self.assertEqual(sleep.call_count, 2)
+
+            # ENOTEMPTY retry and exhaustion.
+            enotempty_target = root / "home-enotempty"
+            enotempty_target.mkdir()
+            calls = 0
 
             def flaky_rmtree(path, **kwargs):
                 nonlocal calls
@@ -360,12 +431,12 @@ class IsolatedBuildTest(unittest.TestCase):
 
             with mock.patch("verify_packaging.shutil.rmtree", side_effect=flaky_rmtree), \
                     mock.patch("verify_packaging.time.sleep") as sleep:
-                verify_packaging.remove_tree(target, retries=3, delay=0.1)
+                verify_packaging.remove_tree(enotempty_target, retries=3, delay=0.1)
             self.assertEqual(calls, 2)
-            self.assertFalse(target.exists())
+            self.assertFalse(enotempty_target.exists())
             sleep.assert_called_once_with(0.1)
 
-            persistent = Path(directory) / "stuck"
+            persistent = root / "stuck"
             persistent.mkdir()
             with mock.patch(
                 "verify_packaging.shutil.rmtree",

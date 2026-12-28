@@ -144,30 +144,65 @@ def check_repository(repository, version, android_only=False):
 
 
 def remove_tree(path, retries=10, delay=0.5):
-    """Remove a private tree, handling read-only modes and transient ENOTEMPTY/EBUSY as a stopped daemon exits."""
-    def make_writable(func, target, _exc):
+    """Remove a private tree, fixing only in-root directories without following symlinks and retrying transient races."""
+    target_root = Path(path)
+    resolved_root = target_root.resolve()
+
+    def is_missing_error(exc):
+        return isinstance(exc, FileNotFoundError) or (
+            isinstance(exc, tuple) and len(exc) > 0 and issubclass(exc[0], FileNotFoundError)
+        )
+
+    def make_writable(func, target, exc):
+        if is_missing_error(exc):
+            return
         target_path = Path(target)
         for candidate in (target_path.parent, target_path):
             try:
-                mode = candidate.stat().st_mode
-                candidate.chmod(mode | stat.S_IWUSR | (stat.S_IXUSR if candidate.is_dir() else 0))
-            except OSError:
-                pass
-        func(target)
+                st = os.lstat(candidate)
+            except FileNotFoundError:
+                continue
+            if not stat.S_ISDIR(st.st_mode):
+                continue
+            candidate_resolved = candidate.resolve()
+            if candidate_resolved == resolved_root or candidate_resolved.is_relative_to(resolved_root):
+                try:
+                    os.chmod(candidate, st.st_mode | stat.S_IWUSR | stat.S_IXUSR)
+                except FileNotFoundError:
+                    pass
+        try:
+            func(target)
+        except FileNotFoundError:
+            return
 
     for attempt in range(retries):
         try:
+            if not target_root.exists() and not target_root.is_symlink():
+                return
             if sys.version_info >= (3, 12):
-                shutil.rmtree(path, onexc=make_writable)
+                shutil.rmtree(target_root, onexc=make_writable)
             else:
-                shutil.rmtree(path, onerror=make_writable)
-            return
-        except FileNotFoundError:
-            return
+                shutil.rmtree(target_root, onerror=make_writable)
+            if not target_root.exists() and not target_root.is_symlink():
+                return
+            last_error = OSError(errno.ENOTEMPTY, f"Directory still exists after removal: {target_root}", str(target_root))
         except OSError as exc:
-            if exc.errno not in (errno.ENOTEMPTY, errno.EBUSY) or attempt + 1 == retries:
+            if not target_root.exists() and not target_root.is_symlink():
+                return
+            if exc.errno not in (errno.ENOTEMPTY, errno.EBUSY, errno.ENOENT):
                 raise
-            time.sleep(delay)
+            last_error = exc
+        if attempt + 1 == retries:
+            raise last_error
+        time.sleep(delay)
+
+
+def decode_output(value):
+    if value is None:
+        return ""
+    if isinstance(value, bytes):
+        return value.decode("utf-8", errors="replace")
+    return str(value)
 
 
 def main():
@@ -282,7 +317,6 @@ class ExtractionFailureFixtureTest {
                         stop_result = subprocess.run(
                             [gradle, "-p", str(consumer), "--gradle-user-home", str(home), "--stop"],
                             capture_output=True,
-                            text=True,
                             check=False,
                             env=environment,
                         )
@@ -290,13 +324,15 @@ class ExtractionFailureFixtureTest {
                         stop_error = RuntimeError(f"Failed to stop Gradle daemon for {home}: {exc}")
                     else:
                         if stop_result.returncode != 0:
-                            detail = (stop_result.stderr or stop_result.stdout or "").strip()
+                            detail = (decode_output(stop_result.stderr) or decode_output(stop_result.stdout)).strip()
                             suffix = f": {detail}" if detail else ""
                             stop_error = RuntimeError(
                                 f"Failed to stop Gradle daemon for {home} (exit {stop_result.returncode}){suffix}"
                             )
-                if check_error is None and stop_error is not None:
-                    raise stop_error
+                if stop_error is not None:
+                    if check_error is None:
+                        raise stop_error
+                    print(stop_error, file=sys.stderr, flush=True)
             remove_tree(home)
         central_files.check_files(repository, args.version, args.android_only)
     manifest = {
