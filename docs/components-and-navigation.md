@@ -180,7 +180,7 @@ Android components take their colours, typography and shapes from a `MaterialThe
 | `NativeDatePickerSheet`, `NativeTimePickerSheet` | The theme in place around the call. They accept an environment, but Android does not use its `themedRoot`. |
 | `NativeDatePickerContent`, `NativeTimePickerContent` | The theme in place around the call. Inside a sheet or step, that is the sheet's theme. |
 | `NativeMenuAnchor`, `NativeOverflowMenu` | The theme in place around the call. |
-| `NativeButton` | The theme in place around the call. |
+| `NativeButton`, `NativeIconButton` | The theme in place around the call. |
 
 An alert, picker, menu or button called inside a sheet's content uses the sheet's theme. Call the others inside `AppTheme`. If `themedRoot` applies no theme, an Android sheet keeps the one around its call, but an iOS sheet has its own Compose root and gets none, so always apply your theme there.
 
@@ -462,6 +462,7 @@ accepts a caller-provided trigger; `NativeOverflowMenu` supplies the platform's
 button container and accepts an icon slot. Both require a caller-supplied
 `selectedIndicator`; Android renders it beside the selected item, while UIKit
 uses its system selected state. The library bundles no application icons or tokens.
+An item can show [an icon](#icons) that the app chooses.
 Keep the Android overflow icon's accessible label in its supplied slot.
 
 Android retains the Material dropdown and a passive anchor: caller content must
@@ -525,9 +526,32 @@ Your app owns the action and the `enabled` and `busy` values. The button starts 
 
 An action that UIKit or Android delivers after the button has been removed calls nothing.
 
+### Icons
+
+**From 0.4.0.** Menu items and buttons can show an icon. Your app chooses it for each platform: the name of an [SF Symbol](https://developer.apple.com/sf-symbols/) for iOS and an `ImageVector` for Android.
+
+```kotlin
+val Share = NativeIcon(symbol = "square.and.arrow.up", image = Icons.Default.Share)
+
+NativeButton("Share", onClick = { share() }, icon = Share)
+
+NativeIconButton(Share, contentDescription = "Share", onClick = { share() })
+
+NativeMenuItem("Share", onClick = { share() }, icon = Share)
+```
+
+`Icons.Default` comes from Compose's `material-icons-core`. The library has no icons of its own, so any `ImageVector` will do.
+
+- **`NativeButton`** draws the icon before its label.
+- **`NativeIconButton`** is round and has only the icon. A screen reader reads its `contentDescription`. A blank one throws an `IllegalArgumentException`.
+- **Menu items:** Android draws the icon before the label. On iOS the system decides: before the label from iOS 26, and after it on earlier versions.
+- **Looks:** an icon has the colour of the label, also when it is destructive or disabled, and grows with the system text size. While a button is busy, the progress indicator takes the place of the icon and the label.
+- **Screen readers** read the label once and not the icon.
+- **A symbol that iOS does not know** is left out, so a button or menu item shows only its label. A `NativeIconButton` then shows its `contentDescription` as text. Each symbol has a first iOS version: check it in Apple's SF Symbols app if your app supports earlier ones.
+
 ### Size
 
-The button is as wide as its label unless the `modifier` sets a width. A label that does not fit wraps, and the button grows taller. It is at least 44 points high on iOS and 48 dp on Android. A `modifier` that sets a smaller height wins, and can cut off the label.
+The button is as wide as its label unless the `modifier` sets a width. A label that does not fit wraps, and the button grows taller. It is at least 44 points high on iOS and 48 dp on Android, and a `NativeIconButton` is at least as wide. A `modifier` that sets a smaller height wins, and can cut off the label.
 
 A button of one line has fully round ends on Android and on iOS 26 or later. A taller button keeps corners of that size, so that they do not cut into a long label.
 

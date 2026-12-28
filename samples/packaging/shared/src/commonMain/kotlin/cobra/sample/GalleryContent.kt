@@ -57,6 +57,7 @@ internal fun GalleryContent(state: PackagingGalleryState, onAppearanceChanged: (
             AdaptiveThemeDemonstration(state.appearance, state.adaptiveTheme)
             TypographyDemonstration()
             ActionGroupDemonstration(state.actionGroup)
+            IconDemonstration()
             ButtonDemonstration(state.buttons)
             GlassButtonTrial(state.appearance)
         }

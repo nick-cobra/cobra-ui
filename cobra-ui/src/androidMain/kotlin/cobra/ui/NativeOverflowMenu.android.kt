@@ -8,6 +8,7 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.MenuDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -16,6 +17,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.unit.sp
 
 @Composable
 actual fun NativeOverflowMenu(
@@ -84,16 +86,19 @@ actual fun NativeMenuAnchor(
                     if (item.dividerBefore && index > 0) {
                         HorizontalDivider()
                     }
+                    // Material gives an icon another colour than its text.
+                    val textColor = when {
+                        !item.enabled -> MenuDefaults.itemColors().disabledTextColor
+                        item.destructive -> MaterialTheme.colorScheme.error
+                        else -> MenuDefaults.itemColors().textColor
+                    }
                     DropdownMenuItem(
+                        leadingIcon = item.icon?.let { icon -> { NativeIconImage(icon, 24.sp, tint = textColor) } },
                         text = {
                             Column {
                                 Text(
                                     text = item.label,
-                                    color = if (item.destructive && item.enabled) {
-                                        MaterialTheme.colorScheme.error
-                                    } else {
-                                        LocalContentColor.current
-                                    },
+                                    color = textColor,
                                 )
                                 item.secondaryLabel?.let { secondaryLabel ->
                                     Text(

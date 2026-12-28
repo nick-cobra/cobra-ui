@@ -214,6 +214,7 @@ internal class IosNativeOverflowMenuHost(
                 enabled = item.enabled,
                 secondaryLabel = item.secondaryLabel,
                 selected = item.selected,
+                symbol = item.icon?.symbol,
             )
         }
     }
@@ -235,7 +236,7 @@ internal class IosNativeOverflowMenuHost(
             val precedingEqualIds = menuItems.take(index).count { it.id == item.id }
             val action = UIAction.actionWithTitle(
                 title = item.label,
-                image = null,
+                image = item.icon?.systemImage(),
                 identifier = null,
                 handler = { _ ->
                     val currentItems = itemProvider()
@@ -297,4 +298,5 @@ private data class MenuItemSignature(
     val enabled: Boolean,
     val secondaryLabel: String?,
     val selected: Boolean,
+    val symbol: String?,
 )

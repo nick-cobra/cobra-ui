@@ -47,7 +47,7 @@ Write your screens once in Kotlin while sheets, pickers, alerts, menus, navigati
 | [Confirmation alerts](docs/components-and-navigation.md#plain-confirmation-alerts) | Material 3 Compose alert | UIKit `UIAlertController` with text actions |
 | [Date & time pickers](docs/components-and-navigation.md#date-and-time-pickers) | Material calendar and time inputs | UIKit calendar and time wheels |
 | [Anchored & overflow menus](docs/components-and-navigation.md#anchored-and-overflow-menus) | Compose Material menu | UIKit `UIMenu` attached to a native anchor |
-| [Buttons](docs/components-and-navigation.md#buttons) | Material 3 button | `UIButton` (Liquid Glass on iOS 26+, filled/tinted earlier) |
+| [Buttons](docs/components-and-navigation.md#buttons) | Material 3 button, also with an icon | `UIButton` (Liquid Glass on iOS 26+, filled/tinted earlier), also with an SF Symbol |
 | [Typography](docs/components-and-navigation.md#typography) | Text styles from the app's `MaterialTheme` | UIKit Dynamic Type styles following text size and Bold Text |
 | [Action groups](docs/components-and-navigation.md#action-groups) | Actions side by side, or stacked when space is tight | Shared adaptive layout |
 | [Navigation](docs/components-and-navigation.md#navigation-contract) | Adapter for the app's Navigation 3 stack | Swift package for SwiftUI tabs, UIKit stacks, toolbars, and guarded Back (plus a Kotlin Navigation 3 adapter for Compose-hosted screens) |

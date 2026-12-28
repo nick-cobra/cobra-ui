@@ -31,6 +31,7 @@ import kotlinx.cinterop.useContents
 import platform.CoreGraphics.CGPointMake
 import platform.CoreGraphics.CGRectZero
 import platform.CoreGraphics.CGSizeMake
+import platform.UIKit.NSDirectionalEdgeInsetsMake
 import platform.UIKit.NSTextAlignmentCenter
 import platform.UIKit.UIAccessibilityTraitButton
 import platform.UIKit.UIAccessibilityTraitNotEnabled
@@ -44,6 +45,8 @@ import platform.UIKit.UIButtonConfigurationCornerStyleFixed
 import platform.UIKit.UIButtonRole
 import platform.UIKit.UIColor
 import platform.UIKit.UIControlEventPrimaryActionTriggered
+import platform.UIKit.UIImage
+import platform.UIKit.UIImageRenderingMode
 import platform.UIKit.UILabelVibrancy
 import platform.UIKit.UITraitCollection
 import platform.UIKit.accessibilityLabel
@@ -66,6 +69,7 @@ public actual fun NativeButton(
     enabled: Boolean,
     busy: Boolean,
     busyLabel: String?,
+    icon: NativeIcon?,
 ): Unit = IosNativeButton(
     label = label,
     onClick = onClick,
@@ -76,7 +80,49 @@ public actual fun NativeButton(
     busy = busy,
     busyLabel = busyLabel,
     glass = isIos26OrLater(),
+    icon = icon,
 )
+
+@Deprecated("For apps compiled before the button had an icon", level = DeprecationLevel.HIDDEN)
+@Composable
+public actual fun NativeButton(
+    label: String,
+    onClick: () -> Unit,
+    modifier: Modifier,
+    style: NativeButtonStyle,
+    role: NativeButtonRole,
+    enabled: Boolean,
+    busy: Boolean,
+    busyLabel: String?,
+): Unit = NativeButton(label, onClick, modifier, style, role, enabled, busy, busyLabel, icon = null)
+
+@Composable
+internal actual fun PlatformIconButton(
+    icon: NativeIcon,
+    contentDescription: String,
+    onClick: () -> Unit,
+    modifier: Modifier,
+    style: NativeButtonStyle,
+    role: NativeButtonRole,
+    enabled: Boolean,
+    busy: Boolean,
+    busyLabel: String?,
+): Unit = IosNativeButton(
+    label = contentDescription,
+    onClick = onClick,
+    modifier = modifier,
+    style = style,
+    role = role,
+    enabled = enabled,
+    busy = busy,
+    busyLabel = busyLabel,
+    glass = isIos26OrLater(),
+    icon = icon,
+    iconOnly = true,
+)
+
+/** Null if this version of iOS has no symbol with the name. */
+internal fun NativeIcon.systemImage(): UIImage? = UIImage.systemImageNamed(symbol)
 
 // Configuration B in docs/trials/ios-glass-button.md.
 @OptIn(ExperimentalComposeUiApi::class)
@@ -86,7 +132,10 @@ private val ButtonInterop = UIKitInteropProperties(
     placedAsOverlay = true,
 )
 
-/** [glass] chooses between the button configurations of iOS 26 and those of earlier versions. */
+/**
+ * [glass] chooses between the button configurations of iOS 26 and those of earlier versions. With [iconOnly], the
+ * [label] is only read out, unless iOS does not know the symbol of the [icon].
+ */
 @OptIn(ExperimentalForeignApi::class)
 @Composable
 internal fun IosNativeButton(
@@ -99,6 +148,8 @@ internal fun IosNativeButton(
     busy: Boolean = false,
     busyLabel: String? = null,
     glass: Boolean,
+    icon: NativeIcon? = null,
+    iconOnly: Boolean = false,
 ) {
     val colors = CobraTheme.colors
     val presentation = IosButtonPresentation(
@@ -109,6 +160,8 @@ internal fun IosNativeButton(
         busy = busy,
         busyLabel = busyLabel,
         glass = glass,
+        symbol = icon?.symbol,
+        iconOnly = iconOnly,
         accent = colors.accent,
         onAccent = colors.onAccent,
     )
@@ -132,6 +185,8 @@ private data class IosButtonPresentation(
     val busy: Boolean,
     val busyLabel: String?,
     val glass: Boolean,
+    val symbol: String?,
+    val iconOnly: Boolean,
     val accent: Color,
     val onAccent: Color,
 )
@@ -161,7 +216,9 @@ private class IosNativeButtonHost {
             NativeButtonRole.Normal -> UIButtonRole.UIButtonRoleNormal
             NativeButtonRole.Destructive -> UIButtonRole.UIButtonRoleDestructive
         }
-        view.configuration = presentation.configuration()
+        val image = presentation.symbol?.let { UIImage.systemImageNamed(it) }
+        view.round = presentation.iconOnly && image != null
+        view.configuration = presentation.configuration(image)
         view.glass = presentation.glass
         view.prominent = presentation.style == NativeButtonStyle.Prominent
         // UIKit greys a disabled control, title included. A busy button keeps its colours, so UIKit is told
@@ -178,7 +235,9 @@ private class IosNativeButtonHost {
     /** The size UIKit gives the button in this width. Reading it in a measurement repeats that measurement on change. */
     fun <T> sizeWithin(widthInPoints: Double, read: (width: Double, height: Double) -> T): T {
         sizeRevision
-        return view.sizeThatFits(CGSizeMake(widthInPoints, Double.MAX_VALUE)).useContents { read(width, height) }
+        return view.sizeThatFits(CGSizeMake(widthInPoints, Double.MAX_VALUE)).useContents {
+            if (view.round) maxOf(width, height, MINIMUM_HEIGHT).let { read(it, it) } else read(width, height)
+        }
     }
 
     fun dispose() {
@@ -189,21 +248,32 @@ private class IosNativeButtonHost {
 }
 
 @OptIn(ExperimentalForeignApi::class)
-private fun IosButtonPresentation.configuration(): UIButtonConfiguration {
+private fun IosButtonPresentation.configuration(image: UIImage?): UIButtonConfiguration {
     val configuration = when (style) {
         NativeButtonStyle.Standard ->
             if (glass) UIButtonConfiguration.glassButtonConfiguration() else UIButtonConfiguration.grayButtonConfiguration()
         NativeButtonStyle.Prominent ->
             if (glass) UIButtonConfiguration.prominentGlassButtonConfiguration() else UIButtonConfiguration.filledButtonConfiguration()
     }
-    configuration.title = label
+    if (image != null) {
+        // Glass draws an image in the label colour, whatever the foreground colour is, unless the image has its own.
+        val own = contentColor().takeIf { glass && enabled && !busy }
+        configuration.image = own?.let { image.imageWithTintColor(it, UIImageRenderingMode.UIImageRenderingModeAlwaysOriginal) } ?: image
+        configuration.imagePadding = 6.0
+    }
+    if (iconOnly && image != null) {
+        configuration.contentInsets = NSDirectionalEdgeInsetsMake(10.0, 10.0, 10.0, 10.0)
+        configuration.cornerStyle = UIButtonConfigurationCornerStyleCapsule
+    } else {
+        configuration.title = label
+    }
     if (style == NativeButtonStyle.Prominent) {
         configuration.baseBackgroundColor = when (role) {
             NativeButtonRole.Normal -> accent.toUIColor()
             NativeButtonRole.Destructive -> UIColor.systemRedColor
         }
     }
-    // The hidden title still gives the button its size.
+    // The hidden title and image still give the button its size.
     (if (busy) UIColor.clearColor else contentColor())?.let { configuration.baseForegroundColor = it }
     return configuration
 }
@@ -223,6 +293,9 @@ internal fun Color.toUIColor(): UIColor = with(convert(ColorSpaces.Srgb)) {
 private class CobraButtonView(var onTraitsChanged: (() -> Unit)?) : UIButton(frame = CGRectZero.readValue()) {
     var glass = false
     var prominent = false
+
+    /** The button has only an image and is as wide as it is tall. */
+    var round = false
     private var spinner: UIActivityIndicatorView? = null
     private var spinnerColor: UIColor? = null
 
@@ -266,7 +339,7 @@ private class CobraButtonView(var onTraitsChanged: (() -> Unit)?) : UIButton(fra
      */
     private fun limitGlassCorners() {
         val current = configuration ?: return
-        if (!glass) return
+        if (!glass || round) return
         val oneLine = maxOf(sizeThatFits(CGSizeMake(Double.MAX_VALUE, Double.MAX_VALUE)).useContents { height }, MINIMUM_HEIGHT)
         val style = if (bounds.useContents { size.height } > oneLine + 1) {
             UIButtonConfigurationCornerStyleFixed
