@@ -422,14 +422,23 @@ class IsolatedBuildTest(unittest.TestCase):
             ro_dir.chmod(0o555)
             try:
                 real_open = os.open
+                real_unlink = os.unlink
                 real_chmod_in_root_fd = verify_packaging.chmod_in_root_fd
                 repair_opens = []
                 in_repair = False
+                injected_permission_error = False
 
                 def tracking_open(path_arg, *args, **kwargs):
                     if in_repair:
                         repair_opens.append((path_arg, kwargs.get("dir_fd")))
                     return real_open(path_arg, *args, **kwargs)
+
+                def fail_once_unlink(path_arg, *args, **kwargs):
+                    nonlocal injected_permission_error
+                    if not injected_permission_error and os.path.basename(os.fspath(path_arg)) == "link-to-outside":
+                        injected_permission_error = True
+                        raise PermissionError(errno.EACCES, "Permission denied", os.fspath(path_arg))
+                    return real_unlink(path_arg, *args, **kwargs)
 
                 def tracking_chmod_in_root_fd(root_fd, rel_path):
                     nonlocal in_repair
@@ -440,10 +449,12 @@ class IsolatedBuildTest(unittest.TestCase):
                         in_repair = False
 
                 with mock.patch("os.chmod", side_effect=AssertionError("os.chmod must not be called")), \
+                        mock.patch("os.unlink", side_effect=fail_once_unlink), \
                         mock.patch("verify_packaging.os.open", side_effect=tracking_open), \
                         mock.patch("verify_packaging.chmod_in_root_fd", side_effect=tracking_chmod_in_root_fd):
                     verify_packaging.remove_tree(home)
                 # Every permission repair opens descendants solely via dir_fd relative to the pinned root_fd.
+                self.assertTrue(injected_permission_error)
                 self.assertTrue(repair_opens)
                 self.assertTrue(all(dir_fd is not None for _, dir_fd in repair_opens))
                 self.assertFalse(home.exists())
