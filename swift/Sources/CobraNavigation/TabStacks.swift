@@ -93,6 +93,7 @@ final class TabPageStack {
     private let root: CobraNavigationEntry
     private let identity: CobraNavigationHostIdentity
     private let permit = CobraSystemPopPermit()
+    private var hasFirstPage = false
     private var refusedSwipe: (page: CobraNavigationEntryAddress, token: String, ask: () -> Void)?
     private lazy var gates = CobraSystemBackGateRegistry(
         onReleaseDeferredResponse: { [weak self] in self?.swipeEnded($0, token: $1, wouldGoBack: true) },
@@ -111,6 +112,7 @@ final class TabPageStack {
         root = CobraNavigationEntry(id: UUID().uuidString, destination: tab, parentID: nil)
         identity = CobraNavigationHostIdentity(context: "tab-stacks", mount: UUID().uuidString, tab: tab)
         _ = host
+        hasFirstPage = true
     }
 
     func retire() {
@@ -155,6 +157,8 @@ final class TabPageStack {
 
     /// The host rejects a move from a page that is not visible, and any move while another one runs.
     private func execute(_ operation: CobraNavigationOperation, from page: CobraNavigationEntryAddress) {
+        // The app can call this while it makes the first page. The host needs that page.
+        guard hasFirstPage else { return }
         host.execute(CobraNavigationRequest(
             identity: CobraNavigationRequestIdentity(source: page, operationID: UUID().uuidString), operation: operation
         ))

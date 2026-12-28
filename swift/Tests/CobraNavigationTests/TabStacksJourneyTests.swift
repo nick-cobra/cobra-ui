@@ -114,6 +114,18 @@ final class TabStacksJourneyTests: XCTestCase {
         XCTAssertEqual(model.asked, 0)
     }
 
+    func testAMoveWhileTheFirstPageIsMadeDoesNothing() {
+        var made: [String] = []
+        let stack = TabPageStack(tab: "home") { destination, moves in
+            made.append(destination)
+            moves.open("note")
+            moves.close()
+            return CobraStackPage(title: destination, controller: UIViewController())
+        }
+        XCTAssertEqual(made, ["home"])
+        XCTAssertEqual(stack.controller.viewControllers.count, 1)
+    }
+
     func testARetiredStackOpensNothing() async throws {
         for retired in [false, true] {
             var made: [String] = []
