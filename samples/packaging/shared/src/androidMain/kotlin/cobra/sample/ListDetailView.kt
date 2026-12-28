@@ -102,8 +102,8 @@ private fun Recipes() {
             entry.parentId == recipesRoot.id -> {
                 fun back() = if (comment.isEmpty()) close() else answer = { if (it) close() }
                 // Beside the list, Back does not close the recipe, so there is nothing to ask.
-                BackHandler(enabled = !showsListAndDetail && comment.isNotEmpty() && stack.last() == key, onBack = ::back)
-                RecipePage(entry.destination.value, if (showsListAndDetail) null else ::back) {
+                BackHandler(enabled = !host.showsListAndDetail && comment.isNotEmpty() && stack.last() == key, onBack = ::back)
+                RecipePage(entry.destination.value, if (host.showsListAndDetail) null else ::back) {
                     RecipeDetail(entry.destination.value, onComment = { comment = it }, onOpenHistory = {
                         perform(entry, NavigationOperation.Push(NavigationEntry(
                             NavigationEntryId(UUID.randomUUID().toString()), NavigationDestinationKey("Earlier versions"), entry.id)))

@@ -16,12 +16,6 @@ import androidx.navigation3.runtime.rememberSaveableStateHolderNavEntryDecorator
 import androidx.navigation3.scene.SinglePaneSceneStrategy
 import androidx.navigation3.ui.NavDisplay
 
-/** What a page of [CobraListDetail] can know about the layout around it. */
-class CobraListDetailScope internal constructor(
-    /** True when the list is beside the detail. The detail needs no Back button then. */
-    val showsListAndDetail: Boolean,
-)
-
 /**
  * Draws [host]. A window of 840 dp or wider has room for the list and the detail, so give it the full width.
  *
@@ -37,15 +31,16 @@ fun <K : NavKey> CobraListDetail(
     emptyDetail: @Composable () -> Unit,
     modifier: Modifier = Modifier,
     entryDecorators: List<NavEntryDecorator<K>> = listOf(rememberSaveableStateHolderNavEntryDecorator()),
-    content: @Composable CobraListDetailScope.(K) -> Unit,
+    content: @Composable (K) -> Unit,
 ) {
     val directive = calculatePaneScaffoldDirective(currentWindowAdaptiveInfoV2()).withoutAutoFocus()
-    val scope = CobraListDetailScope(showsListAndDetail = directive.maxHorizontalPartitions > 1)
+    // Before the pages are drawn, so that they never show a Back button for the other layout.
+    host.showsListAndDetail = directive.maxHorizontalPartitions > 1
     val entries = host.navigation.compose.entries(
         metadata = { index ->
             if (index == 0) ListDetailSceneStrategy.listPane { emptyDetail() } else ListDetailSceneStrategy.detailPane()
         },
-        content = { scope.content(it) },
+        content = content,
     )
     val beside = rememberListDetailSceneStrategy<K>(
         // Back closes the pages above the detail one by one. With the list beside it, the detail itself stays.

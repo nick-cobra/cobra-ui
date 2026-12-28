@@ -905,7 +905,7 @@ fun Recipes() {
     CobraListDetail(recipes, emptyDetail = { ChooseARecipe() }) { key ->
         when (key.entry.parentId) {
             null -> RecipeList(marked = recipes.selection?.destination, onTap = recipes::select)
-            root.id -> RecipePage(key.entry, showsBack = !showsListAndDetail)
+            root.id -> RecipePage(key.entry, showsBack = !recipes.showsListAndDetail)
             else -> PageAboveTheRecipe(key.entry)
         }
     }
@@ -918,7 +918,8 @@ of `mayLeaveDetail` follows the same rules. These points are different:
 - **Room for both parts:** a window of 840 dp or wider, which is Material's rule. Many foldables are narrower than
   that when they are held upright. Give `CobraListDetail` the full width of the window.
 - **Back:** in a wide window, Back on the detail goes to whatever is outside the host. Pages above the detail go back
-  one by one in both layouts. Draw your own Back button on the detail while `showsListAndDetail` is false.
+  one by one in both layouts. Draw your own Back button on the detail while the host's `showsListAndDetail`
+  is false.
 - **Folding, rotating and resizing:** the pages are drawn again in the new layout. State in `rememberSaveable` stays,
   also the scroll position of `rememberLazyListState`. State in `remember` does not. The keyboard may close.
 - **A new activity:** Android can start your activity again, for example after it was in the background. Save the

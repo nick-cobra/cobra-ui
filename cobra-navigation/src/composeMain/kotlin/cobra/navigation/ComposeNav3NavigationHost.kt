@@ -3,6 +3,7 @@ package cobra.navigation
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.snapshotFlow
+import androidx.compose.runtime.snapshots.Snapshot
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.LifecycleOwner
@@ -166,9 +167,12 @@ class ComposeNav3NavigationHost<K : NavKey>(
             onOutcome(NavigationOutcome.Rejected(request.identity))
             return
         }
+        // The app's callbacks below can change the root as well as the top entry.
+        fun keepsParent() = request.operation !is NavigationOperation.ReplaceAboveRoot ||
+            resolve(before.first()).let { it != null && it == bound[before.first()] && it.id == target.parentId }
         val targetKey = if (request.operation is NavigationOperation.Pop) before[before.lastIndex - 1] else key(target)
         if (!active() || pending != null || !same(before, backStack) || resolve(source) != current ||
-            resolve(targetKey) != target || !same(before, backStack) || !active() ||
+            resolve(targetKey) != target || !keepsParent() || !same(before, backStack) || !active() ||
             (request.operation is NavigationOperation.Pop && bound[targetKey] != target) ||
             (request.operation !is NavigationOperation.Pop && before.any { it === targetKey })
         ) {
@@ -195,7 +199,7 @@ class ComposeNav3NavigationHost<K : NavKey>(
             admitted.accepted = true
             onOutcome(NavigationOutcome.Accepted(request.identity))
             if (!active() || pending !== admitted || !same(before, backStack) || resolve(source) != current ||
-                !same(before, backStack) || !active()
+                !keepsParent() || !same(before, backStack) || !active()
             ) {
                 if (pending === admitted) finish(NavigationOutcome.Cancelled(request.identity))
                 return
@@ -205,8 +209,11 @@ class ComposeNav3NavigationHost<K : NavKey>(
                 is NavigationOperation.Replace -> { bound[targetKey] = target; backStack[backStack.lastIndex] = targetKey }
                 is NavigationOperation.ReplaceAboveRoot -> {
                     bound[targetKey] = target
-                    while (backStack.size > 2) backStack.removeAt(backStack.lastIndex)
-                    if (backStack.size == 2) backStack[1] = targetKey else backStack.add(targetKey)
+                    // One change for whoever reads the stack at the same time.
+                    Snapshot.withMutableSnapshot {
+                        while (backStack.size > 1) backStack.removeAt(backStack.lastIndex)
+                        backStack.add(targetKey)
+                    }
                 }
                 is NavigationOperation.Pop -> backStack.removeAt(backStack.lastIndex)
             }

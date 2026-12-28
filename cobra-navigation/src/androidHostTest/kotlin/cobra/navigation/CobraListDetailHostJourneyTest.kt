@@ -72,6 +72,8 @@ class CobraListDetailHostJourneyTest {
     private var asks = false
     private var mount = 0
     private val resolved = IntArray(1)
+    private var shownRoot = root
+    private var onOutcome: (NavigationOutcome) -> Unit = {}
     private var ownOwner: LifecycleOwner? = null
     private lateinit var host: CobraListDetailHost<Key>
     private lateinit var stack: NavBackStack<Key>
@@ -93,10 +95,10 @@ class CobraListDetailHostJourneyTest {
 
     private fun makeHost(stack: NavBackStack<Key>, counter: IntArray = resolved) = CobraListDetailHost(
         identity = NavigationHostId(NavigationContextId("recipes"), NavigationMountId("mount-${++mount}")),
-        backStack = stack, owner = owner, scope = scope, resolve = { counter[0]++; it.entry }, key = ::Key,
+        backStack = stack, owner = owner, scope = scope, resolve = { counter[0]++; if (it.entry == root) shownRoot else it.entry }, key = ::Key,
         mayLeaveDetail = { visible, answer -> if (asks) questions += visible to answer else answer(true) },
         onSelectionChange = { selections += it?.destination?.value },
-        onOutcome = outcomes::add,
+        onOutcome = { outcomes += it; onOutcome(it) },
     )
 
     @Composable
@@ -119,7 +121,7 @@ class CobraListDetailHostJourneyTest {
                     key.entry.parentId == root.id -> Column(Modifier.fillMaxSize().testTag("detail")) {
                         var comment by rememberSaveable { mutableStateOf("") }
                         steps = rememberLazyListState()
-                        Text("Page of ${key.entry.destination.value}, beside the list: $showsListAndDetail")
+                        Text("Page of ${key.entry.destination.value}, beside the list: ${host.showsListAndDetail}")
                         OutlinedTextField(comment, { comment = it }, Modifier.testTag("comment"))
                         LazyColumn(state = steps) { items(60) { Text("Step $it", Modifier.fillMaxWidth()) } }
                     }
@@ -377,6 +379,57 @@ class CobraListDetailHostJourneyTest {
         compose.waitForIdle()
         assertEquals(1, questions.size)
         assertEquals(listOf("recipes", "Recipe 4"), open())
+    }
+
+    @Test fun anItemTappedWhileAPageOpensOrClosesDoesNothing() {
+        mountAt(500)
+        select(3)
+        fun tapDuring(change: () -> Unit) {
+            compose.mainClock.autoAdvance = false
+            compose.runOnUiThread(change)
+            compose.mainClock.advanceTimeBy(100)
+            compose.runOnUiThread { assertNull(host.navigation.visibleEntry); host.select(recipe(9)) }
+            compose.mainClock.autoAdvance = true
+            compose.waitForIdle()
+        }
+        tapDuring {
+            host.navigation.execute(request(NavigationOperation.Push(
+                NavigationEntry(NavigationEntryId("one"), NavigationDestinationKey("One"), stack.last().entry.id))))
+        }
+        assertEquals(listOf("recipes", "Recipe 3", "One"), open())
+        tapDuring { compose.activity.onBackPressedDispatcher.onBackPressed() }
+        assertEquals(listOf("recipes", "Recipe 3"), open())
+    }
+
+    @Test fun aHostThatLosesTheStackWhileItIsMadeDoesNotFollowIt() {
+        mountAt(500)
+        select(3)
+        val counter = IntArray(1)
+        var last: CobraListDetailHost<Key>? = null
+        compose.mainClock.autoAdvance = false
+        compose.runOnUiThread {
+            host.navigation.execute(request(NavigationOperation.Push(
+                NavigationEntry(NavigationEntryId("one"), NavigationDestinationKey("One"), stack.last().entry.id))))
+            onOutcome = { if (it is NavigationOutcome.Cancelled && last == null) last = makeHost(stack, IntArray(1)) }
+            makeHost(stack, counter)
+        }
+        compose.mainClock.autoAdvance = true
+        val before = compose.runOnIdle { assertNotNull(last); counter[0] }
+        compose.runOnIdle { stack.removeAt(2) }
+        compose.runOnIdle { assertEquals(before, counter[0]); last?.retire() }
+    }
+
+    @Test fun aReplacementIsCancelledWhenTheRootChangesMeanwhile() {
+        mountAt(500)
+        select(3); push("One")
+        onOutcome = { if (it is NavigationOutcome.Accepted) shownRoot = root.copy(id = NavigationEntryId("other")) }
+        compose.runOnIdle {
+            host.navigation.execute(request(NavigationOperation.ReplaceAboveRoot(
+                NavigationEntry(NavigationEntryId("A"), NavigationDestinationKey("A"), root.id))))
+            assertIs<NavigationOutcome.Cancelled>(outcomes.last())
+            shownRoot = root
+        }
+        assertEquals(listOf("recipes", "Recipe 3", "One"), open())
     }
 
     @Test fun replacingEverythingAboveTheRootIsOneOperation() {

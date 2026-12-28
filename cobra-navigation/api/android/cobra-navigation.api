@@ -16,17 +16,13 @@ public final class cobra/navigation/CobraListDetailHost {
 	public synthetic fun <init> (Lcobra/navigation/NavigationHostId;Landroidx/navigation3/runtime/NavBackStack;Landroidx/lifecycle/LifecycleOwner;Lkotlinx/coroutines/CoroutineScope;Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function2;Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function1;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public final fun getNavigation ()Lcobra/navigation/AndroidNav3NavigationHost;
 	public final fun getSelection ()Lcobra/navigation/NavigationEntry;
+	public final fun getShowsListAndDetail ()Z
 	public final fun retire ()V
 	public final fun select (Lcobra/navigation/NavigationDestinationKey;)V
 }
 
 public final class cobra/navigation/CobraListDetailKt {
-	public static final fun CobraListDetail (Lcobra/navigation/CobraListDetailHost;Lkotlin/jvm/functions/Function2;Landroidx/compose/ui/Modifier;Ljava/util/List;Lkotlin/jvm/functions/Function4;Landroidx/compose/runtime/Composer;II)V
-}
-
-public final class cobra/navigation/CobraListDetailScope {
-	public static final field $stable I
-	public final fun getShowsListAndDetail ()Z
+	public static final fun CobraListDetail (Lcobra/navigation/CobraListDetailHost;Lkotlin/jvm/functions/Function2;Landroidx/compose/ui/Modifier;Ljava/util/List;Lkotlin/jvm/functions/Function3;Landroidx/compose/runtime/Composer;II)V
 }
 
 public final class cobra/navigation/ComposeNav3NavigationHost {

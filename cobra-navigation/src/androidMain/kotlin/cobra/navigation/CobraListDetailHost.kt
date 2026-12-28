@@ -3,6 +3,9 @@ package cobra.navigation
 import androidx.lifecycle.LifecycleOwner
 import androidx.navigation3.runtime.NavBackStack
 import androidx.navigation3.runtime.NavKey
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.CoroutineStart
@@ -46,6 +49,10 @@ class CobraListDetailHost<K : NavKey>(
     /** Opens and closes pages above the detail. */
     val navigation = AndroidNav3NavigationHost(identity, backStack, owner, scope, onOutcome, resolve, key)
 
+    /** True while [CobraListDetail] has room for the list and the detail. The detail needs no Back button then. */
+    var showsListAndDetail: Boolean by mutableStateOf(false)
+        internal set
+
     /** The entry of the open detail. A composable that reads it follows its changes. */
     val selection: NavigationEntry? get() = backStack.getOrNull(1)?.let(resolve)
 
@@ -59,7 +66,8 @@ class CobraListDetailHost<K : NavKey>(
             changes?.cancel()
         }
         var last = selection
-        changes = scope.launch(start = CoroutineStart.UNDISPATCHED) {
+        // Another host can have taken the stack already, from a report of the one before.
+        if (navigation.compose.isLive) changes = scope.launch(start = CoroutineStart.UNDISPATCHED) {
             snapshotFlow { selection }.collect { selected ->
                 if (question?.detail != selected?.id) question = null
                 if (selected != last && navigation.compose.isLive) {
