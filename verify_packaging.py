@@ -2,7 +2,6 @@
 """Build an isolated source copy and a coordinate-only consumer, retaining the proof."""
 
 import argparse
-from concurrent.futures import ThreadPoolExecutor
 import hashlib
 import json
 import os
@@ -207,7 +206,7 @@ class ExtractionFailureFixtureTest {
             f":{module}:kover{format}ReportAndroid"
             for module in ("cobra-ui", "cobra-navigation") for format in ("Xml", "Html")
         ]
-    run("publish", isolated, "--parallel", "--max-workers=2", *publications, *tests)
+    run("publish", isolated, *publications, *tests)
     consumer = isolated / "samples" / "packaging"
     script = output / "origins.init.gradle"
     script.write_text(ORIGINS)
@@ -223,39 +222,34 @@ class ExtractionFailureFixtureTest {
         # The library source is beside the sample, so a missing package must stop the build and not be replaced.
         caller_gradle_home = Path(os.environ["GRADLE_USER_HOME"]) if os.environ.get("GRADLE_USER_HOME") else Path.home() / ".gradle"
         wrapper_dists = caller_gradle_home / "wrapper" / "dists"
-        negative_checks = []
+        use_daemon = len(builds) > 1
         for family in FAMILIES:
             incomplete = output / f"maven-without-{family}"
             shutil.copytree(repository, incomplete, ignore=shutil.ignore_patterns(family, f"{family}-*"))
-            for name, _, _, task in builds:
-                negative_checks.append((family, name, task, incomplete))
-
-        def run_negative_check(family, name, task, incomplete):
-            log = f"{name}-without-{family}"
-            # A fresh Gradle user home per build (seeding only wrapper/dists, never caches) so nothing remembers earlier packages.
-            home = output / f"gradle-home-{log}"
+            # One fresh Gradle user home per missing family (seeding only wrapper/dists, never caches) so nothing
+            # remembers earlier packages, while android and apple checks for the same incomplete repo reuse its daemon.
+            home = output / f"gradle-home-without-{family}"
             home.mkdir(parents=True, exist_ok=True)
             if wrapper_dists.is_dir():
                 shutil.copytree(wrapper_dists, home / "wrapper" / "dists")
-            copy = isolated / "samples" / f"packaging-{log}"
-            shutil.copytree(
-                consumer,
-                copy,
-                ignore=shutil.ignore_patterns("build", ".gradle", ".kotlin", ".build", ".swiftpm", "local.properties"),
-            )
-            failed = run(log, copy, "--gradle-user-home", str(home), "--no-daemon", "-Dorg.gradle.jvmargs=-Xmx2g", task,
-                         repository=incomplete, check=False).returncode
-            if not failed or f"Could not find {GROUP}:{family}:" not in (output / f"{log}.log").read_text():
-                return f"The sample's {name} build did not stop because {family} was missing"
+            try:
+                for name, _, _, task in builds:
+                    log = f"{name}-without-{family}"
+                    daemon_args = () if use_daemon else ("--no-daemon",)
+                    failed = run(log, consumer, "--gradle-user-home", str(home), *daemon_args, task,
+                                 repository=incomplete, check=False).returncode
+                    if not failed or f"Could not find {GROUP}:{family}:" not in (output / f"{log}.log").read_text():
+                        raise ValueError(f"The sample's {name} build did not stop because {family} was missing")
+            finally:
+                if use_daemon:
+                    subprocess.run(
+                        [gradle, "-p", str(consumer), "--gradle-user-home", str(home), "--stop"],
+                        stdout=subprocess.DEVNULL,
+                        stderr=subprocess.DEVNULL,
+                        check=False,
+                        env=environment,
+                    )
             shutil.rmtree(home, ignore_errors=True)
-            shutil.rmtree(copy, ignore_errors=True)
-            return None
-
-        with ThreadPoolExecutor(max_workers=2) as pool:
-            futures = [pool.submit(run_negative_check, *check) for check in negative_checks]
-            failures = [error for future in futures if (error := future.result()) is not None]
-        if failures:
-            raise ValueError("; ".join(failures))
         central_files.check_files(repository, args.version, args.android_only)
     manifest = {
         "source": str(isolated),
