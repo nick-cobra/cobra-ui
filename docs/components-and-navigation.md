@@ -827,7 +827,7 @@ Swift-package tests cover nonanimated mechanics and callback/identity lifetimes.
 
 ### A list beside its detail
 
-`CobraListDetailHost` shows a list beside the detail of its selected item on an iPad and an open
+**From 0.3.0.** `CobraListDetailHost` shows a list beside the detail of its selected item on an iPad and an open
 iPhone Duo. Where there is room for only one part, it shows the list or the detail. It needs iOS 16.
 
 ```swift
