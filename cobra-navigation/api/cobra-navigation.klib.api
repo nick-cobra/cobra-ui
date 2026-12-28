@@ -56,6 +56,19 @@ sealed interface cobra.navigation/NavigationOperation { // cobra.navigation/Navi
         final fun hashCode(): kotlin/Int // cobra.navigation/NavigationOperation.Replace.hashCode|hashCode(){}[0]
         final fun toString(): kotlin/String // cobra.navigation/NavigationOperation.Replace.toString|toString(){}[0]
     }
+
+    final class ReplaceAboveRoot : cobra.navigation/NavigationOperation { // cobra.navigation/NavigationOperation.ReplaceAboveRoot|null[0]
+        constructor <init>(cobra.navigation/NavigationEntry) // cobra.navigation/NavigationOperation.ReplaceAboveRoot.<init>|<init>(cobra.navigation.NavigationEntry){}[0]
+
+        final val entry // cobra.navigation/NavigationOperation.ReplaceAboveRoot.entry|{}entry[0]
+            final fun <get-entry>(): cobra.navigation/NavigationEntry // cobra.navigation/NavigationOperation.ReplaceAboveRoot.entry.<get-entry>|<get-entry>(){}[0]
+
+        final fun component1(): cobra.navigation/NavigationEntry // cobra.navigation/NavigationOperation.ReplaceAboveRoot.component1|component1(){}[0]
+        final fun copy(cobra.navigation/NavigationEntry = ...): cobra.navigation/NavigationOperation.ReplaceAboveRoot // cobra.navigation/NavigationOperation.ReplaceAboveRoot.copy|copy(cobra.navigation.NavigationEntry){}[0]
+        final fun equals(kotlin/Any?): kotlin/Boolean // cobra.navigation/NavigationOperation.ReplaceAboveRoot.equals|equals(kotlin.Any?){}[0]
+        final fun hashCode(): kotlin/Int // cobra.navigation/NavigationOperation.ReplaceAboveRoot.hashCode|hashCode(){}[0]
+        final fun toString(): kotlin/String // cobra.navigation/NavigationOperation.ReplaceAboveRoot.toString|toString(){}[0]
+    }
 }
 
 sealed interface cobra.navigation/NavigationOutcome { // cobra.navigation/NavigationOutcome|null[0]
@@ -369,6 +382,7 @@ final val cobra.navigation/cobra_navigation_NavigationOperationId$stableprop // 
 final val cobra.navigation/cobra_navigation_NavigationOperation_Pop$stableprop // cobra.navigation/cobra_navigation_NavigationOperation_Pop$stableprop|#static{}cobra_navigation_NavigationOperation_Pop$stableprop[0]
 final val cobra.navigation/cobra_navigation_NavigationOperation_Push$stableprop // cobra.navigation/cobra_navigation_NavigationOperation_Push$stableprop|#static{}cobra_navigation_NavigationOperation_Push$stableprop[0]
 final val cobra.navigation/cobra_navigation_NavigationOperation_Replace$stableprop // cobra.navigation/cobra_navigation_NavigationOperation_Replace$stableprop|#static{}cobra_navigation_NavigationOperation_Replace$stableprop[0]
+final val cobra.navigation/cobra_navigation_NavigationOperation_ReplaceAboveRoot$stableprop // cobra.navigation/cobra_navigation_NavigationOperation_ReplaceAboveRoot$stableprop|#static{}cobra_navigation_NavigationOperation_ReplaceAboveRoot$stableprop[0]
 final val cobra.navigation/cobra_navigation_NavigationOutcome_Accepted$stableprop // cobra.navigation/cobra_navigation_NavigationOutcome_Accepted$stableprop|#static{}cobra_navigation_NavigationOutcome_Accepted$stableprop[0]
 final val cobra.navigation/cobra_navigation_NavigationOutcome_Cancelled$stableprop // cobra.navigation/cobra_navigation_NavigationOutcome_Cancelled$stableprop|#static{}cobra_navigation_NavigationOutcome_Cancelled$stableprop[0]
 final val cobra.navigation/cobra_navigation_NavigationOutcome_Committed$stableprop // cobra.navigation/cobra_navigation_NavigationOutcome_Committed$stableprop|#static{}cobra_navigation_NavigationOutcome_Committed$stableprop[0]
@@ -392,6 +406,7 @@ final fun cobra.navigation/cobra_navigation_NavigationOperationId$stableprop_get
 final fun cobra.navigation/cobra_navigation_NavigationOperation_Pop$stableprop_getter(): kotlin/Int // cobra.navigation/cobra_navigation_NavigationOperation_Pop$stableprop_getter|cobra_navigation_NavigationOperation_Pop$stableprop_getter(){}[0]
 final fun cobra.navigation/cobra_navigation_NavigationOperation_Push$stableprop_getter(): kotlin/Int // cobra.navigation/cobra_navigation_NavigationOperation_Push$stableprop_getter|cobra_navigation_NavigationOperation_Push$stableprop_getter(){}[0]
 final fun cobra.navigation/cobra_navigation_NavigationOperation_Replace$stableprop_getter(): kotlin/Int // cobra.navigation/cobra_navigation_NavigationOperation_Replace$stableprop_getter|cobra_navigation_NavigationOperation_Replace$stableprop_getter(){}[0]
+final fun cobra.navigation/cobra_navigation_NavigationOperation_ReplaceAboveRoot$stableprop_getter(): kotlin/Int // cobra.navigation/cobra_navigation_NavigationOperation_ReplaceAboveRoot$stableprop_getter|cobra_navigation_NavigationOperation_ReplaceAboveRoot$stableprop_getter(){}[0]
 final fun cobra.navigation/cobra_navigation_NavigationOutcome_Accepted$stableprop_getter(): kotlin/Int // cobra.navigation/cobra_navigation_NavigationOutcome_Accepted$stableprop_getter|cobra_navigation_NavigationOutcome_Accepted$stableprop_getter(){}[0]
 final fun cobra.navigation/cobra_navigation_NavigationOutcome_Cancelled$stableprop_getter(): kotlin/Int // cobra.navigation/cobra_navigation_NavigationOutcome_Cancelled$stableprop_getter|cobra_navigation_NavigationOutcome_Cancelled$stableprop_getter(){}[0]
 final fun cobra.navigation/cobra_navigation_NavigationOutcome_Committed$stableprop_getter(): kotlin/Int // cobra.navigation/cobra_navigation_NavigationOutcome_Committed$stableprop_getter|cobra_navigation_NavigationOutcome_Committed$stableprop_getter(){}[0]
