@@ -64,7 +64,7 @@ public final class CobraNavigationHost: NSObject, UINavigationControllerDelegate
     public let identity: CobraNavigationHostIdentity
     private weak var navigationController: UINavigationController?
     private weak var rootController: UIViewController?
-    private weak var previousDelegate: UINavigationControllerDelegate?
+    weak var previousDelegate: UINavigationControllerDelegate?
     private weak var lastShown: UIViewController?
     private let entries = NSMapTable<UIViewController, EntryRecord>.weakToStrongObjects()
     private var usedEntryIDs: Set<String> = []
@@ -111,7 +111,8 @@ public final class CobraNavigationHost: NSObject, UINavigationControllerDelegate
     /// Called after UIKit showed a page, also when it closed several at once, which has no outcome.
     var onPageShown: (() -> Void)?
 
-    var isChanging: Bool { pending != nil }
+    /// Also while UIKit closes several pages at once, which is not a request.
+    var isChanging: Bool { pending != nil || lastShown !== pages.last }
 
     /// The entries from the root to the visible one.
     var managedEntries: [CobraNavigationEntry] { pages.compactMap { entries.object(forKey: $0)?.entry } }

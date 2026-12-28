@@ -141,6 +141,62 @@ final class ListDetailHostJourneyTests: XCTestCase {
         try await select("a")
     }
 
+    func testAnAnswerDuringAJumpToTheListOpensNothing() async throws {
+        try await select("a")
+        try await open("deeper")
+        try await show(narrow: true)
+        host.select("b")
+        try XCTUnwrap(made["a"]?.navigationController).popToRootViewController(animated: true)
+        answer?(true)
+        host.select("c")
+        XCTAssertEqual(asked.count, 1)
+        try await until { self.selections == ["a", nil] }
+        try await Task.sleep(nanoseconds: 200_000_000)
+        XCTAssertNil(made["b"])
+        XCTAssertNil(made["c"])
+    }
+
+    func testAnAnswerAfterTheSplitViewWasRemovedOpensNothing() async throws {
+        try await select("a")
+        host.select("b")
+        split.willMove(toParent: nil)
+        split.view.removeFromSuperview()
+        split.removeFromParent()
+        answer?(true)
+        try await Task.sleep(nanoseconds: 200_000_000)
+        XCTAssertNil(made["b"])
+        XCTAssertEqual(host.selection?.destination, "a")
+    }
+
+    /// UIKit ends the swipe. A guarded page has asked before its swipe starts.
+    func testABackSwipeCountsWhenTheLayoutChangesBeforeItEnds() async throws {
+        let swipe = SwipeDelegate()
+        host.navigation.previousDelegate = swipe
+        for goesOn in [false, true] {
+            try await select("a")
+            let navigation = try XCTUnwrap(made["a"]?.navigationController)
+            // UIKit asks only once which methods its delegate has.
+            navigation.delegate = nil
+            navigation.delegate = host.navigation
+            try await show(narrow: true)
+            swipe.isOn = true
+            navigation.popViewController(animated: true)
+            navigation.view.layoutIfNeeded()
+            XCTAssertEqual(navigation.transitionCoordinator?.isInteractive, true)
+            setNarrow(false)
+            if goesOn { swipe.interaction.finish() } else { swipe.interaction.cancel() }
+            swipe.isOn = false
+            try await until { !self.split.isCollapsed && !self.host.navigation.isChanging }
+            try await Task.sleep(nanoseconds: 500_000_000)
+            XCTAssertNil(host.selection)
+            XCTAssertEqual(visible, "list")
+            XCTAssertEqual(navigation.viewControllers, [empty])
+            XCTAssertNotNil(empty.view.window)
+            XCTAssertNotNil(list.view.window)
+        }
+        XCTAssertEqual(selections, ["a", nil, "a", nil])
+    }
+
     func testAGuardedPageAboveTheDetailAsksInBothLayouts() async throws {
         var requests = 0
         var allows = false
@@ -306,5 +362,35 @@ final class ListDetailHostJourneyTests: XCTestCase {
         }
         XCTFail("timed out", line: line)
         throw CancellationError()
+    }
+}
+
+/// A Back swipe whose finger the test controls.
+private final class SwipeDelegate: NSObject, UINavigationControllerDelegate, UIViewControllerAnimatedTransitioning {
+    private(set) var interaction = UIPercentDrivenInteractiveTransition()
+    var isOn = false
+
+    func navigationController(
+        _ navigationController: UINavigationController, animationControllerFor operation: UINavigationController.Operation,
+        from fromVC: UIViewController, to toVC: UIViewController
+    ) -> UIViewControllerAnimatedTransitioning? { isOn ? self : nil }
+
+    func navigationController(
+        _ navigationController: UINavigationController,
+        interactionControllerFor animationController: UIViewControllerAnimatedTransitioning
+    ) -> UIViewControllerInteractiveTransitioning? {
+        interaction = UIPercentDrivenInteractiveTransition()
+        return interaction
+    }
+
+    func transitionDuration(using context: UIViewControllerContextTransitioning?) -> TimeInterval { 0.2 }
+
+    func animateTransition(using context: UIViewControllerContextTransitioning) {
+        guard let from = context.view(forKey: .from), let to = context.view(forKey: .to) else { return }
+        context.containerView.insertSubview(to, belowSubview: from)
+        UIView.animate(withDuration: 0.2, animations: { from.alpha = 0 }) { _ in
+            from.alpha = 1
+            context.completeTransition(!context.transitionWasCancelled)
+        }
     }
 }

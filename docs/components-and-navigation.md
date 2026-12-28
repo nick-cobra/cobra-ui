@@ -855,6 +855,7 @@ detail stay. An open detail stays in front when the window becomes narrow. The k
 - The host holds the selection. In a wide window with nothing selected, it shows `emptyDetail`.
 - Back goes from the detail to the list only while one part is shown, and it clears the selection.
   In a wide window the list cannot be hidden, and the detail has no Back button. Pages above the detail go back one by one in both layouts.
+  A Back swipe counts when the layout changes before it ends.
 - `mayLeaveDetail` is asked when another item is selected. Call the closure once, now or later. With `false`
   the old item stays open and selected. Until the answer, and while a page is opening or closing, `select` does nothing. An answer that comes after the detail
   has closed does nothing. Folding the device does not end the question.

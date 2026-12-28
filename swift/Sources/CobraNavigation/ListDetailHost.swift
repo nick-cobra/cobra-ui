@@ -56,7 +56,10 @@ public final class CobraListDetailHost: NSObject {
                 DispatchQueue.main.async { self?.openAllowed() }
             }
         )
-        navigation.onPageShown = { [weak self] in self?.updateSelection() }
+        navigation.onPageShown = { [weak self] in
+            self?.updateSelection()
+            DispatchQueue.main.async { self?.openAllowed() }
+        }
         splitViewController.delegate = self
         splitViewController.preferredDisplayMode = .oneBesideSecondary
         splitViewController.preferredSplitBehavior = .tile
@@ -78,7 +81,7 @@ public final class CobraListDetailHost: NSObject {
         self.question = question
         mayLeaveDetail(visible) { [weak self] allowed in
             guard let self, self.question == question, self.allowed == nil else { return }
-            guard allowed else { return self.question = nil }
+            guard allowed, self.isInApp else { return self.question = nil }
             self.allowed = destination
             self.openAllowed()
         }
@@ -95,8 +98,11 @@ public final class CobraListDetailHost: NSObject {
     private func openAllowed() {
         guard let destination = allowed, !navigation.isChanging else { return }
         endQuestion()
-        open(destination)
+        if isInApp { open(destination) }
     }
+
+    /// False once the app has removed the split view. A tab that is not in front keeps its parent.
+    private var isInApp: Bool { splitViewController.parent != nil || splitViewController.viewIfLoaded?.window != nil }
 
     private func endQuestion() {
         question = nil
