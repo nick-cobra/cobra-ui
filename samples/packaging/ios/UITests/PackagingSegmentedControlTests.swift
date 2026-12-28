@@ -118,7 +118,7 @@ final class PackagingSegmentedControlTests: XCTestCase {
                 // Nothing has been touched since the press.
                 assertTaps(0)
                 assertSelected(control.selected, among: control.labels)
-                XCTAssertEqual(try enlargedText(in: during, but: before), label)
+                XCTAssertEqual(try enlargedText(in: during, but: before, over: segment(label)), label)
             }
         }
         reveal()
@@ -135,8 +135,11 @@ final class PackagingSegmentedControlTests: XCTestCase {
             let screen = XCUIScreen.main.screenshot()
             keep(screen, "cut-off labels at the \(name) text size")
             let shown = try lines(in: screen.image.cgImage!)
-            for label in ["Training sessions", "Weekend matches"] {
+            // The ellipsis can be read as one character or as three, and both labels as one line.
+            let drawn = shown.joined().lowercased().replacingOccurrences(of: " ", with: "").replacingOccurrences(of: "…", with: "...")
+            for (label, start) in [("Training sessions", "trainings..."), ("Weekend matches", "weekend...")] {
                 XCTAssertFalse(shown.contains { $0.contains(label) }, "\(label) is not cut off: \(shown)")
+                XCTAssertTrue(drawn.contains(start), "\(label) is not shown with an ellipsis: \(shown)")
                 XCTAssertEqual(segment(label).label, label)
                 XCTAssertEqual(segment(label).frame.width, 80, accuracy: 1, label)
             }
@@ -236,10 +239,13 @@ final class PackagingSegmentedControlTests: XCTestCase {
         return try XCTUnwrap(during, "no capture was taken during the press").screen
     }
 
-    /// The text in the part of the screen that has changed.
-    private func enlargedText(in screen: XCUIScreenshot, but before: XCUIScreenshot) throws -> String {
+    /// The text in the part of the screen that has changed. A pressed segment can change too, but the viewer is far higher.
+    private func enlargedText(in screen: XCUIScreenshot, but before: XCUIScreenshot, over segment: XCUIElement) throws -> String {
         let image = screen.image.cgImage!
         guard let changed = changedPart(of: image, since: before.image.cgImage!) else { return "" }
+        let height = changed.height / screen.image.scale
+        print("The changed part is \(height) points high, the segment \(segment.frame.height)")
+        guard height > 2 * segment.frame.height else { return "" }
         // Clear of the edge, where a piece of the text behind can remain.
         return try lines(in: image.cropping(to: changed.insetBy(dx: 24, dy: 24))!).joined(separator: " ")
             // UIKit can hyphenate a word that is too wide for its viewer.
@@ -259,7 +265,8 @@ final class PackagingSegmentedControlTests: XCTestCase {
             return pixels
         }
         let old = grey(before), new = grey(image)
-        let points = (width * height / 10..<width * height).filter { abs(Int(old[$0]) - Int(new[$0])) > 5 }
+        // Part of the viewer can be only four or five values darker than the page.
+        let points = (width * height / 10..<width * height).filter { abs(Int(old[$0]) - Int(new[$0])) > 1 }
         guard let top = points.first, let bottom = points.last else { return nil }
         let left = points.map { $0 % width }.min()!, right = points.map { $0 % width }.max()!
         return CGRect(x: left * scale, y: top / width * scale, width: (right - left + 1) * scale, height: (bottom / width - top / width + 1) * scale)
