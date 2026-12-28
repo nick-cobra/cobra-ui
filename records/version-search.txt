@@ -1,0 +1,21 @@
+Search on commit 3855ba6b879db682e9b3047caebffa2ecc913efc
+
+'From 0.3.0' in README.md, docs/components-and-navigation.md and samples/: 0 files
+
+'From 0.4.0', before (main) and after:
+80cbfd8: 4
+3855ba6: 4
+
+Remaining 0.2.2 in the three documents:
+HEAD:README.md:71:If you come from `0.2.2` or earlier, remove the `exclusiveContent` block for `io.github.nick-cobra` from `settings.gradle.kts`. With it, Gradle looks for Cobra UI only in the old repository and does not find `0.3.0`. The older versions stay available at the address in their [release manifests](https://github.com/nick-cobra/cobra-ui/releases).
+
+Every 0.3.0 in the three documents:
+README.md:56:This page describes `main`; features marked **From X.Y.Z** are not in the current release, 0.3.0.
+README.md:67:implementation("io.github.nick-cobra:cobra-ui:0.3.0")
+README.md:68:implementation("io.github.nick-cobra:cobra-navigation:0.3.0")
+README.md:71:If you come from `0.2.2` or earlier, remove the `exclusiveContent` block for `io.github.nick-cobra` from `settings.gradle.kts`. With it, Gradle looks for Cobra UI only in the old reposito
+README.md:78:.package(url: "https://github.com/nick-cobra/cobra-ui", exact: "0.3.0")
+docs/components-and-navigation.md:3:This guide describes the `main` branch. The current release is 0.3.0. A mark with a later version, in the form
+docs/components-and-navigation.md:6:[its own guide](https://github.com/nick-cobra/cobra-ui/blob/v0.3.0/docs/components-and-navigation.md).
+samples/packaging/README.md:75:the tag of that release. For the current release that is `v0.3.0`:
+samples/packaging/README.md:78:git checkout v0.3.0

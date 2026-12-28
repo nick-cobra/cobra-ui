@@ -1,0 +1,36 @@
+Every relative link and #anchor in README.md, docs/components-and-navigation.md and samples/packaging/README.md, on commit 3855ba6b879db682e9b3047caebffa2ecc913efc. Target file must exist and the anchor must be a heading of it.
+ok     README.md LICENSE
+ok     README.md samples/packaging
+ok     README.md docs/components-and-navigation.md#step-sheets
+ok     README.md docs/components-and-navigation.md#plain-confirmation-alerts
+ok     README.md docs/components-and-navigation.md#date-and-time-pickers
+ok     README.md docs/components-and-navigation.md#anchored-and-overflow-menus
+ok     README.md docs/components-and-navigation.md#buttons
+ok     README.md docs/components-and-navigation.md#typography
+ok     README.md docs/components-and-navigation.md#action-groups
+ok     README.md docs/components-and-navigation.md#navigation-contract
+ok     README.md docs/components-and-navigation.md#a-list-beside-its-detail
+ok     README.md docs/components-and-navigation.md#a-list-beside-its-detail-on-android
+ok     README.md docs/components-and-navigation.md#a-list-beside-its-detail-on-ios
+ok     README.md docs/components-and-navigation.md#native-host-execution
+ok     README.md samples/packaging
+ok     README.md docs/components-and-navigation.md
+ok     README.md docs/releasing.md
+ok     README.md CONTRIBUTING.md
+ok     README.md docs/releasing.md
+ok     README.md CHANGELOG.md
+ok     README.md LICENSE
+ok     docs/components-and-navigation.md #ios-when-one-below-closes
+ok     docs/components-and-navigation.md #typography
+ok     docs/components-and-navigation.md #ios-when-one-below-closes
+ok     docs/components-and-navigation.md #ios-when-one-below-closes
+ok     docs/components-and-navigation.md #ios-when-one-below-closes
+ok     docs/components-and-navigation.md trials/ios-glass-button.md
+ok     docs/components-and-navigation.md #a-list-beside-its-detail-on-android
+ok     samples/packaging/README.md ../../docs/trials/ios-glass-button.md
+ok     samples/packaging/README.md ../../docs/components-and-navigation.md#a-list-beside-its-detail-on-android
+ok     samples/packaging/README.md ../../docs/trials/kotlin-ios-shell.md
+31 links, 0 broken
+HTTP 200 https://github.com/nick-cobra/cobra-ui/blob/v0.3.0/docs/components-and-navigation.md
+HTTP 200 https://github.com/nick-cobra/cobra-ui/releases
+HTTP 200 https://repo1.maven.org/maven2/io/github/nick-cobra/cobra-ui/0.3.0/cobra-ui-0.3.0.pom
