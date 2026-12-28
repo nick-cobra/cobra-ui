@@ -64,7 +64,7 @@ public final class CobraNavigationHost: NSObject, UINavigationControllerDelegate
     public let identity: CobraNavigationHostIdentity
     private weak var navigationController: UINavigationController?
     private weak var rootController: UIViewController?
-    private weak var previousDelegate: UINavigationControllerDelegate?
+    weak var previousDelegate: UINavigationControllerDelegate?
     private weak var lastShown: UIViewController?
     private let entries = NSMapTable<UIViewController, EntryRecord>.weakToStrongObjects()
     private var usedEntryIDs: Set<String> = []
@@ -74,6 +74,8 @@ public final class CobraNavigationHost: NSObject, UINavigationControllerDelegate
     private var retired = false
     private var applying = false
     private var pending: Pending?
+    /// Fills the stack while its root is shown in another column and no page is above that root.
+    private var emptyPage: UIViewController?
 
     public init(
         identity: CobraNavigationHostIdentity,
@@ -101,19 +103,81 @@ public final class CobraNavigationHost: NSObject, UINavigationControllerDelegate
     }
 
     public var visibleEntry: CobraNavigationEntryAddress? {
-        guard live, let top = navigationController?.topViewController,
+        guard live, let top = pages.last,
               let entry = entries.object(forKey: top)?.entry else { return nil }
         return CobraNavigationEntryAddress(host: identity, entryID: entry.id)
+    }
+
+    /// Called after UIKit showed a page, also when it closed several at once, which has no outcome.
+    var onPageShown: (() -> Void)?
+
+    /// Also while UIKit closes several pages at once, which is not a request.
+    var isChanging: Bool { pending != nil || lastShown !== pages.last }
+
+    /// The entries from the root to the visible one.
+    var managedEntries: [CobraNavigationEntry] { pages.compactMap { entries.object(forKey: $0)?.entry } }
+
+    /// The root and the pages above it, also while another column shows the root.
+    private var pages: [UIViewController] {
+        let stack = navigationController?.viewControllers ?? []
+        guard let emptyPage, let rootController else { return stack }
+        return [rootController] + stack.filter { $0 !== emptyPage }
+    }
+
+    private func stack(showing pages: [UIViewController]) -> [UIViewController] {
+        guard let emptyPage else { return pages }
+        return pages.count > 1 ? Array(pages.dropFirst()) : [emptyPage]
+    }
+
+    /// Takes the root out of the stack, so that another column can show it. The same pages stay open.
+    func releaseRoot(leaving emptyPage: UIViewController) {
+        rearrange { self.emptyPage = emptyPage }
+    }
+
+    /// Puts the root below the other pages again. No other controller may still hold it.
+    func takeRootBack() {
+        rearrange { self.emptyPage = nil }
+    }
+
+    private func rearrange(_ change: () -> Void) {
+        guard live, let navigation = navigationController else { return }
+        var pages = pages
+        // UIKit's stack is not reliable while it ends a swipe.
+        if let pending, pending.isUndecided { pages = pending.expected + [pending.source] }
+        change()
+        let ending = navigation.transitionCoordinator
+        let native = stack(showing: pages)
+        // Its bridge would take it away only when that page is on top, and by then UIKit has drawn a Back button.
+        if let first = native.first { CobraBackEscape.removeAction(from: first) }
+        navigation.setViewControllers(native, animated: false)
+        // This ends a transition that was running, and UIKit may not report the page it led to.
+        guard let interrupted = pending else {
+            DispatchQueue.main.async { [weak self] in
+                guard let self, live, pending == nil else { return }
+                lastShown = self.pages.last
+                onPageShown?()
+            }
+            return
+        }
+        let settle = { [weak self, weak navigation] in
+            guard let self, let navigation, let shown = self.pages.last else { return }
+            self.settle(interrupted, shown: shown, navigation: navigation)
+        }
+        // Until the transition has ended, UIKit may still change the stack.
+        let waits = interrupted.isUndecided && ending?.animate(alongsideTransition: nil) { _ in
+            DispatchQueue.main.async(execute: settle)
+        } == true
+        if !waits { DispatchQueue.main.async(execute: settle) }
     }
 
     public func execute(_ request: CobraNavigationRequest, animated: Bool = true) {
         guard live, pending == nil, !usedRequests.contains(request.identity),
               let navigation = navigationController,
-              let source = navigation.topViewController,
+              let source = pages.last,
               let current = entries.object(forKey: source)?.entry,
               request.identity.source == CobraNavigationEntryAddress(host: identity, entryID: current.id)
         else { onOutcome(.rejected(request.identity)); return }
-        let before = navigation.viewControllers
+        let before = pages
         let target: UIViewController
         let expected: [UIViewController]
         let createdEntry: CobraNavigationEntry?
@@ -153,7 +217,7 @@ public final class CobraNavigationHost: NSObject, UINavigationControllerDelegate
             expected = Array(before.dropLast())
         }
         guard live, pending == nil, !usedRequests.contains(request.identity),
-              sameStack(before, navigation.viewControllers),
+              sameStack(before, pages),
               entries.object(forKey: source)?.entry == current else {
             onOutcome(.rejected(request.identity)); return
         }
@@ -163,15 +227,19 @@ public final class CobraNavigationHost: NSObject, UINavigationControllerDelegate
         usedRequests.insert(request.identity)
         applying = true
         onOutcome(.accepted(request.identity))
-        guard live, pending === admitted, sameStack(before, navigation.viewControllers) else {
+        guard live, pending === admitted, sameStack(before, pages) else {
             applying = false
             if pending === admitted { finish(.cancelled(request.identity)) }
             return
         }
         if let createdEntry { usedEntryIDs.insert(createdEntry.id) }
+        let native = stack(showing: expected)
         switch request.operation {
+        // Another first page in the column is a new selection. An animation would show it as a push that Back can undo.
+        case _ where native.first !== navigation.viewControllers.first:
+            navigation.setViewControllers(native, animated: false)
         case .push: navigation.pushViewController(target, animated: animated)
-        case .replace, .replaceAboveRoot: navigation.setViewControllers(expected, animated: animated)
+        case .replace, .replaceAboveRoot: navigation.setViewControllers(native, animated: animated)
         case .pop: navigation.popViewController(animated: animated)
         }
         applying = false
@@ -191,7 +259,7 @@ public final class CobraNavigationHost: NSObject, UINavigationControllerDelegate
     private func retire(returningToRoot: Bool) {
         guard !retired else { return }
         let navigation = navigationController
-        let before = navigation?.viewControllers ?? []
+        let before = pages
         let ownsStack = returningToRoot && live && before.first === rootController &&
             before.allSatisfy { entries.object(forKey: $0) != nil }
         retired = true
@@ -199,8 +267,8 @@ public final class CobraNavigationHost: NSObject, UINavigationControllerDelegate
         pending = nil
         if let navigation, navigation.delegate === self {
             navigation.delegate = previousDelegate
-            if ownsStack, before.count > 1, let rootController, sameStack(before, navigation.viewControllers) {
-                navigation.setViewControllers([rootController], animated: false)
+            if ownsStack, before.count > 1, let rootController, sameStack(before, pages) {
+                navigation.setViewControllers(stack(showing: [rootController]), animated: false)
             }
         }
         if let abandoned { onOutcome(.cancelled(abandoned.request.identity)) }
@@ -208,9 +276,10 @@ public final class CobraNavigationHost: NSObject, UINavigationControllerDelegate
 
     public func navigationController(_ navigationController: UINavigationController,
                                      willShow viewController: UIViewController, animated: Bool) {
-        if live, pending == nil, let source = lastShown, source !== viewController,
+        let page = page(for: viewController)
+        if live, pending == nil, let source = lastShown, source !== page,
            let current = entries.object(forKey: source)?.entry,
-           let parent = entries.object(forKey: viewController)?.entry,
+           let parent = entries.object(forKey: page)?.entry,
            current.parentID == parent.id,
            navigationController.topViewController === viewController,
            !navigationController.viewControllers.contains(where: { $0 === source }) {
@@ -220,8 +289,13 @@ public final class CobraNavigationHost: NSObject, UINavigationControllerDelegate
                     operationID: UUID().uuidString
                 ), operation: .pop(parentID: parent.id)
             )
-            pending = Pending(request: request, source: source, target: viewController,
-                              expected: navigationController.viewControllers)
+            let admitted = Pending(request: request, source: source, target: page, expected: pages)
+            pending = admitted
+            if let swipe = navigationController.transitionCoordinator, swipe.initiallyInteractive {
+                admitted.isUndecided = true
+                // Later, because UIKit also ends a swipe right before it changes the layout.
+                swipe.notifyWhenInteractionChanges { _ in DispatchQueue.main.async { admitted.isUndecided = false } }
+            }
             onOutcome(.accepted(request.identity))
         }
         previousDelegate?.navigationController?(navigationController, willShow: viewController, animated: animated)
@@ -230,11 +304,13 @@ public final class CobraNavigationHost: NSObject, UINavigationControllerDelegate
     public func navigationController(_ navigationController: UINavigationController,
                                      didShow viewController: UIViewController, animated: Bool) {
         if live, navigationController.topViewController === viewController {
-            lastShown = viewController
+            let page = page(for: viewController)
+            lastShown = page
             if let admitted = pending {
-                admitted.shown = viewController
-                if !applying { settle(admitted, shown: viewController, navigation: navigationController) }
+                admitted.shown = page
+                if !applying { settle(admitted, shown: page, navigation: navigationController) }
             }
+            if pending == nil { onPageShown?() }
         }
         previousDelegate?.navigationController?(navigationController, didShow: viewController, animated: animated)
     }
@@ -250,6 +326,11 @@ public final class CobraNavigationHost: NSObject, UINavigationControllerDelegate
 
     private var live: Bool { !retired && navigationController?.delegate === self }
 
+    /// The empty page stands for the root, which another column shows.
+    private func page(for shown: UIViewController) -> UIViewController {
+        shown === emptyPage ? rootController ?? shown : shown
+    }
+
     private func unused(_ id: String, in stack: [UIViewController]) -> Bool {
         !stack.contains { entries.object(forKey: $0)?.entry.id == id }
     }
@@ -260,7 +341,7 @@ public final class CobraNavigationHost: NSObject, UINavigationControllerDelegate
 
     private func settle(_ admitted: Pending, shown: UIViewController, navigation: UINavigationController) {
         guard pending === admitted, live else { return }
-        if shown === admitted.target, sameStack(admitted.expected, navigation.viewControllers),
+        if shown === admitted.target, sameStack(admitted.expected, pages),
            let entry = entries.object(forKey: shown)?.entry {
             finish(.committed(admitted.request.identity,
                               visible: CobraNavigationEntryAddress(host: identity, entryID: entry.id)))
@@ -269,7 +350,7 @@ public final class CobraNavigationHost: NSObject, UINavigationControllerDelegate
 
     private func finish(_ outcome: CobraNavigationOutcome) {
         pending = nil
-        lastShown = navigationController?.topViewController
+        lastShown = pages.last
         onOutcome(outcome)
     }
 
@@ -279,6 +360,8 @@ public final class CobraNavigationHost: NSObject, UINavigationControllerDelegate
     }
 
     private final class Pending {
+        /// A Back swipe whose finger is still down. Its page stays when the layout changes.
+        var isUndecided = false
         let request: CobraNavigationRequest
         let source: UIViewController
         let target: UIViewController

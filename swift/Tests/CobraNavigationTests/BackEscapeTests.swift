@@ -95,7 +95,7 @@ final class BackEscapeTests: XCTestCase {
     func testAGuardedRootKeepsUIKitsAnswer() {
         navigation = UINavigationController(rootViewController: owner)
         guardOwner()
-        XCTAssertNotNil(owner.navigationItem.backAction)
+        XCTAssertNil(owner.navigationItem.backAction, "UIKit would draw a Back button for it")
         XCTAssertFalse(escape(), "A root has no Back, so the gesture goes on to close a sheet")
         XCTAssertEqual(asked, 0)
     }

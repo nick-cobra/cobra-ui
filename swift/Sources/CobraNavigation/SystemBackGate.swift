@@ -472,9 +472,11 @@ public final class CobraSystemBackGate: NSObject, UIGestureRecognizerDelegate {
         if let bar = navigationController?.navigationBar {
             historyList.keepOff(in: bar) { [weak self] in self?.guardsAPageInTheStack == true }
         }
-        if let installedBackAction = installedBackActions.object(forKey: navigationOwner),
-           navigationOwner.navigationItem.backAction === installedBackAction {
-            return
+        let isFirst = isFirstInTheStack(navigationOwner)
+        if let installedBackAction = installedBackActions.object(forKey: navigationOwner) {
+            let isInstalled = navigationOwner.navigationItem.backAction === installedBackAction
+            if isFirst, isInstalled { navigationOwner.navigationItem.backAction = nil }
+            if isFirst || isInstalled { return }
         }
         let action = UIAction { [weak self, weak navigationOwner] _ in
             guard let self, let navigationOwner, self.isCurrent(navigationOwner) else { return }
@@ -484,6 +486,10 @@ public final class CobraSystemBackGate: NSObject, UIGestureRecognizerDelegate {
             guard self.requestCurrentExit(on: navigationOwner, presentationDeferralToken: nil).allowsSystemPop
             else { return }
             self.onAuthorisedBackButtonPop?()
+        }
+        guard !isFirst else {
+            installedBackActions.setObject(action, forKey: navigationOwner)
+            return
         }
         navigationOwner.navigationItem.backAction = action
         // UINavigationItem copies the action; compare the installed instance on later updates.
@@ -497,11 +503,18 @@ public final class CobraSystemBackGate: NSObject, UIGestureRecognizerDelegate {
         } == true
     }
 
+    /// UIKit draws a Back button for an action, also where there is no page to go back to. So the first page
+    /// gets its action only when another page comes below it.
+    private func isFirstInTheStack(_ page: UIViewController) -> Bool {
+        navigationController?.viewControllers.first === page
+    }
+
     /// Leaves an action that something else installed later.
     @discardableResult
     private func removeBackAction(from page: UIViewController?) -> Bool {
         guard let page, let action = installedBackActions.object(forKey: page) else { return false }
         installedBackActions.removeObject(forKey: page)
+        if page.navigationItem.backAction == nil, isFirstInTheStack(page) { return true }
         guard page.navigationItem.backAction === action else { return false }
         page.navigationItem.backAction = nil
         return true
@@ -543,7 +556,8 @@ public final class CobraSystemBackGate: NSObject, UIGestureRecognizerDelegate {
         guard isCurrent(navigationOwner) else {
             return .allow
         }
-        guard !invalidationRequested else {
+        // The first page has nothing to go back to, so a swipe there asks nobody.
+        guard !invalidationRequested, !isFirstInTheStack(navigationOwner) else {
             return .allow
         }
         revokeActivePermit()

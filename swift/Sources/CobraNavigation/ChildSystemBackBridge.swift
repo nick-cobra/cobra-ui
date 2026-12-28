@@ -144,7 +144,11 @@ private final class CobraChildSystemBackController: UIViewController, UIGestureR
             // actually changed, or that feedback rewrites the action on every pass
             // and saturates the main thread (#7682). Both sides start nil on a fresh
             // owner, so the nil installedBackAction case must still write.
-            if installedBackAction == nil || owner.navigationItem.backAction !== installedBackAction {
+            if owner === navigation.viewControllers.first {
+                // UIKit would draw a Back button for the action, with no page to go back to.
+                CobraBackEscape.removeAction(from: owner)
+                installedBackAction = nil
+            } else if installedBackAction == nil || owner.navigationItem.backAction !== installedBackAction {
                 owner.navigationItem.backAction = UIAction { [weak self, weak owner] _ in
                     guard let self, let owner, self.installedOwner === owner,
                           self.installedNavigationController?.topViewController === owner,
@@ -192,6 +196,8 @@ private final class CobraChildSystemBackController: UIViewController, UIGestureR
     private func permitsCurrentExit() -> Bool {
         guard !retired, let owner = installedOwner, let navigation = installedNavigationController,
               navigation.topViewController === owner else { return false }
+        // The first page has nothing to go back to, so a swipe there asks nobody.
+        guard owner !== navigation.viewControllers.first else { return true }
         let revision = configurationRevision
         let allowed = requestOuterPop?() == true
         return allowed && revision == configurationRevision && installedOwner === owner &&

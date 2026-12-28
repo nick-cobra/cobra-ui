@@ -116,18 +116,18 @@ The [component and navigation reference](docs/components-and-navigation.md) cove
 
 ## Cobra UI or Calf?
 
-[Calf](https://github.com/MohamedRejeb/Calf) is another library for native-looking Compose Multiplatform apps. This table compares Calf 1.0.0 with the `main` branch of Cobra UI after 0.2.2. We read Calf's documentation and source on 28 December 2026.
+[Calf](https://github.com/MohamedRejeb/Calf/tree/v1.0.0) is another library for native-looking Compose Multiplatform apps. This table compares Calf 1.0.0 with the `main` branch of Cobra UI after 0.2.2. We read Calf's documentation and source on 28 December 2026.
 
 | | Cobra UI | Calf 1.0.0 |
 | --- | --- | --- |
 | Platforms | Android and iOS | [Android, iOS, desktop and web](https://github.com/MohamedRejeb/Calf/blob/v1.0.0/README.md?plain=1#L5) |
 | Components | Sheets, step sheets, alerts, date and time pickers, menus, buttons and action groups | [More](https://github.com/MohamedRejeb/Calf/blob/v1.0.0/README.md?plain=1#L26): also switches, sliders, toolbars, top bars and tab bars. It also has [file and image pickers, camera, web views and permissions](https://github.com/MohamedRejeb/Calf/blob/v1.0.0/README.md?plain=1#L29). |
 | Native iOS navigation | A [Swift package](docs/components-and-navigation.md#native-host-execution) with SwiftUI tabs and UIKit page stacks, which your iOS app adds | [Apple's navigation controllers](https://github.com/MohamedRejeb/Calf/blob/v1.0.0/docs/navigation.md?plain=1#L26), [set up from Kotlin](https://github.com/MohamedRejeb/Calf/blob/v1.0.0/calf-navigation/src/iosMain/kotlin/com.mohamedrejeb.calf/navigation/internal/IosNavColumn.kt#L56) without Swift, and marked [experimental](https://github.com/MohamedRejeb/Calf/blob/v1.0.0/docs/navigation.md?plain=1#L3-L4) |
-| Foldables, such as the iPhone Duo | No side-by-side layout [yet](https://github.com/nick-cobra/cobra-ui/issues/103) | [Side-by-side layouts and the position of the fold](https://github.com/MohamedRejeb/Calf/blob/v1.0.0/docs/iphone-duo.md?plain=1#L12-L22) |
+| Foldables, such as the iPhone Duo | A [list beside its detail](docs/components-and-navigation.md#a-list-beside-its-detail) on iPad and iPhone Duo, with the Swift package. Not on Android [yet](https://github.com/nick-cobra/cobra-ui/issues/159). | [Side-by-side layouts and the position of the fold, also on Android](https://github.com/MohamedRejeb/Calf/blob/v1.0.0/docs/iphone-duo.md?plain=1#L12-L22) |
 | Unsaved changes on an iOS page | Back, holding Back and the Back swipe [ask your app](docs/components-and-navigation.md#native-host-execution) | The Back swipe can be [turned off for a page, but the Back button still works](https://github.com/MohamedRejeb/Calf/blob/v1.0.0/docs/navigation.md?plain=1#L314). [`onBack` is not used on iOS](https://github.com/MohamedRejeb/Calf/blob/v1.0.0/docs/navigation.md?plain=1#L434). |
 | Unsaved changes in an iOS sheet | Your app can [keep it open and ask](docs/components-and-navigation.md#step-sheets) | Your app can [keep it open](https://github.com/MohamedRejeb/Calf/blob/v1.0.0/docs/ui/adaptive-bottom-sheet.md?plain=1#L85-L86), and ask at that moment, because iOS [calls the same check when someone swipes](https://github.com/MohamedRejeb/Calf/blob/v1.0.0/calf-ui/src/iosMain/kotlin/com/mohamedrejeb/calf/ui/sheet/BottomSheetManager.kt#L216-L217) |
 
-**Choose Calf** if you need desktop or web, more components, files, camera, web views or permissions, layouts for foldables, or native iOS navigation without Swift. **Choose Cobra UI** if you need truly native iOS navigation, built in Swift with SwiftUI tabs and UIKit stacks.
+**Choose Calf** if you need desktop or web, more components, files, camera, web views or permissions, layouts for Android foldables, or native iOS navigation without Swift. **Choose Cobra UI** if you need truly native iOS navigation, built in Swift with SwiftUI tabs and UIKit stacks.
 
 ## Contributing
 
