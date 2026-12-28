@@ -250,6 +250,8 @@
 				584200000000000000000014,
 				584200000000000000000015,
 				58420000000000000000004C,
+				584200000000000000000966,
+				584200000000000000000967,
 			);
 			developmentRegion = en;
 			knownRegions = (
@@ -268,6 +270,9 @@
 					};
 					58420000000000000000004C = {
 						TestTargetID = 584200000000000000000014;
+					};
+					584200000000000000000967 = {
+						TestTargetID = 584200000000000000000966;
 					};
 				};
 			};
@@ -482,6 +487,8 @@
 				584200000000000000000250,
 				584200000000000000000310,
 				584200000000000000000002,
+				584200000000000000000950,
+				584200000000000000000952,
 				584200000000000000000005,
 			);
 		};
@@ -596,6 +603,8 @@
 				584200000000000000000003,
 				584200000000000000000004,
 				584200000000000000000048,
+				584200000000000000000954,
+				584200000000000000000955,
 			);
 			sourceTree = "<group>";
 		};
@@ -795,6 +804,215 @@
 		584200000000000000000913 = {
 			isa = PBXBuildFile;
 			fileRef = 584200000000000000000912;
+		};
+		584200000000000000000950 = {
+			path = "App/ShortSetup.swift";
+			isa = PBXFileReference;
+			lastKnownFileType = sourcecode.swift;
+			sourceTree = "<group>";
+		};
+		584200000000000000000951 = {
+			isa = PBXBuildFile;
+			fileRef = 584200000000000000000950;
+		};
+		584200000000000000000952 = {
+			path = "UITests/ShortSetupUITests.swift";
+			isa = PBXFileReference;
+			lastKnownFileType = sourcecode.swift;
+			sourceTree = "<group>";
+		};
+		584200000000000000000953 = {
+			isa = PBXBuildFile;
+			fileRef = 584200000000000000000952;
+		};
+		584200000000000000000954 = {
+			path = ShortSetup.app;
+			isa = PBXFileReference;
+			explicitFileType = wrapper.application;
+			sourceTree = BUILT_PRODUCTS_DIR;
+		};
+		584200000000000000000955 = {
+			path = ShortSetupUITests.xctest;
+			isa = PBXFileReference;
+			explicitFileType = wrapper.cfbundle;
+			sourceTree = BUILT_PRODUCTS_DIR;
+		};
+		584200000000000000000956 = {
+			isa = PBXBuildFile;
+			productRef = 584200000000000000000957;
+		};
+		584200000000000000000957 = {
+			isa = XCSwiftPackageProductDependency;
+			package = 58420000000000000000003E;
+			productName = CobraNavigation;
+		};
+		584200000000000000000958 = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				584200000000000000000951,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		584200000000000000000959 = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				584200000000000000000956,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		58420000000000000000095A = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				584200000000000000000953,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		58420000000000000000095B = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		58420000000000000000095C = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
+				INFOPLIST_FILE = "App/ShortSetup-Info.plist";
+				OTHER_LDFLAGS = (
+					"$(inherited)",
+					"-framework",
+					PackagingSample,
+				);
+				CODE_SIGN_STYLE = Automatic;
+				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
+				PRODUCT_BUNDLE_IDENTIFIER = cobra.sample.short;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+			};
+			name = Debug;
+		};
+		58420000000000000000095D = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
+				INFOPLIST_FILE = "App/ShortSetup-Info.plist";
+				OTHER_LDFLAGS = (
+					"$(inherited)",
+					"-framework",
+					PackagingSample,
+				);
+				CODE_SIGN_STYLE = Automatic;
+				SWIFT_OPTIMIZATION_LEVEL = "-O";
+				PRODUCT_BUNDLE_IDENTIFIER = cobra.sample.short;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+			};
+			name = Release;
+		};
+		58420000000000000000095E = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				GENERATE_INFOPLIST_FILE = YES;
+				TEST_TARGET_NAME = ShortSetup;
+				PRODUCT_BUNDLE_IDENTIFIER = cobra.sample.short.uitests;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+			};
+			name = Debug;
+		};
+		58420000000000000000095F = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				GENERATE_INFOPLIST_FILE = YES;
+				TEST_TARGET_NAME = ShortSetup;
+				PRODUCT_BUNDLE_IDENTIFIER = cobra.sample.short.uitests;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+			};
+			name = Release;
+		};
+		584200000000000000000960 = {
+			isa = XCConfigurationList;
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+			buildConfigurations = (
+				58420000000000000000095C,
+				58420000000000000000095D,
+			);
+		};
+		584200000000000000000961 = {
+			isa = XCConfigurationList;
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+			buildConfigurations = (
+				58420000000000000000095E,
+				58420000000000000000095F,
+			);
+		};
+		584200000000000000000962 = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 584200000000000000000016;
+			remoteGlobalIDString = 584200000000000000000014;
+			remoteInfo = PackagingApp;
+			proxyType = 1;
+		};
+		584200000000000000000963 = {
+			isa = PBXTargetDependency;
+			target = 584200000000000000000014;
+			targetProxy = 584200000000000000000962;
+		};
+		584200000000000000000964 = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 584200000000000000000016;
+			remoteGlobalIDString = 584200000000000000000966;
+			remoteInfo = ShortSetup;
+			proxyType = 1;
+		};
+		584200000000000000000965 = {
+			isa = PBXTargetDependency;
+			target = 584200000000000000000966;
+			targetProxy = 584200000000000000000964;
+		};
+		584200000000000000000966 = {
+			productType = "com.apple.product-type.application";
+			productReference = 584200000000000000000954;
+			buildConfigurationList = 584200000000000000000960;
+			packageProductDependencies = (
+				584200000000000000000957,
+			);
+			productName = ShortSetup;
+			isa = PBXNativeTarget;
+			buildPhases = (
+				584200000000000000000958,
+				584200000000000000000959,
+			);
+			dependencies = (
+				584200000000000000000963,
+			);
+			name = ShortSetup;
+			buildRules = (
+			);
+		};
+		584200000000000000000967 = {
+			productType = "com.apple.product-type.bundle.ui-testing";
+			productReference = 584200000000000000000955;
+			buildConfigurationList = 584200000000000000000961;
+			packageProductDependencies = (
+			);
+			productName = ShortSetupUITests;
+			isa = PBXNativeTarget;
+			buildPhases = (
+				58420000000000000000095A,
+				58420000000000000000095B,
+			);
+			dependencies = (
+				584200000000000000000965,
+			);
+			name = ShortSetupUITests;
+			buildRules = (
+			);
 		};
 	};
 	rootObject = 584200000000000000000016;

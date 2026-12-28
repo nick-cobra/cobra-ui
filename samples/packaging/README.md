@@ -62,6 +62,9 @@ Xcode does not read the settings of your shell. The build therefore looks for Ja
 it, and for the Android SDK in `~/Library/Android/sdk`. If your SDK is in another place, put the line
 `sdk.dir=/path/to/sdk` in a file `local.properties` in the root of the clone, and in `samples/packaging`.
 
+The scheme `ShortSetup` runs a second, small app: `ShortSetup.swift` is all its Swift, and its pages are in `IosApp.kt`. The
+[README](../../README.md#a-new-app-with-native-ios-navigation-cobratabstacks) of the library explains both files.
+
 A generic device build needs no signing:
 
 ```sh
