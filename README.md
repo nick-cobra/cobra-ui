@@ -1,6 +1,13 @@
 # Cobra UI
 
-**Native sheets, pickers and navigation for Compose Multiplatform that can [ask before your user loses unsaved work](docs/components-and-navigation.md#step-sheets).**
+[![Release](https://img.shields.io/github/v/release/nick-cobra/cobra-ui)](https://github.com/nick-cobra/cobra-ui/releases/latest)
+[![CI](https://github.com/nick-cobra/cobra-ui/actions/workflows/ci.yml/badge.svg)](https://github.com/nick-cobra/cobra-ui/actions/workflows/ci.yml)
+![Platforms](https://img.shields.io/badge/platforms-Android%2026%2B%20%7C%20iOS%2016%2B-blue)
+[![License: MIT](https://img.shields.io/badge/license-MIT-green.svg)](LICENSE)
+
+**Native iOS (UIKit/SwiftUI) and Android (Material 3) UI components and navigation for Compose Multiplatform.**
+
+Write your screens once in Kotlin while sheets, pickers, alerts, menus, buttons, and navigation run on real platform controls — UIKit and SwiftUI (including iOS 26+ Liquid Glass) on iOS, and Material 3 on Android.
 
 <p align="center">
   <b>iPhone</b><br>
@@ -15,47 +22,48 @@
   <img src="docs/images/android-date-picker.png" width="30%" alt="Android: the Material date picker with 14 July 2026 selected">
 </p>
 
-These are the same screens of the [sample app](samples/packaging), written once in Kotlin.
+*The same screens from the [sample app](samples/packaging), shared in Kotlin and rendered natively on each platform.*
 
 ## Why Cobra UI
 
-- **It fits into an existing Swift app.** On iOS, SwiftUI runs the tabs and UIKit runs the page stack. You can keep your Swift screens and add Compose screens one at a time.
-- **iOS developers can work with it.** The iOS navigation is Swift code that they can read, debug and extend.
-- **You take only what you need.** The components and the navigation are separate packages.
+- **Real platform controls, not skin-deep mimics** — Sheets, alerts, pickers, menus, and buttons delegate to UIKit on iOS (with iOS 26+ Liquid Glass) and Material 3 on Android.
+- **Swift-first iOS navigation** — `CobraNavigation` is a native Swift package built on SwiftUI `TabView` and `UINavigationController`, so iOS teams can read, debug, and mix Swift and Compose screens incrementally.
+- **Guarded transitions and draft safety** — Intercept Back buttons, Back history long-presses, interactive swipe-back gestures, and sheet dismissals before losing unsaved work.
+- **Modular by design** — Adopt UI components, Kotlin navigation contracts, and the Swift iOS navigation host independently.
 
-## What you get
+## Packages
+
+| Package | Distribution | Namespace / Import | Purpose |
+| --- | --- | --- | --- |
+| `cobra-ui` | Kotlin Multiplatform | `cobra.ui` | Native sheets, step sheets, alerts, date/time pickers, menus, theming, buttons, and action groups |
+| `cobra-navigation` | Kotlin Multiplatform | `cobra.navigation` | Shared navigation contracts and Android Navigation 3 host adapter |
+| `CobraNavigation` | Swift Package Manager | `import CobraNavigation` | SwiftUI tabs, UIKit navigation stacks, split list-detail, and guarded Back for iOS |
+
+## Components & Navigation
 
 | Feature | Android | iOS |
 | --- | --- | --- |
-| Bottom sheets | Material 3 Compose sheet | UIKit sheet hosting caller-supplied Compose content |
-| Confirmation alerts | Material 3 Compose alert | UIKit alert with text actions |
-| Date and time pickers | Material calendar and time inputs | UIKit calendar and time wheels |
-| Anchored and overflow menus | Compose Material menu | UIKit menu attached to a native button |
-| Buttons (**From 0.3.0**) | Material 3 button | `UIButton`: glass on iOS 26 or later, filled or grey before |
-| Typography (**From 0.3.0**) | Text styles of the app's `MaterialTheme` | UIKit text styles that follow the text size and Bold Text |
-| Action groups (**From 0.3.0**) | Actions side by side, or stacked when they do not fit | The same shared layout |
-| Navigation | Adapter for the app's Navigation 3 stack | Swift package for SwiftUI tabs, UIKit stacks, toolbars and guarded Back. Kotlin also supplies a Navigation 3 adapter for Compose-hosted screens. |
+| [Sheets & step sheets](docs/components-and-navigation.md#step-sheets) | Material 3 Compose bottom sheet and multi-step flow | UIKit sheet hosting caller-supplied Compose content |
+| [Confirmation alerts](docs/components-and-navigation.md#plain-confirmation-alerts) | Material 3 Compose alert | UIKit `UIAlertController` with text actions |
+| [Date & time pickers](docs/components-and-navigation.md#date-and-time-pickers) | Material calendar and time inputs | UIKit calendar and time wheels |
+| [Anchored & overflow menus](docs/components-and-navigation.md#anchored-and-overflow-menus) | Compose Material menu | UIKit `UIMenu` attached to a native anchor |
+| [Buttons](docs/components-and-navigation.md#buttons) (**From 0.3.0**) | Material 3 button | `UIButton` (Liquid Glass on iOS 26+, filled/tinted earlier) |
+| [Typography](docs/components-and-navigation.md#typography) (**From 0.3.0**) | Text styles from the app's `MaterialTheme` | UIKit Dynamic Type styles following text size and Bold Text |
+| [Action groups](docs/components-and-navigation.md#action-groups) (**From 0.3.0**) | Actions side by side, or stacked when space is tight | Shared adaptive layout |
+| [Navigation](docs/components-and-navigation.md#navigation-contract) | Adapter for the app's Navigation 3 stack | Swift package for SwiftUI tabs, UIKit stacks, toolbars, and guarded Back (plus a Kotlin Navigation 3 adapter for Compose-hosted screens) |
+| [List and detail](docs/components-and-navigation.md#a-list-beside-its-detail) (**From 0.3.0**) | Not yet ([#159](https://github.com/nick-cobra/cobra-ui/issues/159)) | [`CobraListDetailHost`](docs/components-and-navigation.md#a-list-beside-its-detail) on iPad and open iPhone Duo |
 
-This page describes the `main` branch. The current release is 0.2.2. A mark with a later version, in the form **From X.Y.Z**, means that the feature comes with that version. Everything without a mark is in the current release.
+This page describes `main`; features marked **From X.Y.Z** are not in the current release, 0.2.2.
 
-The app supplies routes, views, labels, theme, data and rules for leaving a screen. The navigation host executes approved operations and reports the entry that actually became visible. A cancelled gesture keeps the active entry. Your app owns the draft and decides when to save it.
+## Installation
 
-## Install
+Requires Android API 26+, iOS 16+, and Xcode 26+ (Swift 5 language mode). Built and tested with Kotlin 2.4.20, Compose Multiplatform 1.13.0, Navigation 3 1.2.0, Gradle 9.7.0, Java 21, and Xcode 27.3.
 
-These instructions apply to 0.2.2 once published. For the latest available version, open the [latest release](https://github.com/nick-cobra/cobra-ui/releases/latest) and follow the README at its source tag.
+### Kotlin (`commonMain`)
 
-Cobra UI 0.2.2 supports Android API 26+ and iOS 16+. The sample uses Kotlin 2.4.20, Compose Multiplatform 1.13.0, Navigation 3 1.2.0, Gradle 9.7.0 and Java 21. The Swift package requires Xcode 26 or later and uses Swift 5 language mode. We verified the sample with Xcode 27.3.
+#### Current release (`0.2.2`)
 
-### Kotlin
-
-**From 0.3.0:** add either or both dependencies to your shared module's `commonMain.dependencies`. The packages are on Maven Central, so the usual `google()` and `mavenCentral()` repositories are enough.
-
-```kotlin
-implementation("io.github.nick-cobra:cobra-ui:0.3.0")
-implementation("io.github.nick-cobra:cobra-navigation:0.3.0")
-```
-
-**0.2.2, the current release,** is not on Maven Central. Get the `mavenRepository` value from the [v0.2.2 release manifest](https://github.com/nick-cobra/cobra-ui/releases/tag/v0.2.2). Set it as `cobraUiMavenRepository` in your Gradle properties. Add the following inside the existing `dependencyResolutionManagement.repositories` block in `settings.gradle.kts`.
+Version `0.2.2` is hosted in the repository specified by the [v0.2.2 release manifest](https://github.com/nick-cobra/cobra-ui/releases/tag/v0.2.2). Set its `mavenRepository` value as `cobraUiMavenRepository` in your Gradle properties, register it in `settings.gradle.kts` inside `dependencyResolutionManagement.repositories`, and keep `google()` and `mavenCentral()` for Android and Compose dependencies:
 
 ```kotlin
 exclusiveContent {
@@ -66,22 +74,37 @@ exclusiveContent {
 }
 ```
 
-Add either or both dependencies to your shared module's `commonMain.dependencies`.
+Then add either or both dependencies to `commonMain.dependencies`:
 
 ```kotlin
 implementation("io.github.nick-cobra:cobra-ui:0.2.2")
 implementation("io.github.nick-cobra:cobra-navigation:0.2.2")
 ```
 
-UI APIs are under `cobra.ui`. Navigation APIs are under `cobra.navigation`. Keep your usual Google and Maven Central repositories for Android and Compose dependencies.
+#### **From 0.3.0** (Maven Central)
 
-### Swift
+Starting with `0.3.0`, packages publish directly to Maven Central — `google()` and `mavenCentral()` are all you need:
 
-In Xcode, add `https://github.com/nick-cobra/cobra-ui` as a package with the **Exact Version** rule set to `0.2.2`, add the `CobraNavigation` product to your target, and `import CobraNavigation`. The package accepts caller-supplied view controllers and also works on its own in a Swift app.
+```kotlin
+implementation("io.github.nick-cobra:cobra-ui:0.3.0")
+implementation("io.github.nick-cobra:cobra-navigation:0.3.0")
+```
 
-## Quick start
+### Swift (`CobraNavigation`)
 
-This needs 0.3.0. For 0.2.2, follow [its own README](https://github.com/nick-cobra/cobra-ui/blob/v0.2.2/README.md#quick-start).
+Add `https://github.com/nick-cobra/cobra-ui` in Xcode using the **Exact Version** rule set to `0.2.2` (or via `Package.swift`), link the `CobraNavigation` product to your iOS target, and `import CobraNavigation`:
+
+```swift
+.package(url: "https://github.com/nick-cobra/cobra-ui", exact: "0.2.2")
+```
+
+`CobraNavigation` accepts caller-supplied `UIViewController` instances and works both with Compose Multiplatform roots and in standalone Swift apps.
+
+## Quick Start
+
+### Native UI (`cobra.ui`)
+
+*Omitting `environment` requires **0.3.0**. For `0.2.2`, pass `environment` explicitly as shown in the [v0.2.2 README](https://github.com/nick-cobra/cobra-ui/blob/v0.2.2/README.md#quick-start).*
 
 ```kotlin
 CobraTheme {
@@ -104,33 +127,38 @@ CobraTheme {
 }
 ```
 
-Pass `background = NativeSheetBackground.SystemMaterial` to `NativeSheet` or `NativeStepSheet` to let iOS 26+ Liquid Glass show through transparent Compose content (keeping `NativeSheetBackground.Opaque` as the default).
+Pass `background = NativeSheetBackground.SystemMaterial` to `NativeSheet` or `NativeStepSheet` to let iOS 26+ Liquid Glass show through transparent Compose content (`NativeSheetBackground.Opaque` is the default).
 
-Navigation (`cobra-navigation` and `CobraNavigation`) is independently adoptable and emits `Accepted` on transition start and `Committed` only for the entry that actually becomes visible—so a cancelled interactive swipe-back leaves an editor's active entry and unsaved draft untouched.
+### Native iOS Tabs (`CobraNavigation`)
 
-## Learn with the sample
+Mount retained `UIViewController` roots (Swift or Compose) inside a native SwiftUI tab shell (`0.2.2+`):
 
-[Gallery and Tasks](samples/packaging) demonstrate native alerts and menus, a Compose form inside a sheet, picker confirm and cancel, an editor returning to its exact parent, and guarded and cancelled Back gestures.
+```swift
+CobraTabHost(selection: $selection, tabs: [
+    CobraTabDescriptor(id: "gallery", title: "Gallery", systemImage: "square.grid.2x2"),
+    CobraTabDescriptor(id: "tasks", title: "Tasks", systemImage: "checklist"),
+]) { tab in
+    CobraTabContent(
+        CobraControllerHost(factory: {
+            tab == "gallery" ? galleryController : tasksController
+        }),
+        barVisible: true
+    )
+}
+```
 
-The [component and navigation reference](docs/components-and-navigation.md) covers state ownership, lifecycle, quirks and platform limits. Ordinary Compose fields and lists still render as Compose. For example, a UIKit confirmation accepts text action metadata, and an iOS menu opens when the user taps its native anchor.
+For UIKit page stacks, toolbars, and guarded Back transitions, see [`CobraNavigationHost` and `CobraSystemBackBridge`](docs/components-and-navigation.md#native-host-execution).
 
-## Cobra UI or Calf?
+## Sample App & Documentation
 
-[Calf](https://github.com/MohamedRejeb/Calf/tree/v1.0.0) is another library for native-looking Compose Multiplatform apps. This table compares Calf 1.0.0 with the `main` branch of Cobra UI after 0.2.2. We read Calf's documentation and source on 28 December 2026.
-
-| | Cobra UI | Calf 1.0.0 |
-| --- | --- | --- |
-| Platforms | Android and iOS | [Android, iOS, desktop and web](https://github.com/MohamedRejeb/Calf/blob/v1.0.0/README.md?plain=1#L5) |
-| Components | Sheets, step sheets, alerts, date and time pickers, menus, buttons and action groups | [More](https://github.com/MohamedRejeb/Calf/blob/v1.0.0/README.md?plain=1#L26): also switches, sliders, toolbars, top bars and tab bars. It also has [file and image pickers, camera, web views and permissions](https://github.com/MohamedRejeb/Calf/blob/v1.0.0/README.md?plain=1#L29). |
-| Native iOS navigation | A [Swift package](docs/components-and-navigation.md#native-host-execution) with SwiftUI tabs and UIKit page stacks, which your iOS app adds | [Apple's navigation controllers](https://github.com/MohamedRejeb/Calf/blob/v1.0.0/docs/navigation.md?plain=1#L26), [set up from Kotlin](https://github.com/MohamedRejeb/Calf/blob/v1.0.0/calf-navigation/src/iosMain/kotlin/com.mohamedrejeb.calf/navigation/internal/IosNavColumn.kt#L56) without Swift, and marked [experimental](https://github.com/MohamedRejeb/Calf/blob/v1.0.0/docs/navigation.md?plain=1#L3-L4) |
-| Foldables, such as the iPhone Duo | A [list beside its detail](docs/components-and-navigation.md#a-list-beside-its-detail) on iPad and iPhone Duo, with the Swift package. Not on Android [yet](https://github.com/nick-cobra/cobra-ui/issues/159). | [Side-by-side layouts and the position of the fold, also on Android](https://github.com/MohamedRejeb/Calf/blob/v1.0.0/docs/iphone-duo.md?plain=1#L12-L22) |
-| Unsaved changes on an iOS page | Back, holding Back and the Back swipe [ask your app](docs/components-and-navigation.md#native-host-execution) | The Back swipe can be [turned off for a page, but the Back button still works](https://github.com/MohamedRejeb/Calf/blob/v1.0.0/docs/navigation.md?plain=1#L314). [`onBack` is not used on iOS](https://github.com/MohamedRejeb/Calf/blob/v1.0.0/docs/navigation.md?plain=1#L434). |
-| Unsaved changes in an iOS sheet | Your app can [keep it open and ask](docs/components-and-navigation.md#step-sheets) | Your app can [keep it open](https://github.com/MohamedRejeb/Calf/blob/v1.0.0/docs/ui/adaptive-bottom-sheet.md?plain=1#L85-L86), and ask at that moment, because iOS [calls the same check when someone swipes](https://github.com/MohamedRejeb/Calf/blob/v1.0.0/calf-ui/src/iosMain/kotlin/com/mohamedrejeb/calf/ui/sheet/BottomSheetManager.kt#L216-L217) |
-
-**Choose Calf** if you need desktop or web, more components, files, camera, web views or permissions, layouts for Android foldables, or native iOS navigation without Swift. **Choose Cobra UI** if you need truly native iOS navigation, built in Swift with SwiftUI tabs and UIKit stacks.
+- **[Sample App (`samples/packaging`)](samples/packaging)** — End-to-end Android and iOS Gallery and Tasks app demonstrating sheets, step flows, pickers, alerts, menus, theming, native tabs, and guarded Back gestures.
+- **[Components & Navigation Guide](docs/components-and-navigation.md)** — Full reference covering state ownership, lifecycle, platform behaviour, and integration details.
+- **[Verification & Releasing](docs/releasing.md)** — Local packaging, ABI snapshot checks, iOS test runner, and release workflow.
 
 ## Contributing
 
-Run the [packaging and ABI checks](docs/releasing.md) on changes to the distribution or public API. Keep examples synthetic and cover the affected platform and the actual transition or dismissal outcome when proposing a behaviour change.
+Contributions are welcome. Please read [CONTRIBUTING.md](CONTRIBUTING.md) and run the [packaging and ABI verification checks](docs/releasing.md) before proposing changes to the public API or distribution.
 
-Cobra UI is made by CobraHQ. [Changelog](CHANGELOG.md) · [MIT licence](LICENSE)
+---
+
+Cobra UI is built by CobraHQ. [Changelog](CHANGELOG.md) · [MIT Licence](LICENSE)

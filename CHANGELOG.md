@@ -16,7 +16,8 @@
 - Give a tab with a badge its number as the accessibility value on iOS 26, where the system gives none. iOS 27 keeps the system's own words (#63).
 - Make `environment` optional in `NativeSheet`, `NativeStepSheet`, `NativeDatePickerSheet` and `NativeTimePickerSheet`. Without it they use the owners and the theme around the call, and follow changes to them. Compile a library that calls these on iOS again: Kotlin/Native does not find the earlier form (#96).
 - Give the iOS date and time pickers the colour of the sheet or step around them. In dark mode they were in a black rectangle. This also holds for an app's own `UIKitView` in an opaque `NativeSheet` or `NativeStepSheet` (#139).
-- Show Cobra UI in the README with pictures from the sample app, say why to choose it, and compare it with Calf 1.0.0 (#105).
+- Show Cobra UI in the README with pictures from the sample app and explain why to choose it (#105).
+- Rewrite the README for clear native UIKit/SwiftUI and Material 3 positioning, 0.2.2-first install steps, a Swift `CobraNavigation` Quick Start snippet, and `CobraListDetailHost` feature table coverage, removing the Calf comparison table (#168).
 - Take a Back swipe over a vertical list that is still bouncing sideways, on an iOS page with `CobraSystemBackBridge` or `CobraChildSystemBackBridge`. The swipe did nothing (#128).
 - Show a list beside its detail on an iPad and an open iPhone Duo with the new Swift `CobraListDetailHost`. The open pages, their text and their scroll position stay when the device folds or the window changes size (#103).
 - Leave the first page of a stack alone with `CobraSystemBackBridge` and `CobraChildSystemBackBridge`. UIKit could draw a Back button there with no page to go back to, and a swipe asked the guard (#103).
