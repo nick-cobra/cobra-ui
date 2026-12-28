@@ -61,6 +61,7 @@ import platform.UIKit.UIViewController
 import platform.UIKit.UIVisualEffectView
 import platform.UIKit.accessibilityLabel
 import platform.UIKit.modalInPresentation
+import platform.UIKit.navigationController
 import platform.UIKit.navigationItem
 import platform.UIKit.presentationController
 import platform.UIKit.sheetPresentationController
@@ -202,8 +203,16 @@ internal fun SheetHost(
         ) {
             val color = if (transparent) Color.Transparent else BottomSheetDefaults.ContainerColor
             // Compose leaves a hole in its drawing for a UIKitView beneath it, such as a picker. This shows there.
-            val view = LocalUIViewController.current.view
-            SideEffect { if (!transparent) view.backgroundColor = color.toUIColor() }
+            val controller = LocalUIViewController.current
+            val hasBar = LocalNativeSheetDismissButton.current
+            SideEffect {
+                if (!transparent) {
+                    val ground = color.toUIColor()
+                    controller.view.backgroundColor = ground
+                    // This root begins below the bar with Close, and there the navigation controller's view shows.
+                    if (hasBar) controller.navigationController?.view?.backgroundColor = ground
+                }
+            }
             Surface(
                 modifier = Modifier.fillMaxSize(),
                 color = color,

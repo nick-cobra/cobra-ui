@@ -2,7 +2,7 @@ import PackagingSample
 import UIKit
 import XCTest
 
-/// Compares the ground of a UIKit view in a sheet with the sheet's own colour beside it, as the window shows them.
+/// Compares the ground of a UIKit view, or of the bar, in a sheet with the sheet's own colour beside it, as the window shows them.
 @MainActor
 final class PickerGroundTests: XCTestCase {
     private var page = UIViewController()
@@ -17,27 +17,35 @@ final class PickerGroundTests: XCTestCase {
 
     func testAnAppsOwnViewHasTheColourOfItsSheet() async throws { try await assertGround(.ownview) }
 
+    func testTheBarWithCloseHasTheColourOfItsSheet() async throws { try await assertGround(.closesheet, inBar: true) }
+
+    func testTheBarOfAStepHasTheColourOfTheStep() async throws { try await assertGround(.datestep, inBar: true) }
+
     func testASheetOfSystemMaterialKeepsItsClearView() async throws {
-        _ = try await mount(.materialsheet, usesCobraTheme: true)
-        for style in [UIUserInterfaceStyle.dark, .light] {
-            try setSystem(style)
-            try await Task.sleep(for: .milliseconds(500))
-            let sheet = try XCTUnwrap(page.presentedViewController)
-            XCTAssertEqual(sheet.view.backgroundColor, .clear)
-            XCTAssertFalse(sheet.view.isOpaque)
+        for place in [PickerGroundPlace.materialsheet, .materialclosesheet] {
+            _ = try await mount(place, usesCobraTheme: true)
+            for style in [UIUserInterfaceStyle.dark, .light] {
+                try setSystem(style)
+                try await Task.sleep(for: .milliseconds(500))
+                let sheet = try XCTUnwrap(page.presentedViewController)
+                XCTAssertEqual(sheet is UINavigationController, place == .materialclosesheet)
+                XCTAssertEqual(sheet.view.backgroundColor, .clear)
+                XCTAssertFalse(sheet.view.isOpaque)
+            }
+            page.dismiss(animated: false)
         }
     }
 
     private func assertGround(
-        _ place: PickerGroundPlace, file: StaticString = #filePath, line: UInt = #line
+        _ place: PickerGroundPlace, inBar: Bool = false, file: StaticString = #filePath, line: UInt = #line
     ) async throws {
         for usesCobraTheme in [true, false] {
             let probe = try await mount(place, usesCobraTheme: usesCobraTheme)
             var seen: [[Int]] = []
             for style in [UIUserInterfaceStyle.dark, .light, .dark] {
                 try setSystem(style)
-                let name = "\(place), \(usesCobraTheme ? "CobraTheme" : "Material"), \(style == .dark ? "dark" : "light")"
-                seen.append(try await ground(of: place, probe, name, file: file, line: line))
+                let name = "\(place)\(inBar ? " bar" : ""), \(usesCobraTheme ? "CobraTheme" : "Material"), \(style == .dark ? "dark" : "light")"
+                seen.append(try await ground(of: place, inBar: inBar, probe, name, file: file, line: line))
             }
             XCTAssertNotEqual(seen[0], seen[1], "The theme has changed", file: file, line: line)
             XCTAssertEqual(seen[0], seen[2], file: file, line: line)
@@ -45,9 +53,9 @@ final class PickerGroundTests: XCTestCase {
         }
     }
 
-    /// Waits until the view's four corners have the colour beside it, and gives that colour. Goes on after a failure, so that each case is seen.
+    /// Waits until the view's four corners, or three points of the bar, have the colour beside it, and gives that colour. Goes on after a failure, so that each case is seen.
     private func ground(
-        of place: PickerGroundPlace, _ probe: PickerGroundProbe, _ name: String, file: StaticString, line: UInt
+        of place: PickerGroundPlace, inBar: Bool, _ probe: PickerGroundProbe, _ name: String, file: StaticString, line: UInt
     ) async throws -> [Int] {
         let deadline = ContinuousClock.now + .seconds(5)
         var found = "no view"
@@ -57,13 +65,18 @@ final class PickerGroundTests: XCTestCase {
         while ContinuousClock.now < deadline {
             try await Task.sleep(for: .milliseconds(100))
             guard let sheet = page.presentedViewController, !sheet.isBeingPresented, let window = page.view.window else { continue }
-            guard let view = place == .ownview ? probe.ownView : picker(in: sheet.view), view.window != nil else { continue }
+            let bar = (sheet as? UINavigationController)?.navigationBar
+            let content = place == .ownview ? probe.ownView : picker(in: sheet.view)
+            guard let view = inBar ? bar : content, view.window != nil else { continue }
             let frame = view.convert(view.bounds, to: window)
             let inside = frame.insetBy(dx: 3, dy: 3)
-            let corners = [inside.minX, inside.maxX - 1].flatMap { x in [inside.minY, inside.maxY - 1].map { CGPoint(x: x, y: $0) } }
+            // The bar has Close on the left, a title in the middle and the round corner of the sheet at the top right.
+            let points = inBar
+                ? [CGPoint(x: frame.maxX - 60, y: inside.minY), CGPoint(x: frame.maxX - 24, y: frame.midY), CGPoint(x: frame.maxX - 24, y: inside.maxY)]
+                : [inside.minX, inside.maxX - 1].flatMap { x in [inside.minY, inside.maxY - 1].map { CGPoint(x: x, y: $0) } }
             let image = image(of: window)
-            around = colour(at: CGPoint(x: frame.minX - 8, y: inside.minY), in: image)
-            let grounds = corners.map { colour(at: $0, in: image) }
+            around = colour(at: inBar ? CGPoint(x: inside.minX, y: frame.maxY + 60) : CGPoint(x: frame.minX - 8, y: inside.minY), in: image)
+            let grounds = points.map { colour(at: $0, in: image) }
             last = image
             found = "ground \(grounds), sheet \(around)"
             let isDark = around.reduce(0, +) < 384

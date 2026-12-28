@@ -1,10 +1,15 @@
 package cobra.sample
 
 import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Text
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
@@ -31,9 +36,9 @@ import kotlinx.datetime.LocalTime
 import platform.UIKit.UIView
 import platform.UIKit.UIViewController
 
-public enum class PickerGroundPlace { DateSheet, TimeSheet, DateStep, TimeStep, OwnView, MaterialSheet }
+public enum class PickerGroundPlace { DateSheet, TimeSheet, DateStep, TimeStep, OwnView, MaterialSheet, CloseSheet, MaterialCloseSheet }
 
-/** Opens one UIKit view in a sheet or step, so that a test can compare its ground with the colour around it. */
+/** Opens one UIKit view in a sheet or step, so that a test can compare its ground, or that of the bar, with the colour around it. */
 public class PickerGroundProbe(private val place: PickerGroundPlace, private val usesCobraTheme: Boolean) {
     /** An app's own view, clear like the pickers. */
     public val ownView: UIView = UIView()
@@ -65,12 +70,28 @@ public class PickerGroundProbe(private val place: PickerGroundPlace, private val
             PickerGroundPlace.OwnView -> NativeSheet({}, environment) { OwnView() }
             PickerGroundPlace.MaterialSheet ->
                 NativeSheet({}, environment, background = NativeSheetBackground.SystemMaterial) { OwnView() }
+            PickerGroundPlace.CloseSheet -> NativeSheet({}, environment, dismissButtonTitle = "Close") { Form() }
+            PickerGroundPlace.MaterialCloseSheet -> NativeSheet(
+                onDismissRequest = {},
+                environment = environment,
+                dismissButtonTitle = "Close",
+                background = NativeSheetBackground.SystemMaterial,
+            ) { OwnView() }
         }
     }
 
     @Composable
     private fun OwnView() {
         Box(Modifier.padding(24.dp)) { UIKitView(factory = { ownView }, modifier = Modifier.size(120.dp)) }
+    }
+
+    @Composable
+    private fun Form() {
+        Column(Modifier.padding(24.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
+            Text("New player", style = MaterialTheme.typography.headlineSmall)
+            OutlinedTextField("", {}, label = { Text("Name") })
+            Button({}) { Text("Save") }
+        }
     }
 
     /** Material's own colours for a sheet are neither black nor white. */
