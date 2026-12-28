@@ -83,7 +83,7 @@ implementation("io.github.nick-cobra:cobra-navigation:0.2.2")
 
 #### **From 0.3.0** (Maven Central)
 
-Starting with `0.3.0`, packages publish directly to Maven Central — `google()` and `mavenCentral()` are all you need:
+These steps work once `0.3.0` is published. From that version, the packages are on Maven Central — `google()` and `mavenCentral()` are all you need. If you come from `0.2.2`, remove its `exclusiveContent` block from `settings.gradle.kts`: with it, Gradle looks for Cobra UI only in the old repository and does not find `0.3.0`.
 
 ```kotlin
 implementation("io.github.nick-cobra:cobra-ui:0.3.0")
@@ -92,10 +92,18 @@ implementation("io.github.nick-cobra:cobra-navigation:0.3.0")
 
 ### Swift (`CobraNavigation`)
 
-Add `https://github.com/nick-cobra/cobra-ui` in Xcode using the **Exact Version** rule set to `0.2.2` (or via `Package.swift`), link the `CobraNavigation` product to your iOS target, and `import CobraNavigation`:
+Add `https://github.com/nick-cobra/cobra-ui` in Xcode using the **Exact Version** rule (or via `Package.swift`), link the `CobraNavigation` product to your iOS target, and `import CobraNavigation`. Use the version that matches your Kotlin packages.
+
+**Current release (`0.2.2`):**
 
 ```swift
 .package(url: "https://github.com/nick-cobra/cobra-ui", exact: "0.2.2")
+```
+
+**From 0.3.0**, once that version is published:
+
+```swift
+.package(url: "https://github.com/nick-cobra/cobra-ui", exact: "0.3.0")
 ```
 
 `CobraNavigation` accepts caller-supplied `UIViewController` instances and works both with Compose Multiplatform roots and in standalone Swift apps.
@@ -131,7 +139,7 @@ Pass `background = NativeSheetBackground.SystemMaterial` to `NativeSheet` or `Na
 
 ### Native iOS Tabs (`CobraNavigation`)
 
-Mount retained `UIViewController` roots (Swift or Compose) inside a native SwiftUI tab shell (`0.2.2+`):
+Mount retained `UIViewController` roots (Swift or Compose) inside a native SwiftUI tab shell:
 
 ```swift
 CobraTabHost(selection: $selection, tabs: [
