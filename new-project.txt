@@ -1,0 +1,41 @@
+New project from kmp.jetbrains.com, 29 December 2026: Android and iOS, Compose UI on both, Kotlin 2.5.0, Gradle 9.9.3.
+
+First run: 7 min 40 s from step 2 to the running iPhone app and the built Android app, with all downloads (iOS build 3 min 52 s).
+That run used local packages numbered 0.3.0. The project was then built again for both platforms with local packages numbered 0.4.0, made by "verify_packaging.py --version 0.4.0" from a copy in which only the version number differs.
+
+Where the steps were not enough: the project has Android minimum 24, Cobra UI needs 26, so the Android build stopped. Step 2 now says so.
+
+The two differences from the README, because 0.4.0 is not published:
++        maven { url = uri("pack4/maven") }
+			isa = XCLocalSwiftPackageReference;
+			relativePath = "cobra-ui-149";
+		};
+/* End XCLocalSwiftPackageReference section */
+
+The other changes are the steps themselves:
+diff --git a/gradle/libs.versions.toml b/gradle/libs.versions.toml
+index 7a3e132..dabd77c 100644
+--- a/gradle/libs.versions.toml
++++ b/gradle/libs.versions.toml
+@@ -2,7 +2,7 @@
+ agp = "9.3.1"
+ android-compileSdk = "37"
+ android-compileSdkMinor = "1"
+-android-minSdk = "24"
++android-minSdk = "26"
+ android-targetSdk = "37"
+ androidx-activity = "1.13.0"
+ androidx-lifecycle = "2.11.1"
+diff --git a/shared/build.gradle.kts b/shared/build.gradle.kts
+index 1414df9..e835b15 100644
+--- a/shared/build.gradle.kts
++++ b/shared/build.gradle.kts
+@@ -46,6 +46,8 @@ kotlin {
+             implementation(libs.compose.uiTooling)
+         }
+         commonMain.dependencies {
++            implementation("io.github.nick-cobra:cobra-ui:0.4.0")
++            implementation("io.github.nick-cobra:cobra-navigation:0.4.0")
+             implementation(libs.compose.runtime)
+             implementation(libs.compose.foundation)
+             implementation(libs.compose.material3)
