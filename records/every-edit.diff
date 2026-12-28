@@ -1,0 +1,15 @@
+--- FullScreenFlowUITests.swift
++++ FullScreenFlowUITests.swift
+@@ -112,9 +112,12 @@
+             }
+             finished.fulfill()
+         }
++        let isForced = name.hasPrefix("push")
++        let early = isForced ? (0..<2).map { _ in (time: ProcessInfo.processInfo.systemUptime, screen: XCUIScreen.main.screenshot()) } : []
+         action()
+         lock.withLock { running = false }
+         wait(for: [finished], timeout: 20)
++        if isForced { shots = early; print("Forced: \(name) keeps \(shots.count)") }
+         for (index, shot) in shots.enumerated() {
+             let attachment = XCTAttachment(screenshot: shot.screen)
+             attachment.name = "\(name)-\(index)"

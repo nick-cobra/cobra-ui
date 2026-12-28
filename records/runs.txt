@@ -1,0 +1,49 @@
+Tested commit: f2ce4f3903c4918afafa5a83b4c20ce901e55e3d
+Test file with the change: samples/packaging/ios/UITests/FullScreenFlowUITests.swift, git blob f47aab58d5d1636c1a03eead2ed6e59eff8918a9
+Test file without it: the same path on main 9e47a9ee32ab0eac4663e0f460638a8197e6cf06, git blob b6eff3f967864f9af76fa9e8a1dbb37fd48444f1
+Library and shared framework in the app: built from 6bc94d8bcc341b0491457b2aa00110b624013e97, where these sources are the same as in the tested commit
+
+testThePageBelowIsNeitherSeenNorReached, iOS 27.0. "Forced" lines come from the temporary edit.
+In the run with all six pushes the temporary edit keeps two screenshots that were taken before the tap on Next. In the others it keeps the first two.
+
+== first push, without the change
+Pushes, from the taps on Next in the log: 1
+Forced: push-1 keeps 2
+FullScreenFlowUITests.swift:117: error: -[PackagingUITests.FullScreenFlowUITests testThePageBelowIsNeitherSeenNorReached] : XCTAssertGreaterThan failed: ("2") is not greater than ("2") - Screens seen during push-1
+Test Case '-[PackagingUITests.FullScreenFlowUITests testThePageBelowIsNeitherSeenNorReached]' failed (26.111 seconds).
+
+== first push, with the change
+Pushes, from the taps on Next in the log: 2
+Forced: push-1 keeps 2
+Test Case '-[PackagingUITests.FullScreenFlowUITests testThePageBelowIsNeitherSeenNorReached]' passed (53.320 seconds).
+
+== all six pushes, with the change
+Pushes, from the taps on Next in the log: 6
+Forced: push-1 keeps 2
+Forced: push-2 keeps 2
+Forced: push-3 keeps 2
+Forced: push-4 keeps 2
+Forced: push-5 keeps 2
+Forced: push-6 keeps 2
+FullScreenFlowUITests.swift:48: error: -[PackagingUITests.FullScreenFlowUITests testThePageBelowIsNeitherSeenNorReached] : XCTAssertTrue failed - A screen shows both steps in a push
+Test Case '-[PackagingUITests.FullScreenFlowUITests testThePageBelowIsNeitherSeenNorReached]' failed (53.212 seconds).
+
+== held swipe, without the change
+Pushes, from the taps on Next in the log: 2
+Forced: held-swipe keeps 2
+FullScreenFlowUITests.swift:117: error: -[PackagingUITests.FullScreenFlowUITests testThePageBelowIsNeitherSeenNorReached] : XCTAssertGreaterThan failed: ("2") is not greater than ("2") - Screens seen during held-swipe
+Test Case '-[PackagingUITests.FullScreenFlowUITests testThePageBelowIsNeitherSeenNorReached]' failed (43.268 seconds).
+
+== held swipe, with the change
+Pushes, from the taps on Next in the log: 2
+Forced: held-swipe keeps 2
+FullScreenFlowUITests.swift:59: error: -[PackagingUITests.FullScreenFlowUITests testThePageBelowIsNeitherSeenNorReached] : XCTAssertGreaterThan failed: ("2") is not greater than ("2") - Screens seen during the held swipe
+Test Case '-[PackagingUITests.FullScreenFlowUITests testThePageBelowIsNeitherSeenNorReached]' failed (64.734 seconds).
+
+== no forced slow moment, with the change
+Pushes, from the taps on Next in the log: 1
+Test Case '-[PackagingUITests.FullScreenFlowUITests testThePageBelowIsNeitherSeenNorReached]' passed (43.343 seconds).
+
+== an earlier run without a forced slow moment, with the change, while other builds kept the computer busy (load average above 200)
+FullScreenFlowUITests.swift:61: error: -[PackagingUITests.FullScreenFlowUITests testThePageBelowIsNeitherSeenNorReached] : XCTAssertGreaterThan failed: ("0.7588455000077374") is not greater than ("0.8") - The swipe is held halfway for a while
+Test Case '-[PackagingUITests.FullScreenFlowUITests testThePageBelowIsNeitherSeenNorReached]' failed (98.375 seconds).
