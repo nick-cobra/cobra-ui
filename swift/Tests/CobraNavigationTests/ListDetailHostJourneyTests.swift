@@ -12,7 +12,7 @@ final class ListDetailHostJourneyTests: XCTestCase {
     private var made: [String: UIViewController] = [:]
     private var bridges: [String: AnyView] = [:]
     private var asked: [CobraNavigationEntryAddress] = []
-    private var answer: ((Bool) -> Void)?
+    private var answer: (@MainActor (Bool) -> Void)?
     private var selections: [String?] = []
     private var host: CobraListDetailHost!
 
@@ -141,6 +141,19 @@ final class ListDetailHostJourneyTests: XCTestCase {
         try await select("a")
     }
 
+    func testAJumpToTheListCountsWhenTheLayoutChangesDuringIt() async throws {
+        try await select("a")
+        try await open("deeper")
+        try await show(narrow: true)
+        let navigation = try XCTUnwrap(made["a"]?.navigationController)
+        navigation.popToRootViewController(animated: true)
+        navigation.view.layoutIfNeeded()
+        setNarrow(false)
+        try await until { self.host.selection == nil && !self.host.navigation.isChanging }
+        XCTAssertNotNil(empty.view.window)
+        try await select("a")
+    }
+
     func testAnAnswerDuringAJumpToTheListOpensNothing() async throws {
         try await select("a")
         try await open("deeper")
@@ -180,6 +193,7 @@ final class ListDetailHostJourneyTests: XCTestCase {
     func testThePageOfAnUnfinishedBackSwipeStaysWhenTheLayoutChanges() async throws {
         let swipe = SwipeDelegate()
         host.navigation.previousDelegate = swipe
+        bridges["a"] = AnyView(CobraChildSystemBackBridge(requestOuterPop: { true }, onAuthorisedBack: {}))
         try await select("a")
         let navigation = try XCTUnwrap(made["a"]?.navigationController)
         // UIKit asks only once which methods its delegate has.
@@ -203,6 +217,7 @@ final class ListDetailHostJourneyTests: XCTestCase {
             XCTAssertEqual(stack, [made["a"]], "goes on: \(goesOn)")
             XCTAssertEqual(visible, "a")
             XCTAssertNotNil(made["a"]?.view.window)
+            XCTAssertNil(made["a"]?.navigationItem.backAction)
             XCTAssertNotNil(list.view.window)
         }
         XCTAssertEqual(selections, ["a"])

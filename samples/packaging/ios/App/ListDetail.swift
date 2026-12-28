@@ -95,7 +95,7 @@ final class ListDetailScene {
 
     private var hasComment: Bool { comments.values.contains { !$0.isEmpty } }
 
-    private func confirmLeaving(_ answer: @escaping (Bool) -> Void) {
+    private func confirmLeaving(_ answer: @escaping @MainActor (Bool) -> Void) {
         guard hasComment else { return answer(true) }
         let question = UIAlertController(
             title: "Discard your comment?", message: "It has not been saved.", preferredStyle: .alert

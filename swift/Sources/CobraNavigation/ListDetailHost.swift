@@ -15,7 +15,7 @@ public final class CobraListDetailHost: NSObject {
 
     private let list: UIViewController
     private let emptyDetail: UIViewController
-    private let mayLeaveDetail: (CobraNavigationEntryAddress, @escaping (Bool) -> Void) -> Void
+    private let mayLeaveDetail: @MainActor (CobraNavigationEntryAddress, @escaping @MainActor (Bool) -> Void) -> Void
     private let onSelectionChange: (CobraNavigationEntry?) -> Void
     private let listColumn = UINavigationController()
     /// Holds the pages in both layouts: beside the list, or with the list at its root.
@@ -38,7 +38,7 @@ public final class CobraListDetailHost: NSObject {
         listEntry: CobraNavigationEntry,
         emptyDetail: UIViewController,
         makeController: @escaping (CobraNavigationEntry) -> UIViewController?,
-        mayLeaveDetail: @escaping (CobraNavigationEntryAddress, @escaping (Bool) -> Void) -> Void = { $1(true) },
+        mayLeaveDetail: @escaping @MainActor (CobraNavigationEntryAddress, @escaping @MainActor (Bool) -> Void) -> Void = { $1(true) },
         onSelectionChange: @escaping (CobraNavigationEntry?) -> Void = { _ in },
         onOutcome: @escaping (CobraNavigationOutcome) -> Void = { _ in }
     ) {
@@ -134,8 +134,6 @@ public final class CobraListDetailHost: NSObject {
     }
 
     private func showListBesidePages() {
-        // Its bridge would take it away only when the detail is on top, and by then UIKit has drawn a Back button.
-        if let detail = pages.viewControllers.dropFirst().first { CobraBackEscape.removeAction(from: detail) }
         navigation.releaseRoot(leaving: emptyDetail)
         listColumn.setViewControllers([list], animated: false)
         splitViewController.setViewController(pages, for: .secondary)

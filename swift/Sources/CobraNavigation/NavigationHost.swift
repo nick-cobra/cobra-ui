@@ -146,9 +146,19 @@ public final class CobraNavigationHost: NSObject, UINavigationControllerDelegate
         if let pending, pending.isUndecided { pages = pending.expected + [pending.source] }
         change()
         let ending = navigation.transitionCoordinator
-        navigation.setViewControllers(stack(showing: pages), animated: false)
+        let native = stack(showing: pages)
+        // Its bridge would take it away only when that page is on top, and by then UIKit has drawn a Back button.
+        if let first = native.first { CobraBackEscape.removeAction(from: first) }
+        navigation.setViewControllers(native, animated: false)
         // This ends a transition that was running, and UIKit may not report the page it led to.
-        guard let interrupted = pending else { return }
+        guard let interrupted = pending else {
+            DispatchQueue.main.async { [weak self] in
+                guard let self, live, pending == nil else { return }
+                lastShown = self.pages.last
+                onPageShown?()
+            }
+            return
+        }
         let settle = { [weak self, weak navigation] in
             guard let self, let navigation, let shown = self.pages.last else { return }
             self.settle(interrupted, shown: shown, navigation: navigation)
