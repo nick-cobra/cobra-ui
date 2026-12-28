@@ -10,6 +10,9 @@ import androidx.compose.ui.Modifier
  * every platform. The host chooses the platform-native menu surface.
  *
  * [id] defaults to [label]. Items with equal labels need their own IDs if their order can change.
+ *
+ * Android draws the [icon] before the label. On iOS the system decides its place: before the label from iOS 26,
+ * and after it on earlier versions.
  */
 data class NativeMenuItem(
     val label: String,
@@ -21,7 +24,35 @@ data class NativeMenuItem(
     val selected: Boolean = false,
     val secondaryLabel: String? = null,
     val testTag: String? = null,
-)
+    val icon: NativeIcon? = null,
+) {
+    @Deprecated("For apps compiled before items had an icon", level = DeprecationLevel.HIDDEN)
+    constructor(
+        label: String,
+        onClick: () -> Unit,
+        id: String = label,
+        dividerBefore: Boolean = false,
+        destructive: Boolean = false,
+        enabled: Boolean = true,
+        selected: Boolean = false,
+        secondaryLabel: String? = null,
+        testTag: String? = null,
+    ) : this(label, onClick, id, dividerBefore, destructive, enabled, selected, secondaryLabel, testTag, null)
+
+    @Deprecated("For apps compiled before items had an icon", level = DeprecationLevel.HIDDEN)
+    fun copy(
+        label: String = this.label,
+        onClick: () -> Unit = this.onClick,
+        id: String = this.id,
+        dividerBefore: Boolean = this.dividerBefore,
+        destructive: Boolean = this.destructive,
+        enabled: Boolean = this.enabled,
+        selected: Boolean = this.selected,
+        secondaryLabel: String? = this.secondaryLabel,
+        testTag: String? = this.testTag,
+    ): NativeMenuItem =
+        NativeMenuItem(label, onClick, id, dividerBefore, destructive, enabled, selected, secondaryLabel, testTag, icon)
+}
 
 /**
  * Resolves an action against the menu state that is current when UIKit invokes it.

@@ -23,9 +23,9 @@ class PackagingMenuState(private val tasks: PackagingTaskState) {
     internal var removalVisible by mutableStateOf(false)
 
     internal fun items() = listOf(
-        NativeMenuItem("Manual", { sort = "Manual" }, id = "sort-manual", selected = sort == "Manual", testTag = "sort-manual"),
-        NativeMenuItem("Title", { sort = "Title" }, id = "sort-title", selected = sort == "Title", testTag = "sort-title"),
-        NativeMenuItem("Rename workspace", {}, id = "rename", enabled = false),
+        NativeMenuItem("Manual", { sort = "Manual" }, id = "sort-manual", selected = sort == "Manual", testTag = "sort-manual", icon = SampleIcons.List),
+        NativeMenuItem("Title", { sort = "Title" }, id = "sort-title", selected = sort == "Title", testTag = "sort-title", icon = SampleIcons.Letters),
+        NativeMenuItem("Rename workspace", {}, id = "rename", enabled = false, icon = SampleIcons.Edit),
         NativeMenuItem(
             "Remove second task",
             { removalVisible = true },
@@ -33,6 +33,7 @@ class PackagingMenuState(private val tasks: PackagingTaskState) {
             dividerBefore = true,
             destructive = true,
             enabled = secondTaskPresent,
+            icon = SampleIcons.Delete,
         ),
     )
 

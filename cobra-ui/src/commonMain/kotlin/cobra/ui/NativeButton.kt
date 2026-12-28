@@ -22,6 +22,7 @@ public enum class NativeButtonRole { Normal, Destructive }
  *   label. A screen reader still reads the label. A button that is both disabled and busy shows as busy.
  * - [busyLabel]: the state a screen reader reads while [busy], such as "Saving". The library supplies no
  *   text of its own.
+ * - [icon]: drawn before the label. While the button is [busy], the progress indicator takes the place of both.
  */
 @Composable
 public expect fun NativeButton(
@@ -33,6 +34,57 @@ public expect fun NativeButton(
     enabled: Boolean = true,
     busy: Boolean = false,
     busyLabel: String? = null,
+    icon: NativeIcon? = null,
+)
+
+@Deprecated("For apps compiled before the button had an icon", level = DeprecationLevel.HIDDEN)
+@Composable
+public expect fun NativeButton(
+    label: String,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    style: NativeButtonStyle = NativeButtonStyle.Standard,
+    role: NativeButtonRole = NativeButtonRole.Normal,
+    enabled: Boolean = true,
+    busy: Boolean = false,
+    busyLabel: String? = null,
+)
+
+/**
+ * A round button with only an [icon], drawn by the platform as [NativeButton] is.
+ *
+ * [contentDescription] is what a screen reader reads. It must not be blank. On iOS the button shows it as text if
+ * the system does not know the symbol of the [icon].
+ *
+ * The other parameters are those of [NativeButton].
+ */
+@Composable
+public fun NativeIconButton(
+    icon: NativeIcon,
+    contentDescription: String,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    style: NativeButtonStyle = NativeButtonStyle.Standard,
+    role: NativeButtonRole = NativeButtonRole.Normal,
+    enabled: Boolean = true,
+    busy: Boolean = false,
+    busyLabel: String? = null,
+) {
+    require(contentDescription.isNotBlank()) { "A button with only an icon needs a contentDescription" }
+    PlatformIconButton(icon, contentDescription, onClick, modifier, style, role, enabled, busy, busyLabel)
+}
+
+@Composable
+internal expect fun PlatformIconButton(
+    icon: NativeIcon,
+    contentDescription: String,
+    onClick: () -> Unit,
+    modifier: Modifier,
+    style: NativeButtonStyle,
+    role: NativeButtonRole,
+    enabled: Boolean,
+    busy: Boolean,
+    busyLabel: String?,
 )
 
 /**
