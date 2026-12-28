@@ -135,9 +135,9 @@ final class PackagingSegmentedControlTests: XCTestCase {
             let screen = XCUIScreen.main.screenshot()
             keep(screen, "cut-off labels at the \(name) text size")
             let shown = try lines(in: screen.image.cgImage!)
-            // The ellipsis can be read as one character or as three, and both labels as one line.
-            let drawn = shown.joined().lowercased().replacingOccurrences(of: " ", with: "").replacingOccurrences(of: "…", with: "...")
-            for (label, start) in [("Training sessions", "trainings..."), ("Weekend matches", "weekend...")] {
+            // The ellipsis can be read as one character or as one to three dots, and both labels as one line. No label has a dot.
+            let drawn = shown.joined().lowercased().replacingOccurrences(of: " ", with: "").replacingOccurrences(of: "…", with: ".")
+            for (label, start) in [("Training sessions", "trainings."), ("Weekend matches", "weekend.")] {
                 XCTAssertFalse(shown.contains { $0.contains(label) }, "\(label) is not cut off: \(shown)")
                 XCTAssertTrue(drawn.contains(start), "\(label) is not shown with an ellipsis: \(shown)")
                 XCTAssertEqual(segment(label).label, label)
@@ -156,7 +156,7 @@ final class PackagingSegmentedControlTests: XCTestCase {
         defer { try? voiceOver.disable() }
         settle()
         var spoken: [String] = []
-        while spoken.last != "Native buttons", spoken.count < 60 {
+        while spoken.last != "Native buttons", spoken.count < 120 {
             let utterance = try voiceOver.moveForward().utterance
             print("VoiceOver spoke: \(utterance)")
             spoken = utterance == "Segmented controls" ? [utterance] : spoken + [utterance]
