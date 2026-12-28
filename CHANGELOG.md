@@ -21,6 +21,7 @@
 - Show a list beside its detail on an iPad and an open iPhone Duo with the new Swift `CobraListDetailHost`. The open pages, their text and their scroll position stay when the device folds or the window changes size (#103).
 - Leave the first page of a stack alone with `CobraSystemBackBridge` and `CobraChildSystemBackBridge`. UIKit could draw a Back button there with no page to go back to, and a swipe asked the guard (#103).
 - Keep Close of an iOS `NativeSheet` disabled for two frames after each tap, also when the sheet replaced another one just before. The wait of the earlier sheet could end it too soon, so that a second tap was reported as well. After any other tap, Close works again one frame earlier than before (#124).
+- Give the bar with Close the colour of its sheet in an opaque iOS `NativeSheet`. With a Material theme it was white above a coloured sheet in light mode, and with `CobraTheme` it was darker than the sheet in dark mode (#163).
 
 ## 0.2.2
 
