@@ -9,6 +9,7 @@ final class ListDetailScene {
     static let launchArgument = "--list-detail"
     /// Adds a button that makes the window narrow and wide again.
     static let widthArgument = "--changes-width"
+    static let longListArgument = "--long-list"
 
     private let identity = CobraNavigationHostIdentity(context: "recipes", mount: UUID().uuidString)
     private let selection = ListDetailSelection()
@@ -40,7 +41,9 @@ final class ListDetailScene {
     }
 
     private func makeList() -> UIViewController {
-        makePage(ListDetailPagesKt.createRecipeList(selection: selection) { [weak self] recipe in
+        makePage(ListDetailPagesKt.createRecipeList(
+            selection: selection, isLong: ProcessInfo.processInfo.arguments.contains(Self.longListArgument)
+        ) { [weak self] recipe in
             self?.host.select(recipe)
         }, title: "Recipes")
     }

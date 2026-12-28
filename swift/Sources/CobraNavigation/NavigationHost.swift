@@ -108,6 +108,11 @@ public final class CobraNavigationHost: NSObject, UINavigationControllerDelegate
         return CobraNavigationEntryAddress(host: identity, entryID: entry.id)
     }
 
+    /// Called after UIKit showed a page, also when it closed several at once, which has no outcome.
+    var onPageShown: (() -> Void)?
+
+    var isChanging: Bool { pending != nil }
+
     /// The entries from the root to the visible one.
     var managedEntries: [CobraNavigationEntry] { pages.compactMap { entries.object(forKey: $0)?.entry } }
 
@@ -280,6 +285,7 @@ public final class CobraNavigationHost: NSObject, UINavigationControllerDelegate
                 admitted.shown = page
                 if !applying { settle(admitted, shown: page, navigation: navigationController) }
             }
+            if pending == nil { onPageShown?() }
         }
         previousDelegate?.navigationController?(navigationController, didShow: viewController, animated: animated)
     }

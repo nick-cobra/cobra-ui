@@ -131,6 +131,39 @@ final class ListDetailHostJourneyTests: XCTestCase {
         XCTAssertTrue(asked.isEmpty, "there was no detail to leave")
     }
 
+    func testClosingSeveralPagesAtOnceClearsTheSelection() async throws {
+        try await select("a")
+        try await open("deeper")
+        try await show(narrow: true)
+        // As the list of earlier screens does, which opens when Back is held.
+        try XCTUnwrap(made["a"]?.navigationController).popToRootViewController(animated: false)
+        try await until { self.selections == ["a", nil] }
+        try await select("a")
+    }
+
+    func testAGuardedPageAboveTheDetailAsksInBothLayouts() async throws {
+        var requests = 0
+        var allows = false
+        bridges["guarded"] = AnyView(CobraChildSystemBackBridge(
+            requestOuterPop: { requests += 1; return allows },
+            onAuthorisedBack: { [unowned self] in execute(.pop(parentID: host.selection!.id)) }
+        ))
+        try await select("a")
+        try await open("guarded")
+        let item = try XCTUnwrap(made["guarded"]).navigationItem
+        for (index, narrow) in [true, false].enumerated() {
+            try await show(narrow: narrow)
+            try await until { item.backAction != nil }
+            UIButton(type: .system, primaryAction: item.backAction).sendActions(for: .primaryActionTriggered)
+            XCTAssertEqual(requests, index + 1)
+            XCTAssertEqual(visible, "guarded")
+        }
+        allows = true
+        UIButton(type: .system, primaryAction: item.backAction).sendActions(for: .primaryActionTriggered)
+        try await until { self.visible == "a" }
+        XCTAssertEqual(requests, 3)
+    }
+
     func testClosingTheDetailInAWideWindowShowsTheEmptyPage() async throws {
         try await select("a")
         execute(.pop(parentID: "list"))
@@ -168,6 +201,34 @@ final class ListDetailHostJourneyTests: XCTestCase {
         XCTAssertEqual(visible, "b", "an old answer cannot answer the new question")
         answer?(true)
         try await until { self.host.selection?.destination == "c" }
+    }
+
+    func testAnAnswerWhileAPageOpensCountsWhenItIsOpen() async throws {
+        try await select("a")
+        host.select("b")
+        let source = try XCTUnwrap(host.navigation.visibleEntry)
+        host.navigation.execute(CobraNavigationRequest(
+            identity: CobraNavigationRequestIdentity(source: source, operationID: "deeper"),
+            operation: .push(CobraNavigationEntry(id: "deeper", destination: "deeper", parentID: source.entryID))
+        ))
+        XCTAssertTrue(host.navigation.isChanging)
+        answer?(true)
+        XCTAssertNil(made["b"])
+        try await until { self.host.selection?.destination == "b" }
+        XCTAssertEqual(stack, [made["b"]])
+        XCTAssertEqual(asked.count, 1)
+    }
+
+    func testAnItemSelectedWhileAPageOpensAsksNothing() async throws {
+        try await select("a")
+        let source = try XCTUnwrap(host.navigation.visibleEntry)
+        host.navigation.execute(CobraNavigationRequest(
+            identity: CobraNavigationRequestIdentity(source: source, operationID: "deeper"),
+            operation: .push(CobraNavigationEntry(id: "deeper", destination: "deeper", parentID: source.entryID))
+        ))
+        host.select("b")
+        XCTAssertTrue(asked.isEmpty)
+        try await until { self.visible == "deeper" }
     }
 
     func testAnAnswerAfterTheDetailHasGoneDoesNothing() async throws {

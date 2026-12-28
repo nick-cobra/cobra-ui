@@ -21,6 +21,8 @@ public final class CobraListDetailHost: NSObject {
     /// Holds the pages in both layouts: beside the list, or with the list at its root.
     private let pages: UINavigationController
     private var question: UUID?
+    /// The item that may open, once no other page is opening or closing.
+    private var allowed: String?
     private var retired = false
 
     /// - Parameters:
@@ -51,8 +53,10 @@ public final class CobraListDetailHost: NSObject {
             onOutcome: { [weak self] outcome in
                 if case .committed = outcome { self?.updateSelection() }
                 onOutcome(outcome)
+                DispatchQueue.main.async { self?.openAllowed() }
             }
         )
+        navigation.onPageShown = { [weak self] in self?.updateSelection() }
         splitViewController.delegate = self
         splitViewController.preferredDisplayMode = .oneBesideSecondary
         splitViewController.preferredSplitBehavior = .tile
@@ -67,15 +71,16 @@ public final class CobraListDetailHost: NSObject {
     /// Opens the detail of an item. Does nothing when that item is already open, while an earlier call still
     /// waits for the answer of `mayLeaveDetail`, or while a page is opening or closing.
     public func select(_ destination: String) {
-        guard !retired, question == nil, selection?.destination != destination,
+        guard !retired, question == nil, !navigation.isChanging, selection?.destination != destination,
               let visible = navigation.visibleEntry else { return }
-        guard let leaving = selection else { return open(destination) }
+        guard selection != nil else { return open(destination) }
         let question = UUID()
         self.question = question
         mayLeaveDetail(visible) { [weak self] allowed in
-            guard let self, self.question == question else { return }
-            self.question = nil
-            if allowed, self.selection == leaving { self.open(destination) }
+            guard let self, self.question == question, self.allowed == nil else { return }
+            guard allowed else { return self.question = nil }
+            self.allowed = destination
+            self.openAllowed()
         }
     }
 
@@ -83,8 +88,19 @@ public final class CobraListDetailHost: NSObject {
     public func retire() {
         guard !retired else { return }
         retired = true
-        question = nil
+        endQuestion()
         navigation.retire()
+    }
+
+    private func openAllowed() {
+        guard let destination = allowed, !navigation.isChanging else { return }
+        endQuestion()
+        open(destination)
+    }
+
+    private func endQuestion() {
+        question = nil
+        allowed = nil
     }
 
     private func open(_ destination: String) {
@@ -102,7 +118,7 @@ public final class CobraListDetailHost: NSObject {
         let selected = navigation.managedEntries.dropFirst().first
         guard selected != selection else { return }
         selection = selected
-        question = nil
+        endQuestion()
         onSelectionChange(selected)
     }
 

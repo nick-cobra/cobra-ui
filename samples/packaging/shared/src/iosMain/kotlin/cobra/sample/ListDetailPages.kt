@@ -41,9 +41,11 @@ class ListDetailSelection {
     var recipe by mutableStateOf<String?>(null)
 }
 
-fun createRecipeList(selection: ListDetailSelection, onSelect: (String) -> Unit): UIViewController = page {
-    LazyColumn(Modifier.fillMaxSize()) {
-        items(recipes) { recipe ->
+/** [isLong] adds recipes, so that a test can scroll the list. */
+fun createRecipeList(selection: ListDetailSelection, isLong: Boolean, onSelect: (String) -> Unit): UIViewController = page {
+    val rows = rememberLazyListState()
+    LazyColumn(Modifier.fillMaxSize().testTag("list from ${rows.firstVisibleItemIndex + 1}"), rows) {
+        items(if (isLong) recipes + (1..40).map { "Soup $it" } else recipes) { recipe ->
             val selected = selection.recipe == recipe
             ListItem(
                 headlineContent = { Text(recipe) },

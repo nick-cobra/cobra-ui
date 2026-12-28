@@ -6,9 +6,9 @@ final class ListDetailUITests: XCTestCase {
 
     override func setUpWithError() throws {
         continueAfterFailure = false
-        try XCTSkipUnless(UIDevice.current.userInterfaceIdiom == .pad, "A narrow screen has no room for two columns")
         app.launchArguments = ["--list-detail", "--changes-width"]
         app.launch()
+        try XCTSkipUnless(app.windows.firstMatch.frame.width > 700, "A narrow screen has no room for two columns")
         assertShown(app.staticTexts["Choose a recipe"])
         assertShown(recipe("Apple cake"))
     }
@@ -20,7 +20,7 @@ final class ListDetailUITests: XCTestCase {
         let field = app.descendants(matching: .any)["comment"].firstMatch
         field.tap()
         field.typeText("More")
-        let place = steps.identifier
+        let place = placeAtRest(steps)
         XCTAssertFalse(place.hasSuffix("step 1"), place)
         take("wide")
         for _ in 1...2 {
@@ -61,6 +61,34 @@ final class ListDetailUITests: XCTestCase {
         assertShown(recipe("Apple cake"))
         changeWidth()
         assertShown(app.staticTexts["Choose a recipe"])
+    }
+
+    func testTheListAndARecipeBelowAnotherPageKeepTheirPlace() {
+        app.terminate()
+        app.launchArguments.append("--long-list")
+        app.launch()
+        let list = app.descendants(matching: .any).matching(NSPredicate(format: "identifier BEGINSWITH 'list from '")).firstMatch
+        assertShown(list)
+        comment()
+        steps.swipeUp()
+        list.swipeUp()
+        let place = placeAtRest(steps)
+        let row = placeAtRest(list)
+        XCTAssertFalse(place.hasSuffix("step 1"), place)
+        XCTAssertNotEqual(row, "list from 1")
+        app.buttons["Earlier versions"].tap()
+        assertShown(app.staticTexts["Third version"])
+        for _ in 1...2 { changeWidth() }
+        XCTAssertEqual(list.identifier, row)
+        back.tap()
+        assertShown(steps)
+        XCTAssertEqual(steps.identifier, place)
+        XCTAssertEqual(app.descendants(matching: .any)["comment"].firstMatch.value as? String, "More")
+        changeWidth()
+        back.tap()
+        answer("Discard")
+        assertShown(list)
+        XCTAssertEqual(list.identifier, row)
     }
 
     func testBackAsksOnceAfterTheWidthChanged() {
@@ -115,6 +143,18 @@ final class ListDetailUITests: XCTestCase {
         assertShown(field)
         field.tap()
         field.typeText("More")
+    }
+
+    /// A swipe moves the rows for a while after the finger has left.
+    private func placeAtRest(_ rows: XCUIElement) -> String {
+        var place = rows.identifier
+        for _ in 1...10 {
+            Thread.sleep(forTimeInterval: 1.5)
+            let next = rows.identifier
+            if next == place { break }
+            place = next
+        }
+        return place
     }
 
     private func changeWidth() {
