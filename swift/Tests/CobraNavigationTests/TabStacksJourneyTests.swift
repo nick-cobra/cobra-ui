@@ -77,11 +77,33 @@ final class TabStacksJourneyTests: XCTestCase {
         XCTAssertEqual(model.made, ["home", "note", "settings", "language"])
     }
 
+    func testAPageClosesWhenItsSaveEndsWhileAnotherTabIsShown() async throws {
+        try await open("note", from: "home")
+        try await select(1, shows: "settings")
+        try stack("note").close()
+        XCTAssertTrue(isShown("settings"))
+        try await select(0, shows: "home")
+        XCTAssertEqual(titles(above: "home"), ["Page home"])
+        try await open("other", from: "home")
+    }
+
     func testNothingMovesOrAsksAfterTheTabsHaveGone() async throws {
         try await open("note", from: "home")
         let home = try pages(of: "home"), note = try stack("note")
         let stacks = try XCTUnwrap(model.pages["note"]?.navigationController)
         model.mayClose = false
+        // Before iOS 26 the swipe starts at the edge, in a recogniser of UIKit's that a test cannot move.
+        if #available(iOS 26, *) {
+            let swipe = try XCTUnwrap(stacks.view.gestureRecognizers?.first {
+                String(describing: type(of: $0)) == "CobraSystemContentPopGate"
+            })
+            let finger = Finger(stacks.view)
+            swipe.touchesBegan([finger], with: UIEvent())
+            finger.x = 350
+            swipe.touchesMoved([finger], with: UIEvent())
+            XCTAssertEqual(model.refused, 1, "the page refused the swipe")
+        }
+        XCTAssertEqual(model.asked, 0, "the finger is still down")
         model.isShown = false
         try await until("the tabs to go") { self.model.pages["note"]?.viewIfLoaded?.window == nil }
         note.open("other")
@@ -180,11 +202,20 @@ final class TabStacksJourneyTests: XCTestCase {
     }
 }
 
+private final class Finger: UITouch {
+    var x: CGFloat = 20
+    private let touched: UIView
+    init(_ touched: UIView) { self.touched = touched }
+    override var view: UIView? { touched }
+    override func location(in view: UIView?) -> CGPoint { CGPoint(x: x, y: 300) }
+}
+
 @MainActor
 private final class TabStacksModel: ObservableObject {
     @Published var isShown = true
     @Published var revision = 0
     var mayClose = true
+    var refused = 0
     var asked = 0
     var made: [String] = []
     var pages: [String: UIViewController] = [:]
@@ -205,7 +236,10 @@ private struct TabStacksFixture: View {
                 model.pages[destination] = page
                 model.stacks[destination] = stack
                 return CobraStackPage(title: "Page \(destination)", controller: page,
-                                      mayClose: { model.mayClose }, askToClose: { model.asked += 1 })
+                                      mayClose: {
+                                          if !model.mayClose { model.refused += 1 }
+                                          return model.mayClose
+                                      }, askToClose: { model.asked += 1 })
             }
         }
     }

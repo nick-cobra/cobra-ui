@@ -971,7 +971,7 @@ has them in `ShortSetup.swift` and `IosApp.kt`.
 - **`stack.open(destination)`** opens a page above the page that got this `stack`. **`stack.close()`** closes that page
   without asking, for "Discard" and after "Save". Both do nothing while the page is not the visible one of its tab, and
   while a page moves, so a second fast tap opens nothing. Call them on the main thread. The first page of a tab does not
-  close.
+  close. A page also closes while another tab is shown, for example when a slow save ends.
 - **`mayClose`** is called before Back closes a page: a tap on Back, holding it, a swipe, or VoiceOver's escape gesture.
   When it returns `false`, the page stays and **`askToClose`** is called once, so that the app shows its question. After
   a swipe that is when the finger has lifted. A swipe that the person takes back asks nothing. Do not ask in `mayClose`
