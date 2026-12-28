@@ -115,7 +115,7 @@ Pass `background = NativeSheetBackground.SystemMaterial` to `NativeSheet` or `Na
 **From 0.4.0.** One Swift file gives an iOS app native tabs, a native page stack in each tab, and a Back that can ask first. After that you work in Kotlin.
 
 1. Create a Compose Multiplatform project with Android and iOS and shared UI, for example at [kmp.jetbrains.com](https://kmp.jetbrains.com).
-2. Add both Cobra UI packages to `commonMain.dependencies` in the shared module, as in [Installation](#installation).
+2. Add both Cobra UI packages to `commonMain.dependencies` in the shared module, as in [Installation](#installation), with version `0.4.0` or later. Set the Android minimum SDK to 26 or higher; a new project can have 24 (`android-minSdk` in `gradle/libs.versions.toml`).
 3. Open the iOS project in Xcode. Choose **File > Add Package Dependencies**, enter `https://github.com/nick-cobra/cobra-ui`, choose **Exact Version** with the version of your Kotlin packages, and add `CobraNavigation` to the app.
 4. In the shared module, add `src/iosMain/kotlin/IosApp.kt`. It makes a page for each destination. Replace the screens with your own later:
 
@@ -124,6 +124,7 @@ Pass `background = NativeSheetBackground.SystemMaterial` to `NativeSheet` or `Na
    import androidx.compose.material3.*
    import androidx.compose.runtime.*
    import androidx.compose.ui.Modifier
+   import androidx.compose.ui.unit.dp
    import cobra.navigation.CobraPage
    import cobra.ui.*
 
@@ -156,7 +157,7 @@ Pass `background = NativeSheetBackground.SystemMaterial` to `NativeSheet` or `Na
        }
 
        private fun screen(content: @Composable ColumnScope.() -> Unit) = createCobraUIContentController {
-           MaterialTheme { Surface { Column(Modifier.fillMaxSize().safeDrawingPadding(), content = content) } }
+           MaterialTheme { Surface { Column(Modifier.fillMaxSize().safeDrawingPadding().padding(16.dp), content = content) } }
        }
    }
    ```
