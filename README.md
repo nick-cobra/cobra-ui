@@ -35,7 +35,7 @@ Write your screens once in Kotlin while sheets, pickers, alerts, menus, navigati
 
 | Package | Distribution | Namespace / Import | Purpose |
 | --- | --- | --- | --- |
-| `cobra-ui` | Kotlin Multiplatform | `cobra.ui` | Native sheets, step sheets, alerts, date/time pickers, menus, theming, buttons, typography, and action groups |
+| `cobra-ui` | Kotlin Multiplatform | `cobra.ui` | Native sheets, step sheets, alerts, date/time pickers, menus, theming, buttons, segmented controls, typography, and action groups |
 | `cobra-navigation` | Kotlin Multiplatform | `cobra.navigation` | Shared navigation contracts, Android Navigation 3 host adapter, and (**From 0.4.0**) list-detail for Android |
 | `CobraNavigation` | Swift Package Manager | `import CobraNavigation` | SwiftUI tabs, UIKit navigation stacks, guarded Back, and split list-detail for iOS |
 
@@ -48,6 +48,7 @@ Write your screens once in Kotlin while sheets, pickers, alerts, menus, navigati
 | [Date & time pickers](docs/components-and-navigation.md#date-and-time-pickers) | Material calendar and time inputs | UIKit calendar and time wheels |
 | [Anchored & overflow menus](docs/components-and-navigation.md#anchored-and-overflow-menus) | Compose Material menu | UIKit `UIMenu` attached to a native anchor |
 | [Buttons](docs/components-and-navigation.md#buttons) | Material 3 button, also with an icon | `UIButton` (Liquid Glass on iOS 26+, filled/tinted earlier), also with an SF Symbol |
+| [Segmented controls](docs/components-and-navigation.md#segmented-controls) (**From 0.4.0**) | Material 3 single-choice segmented buttons | `UISegmentedControl` with labels that follow the text size |
 | [Typography](docs/components-and-navigation.md#typography) | Text styles from the app's `MaterialTheme` | UIKit Dynamic Type styles following text size and Bold Text |
 | [Action groups](docs/components-and-navigation.md#action-groups) | Actions side by side, or stacked when space is tight | Shared adaptive layout |
 | [Navigation](docs/components-and-navigation.md#navigation-contract) | Adapter for the app's Navigation 3 stack | Swift package for SwiftUI tabs, UIKit stacks, toolbars, and guarded Back (plus a Kotlin Navigation 3 adapter for Compose-hosted screens) |

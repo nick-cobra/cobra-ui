@@ -186,7 +186,7 @@ class NativeButtonMeasuringTest {
     }
 }
 
-private data class Asked(
+internal data class Asked(
     var minHeight: Int = 0,
     var maxHeight: Int = 0,
     var maxWidth: Int = 0,
@@ -203,7 +203,7 @@ private data class Asked(
 
 /** Ask for the child's sizes, then lay it out at [widthInPoints]. */
 @Composable
-private fun Asking(asked: Asked, widthInPoints: Int, content: @Composable () -> Unit) {
+internal fun Asking(asked: Asked, widthInPoints: Int, content: @Composable () -> Unit) {
     Layout(content) { measurables, _ ->
         asked.density = density.toDouble()
         val child = measurables.single()

@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Add `NativeSegmentedControl`, a choice of one from two to five options that the platform draws: a `UISegmentedControl` on iOS and Material 3 segmented buttons on Android. The app owns the selection. On iOS the labels follow the text size as far as they fit, and a long press at a large text size shows the full label (#44).
 - Add icons to menu items and buttons. `NativeMenuItem` and `NativeButton` take an `icon`, and the new `NativeIconButton` shows only an icon and requires a spoken label. A `NativeIcon` holds the name of an SF Symbol for iOS and an image for Android; the app chooses both. Code without an icon does not change (#97).
 - Start an iOS app with native tabs, page stacks and a Back that can ask first from one short Swift file, with the new Swift `CobraTabStacks` and `CobraStackPage` and the Kotlin `CobraPage`. A new page then needs only Kotlin. The present navigation API does not change (#149).
 - Show a list beside its detail on an Android tablet and an open foldable with the new Kotlin `CobraListDetailHost` and `CobraListDetail`. The open pages, their saved state and their scroll position stay when the device folds, rotates or starts a new activity. `cobra-navigation` now depends on Material's `adaptive-navigation3` on Android (#159).
