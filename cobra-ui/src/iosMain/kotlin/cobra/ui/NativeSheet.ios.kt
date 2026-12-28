@@ -195,9 +195,13 @@ internal fun SheetHost(
             LocalLifecycleOwner provides current.lifecycleOwner,
             LocalNativeSheetBackground provides sheetBackground,
         ) {
+            val color = if (transparent) Color.Transparent else BottomSheetDefaults.ContainerColor
+            // Compose leaves a hole in its drawing for a UIKitView beneath it, such as a picker. This shows there.
+            val view = LocalUIViewController.current.view
+            SideEffect { if (!transparent) view.backgroundColor = color.toUIColor() }
             Surface(
                 modifier = Modifier.fillMaxSize(),
-                color = if (transparent) Color.Transparent else BottomSheetDefaults.ContainerColor,
+                color = color,
                 contentColor = MaterialTheme.colorScheme.onSurface,
             ) {
                 Box(

@@ -215,7 +215,7 @@ private fun IosButtonPresentation.contentColor(): UIColor? = when (role) {
         if (style == NativeButtonStyle.Prominent) UIColor.whiteColor else UIColor.systemRedColor
 }
 
-private fun Color.toUIColor(): UIColor = with(convert(ColorSpaces.Srgb)) {
+internal fun Color.toUIColor(): UIColor = with(convert(ColorSpaces.Srgb)) {
     UIColor(red = red.toDouble(), green = green.toDouble(), blue = blue.toDouble(), alpha = alpha.toDouble())
 }
 

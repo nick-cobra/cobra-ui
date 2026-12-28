@@ -439,6 +439,20 @@ both fit with their labels on one line, and otherwise the clear action is above 
 other. The date content has no `title` parameter, so on Android it keeps Material's
 "Select date" heading.
 
+### What shows behind the pickers on iOS
+
+On iOS the calendar and the wheels are UIKit views beneath Compose's drawing, and they have no ground of their own.
+Behind them you see the background of the UIKit view that holds the Compose content. An opaque `NativeSheet` or
+`NativeStepSheet` gives that view the colour of the sheet, also when the theme changes. The same holds for a
+`UIKitView` of your own in a sheet or step.
+
+The library does not know the colour in two other places:
+
+- **A page of your own.** There you see the system background, white in light and black in dark. If the page has
+  another colour, set it as the `backgroundColor` of the `view` of the page's `UIViewController`.
+- **A ground that you draw inside a sheet or step**, such as a card. There you see the colour of the sheet, not
+  that of the card. Place a picker directly on the sheet.
+
 ## Anchored and overflow menus
 
 `NativeMenuItem` carries caller-supplied labels, stable unique IDs, current callbacks,
