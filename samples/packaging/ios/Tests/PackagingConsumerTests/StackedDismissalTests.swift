@@ -971,7 +971,7 @@ final class StackedDismissalTests: XCTestCase {
 
 /// Every controller that UIKit is asked to present, also one that it refuses or that leaves at once.
 @MainActor
-private final class PresentationRequests {
+final class PresentationRequests {
     static let shared = PresentationRequests()
     var asked: [UIViewController] = []
     private var isRecording = false

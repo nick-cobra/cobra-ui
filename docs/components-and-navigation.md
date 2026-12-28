@@ -19,10 +19,11 @@ controller. Disposed, replaced, unrelated and repeated callbacks cannot notify
 the caller or release ownership of a newer presentation.
 
 On iOS, `dismissButtonTitle` adds the system Close to the sheet's bar. Each tap
-on Close is a request and calls `onDismissRequest` once. A caller may keep the
-sheet, and Close then works again. A caller that needs time before it closes the
-sheet sets `dismissGuarded` meanwhile, because a second tap would otherwise be
-reported. A swipe that dismisses the sheet is always reported, also after a Close
+on Close is a request and calls `onDismissRequest` once. Close is then disabled
+for about two frames, and works again if the caller has kept the sheet. A caller
+that needs longer before it closes the sheet sets `dismissGuarded` meanwhile,
+because a second tap would otherwise be reported. Close is disabled for as long as
+`dismissGuarded` or `holdDetent` is set. A swipe that dismisses the sheet is always reported, also after a Close
 that the caller did not accept. The sheet has then gone, and the library does not
 present it again.
 The text of `dismissButtonTitle` can change while the sheet is open: only the name
