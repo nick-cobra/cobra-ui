@@ -1,5 +1,6 @@
 """Finite checks for the generated-artifact contract, independent of Gradle caches."""
 import contextlib
+import errno
 import hashlib
 import io
 import json
@@ -342,6 +343,38 @@ class IsolatedBuildTest(unittest.TestCase):
                 self.assertRaisesRegex(OSError, "permission denied"):
             self.verify("--check-contracts")
         self.assertEqual(self.remaining_homes, ["gradle-home-without-cobra-ui"])
+
+    def test_remove_tree_retries_transient_enotempty_and_surfaces_persistent_error(self):
+        with tempfile.TemporaryDirectory() as directory:
+            target = Path(directory) / "home"
+            target.mkdir()
+            calls = 0
+            real_rmtree = verify_packaging.shutil.rmtree
+
+            def flaky_rmtree(path, **kwargs):
+                nonlocal calls
+                calls += 1
+                if calls == 1:
+                    raise OSError(errno.ENOTEMPTY, "Directory not empty", str(path))
+                real_rmtree(path, **kwargs)
+
+            with mock.patch("verify_packaging.shutil.rmtree", side_effect=flaky_rmtree), \
+                    mock.patch("verify_packaging.time.sleep") as sleep:
+                verify_packaging.remove_tree(target, retries=3, delay=0.1)
+            self.assertEqual(calls, 2)
+            self.assertFalse(target.exists())
+            sleep.assert_called_once_with(0.1)
+
+            persistent = Path(directory) / "stuck"
+            persistent.mkdir()
+            with mock.patch(
+                "verify_packaging.shutil.rmtree",
+                side_effect=OSError(errno.ENOTEMPTY, "Directory not empty", str(persistent)),
+            ), mock.patch("verify_packaging.time.sleep") as sleep:
+                with self.assertRaises(OSError) as err:
+                    verify_packaging.remove_tree(persistent, retries=3, delay=0.1)
+            self.assertEqual(err.exception.errno, errno.ENOTEMPTY)
+            self.assertEqual(sleep.call_count, 2)
 
     def test_a_missing_package_has_to_stop_each_build(self):
         for name, family in (

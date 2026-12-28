@@ -2,6 +2,7 @@
 """Build an isolated source copy and a coordinate-only consumer, retaining the proof."""
 
 import argparse
+import errno
 import hashlib
 import json
 import os
@@ -11,6 +12,7 @@ import stat
 import subprocess
 import sys
 import tempfile
+import time
 import urllib.parse
 
 import central_files
@@ -141,8 +143,8 @@ def check_repository(repository, version, android_only=False):
     return {"version": version, "androidOnly": android_only, "modules": modules, "payloads": digests}
 
 
-def remove_tree(path):
-    """Remove a private tree even if copied seed directories or files are read-only."""
+def remove_tree(path, retries=10, delay=0.5):
+    """Remove a private tree, handling read-only modes and transient ENOTEMPTY/EBUSY as a stopped daemon exits."""
     def make_writable(func, target, _exc):
         target_path = Path(target)
         for candidate in (target_path.parent, target_path):
@@ -153,10 +155,19 @@ def remove_tree(path):
                 pass
         func(target)
 
-    if sys.version_info >= (3, 12):
-        shutil.rmtree(path, onexc=make_writable)
-    else:
-        shutil.rmtree(path, onerror=make_writable)
+    for attempt in range(retries):
+        try:
+            if sys.version_info >= (3, 12):
+                shutil.rmtree(path, onexc=make_writable)
+            else:
+                shutil.rmtree(path, onerror=make_writable)
+            return
+        except FileNotFoundError:
+            return
+        except OSError as exc:
+            if exc.errno not in (errno.ENOTEMPTY, errno.EBUSY) or attempt + 1 == retries:
+                raise
+            time.sleep(delay)
 
 
 def main():
