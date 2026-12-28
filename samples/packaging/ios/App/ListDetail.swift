@@ -77,7 +77,9 @@ final class ListDetailScene {
         let page = UIHostingController(rootView: CobraControllerHost(factory: { content })
             // Compose moves its own text field above the keyboard.
             .ignoresSafeArea(.keyboard)
-            .background { if let bridge { bridge.allowsHitTesting(false) } })
+            .background { if let bridge { bridge.allowsHitTesting(false) } }
+            // Also under the bars, where UIKit shows its own colour in the list's column.
+            .background(Color(.systemBackground).ignoresSafeArea()))
         page.title = title
         return page
     }

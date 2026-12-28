@@ -125,7 +125,8 @@ final class ListDetailUITests: XCTestCase {
 
     private func swipeBack() {
         let bar = app.navigationBars.firstMatch.frame
-        let edge = app.coordinate(withNormalizedOffset: .zero).withOffset(CGVector(dx: bar.minX + 2, dy: 500))
+        // On an iPad, a drag from the edge itself changes the size of the window.
+        let edge = app.coordinate(withNormalizedOffset: .zero).withOffset(CGVector(dx: bar.minX + 20, dy: 500))
         edge.press(forDuration: 0.05, thenDragTo: edge.withOffset(CGVector(dx: 300, dy: 0)))
     }
 

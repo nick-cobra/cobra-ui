@@ -863,6 +863,9 @@ detail stay. An open detail stays in front when the window becomes narrow. The k
 On a half-open iPhone Duo, UIKit puts the fold between the two parts. The safe area keeps the content of
 the detail away from it, so let your page respect the safe area.
 
+UIKit gives the list's column a colour of its own in dark mode. Give your list a background that also
+covers the area under the bars.
+
 Android has no such host [yet](https://github.com/nick-cobra/cobra-ui/issues/159).
 
 ## Native tabs and container canvas
