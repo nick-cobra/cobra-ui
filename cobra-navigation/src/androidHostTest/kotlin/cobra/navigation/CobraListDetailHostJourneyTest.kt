@@ -292,6 +292,11 @@ class CobraListDetailHostJourneyTest {
         answer(true, question = 0)
         assertEquals(listOf("recipes", "Recipe 3"), open())
         select(5)
+        // The first answer to this question comes when another detail is open.
+        systemBack(); select(6)
+        answerReachesNothing()
+        assertEquals(listOf("recipes", "Recipe 6"), open())
+        select(5)
         answer(true)
         assertEquals(listOf("recipes", "Recipe 5"), open())
     }
@@ -357,16 +362,20 @@ class CobraListDetailHostJourneyTest {
     }
 
     private fun answerDuring(pages: Int, change: () -> Unit) {
+        val old = compose.runOnIdle { host.selection?.id }
         compose.mainClock.autoAdvance = false
         compose.runOnUiThread(change)
         compose.mainClock.advanceTimeBy(100)
         compose.runOnUiThread {
             assertNull(host.navigation.visibleEntry)
+            host.select(recipe(9))
             questions.single().second(true)
-            assertEquals(pages, stack.size)
+            host.select(recipe(9))
+            assertEquals(pages to old, stack.size to host.selection?.id)
         }
         compose.mainClock.autoAdvance = true
         compose.waitForIdle()
+        assertEquals(1, questions.size)
         assertEquals(listOf("recipes", "Recipe 4"), open())
     }
 

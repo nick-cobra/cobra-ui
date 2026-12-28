@@ -827,9 +827,10 @@ Swift-package tests cover nonanimated mechanics and callback/identity lifetimes.
 
 ### A list beside its detail
 
-**From 0.3.0.** `CobraListDetailHost` shows a list beside the detail of its selected item on an iPad, an open
-iPhone Duo, an Android tablet and an open Android foldable. Where there is room for only one part, it shows the
-list or the detail. There is one host in the Swift package and one [in Kotlin for Android](#a-list-beside-its-detail-on-android).
+**From 0.3.0** on iOS and **from 0.4.0** on Android. `CobraListDetailHost` shows a list beside the detail of its
+selected item on an iPad, an open iPhone Duo, an Android tablet and an open Android foldable. Where there is room for
+only one part, it shows the list or the detail. There is one host in the Swift package and one
+[in Kotlin for Android](#a-list-beside-its-detail-on-android).
 
 #### A list beside its detail on iOS
 
@@ -879,7 +880,7 @@ covers the area under the bars.
 
 #### A list beside its detail on Android
 
-The Kotlin host works on a Navigation 3 stack that your app owns. The first entry is the list, the second is the
+**From 0.4.0.** The Kotlin host works on a Navigation 3 stack that your app owns. The first entry is the list, the second is the
 detail, and later ones are pages above the detail.
 
 ```kotlin
@@ -919,7 +920,7 @@ of `mayLeaveDetail` follows the same rules. These points are different:
 - **Back:** in a wide window, Back on the detail goes to whatever is outside the host. Pages above the detail go back
   one by one in both layouts. Draw your own Back button on the detail while `showsListAndDetail` is false.
 - **Folding, rotating and resizing:** the pages are drawn again in the new layout. State in `rememberSaveable` stays,
-  also the scroll position of `rememberLazyListState`. State in `remember` does not. The keyboard closes.
+  also the scroll position of `rememberLazyListState`. State in `remember` does not. The keyboard may close.
 - **A new activity:** Android can start your activity again, for example after it was in the background. Save the
   stack, as below, and give the new host a new mount. Then the same pages are open again.
 - **Pages above the detail:** open and close them with `recipes.navigation`, an `AndroidNav3NavigationHost`.

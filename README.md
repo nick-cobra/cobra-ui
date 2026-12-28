@@ -36,7 +36,7 @@ Write your screens once in Kotlin while sheets, pickers, alerts, menus, navigati
 | Package | Distribution | Namespace / Import | Purpose |
 | --- | --- | --- | --- |
 | `cobra-ui` | Kotlin Multiplatform | `cobra.ui` | Native sheets, step sheets, alerts, date/time pickers, menus, theming, and (**From 0.3.0**) buttons, typography, and action groups |
-| `cobra-navigation` | Kotlin Multiplatform | `cobra.navigation` | Shared navigation contracts, Android Navigation 3 host adapter, and (**From 0.3.0**) list-detail for Android |
+| `cobra-navigation` | Kotlin Multiplatform | `cobra.navigation` | Shared navigation contracts, Android Navigation 3 host adapter, and (**From 0.4.0**) list-detail for Android |
 | `CobraNavigation` | Swift Package Manager | `import CobraNavigation` | SwiftUI tabs, UIKit navigation stacks, guarded Back, and (**From 0.3.0**) split list-detail for iOS |
 
 ## Components & Navigation
@@ -51,7 +51,7 @@ Write your screens once in Kotlin while sheets, pickers, alerts, menus, navigati
 | [Typography](docs/components-and-navigation.md#typography) (**From 0.3.0**) | Text styles from the app's `MaterialTheme` | UIKit Dynamic Type styles following text size and Bold Text |
 | [Action groups](docs/components-and-navigation.md#action-groups) (**From 0.3.0**) | Actions side by side, or stacked when space is tight | Shared adaptive layout |
 | [Navigation](docs/components-and-navigation.md#navigation-contract) | Adapter for the app's Navigation 3 stack | Swift package for SwiftUI tabs, UIKit stacks, toolbars, and guarded Back (plus a Kotlin Navigation 3 adapter for Compose-hosted screens) |
-| [List and detail](docs/components-and-navigation.md#a-list-beside-its-detail) (**From 0.3.0**) | [`CobraListDetailHost`](docs/components-and-navigation.md#a-list-beside-its-detail-on-android) on tablets and open foldables | [`CobraListDetailHost`](docs/components-and-navigation.md#a-list-beside-its-detail-on-ios) on iPad and open iPhone Duo |
+| [List and detail](docs/components-and-navigation.md#a-list-beside-its-detail) | (**From 0.4.0**) [`CobraListDetailHost`](docs/components-and-navigation.md#a-list-beside-its-detail-on-android) on tablets and open foldables | (**From 0.3.0**) [`CobraListDetailHost`](docs/components-and-navigation.md#a-list-beside-its-detail-on-ios) on iPad and open iPhone Duo |
 
 This page describes `main`; features marked **From X.Y.Z** are not in the current release, 0.2.2.
 

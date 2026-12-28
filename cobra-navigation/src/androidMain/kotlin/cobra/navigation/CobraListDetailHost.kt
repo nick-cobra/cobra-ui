@@ -61,6 +61,7 @@ class CobraListDetailHost<K : NavKey>(
         var last = selection
         changes = scope.launch(start = CoroutineStart.UNDISPATCHED) {
             snapshotFlow { selection }.collect { selected ->
+                if (question?.detail != selected?.id) question = null
                 if (selected != last && navigation.compose.isLive) {
                     last = selected
                     onSelectionChange(selected)
