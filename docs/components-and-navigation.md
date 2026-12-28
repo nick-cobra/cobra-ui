@@ -821,7 +821,7 @@ Swift-package tests cover nonanimated mechanics and callback/identity lifetimes.
 
 ### A list beside its detail
 
-**From 0.4.0** on Android; the current release has it for iOS. `CobraListDetailHost` shows a list beside the detail of its
+Available **from 0.4.0** on Android; the current release has it for iOS. `CobraListDetailHost` shows a list beside the detail of its
 selected item on an iPad, an open iPhone Duo, an Android tablet and an open Android foldable. Where there is room for
 only one part, it shows the list or the detail. There is one host in the Swift package and one
 [in Kotlin for Android](#a-list-beside-its-detail-on-android).
