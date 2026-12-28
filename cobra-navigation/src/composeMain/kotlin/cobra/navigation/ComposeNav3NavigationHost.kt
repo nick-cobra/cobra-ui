@@ -45,6 +45,13 @@ class ComposeNav3NavigationHost<K : NavKey>(
     private var collection: Job? = null
     private val visibleState = MutableStateFlow<NavigationEntryAddress?>(null)
 
+    /** Runs each time a settled page is on screen. Do not change the stack in it at once. */
+    internal var onPageShown: () -> Unit = {}
+
+    /** The entries of the stack, from the root up. Null for a key that the app cannot resolve. */
+    internal val stackEntries: List<NavigationEntry?> get() = backStack.map(resolve)
+    internal val isLive: Boolean get() = live()
+
     /** Settled visibility observed from the actual rendered entry and containing lifecycle. */
     val visibleEntries: StateFlow<NavigationEntryAddress?> = visibleState.asStateFlow()
     private val ownerObserver = LifecycleEventObserver { _, event ->
@@ -145,6 +152,10 @@ class ComposeNav3NavigationHost<K : NavKey>(
             is NavigationOperation.Replace -> operation.entry.takeIf {
                 before.size > 1 && it.parentId == current.parentId && it.id !in usedEntries
             }
+            is NavigationOperation.ReplaceAboveRoot -> operation.entry.takeIf {
+                val root = resolve(before.first())
+                root != null && bound[before.first()] == root && it.parentId == root.id && it.id !in usedEntries
+            }
             is NavigationOperation.Pop -> before.getOrNull(before.lastIndex - 1)?.let(resolve)
                 ?.takeIf { it.id == operation.parentId && current.parentId == it.id }
         }
@@ -164,6 +175,7 @@ class ComposeNav3NavigationHost<K : NavKey>(
         val expected = when (request.operation) {
             is NavigationOperation.Push -> before + targetKey
             is NavigationOperation.Replace -> before.dropLast(1) + targetKey
+            is NavigationOperation.ReplaceAboveRoot -> listOf(before.first(), targetKey)
             is NavigationOperation.Pop -> before.dropLast(1)
         }
         val admitted = Pending(request, expected, target)
@@ -188,6 +200,11 @@ class ComposeNav3NavigationHost<K : NavKey>(
             when (request.operation) {
                 is NavigationOperation.Push -> { bound[targetKey] = target; backStack.add(targetKey) }
                 is NavigationOperation.Replace -> { bound[targetKey] = target; backStack[backStack.lastIndex] = targetKey }
+                is NavigationOperation.ReplaceAboveRoot -> {
+                    bound[targetKey] = target
+                    while (backStack.size > 2) backStack.removeAt(backStack.lastIndex)
+                    if (backStack.size == 2) backStack[1] = targetKey else backStack.add(targetKey)
+                }
                 is NavigationOperation.Pop -> backStack.removeAt(backStack.lastIndex)
             }
             usedEntries.add(target.id)
@@ -221,11 +238,15 @@ class ComposeNav3NavigationHost<K : NavKey>(
      * and must not be used to install a successor over the same retained stack.
      */
     fun entries(content: @Composable (K) -> Unit): List<NavEntry<K>> =
-        backStack.map { entry(it, content) }
+        backStack.map { entry(it, emptyMap(), content) }
 
-    private fun entry(value: K, content: @Composable (K) -> Unit): NavEntry<K> {
+    /** [metadata] gets the position of the page in the stack. */
+    internal fun entries(metadata: (Int) -> Map<String, Any>, content: @Composable (K) -> Unit): List<NavEntry<K>> =
+        backStack.mapIndexed { index, value -> entry(value, metadata(index), content) }
+
+    private fun entry(value: K, metadata: Map<String, Any>, content: @Composable (K) -> Unit): NavEntry<K> {
         val description = requireNotNull(resolve(value)) { "Every key needs an opaque entry" }
-        return NavEntry(value, contentKey = description.id.value) { actual ->
+        return NavEntry(value, contentKey = description.id.value, metadata = metadata) { actual ->
             val lifecycleOwner = LocalLifecycleOwner.current
             DisposableEffect(actual, lifecycleOwner, this) {
                 val observer = LifecycleEventObserver { _, _ -> reconcile() }
@@ -279,6 +300,7 @@ class ComposeNav3NavigationHost<K : NavKey>(
 
     private fun publishVisibility() {
         visibleState.value = if (!applying && pending == null) visibleEntry else null
+        if (visibleState.value != null) onPageShown()
     }
 
     private fun finish(outcome: NavigationOutcome) {

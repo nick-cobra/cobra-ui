@@ -18,7 +18,7 @@ class AndroidNav3NavigationHost<K : NavKey>(
     resolve: (K) -> NavigationEntry?,
     key: (NavigationEntry) -> K,
 ) {
-    private val compose = ComposeNav3NavigationHost(identity, backStack, owner, scope, onOutcome, resolve, key)
+    internal val compose = ComposeNav3NavigationHost(identity, backStack, owner, scope, onOutcome, resolve, key)
     val visibleEntry: NavigationEntryAddress? get() = compose.visibleEntry
     val visibleEntries: StateFlow<NavigationEntryAddress?> get() = compose.visibleEntries
     fun execute(request: NavigationRequest) = compose.execute(request)

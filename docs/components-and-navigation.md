@@ -827,8 +827,13 @@ Swift-package tests cover nonanimated mechanics and callback/identity lifetimes.
 
 ### A list beside its detail
 
-**From 0.3.0.** `CobraListDetailHost` shows a list beside the detail of its selected item on an iPad and an open
-iPhone Duo. Where there is room for only one part, it shows the list or the detail. It needs iOS 16.
+**From 0.3.0.** `CobraListDetailHost` shows a list beside the detail of its selected item on an iPad, an open
+iPhone Duo, an Android tablet and an open Android foldable. Where there is room for only one part, it shows the
+list or the detail. There is one host in the Swift package and one [in Kotlin for Android](#a-list-beside-its-detail-on-android).
+
+#### A list beside its detail on iOS
+
+It needs iOS 16.
 
 ```swift
 let recipes = CobraListDetailHost(
@@ -872,7 +877,72 @@ the detail away from it, so let your page respect the safe area.
 UIKit gives the list's column a colour of its own in dark mode. Give your list a background that also
 covers the area under the bars.
 
-Android has no such host [yet](https://github.com/nick-cobra/cobra-ui/issues/159).
+#### A list beside its detail on Android
+
+The Kotlin host works on a Navigation 3 stack that your app owns. The first entry is the list, the second is the
+detail, and later ones are pages above the detail.
+
+```kotlin
+data class RecipeKey(val entry: NavigationEntry) : NavKey
+val root = NavigationEntry(NavigationEntryId("recipes"), NavigationDestinationKey("Recipes"), parentId = null)
+
+@Composable
+fun Recipes() {
+    val stack = rememberSaveable(saver = recipeStackSaver) { NavBackStack(RecipeKey(root)) }
+    val owner = LocalLifecycleOwner.current
+    val scope = rememberCoroutineScope()
+    val recipes = remember(stack) {
+        CobraListDetailHost(
+            identity = NavigationHostId(NavigationContextId("recipes"), NavigationMountId(UUID.randomUUID().toString())),
+            backStack = stack, owner = owner, scope = scope,
+            resolve = { it.entry }, key = ::RecipeKey,
+            mayLeaveDetail = { visible, answer -> askAboutUnsavedChanges(visible, answer) },
+        )
+    }
+    DisposableEffect(recipes) { onDispose { recipes.retire() } }
+
+    CobraListDetail(recipes, emptyDetail = { ChooseARecipe() }) { key ->
+        when (key.entry.parentId) {
+            null -> RecipeList(marked = recipes.selection?.destination, onTap = recipes::select)
+            root.id -> RecipePage(key.entry, showsBack = !showsListAndDetail)
+            else -> PageAboveTheRecipe(key.entry)
+        }
+    }
+}
+```
+
+`select`, `selection`, `mayLeaveDetail`, `onSelectionChange` and `retire` do the same as on iOS, and the question
+of `mayLeaveDetail` follows the same rules. These points are different:
+
+- **Room for both parts:** a window of 840 dp or wider, which is Material's rule. Many foldables are narrower than
+  that when they are held upright. Give `CobraListDetail` the full width of the window.
+- **Back:** in a wide window, Back on the detail goes to whatever is outside the host. Pages above the detail go back
+  one by one in both layouts. Draw your own Back button on the detail while `showsListAndDetail` is false.
+- **Folding, rotating and resizing:** the pages are drawn again in the new layout. State in `rememberSaveable` stays,
+  also the scroll position of `rememberLazyListState`. State in `remember` does not. The keyboard closes.
+- **A new activity:** Android can start your activity again, for example after it was in the background. Save the
+  stack, as below, and give the new host a new mount. Then the same pages are open again.
+- **Pages above the detail:** open and close them with `recipes.navigation`, an `AndroidNav3NavigationHost`.
+- **The fold:** nothing is drawn under a vertical fold that separates the screen.
+
+A saver for the stack above:
+
+```kotlin
+val recipeStackSaver = listSaver<NavBackStack<RecipeKey>, String>(
+    save = { stack ->
+        stack.flatMap { listOf(it.entry.id.value, it.entry.destination.value, it.entry.parentId?.value.orEmpty()) }
+    },
+    restore = { saved ->
+        NavBackStack(*saved.chunked(3).map { (id, destination, parent) ->
+            RecipeKey(NavigationEntry(NavigationEntryId(id), NavigationDestinationKey(destination),
+                parent.ifEmpty { null }?.let(::NavigationEntryId)))
+        }.toTypedArray())
+    },
+)
+```
+
+`CobraListDetail` keeps the saved state of each page. If you pass your own `entryDecorators`, for example for view
+models, include `rememberSaveableStateHolderNavEntryDecorator()`.
 
 ## Native tabs and container canvas
 

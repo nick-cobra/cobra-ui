@@ -41,6 +41,10 @@ kotlin {
         }
         androidMain.get().dependsOn(composeMain)
         getByName("iosMain").dependsOn(composeMain)
+        androidMain.dependencies {
+            // Its interface is experimental, so none of its types may appear in ours.
+            implementation("org.jetbrains.compose.material3.adaptive:adaptive-navigation3:1.3.0")
+        }
         getByName("androidHostTest").dependencies {
             implementation(kotlin("test-junit"))
             implementation("org.jetbrains.compose.ui:ui-test-junit4:1.13.0")
@@ -48,6 +52,7 @@ kotlin {
             implementation("androidx.activity:activity-compose:1.13.0")
             implementation("org.jetbrains.androidx.lifecycle:lifecycle-viewmodel-navigation3:2.10.0")
             implementation("androidx.test.ext:junit:1.3.0")
+            implementation("androidx.window:window-testing:1.5.0")
             implementation("org.robolectric:robolectric:${rootProject.extra["robolectricVersion"]}")
         }
         commonTest.dependencies { implementation(kotlin("test")) }

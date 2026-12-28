@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+- Show a list beside its detail on an Android tablet and an open foldable with the new Kotlin `CobraListDetailHost` and `CobraListDetail`. The open pages, their saved state and their scroll position stay when the device folds, rotates or starts a new activity. `cobra-navigation` now depends on Material's `adaptive-navigation3` on Android (#159).
+- Add `NavigationOperation.ReplaceAboveRoot`, which replaces every page above the first one with a new page. A `when` over `NavigationOperation` without an `else` needs a branch for it (#159).
+
 ## 0.3.0
 
 ### New

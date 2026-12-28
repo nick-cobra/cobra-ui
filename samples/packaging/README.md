@@ -46,6 +46,13 @@ of the clone:
 The app is in `samples/packaging/androidApp/build/outputs/apk/debug/`. To install it on a running emulator or a
 connected device, use `:androidApp:installDebug` instead.
 
+To see the [list beside its detail](../../docs/components-and-navigation.md#a-list-beside-its-detail-on-android), use a
+tablet or a foldable and start the installed app with:
+
+```sh
+adb shell am start -n cobra.sample/cobra.sample.app.PackagingActivity --ez list-detail true
+```
+
 ### iOS
 
 Open `samples/packaging/ios/PackagingApp.xcodeproj`, select the scheme `PackagingApp` and an iPhone simulator, and press

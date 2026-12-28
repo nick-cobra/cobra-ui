@@ -1,0 +1,378 @@
+package cobra.navigation
+
+import androidx.activity.ComponentActivity
+import androidx.activity.compose.setContent
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListState
+import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.listSaver
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.test.DeviceConfigurationOverride
+import androidx.compose.ui.test.WindowSize
+import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsNotFocused
+import androidx.compose.ui.test.getUnclippedBoundsInRoot
+import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
+import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performTextReplacement
+import androidx.compose.ui.unit.DpSize
+import androidx.compose.ui.unit.dp
+import androidx.lifecycle.LifecycleOwner
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.navigation3.runtime.NavBackStack
+import androidx.navigation3.runtime.NavKey
+import androidx.window.layout.FoldingFeature
+import androidx.window.testing.layout.FoldingFeature
+import androidx.window.testing.layout.TestWindowLayoutInfo
+import androidx.window.testing.layout.WindowLayoutInfoPublisherRule
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.runBlocking
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
+import kotlin.test.assertEquals
+import kotlin.test.assertIs
+import kotlin.test.assertNotNull
+import kotlin.test.assertNull
+import kotlin.test.assertTrue
+
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [36], qualifiers = "w1400dp-h900dp-mdpi")
+class CobraListDetailHostJourneyTest {
+    @get:Rule(order = 0) val fold = WindowLayoutInfoPublisherRule()
+    @get:Rule(order = 1) val compose = createAndroidComposeRule<ComponentActivity>()
+
+    private data class Key(val entry: NavigationEntry) : NavKey
+
+    private val root = NavigationEntry(NavigationEntryId("recipes"), NavigationDestinationKey("recipes"), null)
+    private val width = mutableStateOf(1000.dp)
+    private val outcomes = mutableListOf<NavigationOutcome>()
+    private val selections = mutableListOf<String?>()
+    private val questions = mutableListOf<Pair<NavigationEntryAddress, (Boolean) -> Unit>>()
+    private var asks = false
+    private var mount = 0
+    private lateinit var host: CobraListDetailHost<Key>
+    private lateinit var stack: NavBackStack<Key>
+    private lateinit var list: LazyListState
+    private lateinit var steps: LazyListState
+    private lateinit var owner: LifecycleOwner
+    private lateinit var scope: CoroutineScope
+
+    // As in the guide.
+    private val saver = listSaver<NavBackStack<Key>, String>(
+        save = { keys -> keys.flatMap { listOf(it.entry.id.value, it.entry.destination.value, it.entry.parentId?.value.orEmpty()) } },
+        restore = { saved ->
+            NavBackStack(*saved.chunked(3).map { (id, destination, parent) ->
+                Key(NavigationEntry(NavigationEntryId(id), NavigationDestinationKey(destination),
+                    parent.ifEmpty { null }?.let(::NavigationEntryId)))
+            }.toTypedArray())
+        },
+    )
+
+    private fun makeHost(stack: NavBackStack<Key>) = CobraListDetailHost(
+        identity = NavigationHostId(NavigationContextId("recipes"), NavigationMountId("mount-${++mount}")),
+        backStack = stack, owner = owner, scope = scope, resolve = { it.entry }, key = ::Key,
+        mayLeaveDetail = { visible, answer -> if (asks) questions += visible to answer else answer(true) },
+        onSelectionChange = { selections += it?.destination?.value },
+        onOutcome = outcomes::add,
+    )
+
+    @Composable
+    private fun Recipes() {
+        DeviceConfigurationOverride(DeviceConfigurationOverride.WindowSize(DpSize(width.value, 800.dp))) {
+            stack = rememberSaveable(saver = saver) { NavBackStack(Key(root)) }
+            owner = LocalLifecycleOwner.current
+            scope = rememberCoroutineScope()
+            val mounted = remember { makeHost(stack) }
+            host = mounted
+            DisposableEffect(mounted) { onDispose { mounted.retire() } }
+            CobraListDetail(mounted, emptyDetail = { Text("Choose a recipe", Modifier.fillMaxSize()) }) { key ->
+                when {
+                    key.entry == root -> {
+                        list = rememberLazyListState()
+                        LazyColumn(Modifier.fillMaxSize().testTag("list"), list) {
+                            items(60) { Text("Recipe $it", Modifier.fillMaxWidth().clickable { host.select(recipe(it)) }) }
+                        }
+                    }
+                    key.entry.parentId == root.id -> Column(Modifier.fillMaxSize().testTag("detail")) {
+                        var comment by rememberSaveable { mutableStateOf("") }
+                        steps = rememberLazyListState()
+                        Text("Page of ${key.entry.destination.value}, beside the list: $showsListAndDetail")
+                        OutlinedTextField(comment, { comment = it }, Modifier.testTag("comment"))
+                        LazyColumn(state = steps) { items(60) { Text("Step $it", Modifier.fillMaxWidth()) } }
+                    }
+                    else -> Text("Above: ${key.entry.destination.value}", Modifier.fillMaxSize())
+                }
+            }
+        }
+    }
+
+    private fun recipe(number: Int) = NavigationDestinationKey("Recipe $number")
+    private fun mountAt(dp: Int) { width.value = dp.dp; draw() }
+    /** Android finds the saved state again only for content that is set in the same way. */
+    private fun draw() { compose.runOnUiThread { compose.activity.setContent { Recipes() } }; compose.waitForIdle() }
+    private fun resize(dp: Int) { compose.runOnIdle { width.value = dp.dp }; compose.waitForIdle() }
+    private fun select(number: Int) { compose.runOnIdle { host.select(recipe(number)) }; compose.waitForIdle() }
+    private fun answer(allowed: Boolean, question: Int = questions.lastIndex) {
+        compose.runOnIdle { questions[question].second(allowed) }; compose.waitForIdle()
+    }
+    private fun systemBack() { compose.runOnIdle { compose.activity.onBackPressedDispatcher.onBackPressed() }; compose.waitForIdle() }
+    private fun shows(text: String) = compose.onNodeWithText(text).assertIsDisplayed()
+    private fun isGone(text: String) = compose.onNodeWithText(text).assertDoesNotExist()
+    private fun open() = compose.runOnIdle { stack.map { it.entry.destination.value } }
+    private fun request(operation: NavigationOperation) = NavigationRequest(
+        NavigationRequestIdentity(assertNotNull(host.navigation.visibleEntry), NavigationOperationId("operation-${outcomes.size}")), operation,
+    )
+    private fun push(name: String) {
+        compose.runOnIdle {
+            host.navigation.execute(request(NavigationOperation.Push(
+                NavigationEntry(NavigationEntryId(name), NavigationDestinationKey(name), stack.last().entry.id))))
+        }
+        compose.waitForIdle()
+        shows("Above: $name")
+    }
+
+    @Test fun aWideWindowShowsBothPartsAndANarrowOneShowsOne() {
+        mountAt(840)
+        shows("Recipe 0"); shows("Choose a recipe")
+        select(3)
+        shows("Recipe 0"); shows("Page of Recipe 3, beside the list: true"); isGone("Choose a recipe")
+        resize(839)
+        isGone("Recipe 0"); shows("Page of Recipe 3, beside the list: false")
+        systemBack()
+        shows("Recipe 0"); isGone("Choose a recipe")
+        assertEquals(listOf("Recipe 3", null), selections)
+    }
+
+    @Test fun aVeryWideWindowHasNoThirdPart() {
+        mountAt(1300)
+        select(3)
+        assertEquals(1300.dp, compose.onNodeWithTag("detail").getUnclippedBoundsInRoot().right)
+    }
+
+    @Test fun everythingStaysWhenTheWidthChangesInPlace() {
+        mountAt(1000)
+        val pages = fillIn()
+        for (dp in listOf(500, 1000, 500)) {
+            resize(dp)
+            shows("Above: Versions")
+            assertEquals(pages, compose.runOnIdle { stack.map { it.entry.id } })
+        }
+        checkOnTheWayBack()
+    }
+
+    @Test fun everythingStaysOverANewActivity() {
+        mountAt(500)
+        val pages = fillIn()
+        val before = host
+        compose.activityRule.scenario.recreate()
+        draw()
+        assertTrue(before !== host)
+        shows("Above: Versions")
+        assertEquals(pages, compose.runOnIdle { stack.map { it.entry.id } })
+        assertEquals("Recipe 3", compose.runOnIdle { host.selection?.destination?.value })
+        checkOnTheWayBack()
+    }
+
+    private fun fillIn(): List<NavigationEntryId> {
+        compose.runOnIdle { runBlocking { list.scrollToItem(7, 5) } }
+        select(3)
+        compose.onNodeWithTag("comment").performTextReplacement("Less sugar")
+        compose.runOnIdle { runBlocking { steps.scrollToItem(11, 4) } }
+        push("Versions")
+        return compose.runOnIdle { stack.map { it.entry.id } }
+    }
+
+    /** The window is narrow. */
+    private fun checkOnTheWayBack() {
+        systemBack()
+        shows("Page of Recipe 3, beside the list: false"); shows("Less sugar")
+        compose.runOnIdle { assertEquals(11 to 4, steps.firstVisibleItemIndex to steps.firstVisibleItemScrollOffset) }
+        systemBack()
+        compose.runOnIdle { assertEquals(7 to 5, list.firstVisibleItemIndex to list.firstVisibleItemScrollOffset) }
+        assertEquals(listOf("recipes"), open())
+    }
+
+    @Test fun backBesideTheListClosesOnlyThePagesAboveTheDetail() {
+        mountAt(1000)
+        var outside = 0
+        compose.runOnIdle {
+            compose.activity.onBackPressedDispatcher.addCallback(owner, object : androidx.activity.OnBackPressedCallback(true) {
+                override fun handleOnBackPressed() { outside++ }
+            })
+        }
+        // The host's own handlers must be newer than the one outside, and this also opens the detail in a narrow window.
+        resize(500); select(3); resize(1000)
+        push("One"); push("Two")
+        systemBack()
+        assertEquals(listOf("recipes", "Recipe 3", "One"), open())
+        systemBack()
+        assertEquals(listOf("recipes", "Recipe 3"), open())
+        assertEquals(0, outside)
+        systemBack()
+        assertEquals(listOf("recipes", "Recipe 3"), open())
+        assertEquals(1, outside)
+        shows("Page of Recipe 3, beside the list: true")
+    }
+
+    /** A focused text field would open the keyboard. */
+    @Test fun theDetailGetsNoFocusWhenTheListComesBesideIt() {
+        mountAt(500)
+        select(3)
+        resize(1000)
+        compose.onNodeWithTag("comment").assertIsDisplayed().assertIsNotFocused()
+        select(4)
+        compose.onNodeWithTag("comment").assertIsDisplayed().assertIsNotFocused()
+    }
+
+    @Test fun aRefusedItemLeavesTheOldOneOpen() {
+        asks = true
+        mountAt(1000)
+        select(3)
+        assertEquals(0, questions.size)
+        select(3)
+        assertEquals(0, questions.size)
+        select(4)
+        assertEquals(host.navigation.visibleEntry, questions.single().first)
+        answer(false)
+        answer(true)
+        assertEquals(listOf("recipes", "Recipe 3"), open())
+        select(5)
+        answer(true)
+        answer(true)
+        assertEquals(listOf("recipes", "Recipe 5"), open())
+        assertEquals(listOf<String?>("Recipe 3", "Recipe 5"), selections)
+        shows("Page of Recipe 5, beside the list: true")
+    }
+
+    @Test fun aQuestionIgnoresOtherItemsAndSurvivesAFoldAndBackAboveTheDetail() {
+        asks = true
+        mountAt(1000)
+        select(3); push("One")
+        select(4); select(5)
+        assertEquals(1, questions.size)
+        resize(500)
+        systemBack()
+        assertEquals(listOf("recipes", "Recipe 3"), open())
+        answer(true)
+        assertEquals(listOf("recipes", "Recipe 4"), open())
+        shows("Page of Recipe 4, beside the list: false")
+    }
+
+    @Test fun aQuestionEndsWhenTheDetailCloses() {
+        asks = true
+        mountAt(500)
+        select(3); select(4)
+        systemBack()
+        answer(true)
+        assertEquals(listOf("recipes"), open())
+        select(3)
+        answer(true, question = 0)
+        assertEquals(listOf("recipes", "Recipe 3"), open())
+        select(5)
+        answer(true)
+        assertEquals(listOf("recipes", "Recipe 5"), open())
+    }
+
+    @Test fun aQuestionEndsWithItsHost() {
+        asks = true
+        mountAt(1000)
+        select(3); select(4)
+        compose.runOnIdle { host.retire() }
+        answer(true)
+        select(5)
+        assertEquals(listOf("recipes", "Recipe 3"), open())
+        assertEquals(1, questions.size)
+    }
+
+    @Test fun aQuestionEndsWhenAnotherHostTakesTheStack() {
+        asks = true
+        mountAt(1000)
+        select(3); select(4)
+        val successor = compose.runOnIdle { makeHost(stack) }
+        answer(true)
+        assertEquals(listOf("recipes", "Recipe 3"), open())
+        assertEquals("Recipe 3", compose.runOnIdle { successor.selection?.destination?.value })
+        compose.runOnIdle { successor.retire() }
+    }
+
+    @Test fun anAnswerDuringATransitionCountsWhenItEnds() {
+        asks = true
+        mountAt(500)
+        select(3); select(4)
+        compose.mainClock.autoAdvance = false
+        compose.runOnUiThread {
+            host.navigation.execute(request(NavigationOperation.Push(
+                NavigationEntry(NavigationEntryId("one"), NavigationDestinationKey("One"), stack.last().entry.id))))
+        }
+        compose.mainClock.advanceTimeBy(100)
+        compose.runOnUiThread {
+            assertNull(host.navigation.visibleEntry)
+            questions.single().second(true)
+            assertEquals(3, stack.size)
+        }
+        compose.mainClock.autoAdvance = true
+        compose.waitForIdle()
+        assertEquals(listOf("recipes", "Recipe 4"), open())
+        val push = outcomes.filterIsInstance<NavigationOutcome.Committed>().map { it.visibleEntry.entryId.value }
+        assertTrue("one" in push, "The page above was not reported: $push")
+    }
+
+    @Test fun replacingEverythingAboveTheRootIsOneOperation() {
+        mountAt(500)
+        fun next(id: String, parent: NavigationEntryId?) = NavigationEntry(NavigationEntryId(id), NavigationDestinationKey(id), parent)
+        fun replace(entry: NavigationEntry): NavigationOutcome {
+            outcomes.clear()
+            val request = compose.runOnIdle { request(NavigationOperation.ReplaceAboveRoot(entry)) }
+            compose.runOnIdle { host.navigation.execute(request) }
+            compose.waitForIdle()
+            val last = outcomes.last()
+            if (last is NavigationOutcome.Committed) {
+                assertEquals(listOf(NavigationOutcome.Accepted(request.identity), last), outcomes)
+                assertEquals(last.visibleEntry, request.committedEntry(last))
+            } else assertEquals(1, outcomes.size)
+            return last
+        }
+        assertIs<NavigationOutcome.Committed>(replace(next("A", root.id)))
+        push("One"); push("Two")
+        assertIs<NavigationOutcome.Committed>(replace(next("B", root.id)))
+        assertEquals(listOf("recipes", "B"), open())
+        assertIs<NavigationOutcome.Rejected>(replace(next("A", root.id)))
+        assertIs<NavigationOutcome.Rejected>(replace(next("C", NavigationEntryId("B"))))
+        assertIs<NavigationOutcome.Rejected>(replace(next("D", null)))
+        assertEquals(listOf("recipes", "B"), open())
+    }
+
+    @Test fun aFoldThatSeparatesTheScreenStaysFree() {
+        mountAt(1400)
+        select(3)
+        compose.runOnUiThread {
+            fold.overrideWindowLayoutInfo(TestWindowLayoutInfo(listOf(FoldingFeature(
+                activity = compose.activity, center = 700, size = 80,
+                state = FoldingFeature.State.HALF_OPENED, orientation = FoldingFeature.Orientation.VERTICAL,
+            ))))
+        }
+        compose.waitForIdle()
+        val left = compose.onNodeWithTag("list").getUnclippedBoundsInRoot()
+        val right = compose.onNodeWithTag("detail").getUnclippedBoundsInRoot()
+        assertTrue(left.right <= 660.dp && right.left >= 740.dp, "The list ends at ${left.right}, the detail starts at ${right.left}")
+    }
+}
