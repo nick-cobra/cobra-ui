@@ -17,6 +17,7 @@
 - Make `environment` optional in `NativeSheet`, `NativeStepSheet`, `NativeDatePickerSheet` and `NativeTimePickerSheet`. Without it they use the owners and the theme around the call, and follow changes to them. Compile a library that calls these on iOS again: Kotlin/Native does not find the earlier form (#96).
 - Give the iOS date and time pickers the colour of the sheet or step around them. In dark mode they were in a black rectangle. This also holds for an app's own `UIKitView` in an opaque `NativeSheet` or `NativeStepSheet` (#139).
 - Show Cobra UI in the README with pictures from the sample app, say why to choose it, and compare it with Calf 1.0.0 (#105).
+- Take a Back swipe over a vertical list that is still bouncing sideways, on an iOS page with `CobraSystemBackBridge` or `CobraChildSystemBackBridge`. The swipe did nothing (#128).
 
 ## 0.2.2
 
