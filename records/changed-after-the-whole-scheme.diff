@@ -1,0 +1,91 @@
+The whole scheme and the Android tests ran on commit 6bc94d8bcc341b0491457b2aa00110b624013e97, everything else on commit 89f14eff340ea6520277491c0b8fe44c65168efd.
+All files that differ (git diff --stat):
+
+ AGENTS.md                                                                  |  19 +++++++++++-------
+ CHANGELOG.md                                                               |   1 +
+ README.md                                                                  |  40 ++++++++++++++++++++++++++++++++++---
+ docs/images/android-date-picker.png                                        | Bin 0 -> 100441 bytes
+ docs/images/android-sheet-form.png                                         | Bin 0 -> 113146 bytes
+ docs/images/android-unsaved-changes.png                                    | Bin 0 -> 111440 bytes
+ docs/images/ios-date-picker.png                                            | Bin 0 -> 149905 bytes
+ docs/images/ios-sheet-form.png                                             | Bin 0 -> 66633 bytes
+ docs/images/ios-unsaved-changes.png                                        | Bin 0 -> 98873 bytes
+ samples/packaging/ios/App/GuardedSwipe.swift                               |  32 +++++++++++++++++++++++------
+ samples/packaging/ios/Tests/PackagingConsumerTests/GuardedSwipeTests.swift |  12 +++++++++++
+ 11 files changed, 88 insertions(+), 16 deletions(-)
+
+The source code among them (git diff):
+
+diff --git a/samples/packaging/ios/App/GuardedSwipe.swift b/samples/packaging/ios/App/GuardedSwipe.swift
+index 69bd500..e0611fc 100644
+--- a/samples/packaging/ios/App/GuardedSwipe.swift
++++ b/samples/packaging/ios/App/GuardedSwipe.swift
+@@ -44,12 +44,10 @@ final class GuardedSwipeScene {
+ 
+     /// Counts a tap only after two frames in which no Back gesture and no page change was under way.
+     /// Whatever a drag has queued, such as a release or an exit, is counted by then.
+-    func countTapOnceQuiet(quietFrames: Int = 0) {
+-        guard quietFrames < 2 else { return state.taps += 1 }
+-        DispatchQueue.main.asyncAfter(deadline: .now() + 1 / 60) { [weak self] in
+-            guard let self else { return }
+-            self.countTapOnceQuiet(quietFrames: self.isMoving ? 0 : quietFrames + 1)
+-        }
++    func countTapOnceQuiet(isMoving: (() -> Bool)? = nil) {
++        QuietFrames(isMoving: isMoving ?? { [weak self] in self?.isMoving == true }) { [weak self] in
++            self?.state.taps += 1
++        }.wait()
+     }
+ 
+     /// The navigation view holds UIKit's Back gestures and the gates of the bridges.
+@@ -69,6 +67,28 @@ final class GuardedSwipeScene {
+     }
+ }
+ 
++/// Looks once in each frame of the display and is done after two quiet ones in a row. The display link keeps it until then.
++@MainActor
++private final class QuietFrames: NSObject {
++    private let isMoving: () -> Bool
++    private let done: () -> Void
++    private var quiet = 0
++
++    init(isMoving: @escaping () -> Bool, done: @escaping () -> Void) {
++        self.isMoving = isMoving
++        self.done = done
++    }
++
++    func wait() { CADisplayLink(target: self, selector: #selector(frame(_:))).add(to: .main, forMode: .common) }
++
++    @objc private func frame(_ link: CADisplayLink) {
++        quiet = isMoving() ? 0 : quiet + 1
++        guard quiet == 2 else { return }
++        link.invalidate()
++        done()
++    }
++}
++
+ @MainActor
+ final class GuardedSwipeState: ObservableObject {
+     let bridge = UserDefaults.standard.string(forKey: "bridge")
+diff --git a/samples/packaging/ios/Tests/PackagingConsumerTests/GuardedSwipeTests.swift b/samples/packaging/ios/Tests/PackagingConsumerTests/GuardedSwipeTests.swift
+index e2f82f7..478cb31 100644
+--- a/samples/packaging/ios/Tests/PackagingConsumerTests/GuardedSwipeTests.swift
++++ b/samples/packaging/ios/Tests/PackagingConsumerTests/GuardedSwipeTests.swift
+@@ -38,6 +38,18 @@ final class GuardedSwipeTests: XCTestCase {
+         try await until { scene.state.taps == 1 }
+     }
+ 
++    func testATapIsCountedOnlyAfterTwoQuietFramesInARow() async throws {
++        let scene = try await show()
++        var frames = [true, false, true, false, false], countedEarly = false
++        scene.countTapOnceQuiet {
++            countedEarly = countedEarly || scene.state.taps > 0
++            return frames.isEmpty ? false : frames.removeFirst()
++        }
++        try await until { scene.state.taps == 1 }
++        XCTAssertEqual(frames, [], "Counted before two quiet frames in a row")
++        XCTAssertFalse(countedEarly)
++    }
++
+     /// UIKit changes the state of a gesture only for a real touch.
+     private final class HeldGesture: UIGestureRecognizer {
+         var isHeld = true

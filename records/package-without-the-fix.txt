@@ -1,0 +1,76 @@
+commit eb4e9e8f32914f5f9dbe3895ea24200b5d654e57 with the tests of this change and without its fix
+BackGateTests and ChildBackPassCostJourneyTests, iOS 27.0, then iOS 26.5
+
+Test Case '-[CobraNavigationTests.BackGateTests testADragBelongsToAListOnlyWhileItCanScrollBack]' passed (0.072 seconds).
+Test Case '-[CobraNavigationTests.BackGateTests testADragDoesNotBelongToAListThatCannotTakeIt]' passed (0.003 seconds).
+Test Case '-[CobraNavigationTests.BackGateTests testADragNearTheLeadingEdgeNeverBelongsToAList]' passed (0.006 seconds).
+BackGateTests.swift:111: error: -[CobraNavigationTests.BackGateTests testADragNeverBelongsToAVerticalListThatBouncesSideways] : XCTAssertFalse failed - 1.0 wide, 1.0 from rest, rtl false
+BackGateTests.swift:111: error: -[CobraNavigationTests.BackGateTests testADragNeverBelongsToAVerticalListThatBouncesSideways] : XCTAssertFalse failed - 1.0 wide, 60.0 from rest, rtl false
+BackGateTests.swift:111: error: -[CobraNavigationTests.BackGateTests testADragNeverBelongsToAVerticalListThatBouncesSideways] : XCTAssertFalse failed - 400.0 wide, 1.0 from rest, rtl false
+BackGateTests.swift:111: error: -[CobraNavigationTests.BackGateTests testADragNeverBelongsToAVerticalListThatBouncesSideways] : XCTAssertFalse failed - 400.0 wide, 60.0 from rest, rtl false
+BackGateTests.swift:111: error: -[CobraNavigationTests.BackGateTests testADragNeverBelongsToAVerticalListThatBouncesSideways] : XCTAssertFalse failed - 400.0 wide, -60.0 from rest, rtl true
+BackGateTests.swift:111: error: -[CobraNavigationTests.BackGateTests testADragNeverBelongsToAVerticalListThatBouncesSideways] : XCTAssertFalse failed - 400.0 wide, -1.0 from rest, rtl true
+Test Case '-[CobraNavigationTests.BackGateTests testADragNeverBelongsToAVerticalListThatBouncesSideways]' failed (0.745 seconds).
+Test Case '-[CobraNavigationTests.BackGateTests testAGateDoesNotKeepAPageAlive]' passed (0.087 seconds).
+Test Case '-[CobraNavigationTests.BackGateTests testAListIsFoundInsideAVerticalListWhichAloneNeverTakesTheDrag]' passed (0.003 seconds).
+Test Case '-[CobraNavigationTests.BackGateTests testAPageThatOutlivesItsNavigationControllerIsGuardedAndReturnedInTheNextOne]' passed (0.013 seconds).
+Test Case '-[CobraNavigationTests.BackGateTests testAReplacementHandsNothingOnWithoutANavigationController]' passed (0.005 seconds).
+Test Case '-[CobraNavigationTests.BackGateTests testAReplacementKeepsBackFromUIKitAfterTheConfiguredPageLeft]' passed (0.007 seconds).
+Test Case '-[CobraNavigationTests.BackGateTests testAReplacementKeepsBackFromUIKitOnLowerPagesUntilItIsRetired]' passed (0.006 seconds).
+Test Case '-[CobraNavigationTests.BackGateTests testARetiredReplacementReturnsBackOnEveryPage]' passed (0.006 seconds).
+Test Case '-[CobraNavigationTests.BackGateTests testBlockedGestureIntentAccountsForTravelMomentumAndLayoutDirection]' passed (0.001 seconds).
+Test Case '-[CobraNavigationTests.BackGateTests testBothGatesAskOnlyWhenADragDoesNotBelongToAList]' passed (0.012 seconds).
+Test Case '-[CobraNavigationTests.BackGateTests testExitApprovalCannotPopAnEntryReconfiguredFromInsideThePolicyCallback]' passed (0.010 seconds).
+Test Case '-[CobraNavigationTests.BackGateTests testInstalledActionUsesCurrentCallbacksAndReturnsToTheExactRoot]' passed (0.006 seconds).
+Test Case '-[CobraNavigationTests.BackGateTests testObsoleteActionAndInvalidationCannotPopTheReplacementOwner]' passed (0.006 seconds).
+Test Case '-[CobraNavigationTests.BackGateTests testPermitRequiresTheExactEntryAndCurrentToken]' passed (0.001 seconds).
+Test Case '-[CobraNavigationTests.BackGateTests testQueuedDeferralCannotReleaseAReplacementOrCancelledEntry]' passed (0.002 seconds).
+Test Case '-[CobraNavigationTests.BackGateTests testRecordedDirtyEditorFlicksAtBothPhoneWidths]' passed (0.001 seconds).
+Test Case '-[CobraNavigationTests.BackGateTests testReleaseVelocityDropsMomentumAfterAHoldStopOrReversal]' passed (0.001 seconds).
+Test Case '-[CobraNavigationTests.BackGateTests testRepeatedConfigurationRetainsTheInstalledNativeAction]' passed (0.007 seconds).
+Test Case '-[CobraNavigationTests.BackGateTests testReplacementCancellationCannotOverwriteANewerReentrantDeferredResponse]' passed (0.001 seconds).
+Test Case '-[CobraNavigationTests.BackGateTests testReplacementsKeepBackFromUIKitBelowAPageWithoutABridge]' passed (0.010 seconds).
+Test Case '-[CobraNavigationTests.BackGateTests testRetiringKeepsANewerActionAndRemovesTheOthers]' passed (0.008 seconds).
+Test Case '-[CobraNavigationTests.BackGateTests testRetiringRemovesTheActionFromEveryPage]' passed (0.009 seconds).
+Test Case '-[CobraNavigationTests.BackGateTests testSystemReplacedActionIsReboundOnce]' passed (0.016 seconds).
+Test Case '-[CobraNavigationTests.ChildBackPassCostJourneyTests testFirstInstallWritesItsActionAndRoutesItToOnAuthorisedBack]' passed (0.626 seconds).
+Test Case '-[CobraNavigationTests.ChildBackPassCostJourneyTests testPansInThePageWaitForTheSystemEdgeSwipeAndLayoutPassesAddNothing]' passed (0.272 seconds).
+Test Case '-[CobraNavigationTests.ChildBackPassCostJourneyTests testRecognisersAddedAfterInstallStillAcquireTheGateAndLaterPassesStayIdle]' passed (0.852 seconds).
+Test Case '-[CobraNavigationTests.ChildBackPassCostJourneyTests testRepeatedUpdatePassesOverTheSameOwnerWriteBackActionOnceAndStopRewalkingTheHierarchy]' passed (0.203 seconds).
+
+Test Case '-[CobraNavigationTests.BackGateTests testADragBelongsToAListOnlyWhileItCanScrollBack]' passed (0.227 seconds).
+Test Case '-[CobraNavigationTests.BackGateTests testADragDoesNotBelongToAListThatCannotTakeIt]' passed (0.004 seconds).
+Test Case '-[CobraNavigationTests.BackGateTests testADragNearTheLeadingEdgeNeverBelongsToAList]' passed (0.006 seconds).
+BackGateTests.swift:111: error: -[CobraNavigationTests.BackGateTests testADragNeverBelongsToAVerticalListThatBouncesSideways] : XCTAssertFalse failed - 1.0 wide, 1.0 from rest, rtl false
+BackGateTests.swift:111: error: -[CobraNavigationTests.BackGateTests testADragNeverBelongsToAVerticalListThatBouncesSideways] : XCTAssertFalse failed - 1.0 wide, 60.0 from rest, rtl false
+BackGateTests.swift:111: error: -[CobraNavigationTests.BackGateTests testADragNeverBelongsToAVerticalListThatBouncesSideways] : XCTAssertFalse failed - 400.0 wide, 1.0 from rest, rtl false
+BackGateTests.swift:111: error: -[CobraNavigationTests.BackGateTests testADragNeverBelongsToAVerticalListThatBouncesSideways] : XCTAssertFalse failed - 400.0 wide, 60.0 from rest, rtl false
+BackGateTests.swift:111: error: -[CobraNavigationTests.BackGateTests testADragNeverBelongsToAVerticalListThatBouncesSideways] : XCTAssertFalse failed - 400.0 wide, -60.0 from rest, rtl true
+BackGateTests.swift:111: error: -[CobraNavigationTests.BackGateTests testADragNeverBelongsToAVerticalListThatBouncesSideways] : XCTAssertFalse failed - 400.0 wide, -1.0 from rest, rtl true
+Test Case '-[CobraNavigationTests.BackGateTests testADragNeverBelongsToAVerticalListThatBouncesSideways]' failed (0.648 seconds).
+Test Case '-[CobraNavigationTests.BackGateTests testAGateDoesNotKeepAPageAlive]' passed (0.155 seconds).
+Test Case '-[CobraNavigationTests.BackGateTests testAListIsFoundInsideAVerticalListWhichAloneNeverTakesTheDrag]' passed (0.004 seconds).
+Test Case '-[CobraNavigationTests.BackGateTests testAPageThatOutlivesItsNavigationControllerIsGuardedAndReturnedInTheNextOne]' passed (0.015 seconds).
+Test Case '-[CobraNavigationTests.BackGateTests testAReplacementHandsNothingOnWithoutANavigationController]' passed (0.006 seconds).
+Test Case '-[CobraNavigationTests.BackGateTests testAReplacementKeepsBackFromUIKitAfterTheConfiguredPageLeft]' passed (0.008 seconds).
+Test Case '-[CobraNavigationTests.BackGateTests testAReplacementKeepsBackFromUIKitOnLowerPagesUntilItIsRetired]' passed (0.006 seconds).
+Test Case '-[CobraNavigationTests.BackGateTests testARetiredReplacementReturnsBackOnEveryPage]' passed (0.005 seconds).
+Test Case '-[CobraNavigationTests.BackGateTests testBlockedGestureIntentAccountsForTravelMomentumAndLayoutDirection]' passed (0.001 seconds).
+Test Case '-[CobraNavigationTests.BackGateTests testBothGatesAskOnlyWhenADragDoesNotBelongToAList]' passed (0.012 seconds).
+Test Case '-[CobraNavigationTests.BackGateTests testExitApprovalCannotPopAnEntryReconfiguredFromInsideThePolicyCallback]' passed (0.010 seconds).
+Test Case '-[CobraNavigationTests.BackGateTests testInstalledActionUsesCurrentCallbacksAndReturnsToTheExactRoot]' passed (0.008 seconds).
+Test Case '-[CobraNavigationTests.BackGateTests testObsoleteActionAndInvalidationCannotPopTheReplacementOwner]' passed (0.009 seconds).
+Test Case '-[CobraNavigationTests.BackGateTests testPermitRequiresTheExactEntryAndCurrentToken]' passed (0.002 seconds).
+Test Case '-[CobraNavigationTests.BackGateTests testQueuedDeferralCannotReleaseAReplacementOrCancelledEntry]' passed (0.002 seconds).
+Test Case '-[CobraNavigationTests.BackGateTests testRecordedDirtyEditorFlicksAtBothPhoneWidths]' passed (0.002 seconds).
+Test Case '-[CobraNavigationTests.BackGateTests testReleaseVelocityDropsMomentumAfterAHoldStopOrReversal]' passed (0.002 seconds).
+Test Case '-[CobraNavigationTests.BackGateTests testRepeatedConfigurationRetainsTheInstalledNativeAction]' passed (0.006 seconds).
+Test Case '-[CobraNavigationTests.BackGateTests testReplacementCancellationCannotOverwriteANewerReentrantDeferredResponse]' passed (0.001 seconds).
+Test Case '-[CobraNavigationTests.BackGateTests testReplacementsKeepBackFromUIKitBelowAPageWithoutABridge]' passed (0.011 seconds).
+Test Case '-[CobraNavigationTests.BackGateTests testRetiringKeepsANewerActionAndRemovesTheOthers]' passed (0.006 seconds).
+Test Case '-[CobraNavigationTests.BackGateTests testRetiringRemovesTheActionFromEveryPage]' passed (0.006 seconds).
+Test Case '-[CobraNavigationTests.BackGateTests testSystemReplacedActionIsReboundOnce]' passed (0.006 seconds).
+Test Case '-[CobraNavigationTests.ChildBackPassCostJourneyTests testFirstInstallWritesItsActionAndRoutesItToOnAuthorisedBack]' passed (0.516 seconds).
+Test Case '-[CobraNavigationTests.ChildBackPassCostJourneyTests testPansInThePageWaitForTheSystemEdgeSwipeAndLayoutPassesAddNothing]' passed (0.257 seconds).
+Test Case '-[CobraNavigationTests.ChildBackPassCostJourneyTests testRecognisersAddedAfterInstallStillAcquireTheGateAndLaterPassesStayIdle]' passed (0.802 seconds).
+Test Case '-[CobraNavigationTests.ChildBackPassCostJourneyTests testRepeatedUpdatePassesOverTheSameOwnerWriteBackActionOnceAndStopRewalkingTheHierarchy]' passed (0.196 seconds).

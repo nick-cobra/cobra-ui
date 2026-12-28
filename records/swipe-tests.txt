@@ -1,0 +1,17 @@
+commit 89f14eff340ea6520277491c0b8fe44c65168efd
+GuardedSwipeTests and GuardedSwipeUITests in the sample app, iOS 27.0: 14 passed, 0 failed
+
+Test Case '-[PackagingConsumerTests.GuardedSwipeTests testATapIsCountedOnlyAfterTheGesture]' passed (0.678 seconds).
+Test Case '-[PackagingConsumerTests.GuardedSwipeTests testATapIsCountedOnlyAfterThePageChange]' passed (0.694 seconds).
+Test Case '-[PackagingConsumerTests.GuardedSwipeTests testATapIsCountedOnlyAfterTwoQuietFramesInARow]' passed (0.190 seconds).
+Test Case '-[PackagingUITests.GuardedSwipeUITests testAnEdgeSwipeOverAListLeavesThroughTheChildBridgeOnce]' passed (45.916 seconds).
+Test Case '-[PackagingUITests.GuardedSwipeUITests testNoDragOverARowLeavesWithoutAskingTheChildBridge]' passed (157.847 seconds).
+Test Case '-[PackagingUITests.GuardedSwipeUITests testNoDragOverARowLeavesWithoutAskingTheSystemBridge]' passed (163.638 seconds).
+Test Case '-[PackagingUITests.GuardedSwipeUITests testOneEdgeSwipeOnlyClosesThePanelAndTheNextOneLeaves]' passed (34.559 seconds).
+Test Case '-[PackagingUITests.GuardedSwipeUITests testScrollingARowBackDoesNotAskTheChildBridge]' passed (45.160 seconds).
+Test Case '-[PackagingUITests.GuardedSwipeUITests testScrollingARowBackDoesNotAskTheSystemBridge]' passed (51.759 seconds).
+Test Case '-[PackagingUITests.GuardedSwipeUITests testScrollingARowBackDoesNotLeaveAPageWithoutABridge]' passed (46.700 seconds).
+Test Case '-[PackagingUITests.GuardedSwipeUITests testTheChildBridgeAsksOnceFromTheEdgeAndFromTheMiddle]' passed (103.045 seconds).
+Test Case '-[PackagingUITests.GuardedSwipeUITests testTheChildBridgeStillAsksWhereNothingScrollsBack]' passed (58.375 seconds).
+Test Case '-[PackagingUITests.GuardedSwipeUITests testTheSameDragsWithoutABridgeLeaveAndScrollInTheSamePlaces]' passed (145.495 seconds).
+Test Case '-[PackagingUITests.GuardedSwipeUITests testTheSystemBridgeStillAsksWhereNothingScrollsBack]' passed (83.690 seconds).

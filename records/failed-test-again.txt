@@ -1,0 +1,6 @@
+commit 6bc94d8bcc341b0491457b2aa00110b624013e97
+testThePageBelowIsNeitherSeenNorReached three more times, iOS 27.0: 3 passed, 0 failed
+
+Test Case '-[PackagingUITests.FullScreenFlowUITests testThePageBelowIsNeitherSeenNorReached]' passed (41.372 seconds).
+Test Case '-[PackagingUITests.FullScreenFlowUITests testThePageBelowIsNeitherSeenNorReached]' passed (59.050 seconds).
+Test Case '-[PackagingUITests.FullScreenFlowUITests testThePageBelowIsNeitherSeenNorReached]' passed (47.588 seconds).

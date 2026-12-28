@@ -1,0 +1,17 @@
+GuardedSwipeTests in the sample app, iOS 27.0, one quiet frame is enough
+
+Test Case '-[PackagingConsumerTests.GuardedSwipeTests testATapIsCountedOnlyAfterTheGesture]' passed (0.589 seconds).
+Test Case '-[PackagingConsumerTests.GuardedSwipeTests testATapIsCountedOnlyAfterThePageChange]' passed (0.637 seconds).
+GuardedSwipeTests.swift:49: error: -[PackagingConsumerTests.GuardedSwipeTests testATapIsCountedOnlyAfterTwoQuietFramesInARow] : XCTAssertEqual failed: ("[true, false, false]") is not equal to ("[]") - Counted before two quiet frames in a row
+Test Case '-[PackagingConsumerTests.GuardedSwipeTests testATapIsCountedOnlyAfterTwoQuietFramesInARow]' failed (0.281 seconds).
+Test Case '-[PackagingUITests.GuardedSwipeUITests testAnEdgeSwipeOverAListLeavesThroughTheChildBridgeOnce]' passed (36.846 seconds).
+Test Case '-[PackagingUITests.GuardedSwipeUITests testNoDragOverARowLeavesWithoutAskingTheChildBridge]' passed (142.997 seconds).
+Test Case '-[PackagingUITests.GuardedSwipeUITests testNoDragOverARowLeavesWithoutAskingTheSystemBridge]' passed (181.986 seconds).
+Test Case '-[PackagingUITests.GuardedSwipeUITests testOneEdgeSwipeOnlyClosesThePanelAndTheNextOneLeaves]' passed (31.642 seconds).
+Test Case '-[PackagingUITests.GuardedSwipeUITests testScrollingARowBackDoesNotAskTheChildBridge]' passed (47.309 seconds).
+Test Case '-[PackagingUITests.GuardedSwipeUITests testScrollingARowBackDoesNotAskTheSystemBridge]' passed (39.460 seconds).
+Test Case '-[PackagingUITests.GuardedSwipeUITests testScrollingARowBackDoesNotLeaveAPageWithoutABridge]' passed (43.183 seconds).
+Test Case '-[PackagingUITests.GuardedSwipeUITests testTheChildBridgeAsksOnceFromTheEdgeAndFromTheMiddle]' passed (84.941 seconds).
+Test Case '-[PackagingUITests.GuardedSwipeUITests testTheChildBridgeStillAsksWhereNothingScrollsBack]' passed (59.270 seconds).
+Test Case '-[PackagingUITests.GuardedSwipeUITests testTheSameDragsWithoutABridgeLeaveAndScrollInTheSamePlaces]' passed (158.997 seconds).
+Test Case '-[PackagingUITests.GuardedSwipeUITests testTheSystemBridgeStillAsksWhereNothingScrollsBack]' passed (59.756 seconds).
