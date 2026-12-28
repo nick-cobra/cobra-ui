@@ -8,6 +8,8 @@ import androidx.compose.material3.adaptive.navigation.BackNavigationBehavior
 import androidx.compose.material3.adaptive.navigation3.ListDetailSceneStrategy
 import androidx.compose.material3.adaptive.navigation3.rememberListDetailSceneStrategy
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.RememberObserver
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.navigation3.runtime.NavEntryDecorator
 import androidx.navigation3.runtime.NavKey
@@ -34,8 +36,11 @@ fun <K : NavKey> CobraListDetail(
     content: @Composable (K) -> Unit,
 ) {
     val directive = calculatePaneScaffoldDirective(currentWindowAdaptiveInfoV2()).withoutAutoFocus()
+    val wide = directive.maxHorizontalPartitions > 1
     // Before the pages are drawn, so that they never show a Back button for the other layout.
-    host.showsListAndDetail = directive.maxHorizontalPartitions > 1
+    val layout = remember(host) { CobraListDetailLayoutMount(host) }
+    layout.wide = wide
+    host.updateLayout(layout, wide)
     val entries = host.navigation.compose.entries(
         metadata = { index ->
             if (index == 0) ListDetailSceneStrategy.listPane { emptyDetail() } else ListDetailSceneStrategy.detailPane()
@@ -62,3 +67,10 @@ private fun PaneScaffoldDirective.withoutAutoFocus() = PaneScaffoldDirective(
     maxHorizontalPartitions, horizontalPartitionSpacerSize, maxVerticalPartitions, verticalPartitionSpacerSize,
     defaultPanePreferredWidth, defaultPanePreferredHeight, excludedBounds, shouldAutoFocusCurrentDestination = false,
 )
+
+private class CobraListDetailLayoutMount(private val host: CobraListDetailHost<*>) : RememberObserver {
+    var wide: Boolean = false
+    override fun onRemembered() { host.ensureLayout(this, wide) }
+    override fun onForgotten() { host.clearLayout(this) }
+    override fun onAbandoned() { host.clearLayout(this) }
+}

@@ -198,9 +198,44 @@ class ComposeNav3NavigationHost<K : NavKey>(
             }
             admitted.accepted = true
             onOutcome(NavigationOutcome.Accepted(request.identity))
-            if (!active() || pending !== admitted || !same(before, backStack) || resolve(source) != current ||
-                !keepsParent() || !same(before, backStack) || !active()
-            ) {
+            var targetValid = true
+            val validBeforeTarget =
+                active() && pending === admitted && same(before, backStack) &&
+                resolve(source) == current &&
+                active() && pending === admitted && same(before, backStack) &&
+                keepsParent() &&
+                active() && pending === admitted && same(before, backStack)
+            if (validBeforeTarget && request.operation !is NavigationOperation.Pop) {
+                val stackObjects = mutableSetOf<Any>()
+                Snapshot.observe(readObserver = { stackObjects += it }) { backStack.size }
+                val structuralCursor = backStack.iterator()
+                var stackMutated = false
+                val globalWrite = Snapshot.registerGlobalWriteObserver { if (it in stackObjects) stackMutated = true }
+                val applyWrite = Snapshot.registerApplyObserver { changed, _ ->
+                    if (changed.any { it in stackObjects }) stackMutated = true
+                }
+                val resolvedTarget = try {
+                    Snapshot.observe(writeObserver = { if (it in stackObjects) stackMutated = true }) {
+                        resolve(targetKey)
+                    }
+                } finally {
+                    globalWrite.dispose()
+                    applyWrite.dispose()
+                }
+                if (!stackMutated && structuralCursor.hasNext()) {
+                    try {
+                        structuralCursor.next()
+                    } catch (_: ConcurrentModificationException) {
+                        stackMutated = true
+                    }
+                }
+                targetValid = !stackMutated && resolvedTarget == target
+            }
+            val validAfterAccepted =
+                validBeforeTarget && targetValid &&
+                active() && pending === admitted && same(before, backStack)
+            if (!validAfterAccepted) {
+                applying = false
                 if (pending === admitted) finish(NavigationOutcome.Cancelled(request.identity))
                 return
             }
