@@ -142,8 +142,8 @@ public final class CobraNavigationHost: NSObject, UINavigationControllerDelegate
     private func rearrange(_ change: () -> Void) {
         guard live, let navigation = navigationController else { return }
         var pages = pages
-        // Nobody knows yet whether an unfinished Back swipe goes back, so its page stays.
-        if let pending, pending.isNative { pages.append(pending.source) }
+        // UIKit's stack is not reliable while it ends a swipe.
+        if let pending, pending.isUndecided { pages = pending.expected + [pending.source] }
         change()
         let ending = navigation.transitionCoordinator
         navigation.setViewControllers(stack(showing: pages), animated: false)
@@ -153,8 +153,8 @@ public final class CobraNavigationHost: NSObject, UINavigationControllerDelegate
             guard let self, let navigation, let shown = self.pages.last else { return }
             self.settle(interrupted, shown: shown, navigation: navigation)
         }
-        // While a swipe ends, UIKit still changes the stack.
-        let waits = interrupted.isNative && ending?.animate(alongsideTransition: nil) { _ in
+        // Until the transition has ended, UIKit may still change the stack.
+        let waits = interrupted.isUndecided && ending?.animate(alongsideTransition: nil) { _ in
             DispatchQueue.main.async(execute: settle)
         } == true
         if !waits { DispatchQueue.main.async(execute: settle) }
@@ -279,8 +279,13 @@ public final class CobraNavigationHost: NSObject, UINavigationControllerDelegate
                     operationID: UUID().uuidString
                 ), operation: .pop(parentID: parent.id)
             )
-            pending = Pending(request: request, source: source, target: page, expected: pages)
-            pending?.isNative = true
+            let admitted = Pending(request: request, source: source, target: page, expected: pages)
+            pending = admitted
+            if let swipe = navigationController.transitionCoordinator, swipe.initiallyInteractive {
+                admitted.isUndecided = true
+                // Later, because UIKit also ends a swipe right before it changes the layout.
+                swipe.notifyWhenInteractionChanges { _ in DispatchQueue.main.async { admitted.isUndecided = false } }
+            }
             onOutcome(.accepted(request.identity))
         }
         previousDelegate?.navigationController?(navigationController, willShow: viewController, animated: animated)
@@ -345,8 +350,8 @@ public final class CobraNavigationHost: NSObject, UINavigationControllerDelegate
     }
 
     private final class Pending {
-        /// UIKit started it, for the Back button or a swipe.
-        var isNative = false
+        /// A Back swipe whose finger is still down. Its page stays when the layout changes.
+        var isUndecided = false
         let request: CobraNavigationRequest
         let source: UIViewController
         let target: UIViewController

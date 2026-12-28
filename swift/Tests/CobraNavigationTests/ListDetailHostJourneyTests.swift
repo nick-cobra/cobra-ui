@@ -192,6 +192,10 @@ final class ListDetailHostJourneyTests: XCTestCase {
             navigation.view.layoutIfNeeded()
             XCTAssertEqual(navigation.transitionCoordinator?.isInteractive, true)
             setNarrow(false)
+            for narrow in [true, false] {
+                try await Task.sleep(nanoseconds: 30_000_000)
+                setNarrow(narrow)
+            }
             if goesOn { swipe.interaction.finish() } else { swipe.interaction.cancel() }
             swipe.isOn = false
             try await until { !self.split.isCollapsed && !self.host.navigation.isChanging }
@@ -203,6 +207,32 @@ final class ListDetailHostJourneyTests: XCTestCase {
         }
         XCTAssertEqual(selections, ["a"])
         try await select("b", asking: true)
+    }
+
+    func testBackCountsWhenTheLayoutChangesDuringItsAnimation() async throws {
+        let swipe = SwipeDelegate()
+        host.navigation.previousDelegate = swipe
+        for isSwipe in [false, true] {
+            try await select("a")
+            let navigation = try XCTUnwrap(made["a"]?.navigationController)
+            navigation.delegate = nil
+            navigation.delegate = host.navigation
+            try await show(narrow: true)
+            swipe.isOn = isSwipe
+            navigation.popViewController(animated: true)
+            navigation.view.layoutIfNeeded()
+            if isSwipe { swipe.interaction.finish() }
+            try await Task.sleep(nanoseconds: 50_000_000)
+            XCTAssertNotNil(navigation.transitionCoordinator, "the page is still moving")
+            setNarrow(false)
+            swipe.isOn = false
+            try await until { !self.split.isCollapsed && !self.host.navigation.isChanging }
+            try await Task.sleep(nanoseconds: 300_000_000)
+            XCTAssertNil(host.selection, "swipe: \(isSwipe)")
+            XCTAssertEqual(navigation.viewControllers, [empty])
+            XCTAssertNotNil(empty.view.window)
+            XCTAssertNotNil(list.view.window)
+        }
     }
 
     func testAGuardedPageAboveTheDetailAsksInBothLayouts() async throws {
