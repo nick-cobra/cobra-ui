@@ -7,7 +7,7 @@
 
 **Native iOS (UIKit/SwiftUI) and Android (Material 3) UI components and navigation for Compose Multiplatform.**
 
-Write your screens once in Kotlin while sheets, pickers, alerts, menus, buttons, and navigation run on real platform controls — UIKit and SwiftUI (including iOS 26+ Liquid Glass) on iOS, and Material 3 on Android.
+Write your screens once in Kotlin while sheets, pickers, alerts, menus, navigation, and (**From 0.3.0**) native buttons run on real platform controls — UIKit and SwiftUI (including iOS 26+ Liquid Glass) on iOS, and Material 3 on Android.
 
 <p align="center">
   <b>iPhone</b><br>
@@ -26,7 +26,7 @@ Write your screens once in Kotlin while sheets, pickers, alerts, menus, buttons,
 
 ## Why Cobra UI
 
-- **Real platform controls, not skin-deep mimics** — Sheets, alerts, pickers, menus, and buttons delegate to UIKit on iOS (with iOS 26+ Liquid Glass) and Material 3 on Android.
+- **Real platform controls, not skin-deep mimics** — Sheets, alerts, pickers, menus, and (**From 0.3.0**) buttons delegate to UIKit on iOS (with iOS 26+ Liquid Glass) and Material 3 on Android.
 - **Swift-first iOS navigation** — `CobraNavigation` is a native Swift package built on SwiftUI `TabView` and `UINavigationController`, so iOS teams can read, debug, and mix Swift and Compose screens incrementally.
 - **Guarded transitions and draft safety** — Intercept Back buttons, Back history long-presses, interactive swipe-back gestures, and sheet dismissals before losing unsaved work.
 - **Modular by design** — Adopt UI components, Kotlin navigation contracts, and the Swift iOS navigation host independently.
@@ -35,9 +35,9 @@ Write your screens once in Kotlin while sheets, pickers, alerts, menus, buttons,
 
 | Package | Distribution | Namespace / Import | Purpose |
 | --- | --- | --- | --- |
-| `cobra-ui` | Kotlin Multiplatform | `cobra.ui` | Native sheets, step sheets, alerts, date/time pickers, menus, theming, buttons, and action groups |
+| `cobra-ui` | Kotlin Multiplatform | `cobra.ui` | Native sheets, step sheets, alerts, date/time pickers, menus, theming, and (**From 0.3.0**) buttons, typography, and action groups |
 | `cobra-navigation` | Kotlin Multiplatform | `cobra.navigation` | Shared navigation contracts and Android Navigation 3 host adapter |
-| `CobraNavigation` | Swift Package Manager | `import CobraNavigation` | SwiftUI tabs, UIKit navigation stacks, split list-detail, and guarded Back for iOS |
+| `CobraNavigation` | Swift Package Manager | `import CobraNavigation` | SwiftUI tabs, UIKit navigation stacks, guarded Back, and (**From 0.3.0**) split list-detail for iOS |
 
 ## Components & Navigation
 
@@ -104,7 +104,7 @@ Add `https://github.com/nick-cobra/cobra-ui` in Xcode using the **Exact Version*
 
 ### Native UI (`cobra.ui`)
 
-*Omitting `environment` requires **0.3.0**. For `0.2.2`, pass `environment` explicitly as shown in the [v0.2.2 README](https://github.com/nick-cobra/cobra-ui/blob/v0.2.2/README.md#quick-start).*
+**From 0.3.0:** omitting `environment` uses the surrounding presentation environment by default. For `0.2.2`, pass `environment` explicitly as shown in the [v0.2.2 README](https://github.com/nick-cobra/cobra-ui/blob/v0.2.2/README.md#quick-start).
 
 ```kotlin
 CobraTheme {
