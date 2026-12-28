@@ -1,6 +1,27 @@
 # Cobra UI
 
-A toolkit from CobraHQ for building Android and iOS apps with Compose Multiplatform. Add sheets, dialogs, pickers, menus, buttons and screen navigation to your app.
+**Native sheets, pickers and navigation for Compose Multiplatform that can [ask before your user loses unsaved work](docs/components-and-navigation.md#step-sheets).**
+
+<p align="center">
+  <b>iPhone</b><br>
+  <img src="docs/images/ios-sheet-form.png" width="30%" alt="iPhone: a sheet with a Back button, the title Items and a form in which Sunscreen is typed">
+  <img src="docs/images/ios-unsaved-changes.png" width="30%" alt="iPhone: the system alert Discard draft? over the same form, with the buttons Keep editing and Discard">
+  <img src="docs/images/ios-date-picker.png" width="30%" alt="iPhone: a sheet at the bottom of the screen with the system calendar, 14 July 2026 selected">
+</p>
+<p align="center">
+  <b>Android</b><br>
+  <img src="docs/images/android-sheet-form.png" width="30%" alt="Android: a Material bottom sheet with the title Items and a form in which Sunscreen is typed">
+  <img src="docs/images/android-unsaved-changes.png" width="30%" alt="Android: the Material dialog Discard draft? over the same form, with the buttons Keep editing and Discard">
+  <img src="docs/images/android-date-picker.png" width="30%" alt="Android: the Material date picker with 14 July 2026 selected">
+</p>
+
+These are the same screens of the [sample app](samples/packaging), written once in Kotlin.
+
+## Why Cobra UI
+
+- **It fits into an existing Swift app.** On iOS, SwiftUI runs the tabs and UIKit runs the page stack. You can keep your Swift screens and add Compose screens one at a time.
+- **iOS developers can work with it.** The iOS navigation is Swift code that they can read, debug and extend.
+- **You take only what you need.** The components and the navigation are separate packages.
 
 ## What you get
 
@@ -93,10 +114,23 @@ Navigation (`cobra-navigation` and `CobraNavigation`) is independently adoptable
 
 The [component and navigation reference](docs/components-and-navigation.md) covers state ownership, lifecycle, quirks and platform limits. Ordinary Compose fields and lists still render as Compose. For example, a UIKit confirmation accepts text action metadata, and an iOS menu opens when the user taps its native anchor.
 
-[Calf](https://github.com/MohamedRejeb/Calf) also supplies Compose platform UI and covers desktop and web, file picking, permissions and web views. Cobra UI focuses on Android and iOS presentation, alongside Navigation 3 and a separately installable Swift navigation host.
+## Cobra UI or Calf?
+
+[Calf](https://github.com/MohamedRejeb/Calf) is another library for native-looking Compose Multiplatform apps. This table compares Calf 1.0.0 with the `main` branch of Cobra UI after 0.2.2. We read Calf's documentation and source on 28 December 2026.
+
+| | Cobra UI | Calf 1.0.0 |
+| --- | --- | --- |
+| Platforms | Android and iOS | [Android, iOS, desktop and web](https://github.com/MohamedRejeb/Calf/blob/v1.0.0/README.md?plain=1#L5) |
+| Components | Sheets, step sheets, alerts, date and time pickers, menus, buttons and action groups | [More](https://github.com/MohamedRejeb/Calf/blob/v1.0.0/README.md?plain=1#L26): also switches, sliders, toolbars, top bars and tab bars. It also has [file and image pickers, camera, web views and permissions](https://github.com/MohamedRejeb/Calf/blob/v1.0.0/README.md?plain=1#L29). |
+| Native iOS navigation | A [Swift package](docs/components-and-navigation.md#native-host-execution) with SwiftUI tabs and UIKit page stacks, which your iOS app adds | [Apple's navigation controllers](https://github.com/MohamedRejeb/Calf/blob/v1.0.0/docs/navigation.md?plain=1#L26), [set up from Kotlin](https://github.com/MohamedRejeb/Calf/blob/v1.0.0/calf-navigation/src/iosMain/kotlin/com.mohamedrejeb.calf/navigation/internal/IosNavColumn.kt#L56) without Swift, and marked [experimental](https://github.com/MohamedRejeb/Calf/blob/v1.0.0/docs/navigation.md?plain=1#L3-L4) |
+| Foldables, such as the iPhone Duo | No side-by-side layout [yet](https://github.com/nick-cobra/cobra-ui/issues/103) | [Side-by-side layouts and the position of the fold](https://github.com/MohamedRejeb/Calf/blob/v1.0.0/docs/iphone-duo.md?plain=1#L12-L22) |
+| Unsaved changes on an iOS page | Back, holding Back and the Back swipe [ask your app](docs/components-and-navigation.md#native-host-execution) | The Back swipe can be [turned off for a page, but the Back button still works](https://github.com/MohamedRejeb/Calf/blob/v1.0.0/docs/navigation.md?plain=1#L314). [`onBack` is not used on iOS](https://github.com/MohamedRejeb/Calf/blob/v1.0.0/docs/navigation.md?plain=1#L434). |
+| Unsaved changes in an iOS sheet | Your app can [keep it open and ask](docs/components-and-navigation.md#step-sheets) | Your app can [keep it open](https://github.com/MohamedRejeb/Calf/blob/v1.0.0/docs/ui/adaptive-bottom-sheet.md?plain=1#L85-L86), and ask at that moment, because iOS [calls the same check when someone swipes](https://github.com/MohamedRejeb/Calf/blob/v1.0.0/calf-ui/src/iosMain/kotlin/com/mohamedrejeb/calf/ui/sheet/BottomSheetManager.kt#L216-L217) |
+
+**Choose Calf** if you need desktop or web, more components, files, camera, web views or permissions, layouts for foldables, or native iOS navigation without Swift. **Choose Cobra UI** if you need truly native iOS navigation, built in Swift with SwiftUI tabs and UIKit stacks.
 
 ## Contributing
 
 Run the [packaging and ABI checks](docs/releasing.md) on changes to the distribution or public API. Keep examples synthetic and cover the affected platform and the actual transition or dismissal outcome when proposing a behaviour change.
 
-[Changelog](CHANGELOG.md) · [MIT licence](LICENSE)
+Cobra UI is made by CobraHQ. [Changelog](CHANGELOG.md) · [MIT licence](LICENSE)
