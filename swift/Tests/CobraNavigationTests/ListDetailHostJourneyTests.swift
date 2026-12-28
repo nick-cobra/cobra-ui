@@ -168,16 +168,24 @@ final class ListDetailHostJourneyTests: XCTestCase {
         XCTAssertEqual(host.selection?.destination, "a")
     }
 
-    /// UIKit ends the swipe. A guarded page has asked before its swipe starts.
-    func testABackSwipeCountsWhenTheLayoutChangesBeforeItEnds() async throws {
+    func testAnAnswerAfterItsContainerWasRemovedOpensNothing() async throws {
+        try await select("a")
+        host.select("b")
+        window.rootViewController = UIViewController()
+        answer?(true)
+        try await Task.sleep(nanoseconds: 200_000_000)
+        XCTAssertNil(made["b"])
+    }
+
+    func testThePageOfAnUnfinishedBackSwipeStaysWhenTheLayoutChanges() async throws {
         let swipe = SwipeDelegate()
         host.navigation.previousDelegate = swipe
+        try await select("a")
+        let navigation = try XCTUnwrap(made["a"]?.navigationController)
+        // UIKit asks only once which methods its delegate has.
+        navigation.delegate = nil
+        navigation.delegate = host.navigation
         for goesOn in [false, true] {
-            try await select("a")
-            let navigation = try XCTUnwrap(made["a"]?.navigationController)
-            // UIKit asks only once which methods its delegate has.
-            navigation.delegate = nil
-            navigation.delegate = host.navigation
             try await show(narrow: true)
             swipe.isOn = true
             navigation.popViewController(animated: true)
@@ -188,13 +196,13 @@ final class ListDetailHostJourneyTests: XCTestCase {
             swipe.isOn = false
             try await until { !self.split.isCollapsed && !self.host.navigation.isChanging }
             try await Task.sleep(nanoseconds: 500_000_000)
-            XCTAssertNil(host.selection)
-            XCTAssertEqual(visible, "list")
-            XCTAssertEqual(navigation.viewControllers, [empty])
-            XCTAssertNotNil(empty.view.window)
+            XCTAssertEqual(stack, [made["a"]], "goes on: \(goesOn)")
+            XCTAssertEqual(visible, "a")
+            XCTAssertNotNil(made["a"]?.view.window)
             XCTAssertNotNil(list.view.window)
         }
-        XCTAssertEqual(selections, ["a", nil, "a", nil])
+        XCTAssertEqual(selections, ["a"])
+        try await select("b", asking: true)
     }
 
     func testAGuardedPageAboveTheDetailAsksInBothLayouts() async throws {
@@ -205,19 +213,22 @@ final class ListDetailHostJourneyTests: XCTestCase {
             onAuthorisedBack: { [unowned self] in execute(.pop(parentID: host.selection!.id)) }
         ))
         try await select("a")
-        try await open("guarded")
-        let item = try XCTUnwrap(made["guarded"]).navigationItem
-        for (index, narrow) in [true, false].enumerated() {
+        for narrow in [true, false] {
+            let parent = try XCTUnwrap(host.navigation.visibleEntry)
+            execute(.push(CobraNavigationEntry(id: UUID().uuidString, destination: "guarded", parentID: parent.entryID)))
+            try await until { self.visible == "guarded" }
+            try await show(narrow: !narrow)
             try await show(narrow: narrow)
+            let item = try XCTUnwrap(made["guarded"]).navigationItem
             try await until { item.backAction != nil }
-            UIButton(type: .system, primaryAction: item.backAction).sendActions(for: .primaryActionTriggered)
-            XCTAssertEqual(requests, index + 1)
-            XCTAssertEqual(visible, "guarded")
+            requests = 0
+            for answer in [false, true] {
+                allows = answer
+                UIButton(type: .system, primaryAction: item.backAction).sendActions(for: .primaryActionTriggered)
+                if answer { try await until { self.visible == "a" && !self.host.navigation.isChanging } } else { XCTAssertEqual(visible, "guarded") }
+            }
+            XCTAssertEqual(requests, 2, "narrow: \(narrow)")
         }
-        allows = true
-        UIButton(type: .system, primaryAction: item.backAction).sendActions(for: .primaryActionTriggered)
-        try await until { self.visible == "a" }
-        XCTAssertEqual(requests, 3)
     }
 
     func testClosingTheDetailInAWideWindowShowsTheEmptyPage() async throws {

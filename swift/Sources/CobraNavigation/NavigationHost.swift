@@ -141,15 +141,23 @@ public final class CobraNavigationHost: NSObject, UINavigationControllerDelegate
 
     private func rearrange(_ change: () -> Void) {
         guard live, let navigation = navigationController else { return }
-        let pages = pages
+        var pages = pages
+        // Nobody knows yet whether an unfinished Back swipe goes back, so its page stays.
+        if let pending, pending.isNative { pages.append(pending.source) }
         change()
+        let ending = navigation.transitionCoordinator
         navigation.setViewControllers(stack(showing: pages), animated: false)
         // This ends a transition that was running, and UIKit may not report the page it led to.
         guard let interrupted = pending else { return }
-        DispatchQueue.main.async { [weak self, weak navigation] in
+        let settle = { [weak self, weak navigation] in
             guard let self, let navigation, let shown = self.pages.last else { return }
             self.settle(interrupted, shown: shown, navigation: navigation)
         }
+        // While a swipe ends, UIKit still changes the stack.
+        let waits = interrupted.isNative && ending?.animate(alongsideTransition: nil) { _ in
+            DispatchQueue.main.async(execute: settle)
+        } == true
+        if !waits { DispatchQueue.main.async(execute: settle) }
     }
 
     public func execute(_ request: CobraNavigationRequest, animated: Bool = true) {
@@ -272,6 +280,7 @@ public final class CobraNavigationHost: NSObject, UINavigationControllerDelegate
                 ), operation: .pop(parentID: parent.id)
             )
             pending = Pending(request: request, source: source, target: page, expected: pages)
+            pending?.isNative = true
             onOutcome(.accepted(request.identity))
         }
         previousDelegate?.navigationController?(navigationController, willShow: viewController, animated: animated)
@@ -336,6 +345,8 @@ public final class CobraNavigationHost: NSObject, UINavigationControllerDelegate
     }
 
     private final class Pending {
+        /// UIKit started it, for the Back button or a swipe.
+        var isNative = false
         let request: CobraNavigationRequest
         let source: UIViewController
         let target: UIViewController

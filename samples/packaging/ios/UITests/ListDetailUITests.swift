@@ -34,8 +34,8 @@ final class ListDetailUITests: XCTestCase {
             XCTAssertEqual(steps.identifier, place)
             XCTAssertEqual(field.value as? String, "More")
         }
-        field.tap()
-        field.typeText(" salt")
+        // Without another tap: the field is still the one that takes the keys.
+        app.typeText(" salt")
         XCTAssertEqual(field.value as? String, "More salt")
     }
 

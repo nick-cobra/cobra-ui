@@ -101,8 +101,13 @@ public final class CobraListDetailHost: NSObject {
         if isInApp { open(destination) }
     }
 
-    /// False once the app has removed the split view. A tab that is not in front keeps its parent.
-    private var isInApp: Bool { splitViewController.parent != nil || splitViewController.viewIfLoaded?.window != nil }
+    /// False once the app has removed the split view, or what it is in. A tab that is not in front, and a page below
+    /// a full screen one, have no window themselves.
+    private var isInApp: Bool {
+        var top: UIViewController = splitViewController
+        while let parent = top.parent { top = parent }
+        return top.viewIfLoaded?.window != nil || top.presentedViewController != nil
+    }
 
     private func endQuestion() {
         question = nil
