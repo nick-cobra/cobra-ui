@@ -69,12 +69,16 @@ final class TabStacksJourneyTests: XCTestCase {
         let settings = try pages(of: "settings")
         for revision in 1...2 {
             model.revision = revision
+            try await until("the drawing") { self.model.drawn == revision }
             try await select(0, shows: "note")
             XCTAssertEqual(try pages(of: "home"), home)
             try await select(1, shows: "language")
             XCTAssertEqual(try pages(of: "settings"), settings)
         }
         XCTAssertEqual(model.made, ["home", "note", "settings", "language"])
+        // A page that opens now comes from the latest drawing.
+        try await open("other", from: "language")
+        XCTAssertEqual(model.revisions, ["home": 0, "note": 0, "settings": 0, "language": 0, "other": 2])
     }
 
     func testAPageClosesWhenItsSaveEndsWhileAnotherTabIsShown() async throws {
@@ -229,7 +233,9 @@ private final class TabStacksModel: ObservableObject {
     var mayClose = true
     var refused = 0
     var asked = 0
+    var drawn = 0
     var made: [String] = []
+    var revisions: [String: Int] = [:]
     var pages: [String: UIViewController] = [:]
     var stacks: [String: CobraTabStacks.Stack] = [:]
 }
@@ -239,12 +245,15 @@ private struct TabStacksFixture: View {
 
     var body: some View {
         if model.isShown {
+            let revision = model.revision
+            let _ = model.drawn = revision
             CobraTabStacks(tabs: [
                 CobraTabDescriptor(id: "home", title: "Home \(model.revision)", systemImage: "house"),
                 CobraTabDescriptor(id: "settings", title: "Settings", systemImage: "gearshape")
             ]) { destination, stack in
                 let page = UIViewController()
                 model.made.append(destination)
+                model.revisions[destination] = revision
                 model.pages[destination] = page
                 model.stacks[destination] = stack
                 return CobraStackPage(title: "Page \(destination)", controller: page,

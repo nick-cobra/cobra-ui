@@ -38,22 +38,25 @@ public struct CobraTabStacks: View {
     }
 
     private let tabs: [CobraTabDescriptor<String>]
+    private let page: @MainActor (String, Stack) -> CobraStackPage
     @State private var selection: String
     @StateObject private var stacks: TabPageStacks
 
     /// - Parameters:
     ///   - tabs: the tabs. The id of a tab is the destination of its first page.
-    ///   - page: makes the page of a destination.
+    ///   - page: makes the page of a destination. When the view is drawn again, pages that open later use the new one.
     public init(
         tabs: [CobraTabDescriptor<String>],
         page: @escaping @MainActor (_ destination: String, _ stack: Stack) -> CobraStackPage
     ) {
         self.tabs = tabs
+        self.page = page
         _selection = State(initialValue: tabs.first?.id ?? "")
         _stacks = StateObject(wrappedValue: TabPageStacks(makePage: page))
     }
 
     public var body: some View {
+        let _ = stacks.pages.make = page
         CobraTabHost(selection: $selection, tabs: tabs) { tab in
             CobraTabContent(
                 CobraControllerHost(
@@ -70,14 +73,22 @@ public struct CobraTabStacks: View {
 
 @MainActor
 private final class TabPageStacks: ObservableObject {
-    private let makePage: @MainActor (String, CobraTabStacks.Stack) -> CobraStackPage
+    /// The app's function of the latest drawing. The stacks share it.
+    final class Pages {
+        var make: @MainActor (String, CobraTabStacks.Stack) -> CobraStackPage
+        init(make: @escaping @MainActor (String, CobraTabStacks.Stack) -> CobraStackPage) { self.make = make }
+    }
+
+    let pages: Pages
     private var stacks: [String: TabPageStack] = [:]
 
-    init(makePage: @escaping @MainActor (String, CobraTabStacks.Stack) -> CobraStackPage) { self.makePage = makePage }
+    init(makePage: @escaping @MainActor (String, CobraTabStacks.Stack) -> CobraStackPage) {
+        pages = Pages(make: makePage)
+    }
 
     func controller(for tab: String) -> UIViewController {
         stacks[tab]?.retire()
-        let stack = TabPageStack(tab: tab, makePage: makePage)
+        let stack = TabPageStack(tab: tab) { [pages] in pages.make($0, $1) }
         stacks[tab] = stack
         return stack.controller
     }
