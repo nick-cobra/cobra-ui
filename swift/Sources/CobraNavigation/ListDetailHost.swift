@@ -24,8 +24,8 @@ public final class CobraListDetailHost: NSObject {
     /// The item that may open, once no other page is opening or closing.
     private var allowed: String?
     private var retired = false
-    /// True while the app makes the page of the selected item.
-    private var isOpening = false
+    /// True while the app makes a page.
+    private var isMaking = false
 
     /// - Parameters:
     ///   - emptyDetail: the page beside the list while no item is selected.
@@ -51,13 +51,21 @@ public final class CobraListDetailHost: NSObject {
         pages = UINavigationController(rootViewController: list)
         super.init()
         navigation = CobraNavigationHost(
-            identity: identity, navigationController: pages, rootEntry: listEntry, makeController: makeController,
+            identity: identity, navigationController: pages, rootEntry: listEntry,
+            makeController: { [weak self] entry in
+                // The app can open another page while it makes this one.
+                let isInner = self?.isMaking ?? false
+                self?.isMaking = true
+                defer { self?.isMaking = isInner }
+                return makeController(entry)
+            },
             onOutcome: { [weak self] outcome in
                 if case .committed = outcome { self?.updateSelection() }
                 onOutcome(outcome)
                 DispatchQueue.main.async { self?.openAllowed() }
             }
         )
+        navigation.startsAnimationsAtOnce = true
         navigation.onPageShown = { [weak self] in
             self?.updateSelection()
             DispatchQueue.main.async { self?.openAllowed() }
@@ -74,9 +82,9 @@ public final class CobraListDetailHost: NSObject {
     }
 
     /// Opens the detail of an item. Does nothing when that item is already open, while an earlier call still
-    /// waits for the answer of `mayLeaveDetail`, or while a page is opening or closing.
+    /// waits for the answer of `mayLeaveDetail`, or while a page is made, opens or closes.
     public func select(_ destination: String) {
-        guard !retired, !isOpening, question == nil, !navigation.isChanging, selection?.destination != destination,
+        guard !retired, !isMaking, question == nil, !navigation.isChanging, selection?.destination != destination,
               let visible = navigation.visibleEntry else { return }
         guard selection != nil else { return open(destination) }
         let question = UUID()
@@ -120,14 +128,10 @@ public final class CobraListDetailHost: NSObject {
     private func open(_ destination: String) {
         guard let source = navigation.visibleEntry, let root = navigation.managedEntries.first else { return }
         let entry = CobraNavigationEntry(id: UUID().uuidString, destination: destination, parentID: root.id)
-        isOpening = true
-        defer { isOpening = false }
         navigation.execute(CobraNavigationRequest(
             identity: CobraNavigationRequestIdentity(source: source, operationID: UUID().uuidString),
             operation: selection == nil ? .push(entry) : .replaceAboveRoot(entry)
         ))
-        // Starts the animation now. UIKit never finishes one that has not started when the layout changes.
-        pages.view.layoutIfNeeded()
     }
 
     private func updateSelection() {

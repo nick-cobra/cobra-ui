@@ -12,6 +12,7 @@ final class ListDetailHostJourneyTests: XCTestCase {
     private var made: [String: UIViewController] = [:]
     private var bridges: [String: AnyView] = [:]
     private var onMake: (() -> Void)?
+    private var onOutcome: ((CobraNavigationOutcome) -> Void)?
     private var asked: [CobraNavigationEntryAddress] = []
     private var answer: (@MainActor (Bool) -> Void)?
     private var selections: [String?] = []
@@ -35,7 +36,8 @@ final class ListDetailHostJourneyTests: XCTestCase {
                 return page
             },
             mayLeaveDetail: { [unowned self] in asked.append($0); answer = $1 },
-            onSelectionChange: { [unowned self] in selections.append($0?.destination) }
+            onSelectionChange: { [unowned self] in selections.append($0?.destination) },
+            onOutcome: { [weak self] in self?.onOutcome?($0) }
         )
         container.addChild(split)
         container.view.addSubview(split.view)
@@ -148,6 +150,51 @@ final class ListDetailHostJourneyTests: XCTestCase {
         try await select("a")
         XCTAssertTrue(asked.isEmpty)
         XCTAssertNil(made["b"])
+    }
+
+    func testAnItemSelectedWhileAPageAboveTheDetailIsMadeIsIgnored() async throws {
+        try await select("a")
+        onMake = { [unowned self] in
+            onMake = nil
+            host.select("b")
+            answer?(true)
+        }
+        try await open("deeper")
+        XCTAssertTrue(asked.isEmpty)
+        XCTAssertNil(made["b"])
+        XCTAssertEqual(stack, [made["a"], made["deeper"]])
+        XCTAssertEqual(selections, ["a"])
+    }
+
+    func testARequestStartedAfterAnInterruptedOneIsReportedWhenItsAnimationEnds() async throws {
+        try await select("a")
+        for narrow in [true, false] {
+            let navigation = try XCTUnwrap(made["a"]?.navigationController)
+            let first = "first, narrow: \(narrow)", second = "second, narrow: \(narrow)"
+            var ended: [String] = []
+            onOutcome = { [unowned self] outcome in
+                switch outcome {
+                case .committed(let request, _): ended.append(request.operationID)
+                case .cancelled(let request), .rejected(let request): ended.append(request.operationID + " failed")
+                case .accepted: return
+                }
+                if ended.count == 1 { push(second) }
+            }
+            push(first)
+            // Before UIKit has started the animation of the first page by itself.
+            setNarrow(narrow)
+            try await until { !ended.isEmpty }
+            try await Task.sleep(nanoseconds: 100_000_000)
+            XCTAssertNotNil(navigation.transitionCoordinator, "the second page is still moving")
+            XCTAssertEqual(ended, [first])
+            try await until { ended.count > 1 && navigation.transitionCoordinator == nil }
+            XCTAssertEqual(ended, [first, second])
+            XCTAssertEqual(visible, second)
+            XCTAssertNotNil(made[second]?.view.window)
+            XCTAssertFalse(host.navigation.isChanging)
+            XCTAssertEqual(split.isCollapsed, narrow)
+            onOutcome = nil
+        }
     }
 
     func testARetiredHostLeavesTheLayoutToUIKit() async throws {
@@ -410,6 +457,15 @@ final class ListDetailHostJourneyTests: XCTestCase {
         let parent = try XCTUnwrap(host.navigation.visibleEntry)
         execute(.push(CobraNavigationEntry(id: destination, destination: destination, parentID: parent.entryID)))
         try await until { self.visible == destination }
+    }
+
+    /// With an animation.
+    private func push(_ destination: String) {
+        guard let source = host.navigation.visibleEntry else { return XCTFail("no page is visible") }
+        host.navigation.execute(CobraNavigationRequest(
+            identity: CobraNavigationRequestIdentity(source: source, operationID: destination),
+            operation: .push(CobraNavigationEntry(id: destination, destination: destination, parentID: source.entryID))
+        ))
     }
 
     private func execute(_ operation: CobraNavigationOperation) {
