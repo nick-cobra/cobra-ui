@@ -24,6 +24,8 @@ public final class CobraListDetailHost: NSObject {
     /// The item that may open, once no other page is opening or closing.
     private var allowed: String?
     private var retired = false
+    /// True while the app makes the page of the selected item.
+    private var isOpening = false
 
     /// - Parameters:
     ///   - emptyDetail: the page beside the list while no item is selected.
@@ -74,7 +76,7 @@ public final class CobraListDetailHost: NSObject {
     /// Opens the detail of an item. Does nothing when that item is already open, while an earlier call still
     /// waits for the answer of `mayLeaveDetail`, or while a page is opening or closing.
     public func select(_ destination: String) {
-        guard !retired, question == nil, !navigation.isChanging, selection?.destination != destination,
+        guard !retired, !isOpening, question == nil, !navigation.isChanging, selection?.destination != destination,
               let visible = navigation.visibleEntry else { return }
         guard selection != nil else { return open(destination) }
         let question = UUID()
@@ -92,6 +94,7 @@ public final class CobraListDetailHost: NSObject {
         guard !retired else { return }
         retired = true
         endQuestion()
+        splitViewController.delegate = nil
         navigation.retire()
     }
 
@@ -117,6 +120,8 @@ public final class CobraListDetailHost: NSObject {
     private func open(_ destination: String) {
         guard let source = navigation.visibleEntry, let root = navigation.managedEntries.first else { return }
         let entry = CobraNavigationEntry(id: UUID().uuidString, destination: destination, parentID: root.id)
+        isOpening = true
+        defer { isOpening = false }
         navigation.execute(CobraNavigationRequest(
             identity: CobraNavigationRequestIdentity(source: source, operationID: UUID().uuidString),
             operation: selection == nil ? .push(entry) : .replaceAboveRoot(entry)

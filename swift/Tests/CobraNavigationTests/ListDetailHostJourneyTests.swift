@@ -11,6 +11,7 @@ final class ListDetailHostJourneyTests: XCTestCase {
     private let window = UIWindow(frame: CGRect(x: 0, y: 0, width: 1000, height: 700))
     private var made: [String: UIViewController] = [:]
     private var bridges: [String: AnyView] = [:]
+    private var onMake: (() -> Void)?
     private var asked: [CobraNavigationEntryAddress] = []
     private var answer: (@MainActor (Bool) -> Void)?
     private var selections: [String?] = []
@@ -30,6 +31,7 @@ final class ListDetailHostJourneyTests: XCTestCase {
             makeController: { [unowned self] entry in
                 let page = bridges[entry.destination].map { UIHostingController(rootView: $0) } ?? UIViewController()
                 made[entry.destination] = page
+                onMake?()
                 return page
             },
             mayLeaveDetail: { [unowned self] in asked.append($0); answer = $1 },
@@ -139,6 +141,25 @@ final class ListDetailHostJourneyTests: XCTestCase {
         try XCTUnwrap(made["a"]?.navigationController).popToRootViewController(animated: false)
         try await until { self.selections == ["a", nil] }
         try await select("a")
+    }
+
+    func testAnItemSelectedWhileAPageIsMadeIsIgnored() async throws {
+        onMake = { [unowned self] in host.select("b") }
+        try await select("a")
+        XCTAssertTrue(asked.isEmpty)
+        XCTAssertNil(made["b"])
+    }
+
+    func testARetiredHostLeavesTheLayoutToUIKit() async throws {
+        try await select("a")
+        try await show(narrow: true)
+        host.retire()
+        for narrow in [false, true] {
+            setNarrow(narrow)
+            try await until { self.split.isCollapsed == narrow }
+            window.layoutIfNeeded()
+        }
+        XCTAssertEqual(stack, [list, made["a"]])
     }
 
     func testAJumpToTheListCountsWhenTheLayoutChangesDuringIt() async throws {
