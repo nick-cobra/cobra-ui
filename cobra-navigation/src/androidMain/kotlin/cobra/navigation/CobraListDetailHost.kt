@@ -22,6 +22,7 @@ import kotlin.uuid.Uuid
  * the second is the detail, and later ones are pages above the detail. While the host is in use, change the stack
  * only through the host. Construct and call it on the main thread, and call [retire] when it leaves the composition.
  *
+ * @param scope runs on the main thread, as `rememberCoroutineScope()` does. The host calls the app from it.
  * @param resolve gives the entry that a key of the stack stands for.
  * @param key makes the key of a new entry. The entry's destination is the one that [select] got.
  * @param mayLeaveDetail asks whether the visible page may close, because another item was selected. Call the

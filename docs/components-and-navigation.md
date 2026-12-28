@@ -925,8 +925,9 @@ of `mayLeaveDetail` follows the same rules. These points are different:
 - **A new activity:** Android can start your activity again, for example after it was in the background. Save the
   stack, as below, and give the new host a new mount. Then the same pages are open again.
 - **Pages above the detail:** open and close them with `recipes.navigation`, an `AndroidNav3NavigationHost`.
-- **The fold:** the list and the detail stay clear of a vertical fold that separates the screen. A dialog is a window
-  of its own in the middle of the screen, so it can cross the fold.
+- **The fold:** side by side, the list and the detail stay clear of a vertical fold that separates the screen. In a
+  window narrower than 840 dp the one page fills the window, so it crosses such a fold. A dialog is a window of its own
+  in the middle of the screen, so it can cross the fold too.
 
 A saver for the stack above:
 
