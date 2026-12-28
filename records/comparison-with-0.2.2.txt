@@ -1,4 +1,4 @@
-Cobra UI and Cobra Navigation 0.3.0 compared with 0.2.2 (tag v0.2.2), judged on the state of commit 4580dacf58ab1c908c486a9237a7082ed299e73e
+Cobra UI and Cobra Navigation 0.3.0 compared with 0.2.2 (tag v0.2.2), judged on the state of commit 1c805d4d3ee7486439bce6ad85767f1d837da9a2
 
 Every behaviour that the merged changes removed or replaced, with a test that protects it, or the changelog entry that announces it.
 Made by reading the source and the tests. No test was run for this list; each pull request has its own runs.
@@ -272,6 +272,8 @@ The iOS tests under samples/ do not run in CI; its Android tests do.
    0.3.0: It asks nobody
    Test: samples/packaging/ios/UITests/ListDetailUITests.swift: testASwipeBesideTheListDoesNotAsk (`CobraSystemBackBridge` only; no test found for a swipe with `CobraChildSystemBackBridge`)
    Announced: changelog, #103
+
+#166 has no entry: it corrects CobraListDetailHost, which 0.2.2 does not have. Its change in the shared CobraNavigationHost acts only for a stack inside CobraListDetailHost.
 
 
 ## Pickers, menus and Android sheets

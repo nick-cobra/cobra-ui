@@ -1,4 +1,4 @@
-git grep -n -F 0.2.2 at 4580dacf58ab1c908c486a9237a7082ed299e73e
+git grep -n -F 0.2.2 at 1c805d4d3ee7486439bce6ad85767f1d837da9a2
 
 CHANGELOG.md:13:- Publish Cobra UI and Cobra Navigation to Maven Central from 0.3.0, so that an app needs only the dependency lines. An app that comes from 0.2.2 must remove the `exclusiveContent` block for `io.github.nick-cobra`, or Gradle does not find the new version. Versions 0.2.0 to 0.2.2 stay available at the address in their release manifests (#94).
 CHANGELOG.md:29:- Recognise a step sheet, or a sheet with a close button, as soon as UIKit has taken it. The check in 0.2.1 and 0.2.2 (#24) never matched these, so they were recognised only once they had finished appearing. `IosPresentationHost.containsPresentedController` had the same fault and now finds controllers that UIKit created, such as alerts and navigation controllers (#25, #27).

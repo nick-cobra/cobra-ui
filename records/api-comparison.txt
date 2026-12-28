@@ -1,4 +1,4 @@
-git diff v0.2.2 4580dacf58ab1c908c486a9237a7082ed299e73e -- '*/api/*'
+git diff v0.2.2 1c805d4d3ee7486439bce6ad85767f1d837da9a2 -- '*/api/*'
 115 lines added, 5 removed. The removed lines are the iOS signatures whose environment became optional (#96).
 
  cobra-ui/api/android/cobra-ui.api | 50 ++++++++++++++++++++++++++++

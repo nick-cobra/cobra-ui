@@ -1,4 +1,4 @@
-git log v0.2.2..3b7454efa46735c9285438abb34aeec238f6cd85, each merged change with its issue and whether the 0.3.0 section has that issue number
+git log v0.2.2..c49d4adcc734c72a9aca39215edcf10f079e9dd8, each merged change with its issue and whether the 0.3.0 section has that issue number
 
 in changelog  #32          9dfde70 Read the visible month of the iOS date picker in any calendar (#41)
 in changelog  #33          f5c72ea Let CobraTheme.colors follow an app's own Material scheme (#47)
@@ -51,3 +51,4 @@ in changelog  #124         b43e64d Keep Close disabled after a tap when its shee
 in changelog  #103         611296e Show a list beside its detail on iPad and iPhone Duo (#165)
 in changelog  #163         adbcf3f Give the bar with Close the colour of its sheet on iOS (#167)
 in changelog  #168         3b7454e docs: rewrite README.md for clear open-source positioning, installation, and quick start (#169)
+in changelog  #166         c49d4ad Finish a page that opens right before the layout changes (#170)
