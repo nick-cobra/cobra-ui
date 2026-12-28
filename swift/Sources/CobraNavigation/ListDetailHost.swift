@@ -1,0 +1,139 @@
+import UIKit
+
+/// Shows a list beside the detail of its selected item, or one of them at a time when there is no room for both.
+///
+/// Put `splitViewController` in your app. Open and close pages above the detail with `navigation`.
+/// The list, the detail and the pages above it stay open while the layout changes.
+@MainActor
+public final class CobraListDetailHost: NSObject {
+    /// UIKit decides when there is room for two columns. Keep this object as its delegate.
+    public let splitViewController = UISplitViewController(style: .doubleColumn)
+    /// The list is the root, and the detail is the page above it, in both layouts.
+    public private(set) var navigation: CobraNavigationHost!
+    /// The entry of the open detail.
+    public private(set) var selection: CobraNavigationEntry?
+
+    private let list: UIViewController
+    private let emptyDetail: UIViewController
+    private let mayLeaveDetail: (CobraNavigationEntryAddress, @escaping (Bool) -> Void) -> Void
+    private let onSelectionChange: (CobraNavigationEntry?) -> Void
+    private let listColumn = UINavigationController()
+    /// Holds the pages in both layouts: beside the list, or with the list at its root.
+    private let pages: UINavigationController
+    private var question: UUID?
+    private var retired = false
+
+    /// - Parameters:
+    ///   - emptyDetail: the page beside the list while no item is selected.
+    ///   - makeController: makes the detail for an entry whose destination was given to `select(_:)`, and the
+    ///     pages that you open above it with `navigation`.
+    ///   - mayLeaveDetail: asks whether the visible page may close, because another item was selected. Call the
+    ///     closure once with the answer, at once or later. Back does not ask here: use a Back bridge.
+    ///   - onSelectionChange: gets the entry of the new detail, or nil after Back to the list.
+    public init(
+        identity: CobraNavigationHostIdentity,
+        list: UIViewController,
+        listEntry: CobraNavigationEntry,
+        emptyDetail: UIViewController,
+        makeController: @escaping (CobraNavigationEntry) -> UIViewController?,
+        mayLeaveDetail: @escaping (CobraNavigationEntryAddress, @escaping (Bool) -> Void) -> Void = { $1(true) },
+        onSelectionChange: @escaping (CobraNavigationEntry?) -> Void = { _ in },
+        onOutcome: @escaping (CobraNavigationOutcome) -> Void = { _ in }
+    ) {
+        self.list = list
+        self.emptyDetail = emptyDetail
+        self.mayLeaveDetail = mayLeaveDetail
+        self.onSelectionChange = onSelectionChange
+        pages = UINavigationController(rootViewController: list)
+        super.init()
+        navigation = CobraNavigationHost(
+            identity: identity, navigationController: pages, rootEntry: listEntry, makeController: makeController,
+            onOutcome: { [weak self] outcome in
+                if case .committed = outcome { self?.updateSelection() }
+                onOutcome(outcome)
+            }
+        )
+        splitViewController.delegate = self
+        splitViewController.preferredDisplayMode = .oneBesideSecondary
+        splitViewController.preferredSplitBehavior = .tile
+        splitViewController.setViewController(listColumn, for: .primary)
+        splitViewController.setViewController(UINavigationController(), for: .compact)
+        showListBesidePages()
+    }
+
+    /// Opens the detail of an item. Does nothing when that item is already open, while an earlier call still
+    /// waits for the answer of `mayLeaveDetail`, or while a page is opening or closing.
+    public func select(_ destination: String) {
+        guard !retired, question == nil, selection?.destination != destination,
+              let visible = navigation.visibleEntry else { return }
+        guard let leaving = selection else { return open(destination) }
+        let question = UUID()
+        self.question = question
+        mayLeaveDetail(visible) { [weak self] allowed in
+            guard let self, self.question == question else { return }
+            self.question = nil
+            if allowed, self.selection == leaving { self.open(destination) }
+        }
+    }
+
+    /// Ends the host. A later answer or call does nothing. The pages stay where they are.
+    public func retire() {
+        guard !retired else { return }
+        retired = true
+        question = nil
+        navigation.retire()
+    }
+
+    private func open(_ destination: String) {
+        guard let source = navigation.visibleEntry, let root = navigation.managedEntries.first else { return }
+        let entry = CobraNavigationEntry(id: UUID().uuidString, destination: destination, parentID: root.id)
+        navigation.execute(CobraNavigationRequest(
+            identity: CobraNavigationRequestIdentity(source: source, operationID: UUID().uuidString),
+            operation: selection == nil ? .push(entry) : .replaceAboveRoot(entry)
+        ))
+        // Starts the animation now. UIKit never finishes one that has not started when the layout changes.
+        pages.view.layoutIfNeeded()
+    }
+
+    private func updateSelection() {
+        let selected = navigation.managedEntries.dropFirst().first
+        guard selected != selection else { return }
+        selection = selected
+        question = nil
+        onSelectionChange(selected)
+    }
+
+    private func showListBesidePages() {
+        navigation.releaseRoot(leaving: emptyDetail)
+        listColumn.setViewControllers([list], animated: false)
+        splitViewController.setViewController(pages, for: .secondary)
+    }
+
+    private func showListBelowPages() {
+        listColumn.setViewControllers([UIViewController()], animated: false)
+        navigation.takeRootBack()
+        splitViewController.setViewController(pages, for: .compact)
+    }
+}
+
+/// The whole stack moves between the columns, rather than its pages. So the host, the Back bridges and the
+/// keyboard keep working with the same navigation controller. UIKit calls both methods before it changes the layout.
+extension CobraListDetailHost: UISplitViewControllerDelegate {
+    public func splitViewController(
+        _ splitViewController: UISplitViewController,
+        topColumnForCollapsingToProposedTopColumn proposedTopColumn: UISplitViewController.Column
+    ) -> UISplitViewController.Column {
+        splitViewController.setViewController(UINavigationController(), for: .secondary)
+        showListBelowPages()
+        return .compact
+    }
+
+    public func splitViewController(
+        _ splitViewController: UISplitViewController,
+        displayModeForExpandingToProposedDisplayMode proposedDisplayMode: UISplitViewController.DisplayMode
+    ) -> UISplitViewController.DisplayMode {
+        splitViewController.setViewController(UINavigationController(), for: .compact)
+        showListBesidePages()
+        return proposedDisplayMode
+    }
+}

@@ -1,0 +1,216 @@
+@testable import CobraNavigation
+import UIKit
+import XCTest
+
+@MainActor
+final class ListDetailHostJourneyTests: XCTestCase {
+    private let list = UIViewController()
+    private let empty = UIViewController()
+    private let container = UIViewController()
+    private let window = UIWindow(frame: CGRect(x: 0, y: 0, width: 1000, height: 700))
+    private var made: [String: UIViewController] = [:]
+    private var asked: [CobraNavigationEntryAddress] = []
+    private var answer: ((Bool) -> Void)?
+    private var selections: [String?] = []
+    private var host: CobraListDetailHost!
+
+    private var split: UISplitViewController { host.splitViewController }
+    private var stack: [UIViewController] { made.values.lazy.compactMap(\.navigationController).first?.viewControllers ?? [] }
+    private var visible: String? {
+        host.navigation.managedEntries.last { $0.id == host.navigation.visibleEntry?.entryID }?.destination
+    }
+
+    override func setUp() async throws {
+        host = CobraListDetailHost(
+            identity: CobraNavigationHostIdentity(context: "test", mount: "list-detail"),
+            list: list, listEntry: CobraNavigationEntry(id: "list", destination: "list", parentID: nil),
+            emptyDetail: empty,
+            makeController: { [unowned self] entry in
+                let page = UIViewController()
+                made[entry.destination] = page
+                return page
+            },
+            mayLeaveDetail: { [unowned self] in asked.append($0); answer = $1 },
+            onSelectionChange: { [unowned self] in selections.append($0?.destination) }
+        )
+        container.addChild(split)
+        container.view.addSubview(split.view)
+        split.view.frame = window.bounds
+        split.didMove(toParent: container)
+        container.setOverrideTraitCollection(UITraitCollection(horizontalSizeClass: .regular), forChild: split)
+        window.rootViewController = container
+        window.isHidden = false
+        try await until { !self.split.isCollapsed && self.list.view.window != nil }
+    }
+
+    override func tearDown() async throws {
+        host.retire()
+        window.isHidden = true
+        window.rootViewController = nil
+        host = nil
+    }
+
+    func testAWideWindowShowsTheEmptyPageUntilAnItemIsSelected() async throws {
+        XCTAssertNotNil(empty.view.window)
+        XCTAssertEqual(visible, "list")
+        try await select("a")
+        XCTAssertNotNil(list.view.window)
+        XCTAssertNotNil(made["a"]?.view.window)
+        XCTAssertEqual(stack, [made["a"]], "the first detail has nothing to go back to")
+        XCTAssertTrue(asked.isEmpty)
+    }
+
+    func testTheSamePagesStayOpenWhenTheLayoutChanges() async throws {
+        try await select("a")
+        try await open("deeper")
+        let pages = try [XCTUnwrap(made["a"]), XCTUnwrap(made["deeper"])]
+        for _ in 1...2 {
+            try await show(narrow: true)
+            XCTAssertEqual(stack, [list] + pages)
+            XCTAssertEqual(visible, "deeper")
+            try await show(narrow: false)
+            XCTAssertEqual(stack, pages)
+            XCTAssertNotNil(list.view.window)
+            XCTAssertEqual(visible, "deeper")
+        }
+        XCTAssertEqual(made.count, 2)
+        XCTAssertEqual(selections, ["a"])
+    }
+
+    func testANarrowWindowShowsTheListWhenNothingIsSelected() async throws {
+        try await show(narrow: true)
+        XCTAssertNotNil(list.view.window)
+        XCTAssertNil(empty.view.window)
+        try await show(narrow: false)
+        XCTAssertNotNil(empty.view.window)
+        XCTAssertEqual(selections, [])
+    }
+
+    func testBackToTheListInANarrowWindowClearsTheSelection() async throws {
+        try await select("a")
+        try await show(narrow: true)
+        try XCTUnwrap(made["a"]?.navigationController).popViewController(animated: false)
+        try await until { self.selections == ["a", nil] }
+        XCTAssertNil(host.selection)
+        try await show(narrow: false)
+        XCTAssertNotNil(empty.view.window)
+        try await select("a")
+        XCTAssertTrue(asked.isEmpty, "there was no detail to leave")
+    }
+
+    func testClosingTheDetailInAWideWindowShowsTheEmptyPage() async throws {
+        try await select("a")
+        execute(.pop(parentID: "list"))
+        try await until { self.empty.view.window != nil && self.visible == "list" }
+        XCTAssertEqual(selections, ["a", nil])
+    }
+
+    func testTheAppDecidesWhetherAnotherItemOpens() async throws {
+        try await select("a")
+        let page = host.navigation.visibleEntry
+        host.select("b")
+        XCTAssertEqual(asked, [page])
+        answer?(false)
+        XCTAssertEqual(host.selection?.destination, "a")
+        host.select("b")
+        XCTAssertEqual(asked.count, 2)
+        answer?(true)
+        try await until { self.host.selection?.destination == "b" }
+        XCTAssertEqual(stack, [made["b"]])
+        XCTAssertEqual(selections, ["a", "b"])
+    }
+
+    func testOneQuestionAtATimeWhichCountsOnce() async throws {
+        try await select("a")
+        host.select("b")
+        host.select("c")
+        XCTAssertEqual(asked.count, 1)
+        try await show(narrow: true)
+        let first = answer
+        first?(true)
+        try await until { self.host.selection?.destination == "b" }
+        XCTAssertEqual(stack, [list, made["b"]], "the question survived the change of the layout")
+        host.select("c")
+        first?(true)
+        XCTAssertEqual(visible, "b", "an old answer cannot answer the new question")
+        answer?(true)
+        try await until { self.host.selection?.destination == "c" }
+    }
+
+    func testAnAnswerAfterTheDetailHasGoneDoesNothing() async throws {
+        try await select("a")
+        try await show(narrow: true)
+        host.select("b")
+        let late = answer
+        try XCTUnwrap(made["a"]?.navigationController).popViewController(animated: false)
+        try await until { self.host.selection == nil }
+        late?(true)
+        XCTAssertEqual(visible, "list")
+        try await select("c")
+        host.select("b")
+        let retired = answer
+        host.retire()
+        retired?(true)
+        XCTAssertNil(made["b"])
+        XCTAssertEqual(host.selection?.destination, "c")
+    }
+
+    func testTheOpenItemIsNotOpenedAgain() async throws {
+        try await select("a")
+        try await open("deeper")
+        host.select("a")
+        XCTAssertTrue(asked.isEmpty)
+        XCTAssertEqual(visible, "deeper")
+    }
+
+    func testAPageThatWasOpeningIsOpenAfterTheLayoutChanged() async throws {
+        try await show(narrow: true)
+        host.select("a")
+        setNarrow(false)
+        try await until { !self.split.isCollapsed && self.made["a"]?.viewIfLoaded?.window != nil && self.host.selection != nil }
+        XCTAssertEqual(stack, [made["a"]])
+        try await select("b", asking: true)
+        XCTAssertEqual(selections, ["a", "b"], "the host is ready for the next request")
+    }
+
+    private func select(_ destination: String, asking: Bool = false) async throws {
+        host.select(destination)
+        if asking { answer?(true) }
+        try await until { self.host.selection?.destination == destination && self.visible == destination }
+    }
+
+    private func open(_ destination: String) async throws {
+        let parent = try XCTUnwrap(host.navigation.visibleEntry)
+        execute(.push(CobraNavigationEntry(id: destination, destination: destination, parentID: parent.entryID)))
+        try await until { self.visible == destination }
+    }
+
+    private func execute(_ operation: CobraNavigationOperation) {
+        guard let source = host.navigation.visibleEntry else { return XCTFail("no page is visible") }
+        host.navigation.execute(CobraNavigationRequest(
+            identity: CobraNavigationRequestIdentity(source: source, operationID: UUID().uuidString), operation: operation
+        ), animated: false)
+    }
+
+    private func setNarrow(_ narrow: Bool) {
+        container.setOverrideTraitCollection(
+            UITraitCollection(horizontalSizeClass: narrow ? .compact : .regular), forChild: split
+        )
+    }
+
+    private func show(narrow: Bool) async throws {
+        setNarrow(narrow)
+        try await until { self.split.isCollapsed == narrow && self.host.navigation.visibleEntry != nil }
+        window.layoutIfNeeded()
+        try await Task.sleep(nanoseconds: 100_000_000)
+    }
+
+    private func until(_ condition: @escaping () -> Bool, line: UInt = #line) async throws {
+        for _ in 0..<500 {
+            if condition() { return }
+            try await Task.sleep(nanoseconds: 20_000_000)
+        }
+        XCTFail("timed out", line: line)
+        throw CancellationError()
+    }
+}
