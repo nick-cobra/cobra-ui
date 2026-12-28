@@ -54,6 +54,10 @@ class CobraListDetailHost<K : NavKey>(
         navigation.compose.onPageShown = {
             if (question?.isAllowed == true) scope.launch { yield(); openAllowed() }
         }
+        navigation.compose.onRetired = {
+            question = null
+            changes?.cancel()
+        }
         var last = selection
         changes = scope.launch(start = CoroutineStart.UNDISPATCHED) {
             snapshotFlow { selection }.collect { selected ->
@@ -86,11 +90,7 @@ class CobraListDetailHost<K : NavKey>(
     }
 
     /** Ends the host. A later answer or call does nothing. */
-    fun retire() {
-        question = null
-        changes?.cancel()
-        navigation.retire()
-    }
+    fun retire() = navigation.retire()
 
     private fun openAllowed() {
         val allowed = question?.takeIf { it.isAllowed } ?: return

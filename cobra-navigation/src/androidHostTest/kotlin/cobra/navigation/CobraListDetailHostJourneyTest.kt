@@ -33,7 +33,9 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performTextReplacement
 import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleOwner
+import androidx.lifecycle.LifecycleRegistry
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.navigation3.runtime.NavBackStack
 import androidx.navigation3.runtime.NavKey
@@ -69,6 +71,8 @@ class CobraListDetailHostJourneyTest {
     private val questions = mutableListOf<Pair<NavigationEntryAddress, (Boolean) -> Unit>>()
     private var asks = false
     private var mount = 0
+    private val resolved = IntArray(1)
+    private var ownOwner: LifecycleOwner? = null
     private lateinit var host: CobraListDetailHost<Key>
     private lateinit var stack: NavBackStack<Key>
     private lateinit var list: LazyListState
@@ -87,9 +91,9 @@ class CobraListDetailHostJourneyTest {
         },
     )
 
-    private fun makeHost(stack: NavBackStack<Key>) = CobraListDetailHost(
+    private fun makeHost(stack: NavBackStack<Key>, counter: IntArray = resolved) = CobraListDetailHost(
         identity = NavigationHostId(NavigationContextId("recipes"), NavigationMountId("mount-${++mount}")),
-        backStack = stack, owner = owner, scope = scope, resolve = { it.entry }, key = ::Key,
+        backStack = stack, owner = owner, scope = scope, resolve = { counter[0]++; it.entry }, key = ::Key,
         mayLeaveDetail = { visible, answer -> if (asks) questions += visible to answer else answer(true) },
         onSelectionChange = { selections += it?.destination?.value },
         onOutcome = outcomes::add,
@@ -99,7 +103,7 @@ class CobraListDetailHostJourneyTest {
     private fun Recipes() {
         DeviceConfigurationOverride(DeviceConfigurationOverride.WindowSize(DpSize(width.value, 800.dp))) {
             stack = rememberSaveable(saver = saver) { NavBackStack(Key(root)) }
-            owner = LocalLifecycleOwner.current
+            owner = ownOwner ?: LocalLifecycleOwner.current
             scope = rememberCoroutineScope()
             val mounted = remember { makeHost(stack) }
             host = mounted
@@ -303,37 +307,67 @@ class CobraListDetailHostJourneyTest {
         assertEquals(1, questions.size)
     }
 
+    @Test fun aQuestionEndsWithTheOwnerOfItsHost() {
+        val registry = object : LifecycleOwner { override val lifecycle = LifecycleRegistry(this) }
+        compose.runOnUiThread { registry.lifecycle.currentState = Lifecycle.State.RESUMED }
+        ownOwner = registry
+        asks = true
+        mountAt(1000)
+        select(3); select(4)
+        compose.runOnIdle { registry.lifecycle.currentState = Lifecycle.State.DESTROYED }
+        answerReachesNothing()
+        assertEquals(listOf("recipes", "Recipe 3"), open())
+    }
+
+    /** The app may have let go of its data already, so the ended host must not ask it anything. */
+    private fun answerReachesNothing() = compose.runOnIdle {
+        val before = resolved[0]
+        questions.last().second(true)
+        assertEquals(before, resolved[0])
+    }
+
     @Test fun aQuestionEndsWhenAnotherHostTakesTheStack() {
         asks = true
         mountAt(1000)
         select(3); select(4)
-        val successor = compose.runOnIdle { makeHost(stack) }
-        answer(true)
+        val successor = compose.runOnIdle { makeHost(stack, IntArray(1)) }
+        answerReachesNothing()
         assertEquals(listOf("recipes", "Recipe 3"), open())
         assertEquals("Recipe 3", compose.runOnIdle { successor.selection?.destination?.value })
         compose.runOnIdle { successor.retire() }
     }
 
-    @Test fun anAnswerDuringATransitionCountsWhenItEnds() {
+    @Test fun anAnswerWhileAPageOpensCountsWhenItIsOpen() {
         asks = true
         mountAt(500)
         select(3); select(4)
-        compose.mainClock.autoAdvance = false
-        compose.runOnUiThread {
+        answerDuring(pages = 3) {
             host.navigation.execute(request(NavigationOperation.Push(
                 NavigationEntry(NavigationEntryId("one"), NavigationDestinationKey("One"), stack.last().entry.id))))
         }
+        val push = outcomes.filterIsInstance<NavigationOutcome.Committed>().map { it.visibleEntry.entryId.value }
+        assertTrue("one" in push, "The page above was not reported: $push")
+    }
+
+    @Test fun anAnswerWhileThePageAboveClosesCountsWhenItIsClosed() {
+        asks = true
+        mountAt(500)
+        select(3); push("One"); select(4)
+        answerDuring(pages = 2) { compose.activity.onBackPressedDispatcher.onBackPressed() }
+    }
+
+    private fun answerDuring(pages: Int, change: () -> Unit) {
+        compose.mainClock.autoAdvance = false
+        compose.runOnUiThread(change)
         compose.mainClock.advanceTimeBy(100)
         compose.runOnUiThread {
             assertNull(host.navigation.visibleEntry)
             questions.single().second(true)
-            assertEquals(3, stack.size)
+            assertEquals(pages, stack.size)
         }
         compose.mainClock.autoAdvance = true
         compose.waitForIdle()
         assertEquals(listOf("recipes", "Recipe 4"), open())
-        val push = outcomes.filterIsInstance<NavigationOutcome.Committed>().map { it.visibleEntry.entryId.value }
-        assertTrue("one" in push, "The page above was not reported: $push")
     }
 
     @Test fun replacingEverythingAboveTheRootIsOneOperation() {

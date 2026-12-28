@@ -48,6 +48,9 @@ class ComposeNav3NavigationHost<K : NavKey>(
     /** Runs each time a settled page is on screen. Do not change the stack in it at once. */
     internal var onPageShown: () -> Unit = {}
 
+    /** Runs once when this host ends: by [retire], with its owner, or because another host took the stack. */
+    internal var onRetired: () -> Unit = {}
+
     /** The entries of the stack, from the root up. Null for a key that the app cannot resolve. */
     internal val stackEntries: List<NavigationEntry?> get() = backStack.map(resolve)
     internal val isLive: Boolean get() = live()
@@ -218,6 +221,7 @@ class ComposeNav3NavigationHost<K : NavKey>(
     fun retire() {
         if (retired) return
         retired = true
+        onRetired()
         visibleState.value = null
         val abandoned = pending
         pending = null
