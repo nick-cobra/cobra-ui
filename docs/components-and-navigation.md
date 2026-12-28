@@ -846,8 +846,11 @@ window.rootViewController = recipes.splitViewController
 Call `recipes.select("Bean soup")` when someone taps an item. The text becomes the `destination` of the
 entry that `makeController` gets. Open and close pages above the detail with `recipes.navigation`,
 a `CobraNavigationHost`: `push` and `pop` work as in any other stack. Do not push or pop on the
-navigation controllers yourself, and keep the host as the delegate of `splitViewController`. Call
-`recipes.retire()` when you remove it from your app.
+navigation controllers yourself, and keep the host as the delegate of `splitViewController`.
+
+Call `recipes.retire()` when you remove the split view from your app. The host does not notice the removal
+itself. Without `retire()`, an open question of `mayLeaveDetail` still counts if you show the same split view
+again. A tab that is not in front and a page below a full-screen one are not removed, so do not retire them.
 
 UIKit decides whether there is room for both parts, also when someone rotates an iPad, resizes a window
 or folds an iPhone Duo. The pages move, and are not made again, so text, scroll position and the pages above the
@@ -856,9 +859,10 @@ detail stay. An open detail stays in front when the window becomes narrow. The k
 - The host holds the selection. In a wide window with nothing selected, it shows `emptyDetail`.
 - Back goes from the detail to the list only while one part is shown, and it clears the selection.
   In a wide window the list cannot be hidden, and the detail has no Back button. Pages above the detail go back one by one in both layouts.
-  A page stays when the layout changes before its Back swipe ends.
+  A page stays when the layout changes before its Back swipe ends, or within a few milliseconds after it. UIKit
+  reports both in the same way. Nothing is lost, and the person can swipe again.
 - `mayLeaveDetail` is asked when another item is selected. Call the closure once, now or later. With `false`
-  the old item stays open and selected. Until the answer, and while a page is opening or closing, `select` does nothing. An answer that comes after the detail
+  the old item stays open and selected. Until the answer, and while a page is made, opens or closes, `select` does nothing. An answer that comes after the detail
   has closed does nothing. Folding the device does not end the question.
 - Back does not call `mayLeaveDetail`. Guard it with a Back bridge on the page, as in any other stack.
 

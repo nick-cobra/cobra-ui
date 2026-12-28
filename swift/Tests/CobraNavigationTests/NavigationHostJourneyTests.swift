@@ -1,4 +1,4 @@
-import CobraNavigation
+@testable import CobraNavigation
 import SwiftUI
 import UIKit
 import XCTest
@@ -72,6 +72,33 @@ final class NavigationHostJourneyTests: XCTestCase {
         try await until { outcomes.last == .committed(back.identity, visible: self.address("list")) }
         XCTAssertTrue(navigation.topViewController === root)
         XCTAssertEqual(navigation.viewControllers.count, 1)
+    }
+
+    /// Without a window UIKit reports no page, so the test decides when each one is shown.
+    func testARequestStartedInsideALayoutChangeEndsOnlyWhenItsPageIsShown() async throws {
+        let navigation = ReportingNavigationController(rootViewController: UIViewController())
+        let child = CobraNavigationEntry(id: "child", destination: "child", parentID: "task-a")
+        let first = request("list", .push(detail)), second = request("task-a", .push(child))
+        var outcomes: [CobraNavigationOutcome] = []
+        var host: CobraNavigationHost!
+        host = CobraNavigationHost(identity: identity, navigationController: navigation, rootEntry: rootEntry,
+            makeController: { _ in UIViewController() },
+            onOutcome: {
+                outcomes.append($0)
+                if case .committed(first.identity, _) = $0 { host.execute(second) }
+            })
+        defer { host.retire() }
+        host.execute(first)
+        navigation.reportsNewStack = true
+        host.releaseRoot(leaving: UIViewController())
+        let begun: [CobraNavigationOutcome] = [
+            .accepted(first.identity), .committed(first.identity, visible: address("task-a")), .accepted(second.identity)
+        ]
+        XCTAssertEqual(outcomes, begun)
+        try await Task.sleep(nanoseconds: 100_000_000)
+        XCTAssertEqual(outcomes, begun, "its page is not shown yet")
+        navigation.report()
+        XCTAssertEqual(outcomes, begun + [.committed(second.identity, visible: address("child"))])
     }
 
     func testExistingSwiftUIStackRetainsOpaqueEntriesAcrossUpdatesAndUnmanagedRoutes() async throws {
@@ -406,6 +433,22 @@ final class NavigationHostJourneyTests: XCTestCase {
         }
         XCTFail("Native receiving owner did not settle")
         throw NSError(domain: "NavigationHostJourney", code: 1)
+    }
+}
+
+/// Reports its top page when the test asks for it, or once before `setViewControllers` returns.
+private final class ReportingNavigationController: UINavigationController {
+    var reportsNewStack = false
+
+    func report() {
+        if let top = topViewController { delegate?.navigationController?(self, didShow: top, animated: true) }
+    }
+
+    override func setViewControllers(_ viewControllers: [UIViewController], animated: Bool) {
+        super.setViewControllers(viewControllers, animated: animated)
+        guard reportsNewStack else { return }
+        reportsNewStack = false
+        report()
     }
 }
 

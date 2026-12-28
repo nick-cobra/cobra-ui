@@ -10,6 +10,8 @@ final class ListDetailScene {
     /// Adds a button that makes the window narrow and wide again.
     static let widthArgument = "--changes-width"
     static let longListArgument = "--long-list"
+    /// Makes the page above a recipe ask before it closes, too.
+    static let guardedHistoryArgument = "--guarded-history"
 
     private let identity = CobraNavigationHostIdentity(context: "recipes", mount: UUID().uuidString)
     private let selection = ListDetailSelection()
@@ -51,7 +53,11 @@ final class ListDetailScene {
     private func makePage(_ entry: CobraNavigationEntry) -> UIViewController {
         let address = CobraNavigationEntryAddress(host: identity, entryID: entry.id)
         if entry.destination == "Earlier versions" {
-            return makePage(ListDetailPagesKt.createRecipeHistory(recipe: host.selection?.destination ?? ""), title: entry.destination)
+            let isGuarded = ProcessInfo.processInfo.arguments.contains(Self.guardedHistoryArgument)
+            return makePage(
+                ListDetailPagesKt.createRecipeHistory(recipe: host.selection?.destination ?? ""), title: entry.destination,
+                bridge: isGuarded ? makeBridge(address, parentID: entry.parentID) : nil
+            )
         }
         let content = ListDetailPagesKt.createRecipeDetail(
             recipe: entry.destination,
@@ -62,8 +68,13 @@ final class ListDetailScene {
                 )), from: address)
             }
         )
-        let close = { [weak self] in self?.execute(.pop(parentID: "recipes"), from: address) }
-        return makePage(content, title: entry.destination, bridge: CobraSystemBackBridge(
+        return makePage(content, title: entry.destination, bridge: makeBridge(address, parentID: "recipes"))
+    }
+
+    private func makeBridge(_ address: CobraNavigationEntryAddress, parentID: String?) -> CobraSystemBackBridge? {
+        guard let parentID else { return nil }
+        let close = { [weak self] in self?.execute(.pop(parentID: parentID), from: address) }
+        return CobraSystemBackBridge(
             route: AnyHashable(address), registry: registry,
             requestOuterPop: { [weak self] _ in
                 guard let self, hasComment else { return true }
@@ -71,7 +82,7 @@ final class ListDetailScene {
                 return false
             },
             systemPopPermit: permit, onAuthorisedBackButtonPop: { close() }
-        ))
+        )
     }
 
     private func makePage(

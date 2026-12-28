@@ -23,20 +23,26 @@ final class ListDetailUITests: XCTestCase {
         let place = placeAtRest(steps)
         XCTAssertFalse(place.hasSuffix("step 1"), place)
         take("wide")
+        var comment = "More"
+        // Without another tap: the field is still the one that takes the keys.
+        func type(_ text: String) {
+            app.typeText(text)
+            comment += text
+            XCTAssertEqual(field.value as? String, comment)
+        }
         for _ in 1...2 {
             changeWidth()
             assertShown(back)
             XCTAssertFalse(recipe("Bean soup").isHittable)
             XCTAssertEqual(steps.identifier, place)
-            XCTAssertEqual(field.value as? String, "More")
+            XCTAssertEqual(field.value as? String, comment)
+            type(" salt")
             changeWidth()
             assertShown(recipe("Bean soup"))
             XCTAssertEqual(steps.identifier, place)
-            XCTAssertEqual(field.value as? String, "More")
+            XCTAssertEqual(field.value as? String, comment)
+            type(" and")
         }
-        // Without another tap: the field is still the one that takes the keys.
-        app.typeText(" salt")
-        XCTAssertEqual(field.value as? String, "More salt")
     }
 
     func testTheListAndAPageAboveTheRecipeStayWhenTheWidthChanges() {
@@ -107,6 +113,35 @@ final class ListDetailUITests: XCTestCase {
         answer("Discard")
         assertShown(recipe("Apple cake"))
         XCTAssertFalse(app.alerts.firstMatch.waitForExistence(timeout: 1))
+    }
+
+    func testAGuardedPageAboveTheRecipeAsksOnceAfterTheWidthChanged() {
+        app.terminate()
+        app.launchArguments.append("--guarded-history")
+        app.launch()
+        for endsNarrow in [false, true] {
+            comment()
+            app.buttons["Earlier versions"].tap()
+            assertShown(app.staticTexts["Third version"])
+            for _ in 1...(endsNarrow ? 3 : 2) { changeWidth() }
+            back.tap()
+            take(endsNarrow ? "narrow guarded page" : "wide guarded page")
+            answer("Keep editing")
+            XCTAssertTrue(app.staticTexts["Third version"].isHittable)
+            XCTAssertFalse(app.alerts.firstMatch.waitForExistence(timeout: 1))
+            back.tap()
+            answer("Discard")
+            // Only that page has closed.
+            assertShown(steps)
+            XCTAssertFalse(app.staticTexts["Third version"].exists)
+            XCTAssertFalse(app.alerts.firstMatch.waitForExistence(timeout: 1))
+            XCTAssertEqual(app.descendants(matching: .any)["comment"].firstMatch.value as? String, "More")
+            if !endsNarrow {
+                recipe("Bean soup").tap()
+                answer("Discard")
+                assertShown(app.navigationBars["Bean soup"])
+            }
+        }
     }
 
     func testASwipeBesideTheListDoesNotAsk() {
