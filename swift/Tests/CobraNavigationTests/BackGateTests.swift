@@ -58,6 +58,7 @@ final class BackGateTests: XCTestCase {
                 XCTAssertEqual(fixture.belongsToList(), expected, "\(distance) from the start, rtl \(rightToLeft)")
             }
             fixture.list.contentInset = UIEdgeInsets(top: 0, left: 20, bottom: 0, right: 30)
+            fixture.list.systemInset = UIEdgeInsets(top: 0, left: 7, bottom: 0, right: 11)
             for (distance, expected) in [(0, false), (0.5, false), (1, true)] as [(CGFloat, Bool)] {
                 fixture.scroll(fromStart: distance)
                 XCTAssertEqual(fixture.belongsToList(), expected, "\(distance) from the inset, rtl \(rightToLeft)")
@@ -97,6 +98,20 @@ final class BackGateTests: XCTestCase {
         XCTAssertTrue(fixture.belongsToList())
         XCTAssertFalse(CobraBackGestureIntent.belongsToList(
             at: CGPoint(x: 200, y: 100), touching: column, in: fixture.container))
+    }
+
+    func testADragNeverBelongsToAVerticalListThatBouncesSideways() {
+        for rightToLeft in [false, true] {
+            let fixture = ListFixture(rightToLeft: rightToLeft)
+            fixture.list.alwaysBounceHorizontal = true
+            for width in [1, 400] as [CGFloat] {
+                fixture.list.contentSize = CGSize(width: width, height: 3000)
+                for bounce in [-60, -1, 1, 60] as [CGFloat] {
+                    fixture.list.contentOffset.x = bounce
+                    XCTAssertFalse(fixture.belongsToList(), "\(width) wide, \(bounce) from rest, rtl \(rightToLeft)")
+                }
+            }
+        }
     }
 
     /// UIKit ignores the state of a gate without a real touch, so the UI tests check that these drags do not leave.
@@ -142,6 +157,12 @@ final class BackGateTests: XCTestCase {
     /// UIKit rounds an offset to whole pixels, so half a point would not be tested on every screen.
     private final class ExactOffsetScrollView: UIScrollView {
         private var exactOffset = CGPoint.zero
+        /// What a safe area adds, so that the adjusted insets differ from the list's own.
+        var systemInset = UIEdgeInsets.zero
+        override var adjustedContentInset: UIEdgeInsets {
+            UIEdgeInsets(top: contentInset.top + systemInset.top, left: contentInset.left + systemInset.left,
+                         bottom: contentInset.bottom + systemInset.bottom, right: contentInset.right + systemInset.right)
+        }
         override var contentOffset: CGPoint {
             get { exactOffset }
             set { exactOffset = newValue; super.contentOffset = newValue }
@@ -167,7 +188,7 @@ final class BackGateTests: XCTestCase {
 
         func scroll(fromStart distance: CGFloat) {
             list.contentOffset.x = rightToLeft
-                ? 800 + list.contentInset.right - distance : distance - list.contentInset.left
+                ? 800 + list.adjustedContentInset.right - distance : distance - list.adjustedContentInset.left
         }
 
         func belongsToList(fromEdge distance: CGFloat = 200) -> Bool {

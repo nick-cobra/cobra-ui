@@ -7,7 +7,7 @@ import UIKit
 final class GuardedSwipeScene {
     static let launchArgument = "--guarded-swipe"
 
-    private let state = GuardedSwipeState()
+    let state = GuardedSwipeState()
     private let permit = CobraSystemPopPermit()
     private let identity = CobraNavigationHostIdentity(context: "guarded-swipe", mount: UUID().uuidString)
     private lazy var registry = CobraSystemBackGateRegistry(
@@ -42,18 +42,55 @@ final class GuardedSwipeScene {
         ), animated: false)
     }
 
+    /// Counts a tap only after two frames in which no Back gesture and no page change was under way.
+    /// Whatever a drag has queued, such as a release or an exit, is counted by then.
+    func countTapOnceQuiet(isMoving: (() -> Bool)? = nil) {
+        QuietFrames(isMoving: isMoving ?? { [weak self] in self?.isMoving == true }) { [weak self] in
+            self?.state.taps += 1
+        }.wait()
+    }
+
+    /// The navigation view holds UIKit's Back gestures and the gates of the bridges.
+    private var isMoving: Bool {
+        controller.transitionCoordinator != nil
+            || controller.view.gestureRecognizers?.contains { $0.state != .possible } == true
+    }
+
     private func makePage(_ id: String) -> UIViewController {
         let page = UIHostingController(rootView: GuardedSwipePage(
             state: state, isGuarded: id == "Page", registry: registry, permit: permit,
-            goBack: { [weak self] in self?.execute(.pop(parentID: "Start"), from: "Page") }
+            goBack: { [weak self] in self?.execute(.pop(parentID: "Start"), from: "Page") },
+            tap: { [weak self] in self?.countTapOnceQuiet() }
         ))
         page.title = id
         return page
     }
 }
 
+/// Looks once in each frame of the display and is done after two quiet ones in a row. The display link keeps it until then.
 @MainActor
-private final class GuardedSwipeState: ObservableObject {
+private final class QuietFrames: NSObject {
+    private let isMoving: () -> Bool
+    private let done: () -> Void
+    private var quiet = 0
+
+    init(isMoving: @escaping () -> Bool, done: @escaping () -> Void) {
+        self.isMoving = isMoving
+        self.done = done
+    }
+
+    func wait() { CADisplayLink(target: self, selector: #selector(frame(_:))).add(to: .main, forMode: .common) }
+
+    @objc private func frame(_ link: CADisplayLink) {
+        quiet = isMoving() ? 0 : quiet + 1
+        guard quiet == 2 else { return }
+        link.invalidate()
+        done()
+    }
+}
+
+@MainActor
+final class GuardedSwipeState: ObservableObject {
     let bridge = UserDefaults.standard.string(forKey: "bridge")
     let content = UserDefaults.standard.string(forKey: "content")
     private let policy = UserDefaults.standard.string(forKey: "guard")
@@ -76,7 +113,7 @@ private final class GuardedSwipeState: ObservableObject {
 }
 
 @MainActor
-private final class GuardedSwipeOffset: ObservableObject {
+final class GuardedSwipeOffset: ObservableObject {
     @Published var value = 0
 }
 
@@ -86,11 +123,12 @@ private struct GuardedSwipePage: View {
     let registry: CobraSystemBackGateRegistry
     let permit: CobraSystemPopPermit
     let goBack: () -> Void
+    let tap: () -> Void
 
     var body: some View {
         VStack(spacing: 16) {
             Text("Requests \(state.requests), releases \(state.releases), exits \(state.exits), panel \(state.panelIsOpen ? "open" : "closed")")
-            Button("Taps: \(state.taps)") { state.taps += 1 }
+            Button("Taps: \(state.taps)") { tap() }
             if isGuarded {
                 GuardedSwipeOffsetText(offset: state.offset)
                 GuardedSwipeContent(kind: state.content, offset: state.offset).frame(height: 240)

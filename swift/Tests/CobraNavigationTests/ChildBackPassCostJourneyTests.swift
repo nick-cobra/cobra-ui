@@ -223,6 +223,7 @@ final class ChildBackPassCostJourneyTests: XCTestCase {
         let bridge = try XCTUnwrap(bridge(in: fixture.owner))
         bridge.viewDidLayoutSubviews()
         bridge.viewDidLayoutSubviews()
+        try await drainQueuedRefresh(fixture)
         XCTAssertEqual(pan.recordedRequirements.count, requirementsAtRest)
     }
 

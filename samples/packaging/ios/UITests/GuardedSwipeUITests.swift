@@ -65,7 +65,8 @@ final class GuardedSwipeUITests: XCTestCase {
     }
 
     private func dragFromNearTheEdge(bridge: String) {
-        // Over a scrolled row, UIKit's own edge swipe starts less than 5 points from the edge. From there on the row scrolls.
+        // Measured over a scrolled row on the simulators with iOS 26.5 and 27.0: a drag from 4 points started UIKit's own
+        // edge swipe, and one from 5 points scrolled the row. UIKit does not publish the width of its edge area.
         for start in [4.0, 5, 15, 25, 35, 45, 65] {
             XCTContext.runActivity(named: "from \(start) points") { _ in
                 open(bridge: bridge, guard: "allow", content: "scrolled-row")
@@ -129,7 +130,7 @@ final class GuardedSwipeUITests: XCTestCase {
         XCTAssertEqual(status, "Requests \(requests), releases 0, exits 1, panel \(panel)", line: line)
     }
 
-    /// The app handles this tap after everything that the drag has queued.
+    /// The page counts this tap only when the Back gestures and the page change have ended.
     private func settle() {
         app.buttons["Taps: \(taps)"].firstMatch.tap()
         taps += 1

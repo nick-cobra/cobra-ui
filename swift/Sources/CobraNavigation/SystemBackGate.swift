@@ -86,10 +86,12 @@ enum CobraBackGestureIntent {
         while let view = candidate, view !== container {
             if let list = view as? UIScrollView, list.isScrollEnabled, list.panGestureRecognizer.isEnabled {
                 let inset = list.adjustedContentInset
+                // A bounce moves a list away from its start even when it has nothing to scroll sideways.
+                let canScrollSideways = list.contentSize.width + inset.left + inset.right - list.bounds.width > 0.5
                 let remaining = rightToLeft
                     ? list.contentSize.width + inset.right - list.bounds.width - list.contentOffset.x
                     : list.contentOffset.x + inset.left
-                if remaining > 0.5 { return true }
+                if canScrollSideways, remaining > 0.5 { return true }
             }
             candidate = view.superview
         }

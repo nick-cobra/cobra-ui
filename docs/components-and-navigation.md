@@ -804,6 +804,10 @@ bridge has allowed the exit, as it does without a bridge. The bridge cannot reco
 horizontal list drawn by Compose, because it is not a `UIScrollView`. A drag that scrolls
 such a list back still asks.
 
+For this, the drags of the content in the page wait for UIKit's edge swipe from iOS 26. UIKit
+has no way to take that back, so it stays for as long as the page does, also after its bridge
+is removed. A drag at the very edge can then go Back instead of moving the content.
+
 `CobraDeferredExitResponse` releases or cancels the exact entry/token pair
 after gesture settlement. Supply release/cancel callbacks and, when necessary,
 a content-gesture integration predicate; the package contains no application
