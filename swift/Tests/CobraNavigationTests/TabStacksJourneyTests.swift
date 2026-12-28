@@ -92,6 +92,25 @@ final class TabStacksJourneyTests: XCTestCase {
         XCTAssertEqual(model.asked, 0)
     }
 
+    func testARetiredStackOpensNothing() async throws {
+        for retired in [false, true] {
+            var made: [String] = []
+            var home: CobraTabStacks.Stack?
+            let stack = TabPageStack(tab: "home") { destination, moves in
+                made.append(destination)
+                home = home ?? moves
+                return CobraStackPage(title: destination, controller: UIViewController())
+            }
+            window.rootViewController = stack.controller
+            window.layoutIfNeeded()
+            if retired { stack.retire() }
+            try XCTUnwrap(home).open("note")
+            try await pause()
+            XCTAssertEqual(made, retired ? ["home"] : ["home", "note"])
+            stack.retire()
+        }
+    }
+
     func testARefusedSwipeAsksWhenItEndsUnlessTheStackHasGone() throws {
         for (ending, asks) in [(Ending.released, 1), (.takenBack, 0), (.retired, 0)] {
             var asked = 0
