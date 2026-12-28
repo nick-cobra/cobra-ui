@@ -21,6 +21,7 @@ KOTLIN_TASK = "iosSimulatorArm64Test"
 SWIFT_SUITE = "CobraNavigation (Swift)"
 SWIFT_RESULT = "ios-swift.xcresult"
 TOOL_TIMEOUT_SECONDS = 30 * 60
+PREBUILD_TIMEOUT_SECONDS = 20 * 60
 CLEANUP_TIMEOUT_SECONDS = 2 * 60
 DELETE_ATTEMPTS = 3
 STOP_SIGNALS = (signal.SIGINT, signal.SIGTERM, signal.SIGHUP)
@@ -79,7 +80,7 @@ def delete_simulator(name):
 
 
 @contextmanager
-def booted_simulator():
+def booted_simulator(on_booting=None):
     """A new simulator of this run only, so that no other simulator on the computer is changed."""
     model = choose_simulator(json.loads(simctl("list", "devices", "available", "--json")))
     print(f"The tests use {model['name']}, iOS {model['version']}", flush=True)
@@ -98,7 +99,12 @@ def booted_simulator():
     earlier_handlers = {number: signal.signal(number, stop) for number in STOP_SIGNALS}
     try:
         udid = simctl("create", name, model["deviceTypeIdentifier"], model["runtime"]).strip()
+        simctl("boot", udid)
+        if on_booting is not None:
+            on_booting()
+            print("Pre-build finished", flush=True)
         simctl("bootstatus", udid, "-b")
+        print("Simulator booted", flush=True)
         yield udid
     finally:
         try:
@@ -113,15 +119,15 @@ def booted_simulator():
         raise SystemExit(128 + requests[0])
 
 
-def run_tool(command, log):
+def run_tool(command, log, timeout=TOOL_TIMEOUT_SECONDS):
     """Whether the tool finished successfully. Its output goes to the log."""
     print(f"Running {Path(command[0]).name}; log: {log}", flush=True)
     with log.open("w") as output:
         try:
             return subprocess.run(command, cwd=SOURCE, stdout=output, stderr=subprocess.STDOUT,
-                                  timeout=TOOL_TIMEOUT_SECONDS).returncode == 0
+                                  timeout=timeout).returncode == 0
         except subprocess.TimeoutExpired:
-            print(f"Stopped after {TOOL_TIMEOUT_SECONDS // 60} minutes", flush=True)
+            print(f"Stopped after {timeout // 60} minutes", flush=True)
     return False
 
 
@@ -150,15 +156,31 @@ def kotlin_results(module, output):
     return ran, len(failures), failures
 
 
+def run_kotlin_prebuild(gradle, output):
+    executable = shutil.which(gradle)
+    if executable is None:
+        raise FileNotFoundError(f"{gradle} cannot be started. Pass a Gradle 9.7.0 executable with --gradle")
+    tasks = [f":{module}:linkDebugTestIosSimulatorArm64" for module in KOTLIN_MODULES]
+    return run_tool([str(Path(executable).absolute()), "-p", str(SOURCE), "--no-build-cache", "--console=plain",
+                     *tasks], output / "ios-kotlin-prebuild.log", timeout=PREBUILD_TIMEOUT_SECONDS)
+
+
 def run_kotlin(module, gradle, simulator, output):
     executable = shutil.which(gradle)
     if executable is None:
         raise FileNotFoundError(f"{gradle} cannot be started. Pass a Gradle 9.7.0 executable with --gradle")
     setup = output / "ios-kotlin.init.gradle"
     setup.write_text(GRADLE_SETUP)
-    return run_tool([str(Path(executable).absolute()), "-p", str(SOURCE), "--no-build-cache", "--console=plain",
-                     "--init-script", str(setup), f"-PiosTestResults={output / 'ios-kotlin'}",
-                     f":{module}:{KOTLIN_TASK}", "--device", simulator, "--rerun"], output / f"ios-kotlin-{module}.log")
+    log_path = output / f"ios-kotlin-{module}.log"
+    ok = run_tool([str(Path(executable).absolute()), "-p", str(SOURCE), "--no-build-cache", "--console=plain",
+                   "--init-script", str(setup), f"-PiosTestResults={output / 'ios-kotlin'}",
+                   f":{module}:{KOTLIN_TASK}", "--device", simulator, "--rerun"], log_path)
+    if log_path.is_file():
+        prefix = f"> Task :{module}:linkDebugTestIosSimulatorArm64"
+        for line in log_path.read_text(errors="replace").splitlines():
+            if line.startswith(prefix):
+                print(line, flush=True)
+    return ok
 
 
 def run_swift(simulator, output):
@@ -205,7 +227,7 @@ def main(arguments=None):
     if args.output:
         output.mkdir(parents=True, exist_ok=False)
 
-    with booted_simulator() as simulator:
+    with booted_simulator(on_booting=lambda: attempt(run_kotlin_prebuild, args.gradle, output)) as simulator:
         finished = {module: attempt(run_kotlin, module, args.gradle, simulator, output) for module in KOTLIN_MODULES}
         finished[SWIFT_SUITE] = attempt(run_swift, simulator, output)
         # Read only after all of them, so that a broken result of one suite does not stop another suite.

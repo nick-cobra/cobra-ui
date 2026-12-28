@@ -43,7 +43,7 @@ class RunTest(unittest.TestCase):
         self.source.mkdir()
         self.kotlin = {"cobra-ui": (3, 0, 0), "cobra-navigation": (2, 0, 0)}
         self.swift = {"passedTests": 4, "expectedFailures": 0, "failedTests": 0, "testFailures": []}
-        self.exits = {"gradle": 0, "xcodebuild": 0}
+        self.exits = {"gradle": 0, "prebuild": 0, "xcodebuild": 0}
         self.gradle = "/tools/gradle"
         self.commands, self.timeouts, self.finished = [], [], []
         self.stop_during, self.deletions_that_fail, self.simulator = None, 0, None
@@ -57,9 +57,13 @@ class RunTest(unittest.TestCase):
         if self.exits.get(tool) == "missing":
             raise FileNotFoundError(command[0])
         if tool == "gradle":
-            for module, result in self.kotlin.items():
-                if result and any(task.startswith(f":{module}:") for task in command):
-                    self.write_kotlin(module, *result)
+            is_prebuild = any("linkDebugTestIosSimulatorArm64" in part for part in command)
+            if not is_prebuild:
+                for module, result in self.kotlin.items():
+                    if result and any(task == f":{module}:{run_ios_tests.KOTLIN_TASK}" for task in command):
+                        self.write_kotlin(module, *result)
+                        if "stdout" in options and options["stdout"] is not None:
+                            options["stdout"].write(f"> Task :{module}:linkDebugTestIosSimulatorArm64 UP-TO-DATE\n")
         elif command[0] == "xcodebuild" and self.swift is not None:
             Path(command[command.index("-resultBundlePath") + 1]).mkdir()
         elif "simctl" in command and "list" in command:
@@ -76,6 +80,8 @@ class RunTest(unittest.TestCase):
                 self.deletions_that_fail -= 1
                 raise self.deletion_error
             self.simulator = None
+        elif "simctl" in command and "boot" in command and self.exits.get("simctl_boot"):
+            raise subprocess.CalledProcessError(1, command)
         elif "bootstatus" in command and self.exits.get("boot"):
             raise subprocess.CalledProcessError(1, command)
         elif "xcresulttool" in command:
@@ -85,7 +91,8 @@ class RunTest(unittest.TestCase):
         if self.stop_during and self.stop_during in command:
             os.kill(os.getpid(), signal.SIGTERM)
         self.finished.append(command)
-        code = self.exits.get(tool, 0)
+        exit_key = "prebuild" if (tool == "gradle" and any("linkDebugTestIosSimulatorArm64" in part for part in command)) else tool
+        code = self.exits.get(exit_key, 0)
         if code is None:
             raise subprocess.TimeoutExpired(command, 1)
         return subprocess.CompletedProcess(command, code, stdout=text)
@@ -148,7 +155,10 @@ class RunTest(unittest.TestCase):
         code, printed = self.run_main()
         self.assertEqual(code, 1)
         self.assertIn("FAILED cobra-ui: no test ran", printed)
-        gradle = next(command for command in self.commands if command[0] == self.gradle)
+        gradle = next(
+            command for command in self.commands
+            if command[0] == self.gradle and f":cobra-ui:{run_ios_tests.KOTLIN_TASK}" in command
+        )
         self.assertIn(f"-PiosTestResults={self.output.resolve() / 'ios-kotlin'}", gradle)
 
     def test_a_suite_that_cannot_be_prepared_does_not_stop_the_other_one(self):
@@ -162,8 +172,8 @@ class RunTest(unittest.TestCase):
                 create = run_ios_tests.booted_simulator
 
                 @contextlib.contextmanager
-                def block_a_file():
-                    with create() as udid:
+                def block_a_file(on_booting=None):
+                    with create(on_booting=on_booting) as udid:
                         (self.output / blocked).mkdir()
                         yield udid
 
@@ -205,7 +215,7 @@ class RunTest(unittest.TestCase):
         self.assertIsNone(self.simulator)
 
     def test_a_request_to_stop_still_deletes_the_simulator(self):
-        for moment in ("create", "bootstatus", "test", "delete"):
+        for moment in ("create", "boot", ":cobra-ui:linkDebugTestIosSimulatorArm64", "bootstatus", "test", "delete"):
             with self.subTest(moment):
                 self.setUp()
                 self.stop_during = moment
@@ -286,7 +296,14 @@ class RunTest(unittest.TestCase):
 
     def test_each_kotlin_suite_has_its_own_gradle_run(self):
         self.run_main()
-        tasks = [[part for part in command if part.endswith("Test")] for command in self.commands if command[0] == self.gradle]
+        gradle_commands = [command for command in self.commands if command[0] == self.gradle]
+        prebuild = [command for command in gradle_commands if any("linkDebugTestIosSimulatorArm64" in part for part in command)]
+        self.assertEqual(len(prebuild), 1)
+        self.assertIn(":cobra-ui:linkDebugTestIosSimulatorArm64", prebuild[0])
+        self.assertIn(":cobra-navigation:linkDebugTestIosSimulatorArm64", prebuild[0])
+        self.assertIn("--no-build-cache", prebuild[0])
+        self.assertNotIn("--parallel", prebuild[0])
+        tasks = [[part for part in command if part.endswith("Test")] for command in gradle_commands if any(part.endswith("Test") for part in command)]
         self.assertEqual(tasks, [[":cobra-ui:iosSimulatorArm64Test"], [":cobra-navigation:iosSimulatorArm64Test"]])
 
     def test_a_tool_that_fails_or_hangs_still_fails(self):
@@ -310,21 +327,91 @@ class RunTest(unittest.TestCase):
 
     def test_kotlin_tests_are_never_taken_from_a_cache(self):
         self.run_main()
-        for gradle in [command for command in self.commands if command[0] == self.gradle]:
+        gradle_commands = [command for command in self.commands if command[0] == self.gradle]
+        self.assertTrue(gradle_commands)
+        for gradle in gradle_commands:
             self.assertIn("--no-build-cache", gradle)
-            self.assertIn("--rerun", gradle)
+            if any(part.endswith(f":{run_ios_tests.KOTLIN_TASK}") for part in gradle):
+                self.assertIn("--rerun", gradle)
 
     def test_every_suite_uses_the_booted_simulator_of_this_run(self):
         self.run_main()
-        used = [command for command in self.commands if Path(command[0]).name in self.exits]
-        self.assertEqual([" ".join(command).count("OWN") for command in used], [1, 1, 1])
+        boot_cmd = next(i for i, command in enumerate(self.commands) if "simctl" in command and "boot" in command)
+        prebuild_idx = next(
+            i for i, command in enumerate(self.commands)
+            if command[0] == self.gradle and ":cobra-ui:linkDebugTestIosSimulatorArm64" in command
+        )
         booted = next(i for i, command in enumerate(self.commands) if "bootstatus" in command)
+        self.assertIn("OWN", self.commands[boot_cmd])
+        self.assertNotIn("OWN", self.commands[prebuild_idx])
+        self.assertLess(boot_cmd, prebuild_idx)
+        self.assertLess(prebuild_idx, booted)
+        used = [
+            command for command in self.commands
+            if (command[0] == self.gradle and any(part.endswith(f":{run_ios_tests.KOTLIN_TASK}") for part in command))
+            or command[0] == "xcodebuild"
+        ]
+        self.assertEqual([" ".join(command).count("OWN") for command in used], [1, 1, 1])
         self.assertLess(booted, self.commands.index(used[0]))
 
     def test_no_command_can_wait_forever(self):
         self.run_main()
         self.assertTrue(self.commands)
         self.assertEqual([command for command, limit in zip(self.commands, self.timeouts) if not limit], [])
+        prebuild_idx = next(
+            i for i, command in enumerate(self.commands)
+            if command[0] == self.gradle and ":cobra-ui:linkDebugTestIosSimulatorArm64" in command
+        )
+        self.assertEqual(self.timeouts[prebuild_idx], run_ios_tests.PREBUILD_TIMEOUT_SECONDS)
+
+    def test_prebuild_log_blocked_still_runs_all_suites_and_exits_zero(self):
+        create = run_ios_tests.booted_simulator
+
+        @contextlib.contextmanager
+        def block_prebuild_log(on_booting=None):
+            def wrapped():
+                (self.output / "ios-kotlin-prebuild.log").mkdir()
+                if on_booting is not None:
+                    on_booting()
+
+            with create(on_booting=wrapped) as udid:
+                yield udid
+
+        with mock.patch("run_ios_tests.booted_simulator", block_prebuild_log):
+            code, printed = self.run_main()
+        self.assertEqual(code, 0, printed)
+        for line in ("cobra-ui: 3 tests ran, 0 failed", "cobra-navigation: 2 tests ran, 0 failed",
+                     "CobraNavigation (Swift): 4 tests ran, 0 failed"):
+            self.assertIn(line, printed)
+
+    def test_prebuild_failure_or_timeout_still_runs_all_suites_and_exits_zero(self):
+        for prebuild_exit, expected_msg in ((1, None), (None, "Stopped after 20 minutes")):
+            with self.subTest(prebuild_exit=prebuild_exit):
+                self.setUp()
+                self.exits["prebuild"] = prebuild_exit
+                code, printed = self.run_main()
+                self.assertEqual(code, 0, printed)
+                if expected_msg:
+                    self.assertIn(expected_msg, printed)
+                for line in ("cobra-ui: 3 tests ran, 0 failed", "cobra-navigation: 2 tests ran, 0 failed",
+                             "CobraNavigation (Swift): 4 tests ran, 0 failed"):
+                    self.assertIn(line, printed)
+
+    def test_simctl_boot_failure_still_deletes_the_created_simulator(self):
+        self.exits["simctl_boot"] = True
+        with self.assertRaises(subprocess.CalledProcessError):
+            self.run_main()
+        self.assertIsNone(self.simulator)
+        deleted = [command[-1] for command in self.commands if "delete" in command]
+        self.assertEqual(deleted, ["OWN"])
+
+    def test_up_to_date_link_tasks_are_echoed_to_stdout(self):
+        code, printed = self.run_main()
+        self.assertEqual(code, 0, printed)
+        self.assertIn("Pre-build finished", printed)
+        self.assertIn("Simulator booted", printed)
+        self.assertIn("> Task :cobra-ui:linkDebugTestIosSimulatorArm64 UP-TO-DATE", printed)
+        self.assertIn("> Task :cobra-navigation:linkDebugTestIosSimulatorArm64 UP-TO-DATE", printed)
 
     def test_a_gradle_path_relative_to_the_caller_is_made_absolute(self):
         self.gradle = "tools/gradle"
