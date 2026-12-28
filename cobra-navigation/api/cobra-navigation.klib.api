@@ -147,6 +147,18 @@ final class <#A: androidx.navigation3.runtime/NavKey> cobra.navigation/ComposeNa
     final fun retire() // cobra.navigation/ComposeNav3NavigationHost.retire|retire(){}[0]
 }
 
+final class cobra.navigation/CobraPage { // cobra.navigation/CobraPage|null[0]
+    constructor <init>(kotlin/String, platform.UIKit/UIViewController, kotlin/Function0<kotlin/Boolean> = ..., kotlin/Function0<kotlin/Unit> = ...) // cobra.navigation/CobraPage.<init>|<init>(kotlin.String;platform.UIKit.UIViewController;kotlin.Function0<kotlin.Boolean>;kotlin.Function0<kotlin.Unit>){}[0]
+
+    final val controller // cobra.navigation/CobraPage.controller|{}controller[0]
+        final fun <get-controller>(): platform.UIKit/UIViewController // cobra.navigation/CobraPage.controller.<get-controller>|<get-controller>(){}[0]
+    final val title // cobra.navigation/CobraPage.title|{}title[0]
+        final fun <get-title>(): kotlin/String // cobra.navigation/CobraPage.title.<get-title>|<get-title>(){}[0]
+
+    final fun askToClose() // cobra.navigation/CobraPage.askToClose|askToClose(){}[0]
+    final fun mayClose(): kotlin/Boolean // cobra.navigation/CobraPage.mayClose|mayClose(){}[0]
+}
+
 final class cobra.navigation/NavigationActionId { // cobra.navigation/NavigationActionId|null[0]
     constructor <init>(kotlin/String) // cobra.navigation/NavigationActionId.<init>|<init>(kotlin.String){}[0]
 
@@ -369,6 +381,7 @@ final class cobra.navigation/NavigationToolbarState { // cobra.navigation/Naviga
     final fun toString(): kotlin/String // cobra.navigation/NavigationToolbarState.toString|toString(){}[0]
 }
 
+final val cobra.navigation/cobra_navigation_CobraPage$stableprop // cobra.navigation/cobra_navigation_CobraPage$stableprop|#static{}cobra_navigation_CobraPage$stableprop[0]
 final val cobra.navigation/cobra_navigation_ComposeNav3NavigationHost$stableprop // cobra.navigation/cobra_navigation_ComposeNav3NavigationHost$stableprop|#static{}cobra_navigation_ComposeNav3NavigationHost$stableprop[0]
 final val cobra.navigation/cobra_navigation_NavigationActionId$stableprop // cobra.navigation/cobra_navigation_NavigationActionId$stableprop|#static{}cobra_navigation_NavigationActionId$stableprop[0]
 final val cobra.navigation/cobra_navigation_NavigationContextId$stableprop // cobra.navigation/cobra_navigation_NavigationContextId$stableprop|#static{}cobra_navigation_NavigationContextId$stableprop[0]
@@ -393,6 +406,7 @@ final val cobra.navigation/cobra_navigation_NavigationTabKey$stableprop // cobra
 final val cobra.navigation/cobra_navigation_NavigationToolbarAction$stableprop // cobra.navigation/cobra_navigation_NavigationToolbarAction$stableprop|#static{}cobra_navigation_NavigationToolbarAction$stableprop[0]
 final val cobra.navigation/cobra_navigation_NavigationToolbarState$stableprop // cobra.navigation/cobra_navigation_NavigationToolbarState$stableprop|#static{}cobra_navigation_NavigationToolbarState$stableprop[0]
 
+final fun cobra.navigation/cobra_navigation_CobraPage$stableprop_getter(): kotlin/Int // cobra.navigation/cobra_navigation_CobraPage$stableprop_getter|cobra_navigation_CobraPage$stableprop_getter(){}[0]
 final fun cobra.navigation/cobra_navigation_ComposeNav3NavigationHost$stableprop_getter(): kotlin/Int // cobra.navigation/cobra_navigation_ComposeNav3NavigationHost$stableprop_getter|cobra_navigation_ComposeNav3NavigationHost$stableprop_getter(){}[0]
 final fun cobra.navigation/cobra_navigation_NavigationActionId$stableprop_getter(): kotlin/Int // cobra.navigation/cobra_navigation_NavigationActionId$stableprop_getter|cobra_navigation_NavigationActionId$stableprop_getter(){}[0]
 final fun cobra.navigation/cobra_navigation_NavigationContextId$stableprop_getter(): kotlin/Int // cobra.navigation/cobra_navigation_NavigationContextId$stableprop_getter|cobra_navigation_NavigationContextId$stableprop_getter(){}[0]

@@ -55,7 +55,7 @@ public struct CobraSystemBackBridge: UIViewControllerRepresentable {
 }
 
 @MainActor
-private final class CobraSystemBackBridgeController: UIViewController {
+final class CobraSystemBackBridgeController: UIViewController {
     private var configurationRevision = 0
     private var registry: CobraSystemBackGateRegistry
 

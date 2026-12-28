@@ -959,6 +959,41 @@ before the first legacy tab render; `CobraTabBarRenderingMode.resolve`
 distinguishes that path from the system's iOS 26+ floating glass. The package
 does not read application preferences or recreate content to change a colour.
 
+### Tabs with page stacks in one Swift file
+
+**From 0.4.0.** `CobraTabStacks` shows native tabs with a native page stack in each. The app gives it the tabs and a
+function that makes the page of a destination. It makes the hosts, the identities and the Back bridges itself. The
+[README](../README.md#a-new-app-with-native-ios-navigation-cobratabstacks) has the steps for a new app, and the sample
+has them in `ShortSetup.swift` and `IosApp.kt`.
+
+- **Destinations** are strings that you choose, such as `recipes` or `edit/42`. The `id` of a tab is the destination of
+  its first page.
+- **`stack.open(destination)`** opens a page above the page that got this `stack`. **`stack.close()`** closes that page
+  without asking, for "Discard" and after "Save". Both do nothing while the page is not the visible one of its tab, and
+  while a page moves, so a second fast tap opens nothing. Call them on the main thread. The first page of a tab does not
+  close. A page also closes while another tab is shown, for example when a slow save ends.
+- **`mayClose`** is called before Back closes a page: a tap on Back, holding it, a swipe, or VoiceOver's escape gesture.
+  When it returns `false`, the page stays and **`askToClose`** is called once, so that the app shows its question. After
+  a swipe that is when the finger has lifted. A swipe that the person takes back asks nothing. Do not ask in `mayClose`
+  itself: it also runs for a swipe that is not finished. The first page of a tab has no Back, so nothing asks there.
+- **Tabs:** the pages of a tab stay open while another tab is shown. Changing the tab does not ask. Give all tabs at the
+  start, and keep their ids. Their titles, symbols and badges can change.
+- **Keyboard and bars:** a page fills the screen behind the bars, and nothing makes room for the keyboard. In Compose,
+  use `safeDrawingPadding()` or the window insets.
+
+`CobraPage` in Kotlin has the same four values as the Swift `CobraStackPage`, so that the Swift file only passes them on.
+A page written in SwiftUI or UIKit can be a `CobraStackPage` without Kotlin.
+
+What it does not do:
+
+- Holding Back never opens UIKit's list of earlier pages, on any page.
+- It has no native toolbar buttons. The page draws its own Save button.
+- Open pages do not return after iOS ended the app.
+- An item in a list beside its detail, as on an iPad, needs
+  [`CobraListDetailHost`](#a-list-beside-its-detail-on-ios).
+
+For these, use `CobraTabHost` and `CobraNavigationHost` directly, as `PackagingScene.swift` in the sample does.
+
 ## Integration notes
 
 - Date selection leaves rejected or out-of-bounds candidates uncommittable (Done/Confirm disabled) without searching open-ended ranges or throwing when bounds are absent. Updating `bounds` or `selectable` keeps a valid in-progress selection intact.

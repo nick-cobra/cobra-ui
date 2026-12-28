@@ -51,6 +51,7 @@ Write your screens once in Kotlin while sheets, pickers, alerts, menus, navigati
 | [Typography](docs/components-and-navigation.md#typography) | Text styles from the app's `MaterialTheme` | UIKit Dynamic Type styles following text size and Bold Text |
 | [Action groups](docs/components-and-navigation.md#action-groups) | Actions side by side, or stacked when space is tight | Shared adaptive layout |
 | [Navigation](docs/components-and-navigation.md#navigation-contract) | Adapter for the app's Navigation 3 stack | Swift package for SwiftUI tabs, UIKit stacks, toolbars, and guarded Back (plus a Kotlin Navigation 3 adapter for Compose-hosted screens) |
+| [Tabs with page stacks](docs/components-and-navigation.md#tabs-with-page-stacks-in-one-swift-file) (**From 0.4.0**) | Not included: use Navigation 3 | `CobraTabStacks`: native tabs, stacks, and guarded Back from one short Swift file |
 | [List and detail](docs/components-and-navigation.md#a-list-beside-its-detail) | (**From 0.4.0**) [`CobraListDetailHost`](docs/components-and-navigation.md#a-list-beside-its-detail-on-android) on tablets and open foldables | [`CobraListDetailHost`](docs/components-and-navigation.md#a-list-beside-its-detail-on-ios) on iPad and open iPhone Duo |
 
 This page describes `main`; features marked **From X.Y.Z** are not in the current release, 0.3.0.
@@ -109,6 +110,91 @@ CobraTheme {
 
 Pass `background = NativeSheetBackground.SystemMaterial` to `NativeSheet` or `NativeStepSheet` to let iOS 26+ Liquid Glass show through transparent Compose content (`NativeSheetBackground.Opaque` is the default).
 
+### A new app with native iOS navigation (`CobraTabStacks`)
+
+**From 0.4.0.** One Swift file gives an iOS app native tabs, a native page stack in each tab, and a Back that can ask first. After that you work in Kotlin.
+
+1. Create a Compose Multiplatform project with Android and iOS and shared UI, for example at [kmp.jetbrains.com](https://kmp.jetbrains.com).
+2. Add both Cobra UI packages to `commonMain.dependencies` in the shared module, as in [Installation](#installation), with version `0.4.0` or later. Set the Android minimum SDK to 26 or higher; a new project can have 24 (`android-minSdk` in `gradle/libs.versions.toml`).
+3. Open the iOS project in Xcode. Choose **File > Add Package Dependencies**, enter `https://github.com/nick-cobra/cobra-ui`, choose **Exact Version** with the version of your Kotlin packages, and add `CobraNavigation` to the app.
+4. In the shared module, add `src/iosMain/kotlin/IosApp.kt`. It makes a page for each destination. Replace the screens with your own later:
+
+   ```kotlin
+   import androidx.compose.foundation.layout.*
+   import androidx.compose.material3.*
+   import androidx.compose.runtime.*
+   import androidx.compose.ui.Modifier
+   import androidx.compose.ui.unit.dp
+   import cobra.navigation.CobraPage
+   import cobra.ui.*
+
+   class IosApp {
+       fun page(destination: String, open: (String) -> Unit, close: () -> Unit): CobraPage = when (destination) {
+           "recipes" -> CobraPage("Recipes", screen { Button({ open("edit/Soup") }) { Text("Soup") } })
+           "settings" -> CobraPage("Settings", screen { Text("Your settings") })
+           else -> editPage(destination.removePrefix("edit/"), close)
+       }
+
+       private fun editPage(recipe: String, close: () -> Unit): CobraPage {
+           var note by mutableStateOf("")
+           var asks by mutableStateOf(false)
+           return CobraPage(
+               title = recipe,
+               controller = screen {
+                   TextField(note, { note = it }, label = { Text("Your note") })
+                   Button(close) { Text("Save") }
+                   if (asks) NativeAlertDialog(
+                       title = "Discard your note?",
+                       text = null,
+                       confirm = NativeDialogAction("Discard", NativeDialogActionStyle.Destructive) { asks = false; close() },
+                       dismiss = NativeDialogAction("Keep editing", NativeDialogActionStyle.Cancel) { asks = false },
+                       onDismissRequest = { asks = false },
+                   )
+               },
+               mayClose = { note.isEmpty() },
+               askToClose = { asks = true },
+           )
+       }
+
+       private fun screen(content: @Composable ColumnScope.() -> Unit) = createCobraUIContentController {
+           MaterialTheme { Surface { Column(Modifier.fillMaxSize().safeDrawingPadding().padding(16.dp), content = content) } }
+       }
+   }
+   ```
+
+5. Replace the content of the Swift file that has `@main` (`iOSApp.swift` in a new project) with this:
+
+   ```swift
+   import CobraNavigation
+   import Shared
+   import SwiftUI
+
+   @main
+   struct MyApp: App {
+       private let app = IosApp()
+
+       var body: some Scene {
+           WindowGroup {
+               CobraTabStacks(tabs: [
+                   CobraTabDescriptor(id: "recipes", title: "Recipes", systemImage: "book"),
+                   CobraTabDescriptor(id: "settings", title: "Settings", systemImage: "gearshape"),
+               ]) { destination, stack in
+                   let page = app.page(destination: destination, open: stack.open, close: stack.close)
+                   return CobraStackPage(
+                       title: page.title, controller: page.controller,
+                       mayClose: page.mayClose, askToClose: page.askToClose
+                   )
+               }
+           }
+       }
+   }
+   ```
+
+6. Change three things in it: `Shared` to the name of your Kotlin framework (`baseName` in the shared module's `build.gradle.kts`), `MyApp` if you like, and the tabs. The `id` of a tab is the destination of its first page.
+7. Press **Run**.
+
+To add a page, add a line to `page(…)` in Kotlin and call `open` with its destination. The Swift file stays as it is. The [guide](docs/components-and-navigation.md#tabs-with-page-stacks-in-one-swift-file) has the rules and limits.
+
 ### Native iOS Tabs (`CobraNavigation`)
 
 Mount retained `UIViewController` roots (Swift or Compose) inside a native SwiftUI tab shell:
@@ -127,7 +213,7 @@ CobraTabHost(selection: $selection, tabs: [
 }
 ```
 
-For UIKit page stacks, toolbars, and guarded Back transitions, see [`CobraNavigationHost` and `CobraSystemBackBridge`](docs/components-and-navigation.md#native-host-execution).
+For full control of UIKit page stacks, toolbars, and guarded Back transitions, see [`CobraNavigationHost` and `CobraSystemBackBridge`](docs/components-and-navigation.md#native-host-execution).
 
 ## Sample App & Documentation
 
