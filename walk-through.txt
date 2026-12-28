@@ -10,8 +10,8 @@ closed, above: "Third version" "Apple cake" "Second version" "Apple cake" "First
 closed, detail: "More" "Your comment" "Earlier versions" "Step 1 for Apple cake" "Step 2 for Apple cake" "Step 3 for Apple cake" "Step 4 for Apple cake" "Step 5 for Apple cake" "Step 6 for Apple cake" "Step 7 for Apple cake" "Step 8 for Apple cake" "Step 9 for Apple cake" "Step 10 for Apple cake" "Back" 
 closed, question: "Discard your comment?" "It has not been saved." "Discard" "Keep editing" 
 half open: "Apple cake" "Serves four" "Bean soup" "Serves four" "Carrot salad" "Serves four" "Dumplings" "Serves four" "Egg curry" "Serves four" "Recipes" "More" "Your comment" "Earlier versions" 
-open, Back on the detail: "Mon, Dec 28" "Play Store" "Gmail" "Photos" "YouTube" "Phone" "Messages" "Chrome" "Play Store" "Gmail" "YouTube" 
-      topResumedActivity=ActivityRecord{116737488 u0 com.google.android.apps.nexuslauncher/.NexusLauncherActivity t2}
+open, Back on the detail: "Mon, Dec 28" "Play Store" "Gmail" "Photos" "YouTube" "Phone" "Messages" "Chrome" "Play Store" "YouTube" "Gmail" 
+      topResumedActivity=ActivityRecord{72248333 u0 com.google.android.apps.nexuslauncher/.NexusLauncherActivity t2}
 == fold3
 Success
 Lock screen disabled set to true
@@ -31,14 +31,14 @@ Status: ok
 Physical size: 2560x1600
 Physical density: 320
 tablet, nothing selected: "Apple cake" "Serves four" "Bean soup" "Serves four" "Carrot salad" "Serves four" "Dumplings" "Serves four" "Egg curry" "Serves four" "Recipes" "Choose a recipe" 
-tablet, selected: "Apple cake" "Serves four" "Bean soup" "Serves four" "Carrot salad" "Serves four" "Dumplings" "Serves four" "Egg curry" "Serves four" "Recipes" "Salt" "Your comment" "Earlier versions" "Step 10 for Dumplings" "Step 11 for Dumplings" "Step 12 for Dumplings" "Step 13 for Dumplings" "Step 14 for Dumplings" "Step 15 for Dumplings" "Step 16 for Dumplings" "Step 17 for Dumplings" "Step 18 for Dumplings" "Step 19 for Dumplings" "Dumplings" 
+tablet, selected: "Apple cake" "Serves four" "Bean soup" "Serves four" "Carrot salad" "Serves four" "Dumplings" "Serves four" "Egg curry" "Serves four" "Recipes" "Salt" "Your comment" "Earlier versions" "Step 9 for Dumplings" "Step 10 for Dumplings" "Step 11 for Dumplings" "Step 12 for Dumplings" "Step 13 for Dumplings" "Step 14 for Dumplings" "Step 15 for Dumplings" "Step 16 for Dumplings" "Step 17 for Dumplings" "Step 18 for Dumplings" "Dumplings" 
 rotated, above: "Third version" "Dumplings" "Second version" "Dumplings" "First version" "Dumplings" "Back" "Earlier versions" 
-rotated, Back: "Salt" "Your comment" "Earlier versions" "Step 10 for Dumplings" "Step 11 for Dumplings" "Step 12 for Dumplings" "Step 13 for Dumplings" "Step 14 for Dumplings" "Step 15 for Dumplings" "Step 16 for Dumplings" "Step 17 for Dumplings" "Step 18 for Dumplings" "Step 19 for Dumplings" "Step 20 for Dumplings" "Step 21 for Dumplings" "Step 22 for Dumplings" "Step 23 for Dumplings" "Step 24 for Dumplings" "Step 25 for Dumplings" "Step 26 for Dumplings" "Step 27 for Dumplings" "Back" "Dumplings" 
+rotated, Back: "Salt" "Your comment" "Earlier versions" "Step 9 for Dumplings" "Step 10 for Dumplings" "Step 11 for Dumplings" "Step 12 for Dumplings" "Step 13 for Dumplings" "Step 14 for Dumplings" "Step 15 for Dumplings" "Step 16 for Dumplings" "Step 17 for Dumplings" "Step 18 for Dumplings" "Step 19 for Dumplings" "Step 20 for Dumplings" "Step 21 for Dumplings" "Step 22 for Dumplings" "Step 23 for Dumplings" "Step 24 for Dumplings" "Step 25 for Dumplings" "Step 26 for Dumplings" "Step 27 for Dumplings" "Back" "Dumplings" 
 == re
 Success
-process 3946, after kill: 
+process 3881, after kill: 
 Warning: Activity not started, its current task has been brought to the front
-new process 4124
+new process 4064
 restored: "Apple cake" "Serves four" "Bean soup" "Serves four" "Carrot salad" "Serves four" "Dumplings" "Serves four" "Egg curry" "Serves four" "Recipes" "Third version" "Apple cake" "Second version" "Apple cake" "First version" "Apple cake" "Back" "Earlier versions" 
 question: "Discard your comment?" "It has not been saved." "Discard" "Keep editing" 
 Back to the recipe: "Apple cake" "Serves four" "Bean soup" "Serves four" "Carrot salad" "Serves four" "Dumplings" "Serves four" "Egg curry" "Serves four" "Recipes" "Salt" "Your comment" "Earlier versions" 
