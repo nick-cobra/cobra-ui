@@ -7,7 +7,7 @@
 
 **Native iOS (UIKit/SwiftUI) and Android (Material 3) UI components and navigation for Compose Multiplatform.**
 
-Write your screens once in Kotlin while sheets, pickers, alerts, menus, navigation, and (**From 0.3.0**) native buttons run on real platform controls — UIKit and SwiftUI (including iOS 26+ Liquid Glass) on iOS, and Material 3 on Android.
+Write your screens once in Kotlin while sheets, pickers, alerts, menus, navigation, and native buttons run on real platform controls — UIKit and SwiftUI (including iOS 26+ Liquid Glass) on iOS, and Material 3 on Android.
 
 <p align="center">
   <b>iPhone</b><br>
@@ -26,7 +26,7 @@ Write your screens once in Kotlin while sheets, pickers, alerts, menus, navigati
 
 ## Why Cobra UI
 
-- **Real platform controls, not skin-deep mimics** — Sheets, alerts, pickers, menus, and (**From 0.3.0**) buttons delegate to UIKit on iOS (with iOS 26+ Liquid Glass) and Material 3 on Android.
+- **Real platform controls, not skin-deep mimics** — Sheets, alerts, pickers, menus, and buttons delegate to UIKit on iOS (with iOS 26+ Liquid Glass) and Material 3 on Android.
 - **Swift-first iOS navigation** — `CobraNavigation` is a native Swift package built on SwiftUI `TabView` and `UINavigationController`, so iOS teams can read, debug, and mix Swift and Compose screens incrementally.
 - **Guarded transitions and draft safety** — Intercept Back buttons, Back history long-presses, interactive swipe-back gestures, and sheet dismissals before losing unsaved work.
 - **Modular by design** — Adopt UI components, Kotlin navigation contracts, and the Swift iOS navigation host independently.
@@ -35,9 +35,9 @@ Write your screens once in Kotlin while sheets, pickers, alerts, menus, navigati
 
 | Package | Distribution | Namespace / Import | Purpose |
 | --- | --- | --- | --- |
-| `cobra-ui` | Kotlin Multiplatform | `cobra.ui` | Native sheets, step sheets, alerts, date/time pickers, menus, theming, and (**From 0.3.0**) buttons, typography, and action groups |
+| `cobra-ui` | Kotlin Multiplatform | `cobra.ui` | Native sheets, step sheets, alerts, date/time pickers, menus, theming, buttons, typography, and action groups |
 | `cobra-navigation` | Kotlin Multiplatform | `cobra.navigation` | Shared navigation contracts, Android Navigation 3 host adapter, and (**From 0.4.0**) list-detail for Android |
-| `CobraNavigation` | Swift Package Manager | `import CobraNavigation` | SwiftUI tabs, UIKit navigation stacks, guarded Back, and (**From 0.3.0**) split list-detail for iOS |
+| `CobraNavigation` | Swift Package Manager | `import CobraNavigation` | SwiftUI tabs, UIKit navigation stacks, guarded Back, and split list-detail for iOS |
 
 ## Components & Navigation
 
@@ -47,13 +47,13 @@ Write your screens once in Kotlin while sheets, pickers, alerts, menus, navigati
 | [Confirmation alerts](docs/components-and-navigation.md#plain-confirmation-alerts) | Material 3 Compose alert | UIKit `UIAlertController` with text actions |
 | [Date & time pickers](docs/components-and-navigation.md#date-and-time-pickers) | Material calendar and time inputs | UIKit calendar and time wheels |
 | [Anchored & overflow menus](docs/components-and-navigation.md#anchored-and-overflow-menus) | Compose Material menu | UIKit `UIMenu` attached to a native anchor |
-| [Buttons](docs/components-and-navigation.md#buttons) (**From 0.3.0**) | Material 3 button | `UIButton` (Liquid Glass on iOS 26+, filled/tinted earlier) |
-| [Typography](docs/components-and-navigation.md#typography) (**From 0.3.0**) | Text styles from the app's `MaterialTheme` | UIKit Dynamic Type styles following text size and Bold Text |
-| [Action groups](docs/components-and-navigation.md#action-groups) (**From 0.3.0**) | Actions side by side, or stacked when space is tight | Shared adaptive layout |
+| [Buttons](docs/components-and-navigation.md#buttons) | Material 3 button | `UIButton` (Liquid Glass on iOS 26+, filled/tinted earlier) |
+| [Typography](docs/components-and-navigation.md#typography) | Text styles from the app's `MaterialTheme` | UIKit Dynamic Type styles following text size and Bold Text |
+| [Action groups](docs/components-and-navigation.md#action-groups) | Actions side by side, or stacked when space is tight | Shared adaptive layout |
 | [Navigation](docs/components-and-navigation.md#navigation-contract) | Adapter for the app's Navigation 3 stack | Swift package for SwiftUI tabs, UIKit stacks, toolbars, and guarded Back (plus a Kotlin Navigation 3 adapter for Compose-hosted screens) |
-| [List and detail](docs/components-and-navigation.md#a-list-beside-its-detail) | (**From 0.4.0**) [`CobraListDetailHost`](docs/components-and-navigation.md#a-list-beside-its-detail-on-android) on tablets and open foldables | (**From 0.3.0**) [`CobraListDetailHost`](docs/components-and-navigation.md#a-list-beside-its-detail-on-ios) on iPad and open iPhone Duo |
+| [List and detail](docs/components-and-navigation.md#a-list-beside-its-detail) | (**From 0.4.0**) [`CobraListDetailHost`](docs/components-and-navigation.md#a-list-beside-its-detail-on-android) on tablets and open foldables | [`CobraListDetailHost`](docs/components-and-navigation.md#a-list-beside-its-detail-on-ios) on iPad and open iPhone Duo |
 
-This page describes `main`; features marked **From X.Y.Z** are not in the current release, 0.2.2.
+This page describes `main`; features marked **From X.Y.Z** are not in the current release, 0.3.0.
 
 ## Installation
 
@@ -61,46 +61,18 @@ Requires Android API 26+, iOS 16+, and Xcode 26+ (Swift 5 language mode). Built 
 
 ### Kotlin (`commonMain`)
 
-#### Current release (`0.2.2`)
-
-Version `0.2.2` is hosted in the repository specified by the [v0.2.2 release manifest](https://github.com/nick-cobra/cobra-ui/releases/tag/v0.2.2). Set its `mavenRepository` value as `cobraUiMavenRepository` in your Gradle properties, register it in `settings.gradle.kts` inside `dependencyResolutionManagement.repositories`, and keep `google()` and `mavenCentral()` for Android and Compose dependencies:
-
-```kotlin
-exclusiveContent {
-    forRepository {
-        maven { url = uri(providers.gradleProperty("cobraUiMavenRepository").get()) }
-    }
-    filter { includeGroup("io.github.nick-cobra") }
-}
-```
-
-Then add either or both dependencies to `commonMain.dependencies`:
-
-```kotlin
-implementation("io.github.nick-cobra:cobra-ui:0.2.2")
-implementation("io.github.nick-cobra:cobra-navigation:0.2.2")
-```
-
-#### **From 0.3.0** (Maven Central)
-
-These steps work once `0.3.0` is published. From that version, the packages are on Maven Central — `google()` and `mavenCentral()` are all you need. If you come from `0.2.2`, remove its `exclusiveContent` block from `settings.gradle.kts`: with it, Gradle looks for Cobra UI only in the old repository and does not find `0.3.0`.
+The packages are on Maven Central, so `google()` and `mavenCentral()` are all you need. Add either or both dependencies to `commonMain.dependencies`:
 
 ```kotlin
 implementation("io.github.nick-cobra:cobra-ui:0.3.0")
 implementation("io.github.nick-cobra:cobra-navigation:0.3.0")
 ```
 
+If you come from `0.2.2` or earlier, remove the `exclusiveContent` block for `io.github.nick-cobra` from `settings.gradle.kts`. With it, Gradle looks for Cobra UI only in the old repository and does not find `0.3.0`. The older versions stay available at the address in their [release manifests](https://github.com/nick-cobra/cobra-ui/releases).
+
 ### Swift (`CobraNavigation`)
 
 Add `https://github.com/nick-cobra/cobra-ui` in Xcode using the **Exact Version** rule (or via `Package.swift`), link the `CobraNavigation` product to your iOS target, and `import CobraNavigation`. Use the version that matches your Kotlin packages.
-
-**Current release (`0.2.2`):**
-
-```swift
-.package(url: "https://github.com/nick-cobra/cobra-ui", exact: "0.2.2")
-```
-
-**From 0.3.0**, once that version is published:
 
 ```swift
 .package(url: "https://github.com/nick-cobra/cobra-ui", exact: "0.3.0")
@@ -112,7 +84,7 @@ Add `https://github.com/nick-cobra/cobra-ui` in Xcode using the **Exact Version*
 
 ### Native UI (`cobra.ui`)
 
-**From 0.3.0:** omitting `environment` uses the surrounding presentation environment by default. For `0.2.2`, pass `environment` explicitly as shown in the [v0.2.2 README](https://github.com/nick-cobra/cobra-ui/blob/v0.2.2/README.md#quick-start).
+Omitting `environment` uses the surrounding presentation environment by default.
 
 ```kotlin
 CobraTheme {

@@ -1,9 +1,9 @@
 # Components and navigation
 
-This guide describes the `main` branch. The current release is 0.2.2. A mark with a later version, in the form
+This guide describes the `main` branch. The current release is 0.3.0. A mark with a later version, in the form
 **From X.Y.Z**, means that the component or parameter comes with that version. Everything without a mark is in the current
 release, but its behaviour can have changed since then. For the behaviour of the current release, read
-[its own guide](https://github.com/nick-cobra/cobra-ui/blob/v0.2.2/docs/components-and-navigation.md).
+[its own guide](https://github.com/nick-cobra/cobra-ui/blob/v0.3.0/docs/components-and-navigation.md).
 
 ## Sheets and presentation environment
 
@@ -50,7 +50,7 @@ is the nearest `CobraTheme`, and the colours, typography and shapes of your
 `MaterialTheme`. On iOS the sheet applies your `CobraTheme` again with the same
 arguments, so its colours fit the sheet and not the dimmed page behind it.
 
-**From 0.3.0** you need to pass an `environment` only for something else:
+You need to pass an `environment` only for something else:
 
 - composition locals of your app in a sheet on iOS, such as your own spacing or
   colours: `rememberNativePresentationEnvironment { body -> MyTheme { body() } }`.
@@ -89,9 +89,9 @@ replay, navigation policy or process-death guarantee is introduced.
 
 ## Platform-adaptive theming
 
-`CobraTheme` resolves platform semantic colors (`CobraTheme.colors`: `background`, `secondaryBackground`, `tertiaryBackground`, grouped background variants, `label`, `secondaryLabel`, `tertiaryLabel`, `placeholderLabel`, `separator`, `opaqueSeparator`, system fills, `accent`/`onAccent`, and `destructive`/`onDestructive`), [text styles](#typography) (`CobraTheme.typography`, **From 0.3.0**) and live traits (`CobraTheme.appearance`: `isDark`, `isHighContrast`, `reduceTransparency`, `isElevated`, and `fontScale`).
+`CobraTheme` resolves platform semantic colors (`CobraTheme.colors`: `background`, `secondaryBackground`, `tertiaryBackground`, grouped background variants, `label`, `secondaryLabel`, `tertiaryLabel`, `placeholderLabel`, `separator`, `opaqueSeparator`, system fills, `accent`/`onAccent`, and `destructive`/`onDestructive`), [text styles](#typography) (`CobraTheme.typography`) and live traits (`CobraTheme.appearance`: `isDark`, `isHighContrast`, `reduceTransparency`, `isElevated`, and `fontScale`).
 
-On iOS, dynamic `UIColor` values resolve against the hosting `UIViewController`'s live `traitCollection` (including `overrideUserInterfaceStyle`, modal elevation, and high contrast) and recompose automatically when traits or accessibility notifications change. On Android, colors map from Material 3 dynamic colors (API 31+), standard Material 3 light/dark schemes or, **From 0.3.0**, the scheme the app supplies, with API 34+ contrast detection. Pass `applyMaterialTheme = false` to coexist with an existing custom `MaterialTheme`.
+On iOS, dynamic `UIColor` values resolve against the hosting `UIViewController`'s live `traitCollection` (including `overrideUserInterfaceStyle`, modal elevation, and high contrast) and recompose automatically when traits or accessibility notifications change. On Android, colors map from Material 3 dynamic colors (API 31+), standard Material 3 light/dark schemes or the scheme the app supplies, with API 34+ contrast detection. Pass `applyMaterialTheme = false` to coexist with an existing custom `MaterialTheme`.
 
 Pass an `accent` to use your app's own colour. `onAccent` is then black or white, whichever has more contrast with it. The platform's own accent keeps the platform's look, so text on the iOS system blue stays white.
 
@@ -99,7 +99,7 @@ Without an `accent`, the accent on iOS is the page's tint colour. It follows the
 
 ### Use your app's own Material theme
 
-By default, `CobraTheme.colors` on Android comes from the wallpaper or the standard Material schemes, even inside your own `MaterialTheme`. **From 0.3.0**, pass your scheme as `androidColorScheme` to take the colours from it instead. A call with `androidColorScheme` compiles for Android only when your app has its own Material 3 dependency, such as `org.jetbrains.compose.material3:material3:1.13.0`. Put both themes in one function. **From 0.3.0**, a sheet or picker without an `environment` takes the theme around its call:
+By default, `CobraTheme.colors` on Android comes from the wallpaper or the standard Material schemes, even inside your own `MaterialTheme`. Pass your scheme as `androidColorScheme` to take the colours from it instead. A call with `androidColorScheme` compiles for Android only when your app has its own Material 3 dependency, such as `org.jetbrains.compose.material3:material3:1.13.0`. Put both themes in one function. A sheet or picker without an `environment` takes the theme around its call:
 
 ```kotlin
 import androidx.compose.foundation.isSystemInDarkTheme
@@ -180,13 +180,11 @@ Android components take their colours, typography and shapes from a `MaterialThe
 | `NativeDatePickerSheet`, `NativeTimePickerSheet` | The theme in place around the call. They accept an environment, but Android does not use its `themedRoot`. |
 | `NativeDatePickerContent`, `NativeTimePickerContent` | The theme in place around the call. Inside a sheet or step, that is the sheet's theme. |
 | `NativeMenuAnchor`, `NativeOverflowMenu` | The theme in place around the call. |
-| `NativeButton` (**From 0.3.0**) | The theme in place around the call. |
+| `NativeButton` | The theme in place around the call. |
 
 An alert, picker, menu or button called inside a sheet's content uses the sheet's theme. Call the others inside `AppTheme`. If `themedRoot` applies no theme, an Android sheet keeps the one around its call, but an iOS sheet has its own Compose root and gets none, so always apply your theme there.
 
 ### Typography
-
-**From 0.3.0.**
 
 `CobraTheme.typography` has six text styles for shared screens:
 
@@ -496,8 +494,6 @@ permission, retry and durable-state ownership stay with the caller.
 
 ## Buttons
 
-**From 0.3.0.**
-
 `NativeButton` is a text button that the platform draws: a `UIButton` on iOS and a Material 3 button on Android.
 
 ```kotlin
@@ -551,8 +547,6 @@ On iOS the button is a UIKit view placed over the Compose content. The [glass bu
 - **Tested on simulators.** Performance, touch and fast scrolling have not been checked on a physical iPhone.
 
 ## Action groups
-
-**From 0.3.0.**
 
 `NativeActionGroup` puts two or more actions side by side with equal sizes, or stacks them when they do not fit.
 
@@ -827,7 +821,7 @@ Swift-package tests cover nonanimated mechanics and callback/identity lifetimes.
 
 ### A list beside its detail
 
-**From 0.3.0** on iOS and **from 0.4.0** on Android. `CobraListDetailHost` shows a list beside the detail of its
+**From 0.4.0** on Android; the current release has it for iOS. `CobraListDetailHost` shows a list beside the detail of its
 selected item on an iPad, an open iPhone Duo, an Android tablet and an open Android foldable. Where there is room for
 only one part, it shows the list or the detail. There is one host in the Swift package and one
 [in Kotlin for Android](#a-list-beside-its-detail-on-android).
