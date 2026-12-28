@@ -68,11 +68,7 @@ class IosSheetCloseTest {
 
         /** Kept from before the sheet closes, because it then loses its action. */
         val close: UIBarButtonItem by lazy { newestClose() }
-        private val sender: UIButton by lazy {
-            UIButton.buttonWithType(UIButtonTypeSystem).apply {
-                addAction(assertNotNull(close.primaryAction), forControlEvents = UIControlEventPrimaryActionTriggered)
-            }
-        }
+        private val sender: UIButton by lazy { senderOf(close) }
 
         fun newestClose(): UIBarButtonItem {
             val sheet = host.sheets.single() as UINavigationController
@@ -82,29 +78,34 @@ class IosSheetCloseTest {
         fun pressClose() = sender.sendActionsForControlEvents(UIControlEventPrimaryActionTriggered)
     }
 
+    private fun press(button: UIBarButtonItem) = senderOf(button).sendActionsForControlEvents(UIControlEventPrimaryActionTriggered)
+
     private fun ComposeUiTest.advance(frames: Int) = repeat(frames) { mainClock.advanceTimeByFrame() }
 
     private fun withSheet(attached: Boolean = true, test: ComposeUiTest.(Caller) -> Unit) = runComposeUiTest {
         val caller = Caller()
-        if (attached) caller.attach()
-        mainClock.autoAdvance = false
-        setContent {
-            CompositionLocalProvider(LocalUIViewController provides caller.host) {
-                if (caller.open) {
-                    NativeSheet(
-                        holdDetent = caller.held,
-                        onDismissRequest = { caller.requests++; caller.answer() },
-                        environment = caller.environment,
-                        dismissGuarded = caller.guarded,
-                        dismissButtonTitle = caller.title,
-                        background = caller.background,
-                    ) {}
+        try {
+            if (attached) caller.attach()
+            mainClock.autoAdvance = false
+            setContent {
+                CompositionLocalProvider(LocalUIViewController provides caller.host) {
+                    if (caller.open) {
+                        NativeSheet(
+                            holdDetent = caller.held,
+                            onDismissRequest = { caller.requests++; caller.answer() },
+                            environment = caller.environment,
+                            dismissGuarded = caller.guarded,
+                            dismissButtonTitle = caller.title,
+                            background = caller.background,
+                        ) {}
+                    }
                 }
             }
+            advance(3)
+            test(caller)
+        } finally {
+            caller.window.hidden = true
         }
-        advance(3)
-        test(caller)
-        caller.window.hidden = true
     }
 
     @Test
@@ -122,6 +123,32 @@ class IosSheetCloseTest {
 
         advance(5)
         assertTrue(caller.close.enabled, "Each refusal gives Close back")
+    }
+
+    @Test
+    fun closeIsDisabledForTwoFramesAfterATap() = withSheet { caller ->
+        caller.pressClose()
+        advance(1)
+        assertFalse(caller.close.enabled)
+        advance(1)
+        assertTrue(caller.close.enabled)
+    }
+
+    @Test
+    fun theWaitOfAReplacedSheetDoesNotEnableCloseOfTheNextOne() {
+        // The old wait ends one or two frames after the tap on the next sheet.
+        for (framesBetweenTaps in 1..2) withSheet { caller ->
+            caller.pressClose()
+            caller.host.sheets.clear()
+            caller.background = NativeSheetBackground.SystemMaterial
+            advance(framesBetweenTaps)
+            val next = caller.newestClose()
+            assertTrue(next.enabled)
+            press(next)
+            assertEquals(2, caller.requests)
+            advance(1)
+            assertFalse(next.enabled, "One frame after a tap that came $framesBetweenTaps after the first one")
+        }
     }
 
     @Test
@@ -230,4 +257,8 @@ class IosSheetCloseTest {
         assertNotNull(caller.newestClose().primaryAction)
         assertEquals(0, caller.requests)
     }
+}
+
+private fun senderOf(button: UIBarButtonItem): UIButton = UIButton.buttonWithType(UIButtonTypeSystem).apply {
+    addAction(assertNotNull(button.primaryAction), forControlEvents = UIControlEventPrimaryActionTriggered)
 }

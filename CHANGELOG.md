@@ -18,6 +18,7 @@
 - Give the iOS date and time pickers the colour of the sheet or step around them. In dark mode they were in a black rectangle. This also holds for an app's own `UIKitView` in an opaque `NativeSheet` or `NativeStepSheet` (#139).
 - Show Cobra UI in the README with pictures from the sample app, say why to choose it, and compare it with Calf 1.0.0 (#105).
 - Take a Back swipe over a vertical list that is still bouncing sideways, on an iOS page with `CobraSystemBackBridge` or `CobraChildSystemBackBridge`. The swipe did nothing (#128).
+- Keep Close of an iOS `NativeSheet` disabled for two frames after each tap, also when the sheet replaced another one just before. The wait of the earlier sheet could end it too soon, so that a second tap was reported as well. After any other tap, Close works again one frame earlier than before (#124).
 
 ## 0.2.2
 
