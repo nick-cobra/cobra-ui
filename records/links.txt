@@ -1,4 +1,4 @@
-Every relative link and #anchor in README.md, docs/components-and-navigation.md and samples/packaging/README.md, on commit 3855ba6b879db682e9b3047caebffa2ecc913efc. Target file must exist and the anchor must be a heading of it.
+Every relative link and #anchor in README.md, docs/components-and-navigation.md and samples/packaging/README.md, on commit c6e5e9b9ef598458a1792adbd7c3c122257396be. Target file must exist and the anchor must be a heading of it.
 ok     README.md LICENSE
 ok     README.md samples/packaging
 ok     README.md docs/components-and-navigation.md#step-sheets
