@@ -26,6 +26,7 @@ final class FullScreenFlowUITests: XCTestCase {
         assertPageIsNotReached()
 
         // Screenshots come about four times a second, so one push can pass between two of them.
+        // A push with fewer than three, as on a busy computer, shows nothing and is tried again.
         var pushes: [Shot] = []
         var settled = 0.0
         var isSeen = false
@@ -42,7 +43,7 @@ final class FullScreenFlowUITests: XCTestCase {
             pushes += push
             settle()
             settled = secondStep(in: capture("second-\(attempt)"))
-            isSeen = push.contains { (0.05...settled - 0.05).contains(secondStep(in: $0.image)) }
+            isSeen = push.count > 2 && push.contains { (0.05...settled - 0.05).contains(secondStep(in: $0.image)) }
         }
         XCTAssertTrue(isSeen, "A screen shows both steps in a push")
         pushes.forEach { assertCovered($0.image) }
@@ -55,6 +56,7 @@ final class FullScreenFlowUITests: XCTestCase {
         let held = captures("held-swipe") {
             edge.press(forDuration: 0.05, thenDragTo: middle, withVelocity: 300, thenHoldForDuration: 1.5)
         }
+        XCTAssertGreaterThan(held.count, 2, "Screens seen during the held swipe")
         let halfway = held.filter { (0.35...0.65).contains(secondStep(in: $0.image) / settled) }.map(\.time)
         XCTAssertGreaterThan((halfway.last ?? 0) - (halfway.first ?? 0), 0.8, "The swipe is held halfway for a while")
         held.forEach { assertCovered($0.image) }
@@ -113,7 +115,6 @@ final class FullScreenFlowUITests: XCTestCase {
         action()
         lock.withLock { running = false }
         wait(for: [finished], timeout: 20)
-        XCTAssertGreaterThan(shots.count, 2, "Screens seen during \(name)")
         for (index, shot) in shots.enumerated() {
             let attachment = XCTAttachment(screenshot: shot.screen)
             attachment.name = "\(name)-\(index)"
