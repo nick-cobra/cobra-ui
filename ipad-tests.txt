@@ -1,0 +1,10 @@
+Test Case '-[PackagingUITests.ListDetailUITests testAGuardedPageAboveTheRecipeAsksOnceAfterTheWidthChanged]' passed (77.870 seconds).
+Test Case '-[PackagingUITests.ListDetailUITests testAnotherRecipeOpensOnlyAfterTheAnswer]' passed (20.022 seconds).
+Test Case '-[PackagingUITests.ListDetailUITests testASwipeBesideTheListDoesNotAsk]' passed (13.913 seconds).
+Test Case '-[PackagingUITests.ListDetailUITests testBackAsksOnceAfterTheWidthChanged]' passed (29.189 seconds).
+Test Case '-[PackagingUITests.ListDetailUITests testTheListAndAPageAboveTheRecipeStayWhenTheWidthChanges]' passed (29.502 seconds).
+Test Case '-[PackagingUITests.ListDetailUITests testTheListAndARecipeBelowAnotherPageKeepTheirPlace]' passed (38.143 seconds).
+Test Case '-[PackagingUITests.ListDetailUITests testTheRecipeKeepsItsCommentAndPlaceWhenTheWidthChanges]' passed (35.210 seconds).
+	 Executed 7 tests, with 0 failures (0 unexpected) in 243.850 (243.875) seconds
+	 Executed 7 tests, with 0 failures (0 unexpected) in 243.850 (243.876) seconds
+	 Executed 7 tests, with 0 failures (0 unexpected) in 243.850 (243.879) seconds

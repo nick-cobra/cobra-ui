@@ -1,0 +1,24 @@
+Commit: 7e049f2913f2b7a24a13771860923f8c595de58d
+Tree without changes: yes
+Commit made:   2026-12-28 22:41:12 +1100
+APK built:     2026-12-28 22:41:22, sha256 a196b96228fb0b7bec2f34d2ea5a257faea7b1e34ce7c10a241d45d9bacd7fdb
+Installed on ui159_pixel_fold (API 36), sha256 a196b96228fb0b7bec2f34d2ea5a257faea7b1e34ce7c10a241d45d9bacd7fdb
+Installed on ui159_pixel_tablet (API 36), sha256 a196b96228fb0b7bec2f34d2ea5a257faea7b1e34ce7c10a241d45d9bacd7fdb
+
+(The lines above were read from the devices before they were shut down, and copied here from that output
+because a later script had overwritten this file.)
+
+Pictures, sha256 and time taken:
+a5ebfaa7062989a6613a9c7059089fb844080b7a372cc56e3a37569d0cd971bc  22:43:21  fold-half.png
+20eaf02a577c2b9c53c612cbe691eec9852ee091e65e53ff23cd36ce63e9378a  22:44:19  fold-narrow-above.png
+f0bbfdb9769feb05acef128dfa2950ca8faba8a2dd4735c34bea43b5b89aa69c  22:44:22  fold-narrow-detail.png
+fcbc9f037a259b1635265d1c1860b928c1f760f2cd1630d3f42b8bd0d6118f34  22:44:38  fold-narrow-list.png
+49732167c170b446dc173de3c9213a7e5dead73480b52ed0d00046c95d45ef69  22:44:26  fold-narrow-question.png
+eda14ccd4a4ae277ba8166e0efc8eb7a515c4acdf5e66f9dc370f53b67e01dc2  22:44:11  fold-wide-above.png
+3e5ee798fecf79f44563ab948f73b1b2fa92ba95be7e34982096a55ce026a104  22:43:58  fold-wide-detail.png
+24f21e97d237a3115419cd0dde2443c5f631030ec09efa708e97116ce9bdf66c  22:43:43  fold-wide-empty.png
+419b4d72664d9c6bd0280c3997ecbc94d10ded9f91a0df4d8bebeeca3fd931f7  22:44:04  fold-wide-question.png
+2b818185202406e2bfcd09587adc473c110a77246d1ef3153718e663f571e14d  22:42:49  tablet-rotated-above.png
+db7523c08bde5a9efddb89314892e752c2159612d09cd6c9cb5869a5fb6293a7  22:42:53  tablet-rotated-detail.png
+e8fac6ff16f1cd4021c64487ad6d9db87ef2fb09b5bd1e8d62ae147466d96218  22:42:36  tablet-wide-detail.png
+ba2ecef17e4c00067e1a5704b82371e88914c0c19ee40daa4bfe77e911b013bf  22:42:11  tablet-wide-empty.png
