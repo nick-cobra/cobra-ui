@@ -2,13 +2,17 @@
 """Build an isolated source copy and a coordinate-only consumer, retaining the proof."""
 
 import argparse
+import errno
 import hashlib
 import json
 import os
 from pathlib import Path
 import shutil
+import stat
 import subprocess
+import sys
 import tempfile
+import time
 import urllib.parse
 
 import central_files
@@ -139,6 +143,93 @@ def check_repository(repository, version, android_only=False):
     return {"version": version, "androidOnly": android_only, "modules": modules, "payloads": digests}
 
 
+def chmod_in_root_fd(root_fd, rel_path):
+    """Open rel_path strictly under an already-pinned root_fd with O_NOFOLLOW/O_DIRECTORY and fchmod its descriptor."""
+    flags = os.O_RDONLY | getattr(os, "O_DIRECTORY", 0) | getattr(os, "O_NOFOLLOW", 0)
+    fd = root_fd
+    owned = False
+    try:
+        for part in rel_path.parts:
+            next_fd = os.open(part, flags, dir_fd=fd)
+            if owned:
+                os.close(fd)
+            fd = next_fd
+            owned = True
+        st = os.fstat(fd)
+        if stat.S_ISDIR(st.st_mode):
+            os.fchmod(fd, st.st_mode | stat.S_IWUSR | stat.S_IXUSR)
+    finally:
+        if owned:
+            os.close(fd)
+
+
+def remove_tree(path, retries=10, delay=0.5):
+    """Remove a private tree, fixing only in-root directories via a pinned root descriptor and retrying transient races."""
+    target_root = Path(path)
+    dir_flags = os.O_RDONLY | getattr(os, "O_DIRECTORY", 0) | getattr(os, "O_NOFOLLOW", 0)
+
+    def is_missing_error(exc):
+        return isinstance(exc, FileNotFoundError) or (
+            isinstance(exc, tuple) and len(exc) > 0 and issubclass(exc[0], FileNotFoundError)
+        )
+
+    if not target_root.exists() and not target_root.is_symlink():
+        return
+    try:
+        root_fd = os.open(target_root, dir_flags)
+    except FileNotFoundError:
+        if not target_root.exists() and not target_root.is_symlink():
+            return
+        raise
+
+    def make_writable(func, target, exc):
+        if is_missing_error(exc):
+            return
+        target_path = Path(target)
+        for candidate in (target_path.parent, target_path):
+            try:
+                rel = candidate.relative_to(target_root)
+                chmod_in_root_fd(root_fd, rel)
+            except (ValueError, OSError):
+                continue
+        try:
+            func(target)
+        except FileNotFoundError:
+            return
+
+    try:
+        for attempt in range(retries):
+            try:
+                if not target_root.exists() and not target_root.is_symlink():
+                    return
+                if sys.version_info >= (3, 12):
+                    shutil.rmtree(target_root, onexc=make_writable)
+                else:
+                    shutil.rmtree(target_root, onerror=make_writable)
+                if not target_root.exists() and not target_root.is_symlink():
+                    return
+                last_error = OSError(errno.ENOTEMPTY, f"Directory still exists after removal: {target_root}", str(target_root))
+            except OSError as exc:
+                if not target_root.exists() and not target_root.is_symlink():
+                    return
+                if exc.errno not in (errno.ENOTEMPTY, errno.EBUSY, errno.ENOENT):
+                    raise
+                last_error = exc
+            if attempt + 1 == retries:
+                raise last_error
+            time.sleep(delay)
+    finally:
+        os.close(root_fd)
+
+
+def decode_output(value):
+    if value is None:
+        return ""
+    if isinstance(value, bytes):
+        return value.decode("utf-8", errors="replace")
+    return str(value)
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--gradle", default=str(Path(__file__).resolve().with_name("gradlew")),
@@ -220,18 +311,61 @@ class ExtractionFailureFixtureTest {
         check_origins(origins.read_text(), configurations, repository)
     if args.check_contracts:
         # The library source is beside the sample, so a missing package must stop the build and not be replaced.
+        caller_gradle_home = Path(os.environ["GRADLE_USER_HOME"]) if os.environ.get("GRADLE_USER_HOME") else Path.home() / ".gradle"
+        wrapper_dists = caller_gradle_home / "wrapper" / "dists"
+        use_daemon = len(builds) > 1
         for family in FAMILIES:
             incomplete = output / f"maven-without-{family}"
             shutil.copytree(repository, incomplete, ignore=shutil.ignore_patterns(family, f"{family}-*"))
-            for name, _, _, task in builds:
-                log = f"{name}-without-{family}"
-                # An empty Gradle user home for each build, so that nothing remembers the package from an earlier one.
-                home = output / f"gradle-home-{log}"
-                failed = run(log, consumer, "--gradle-user-home", str(home), "--no-daemon", task,
-                             repository=incomplete, check=False).returncode
-                if not failed or f"Could not find {GROUP}:{family}:" not in (output / f"{log}.log").read_text():
-                    raise ValueError(f"The sample's {name} build did not stop because {family} was missing")
-                shutil.rmtree(home, ignore_errors=True)
+            # One fresh Gradle user home per missing family (seeding only wrapper/dists, never caches) so nothing
+            # remembers earlier packages, while android and apple checks for the same incomplete repo reuse its daemon.
+            home = output / f"gradle-home-without-{family}"
+            home.mkdir(parents=True, exist_ok=False)
+            if wrapper_dists.is_dir():
+                shutil.copytree(wrapper_dists, home / "wrapper" / "dists")
+            check_error = None
+            stop_error = None
+            try:
+                for name, _, _, task in builds:
+                    log = f"{name}-without-{family}"
+                    daemon_args = () if use_daemon else ("--no-daemon",)
+                    failed = run(log, consumer, "--gradle-user-home", str(home), *daemon_args, task,
+                                 repository=incomplete, check=False).returncode
+                    if not failed or f"Could not find {GROUP}:{family}:" not in (output / f"{log}.log").read_text():
+                        raise ValueError(f"The sample's {name} build did not stop because {family} was missing")
+            except BaseException as exc:
+                check_error = exc
+                raise
+            finally:
+                if use_daemon:
+                    try:
+                        stop_result = subprocess.run(
+                            [gradle, "-p", str(consumer), "--gradle-user-home", str(home), "--stop"],
+                            capture_output=True,
+                            check=False,
+                            env=environment,
+                        )
+                    except OSError as exc:
+                        stop_error = RuntimeError(f"Failed to stop Gradle daemon for {home}: {exc}")
+                    else:
+                        if stop_result.returncode != 0:
+                            detail = (decode_output(stop_result.stderr) or decode_output(stop_result.stdout)).strip()
+                            suffix = f": {detail}" if detail else ""
+                            stop_error = RuntimeError(
+                                f"Failed to stop Gradle daemon for {home} (exit {stop_result.returncode}){suffix}"
+                            )
+                if stop_error is not None:
+                    if check_error is None:
+                        raise stop_error
+                    if hasattr(check_error, "add_note"):
+                        check_error.add_note(str(stop_error))
+                    else:
+                        check_error.args = (*check_error.args, str(stop_error))
+                    try:
+                        print(stop_error, file=sys.stderr, flush=True)
+                    except OSError:
+                        pass
+            remove_tree(home)
         central_files.check_files(repository, args.version, args.android_only)
     manifest = {
         "source": str(isolated),
