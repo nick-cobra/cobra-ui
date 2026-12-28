@@ -108,6 +108,9 @@ public final class CobraNavigationHost: NSObject, UINavigationControllerDelegate
         return CobraNavigationEntryAddress(host: identity, entryID: entry.id)
     }
 
+    /// UIKit never finishes an animation that has not started when the stack moves to another column.
+    var startsAnimationsAtOnce = false
+
     /// Called after UIKit showed a page, also when it closed several at once, which has no outcome.
     var onPageShown: (() -> Void)?
 
@@ -142,6 +145,8 @@ public final class CobraNavigationHost: NSObject, UINavigationControllerDelegate
     private func rearrange(_ change: () -> Void) {
         guard live, let navigation = navigationController else { return }
         var pages = pages
+        // The change below can end this request, and the app may then start another one.
+        let interrupted = pending
         // UIKit's stack is not reliable while it ends a swipe.
         if let pending, pending.isUndecided { pages = pending.expected + [pending.source] }
         change()
@@ -151,7 +156,7 @@ public final class CobraNavigationHost: NSObject, UINavigationControllerDelegate
         if let first = native.first { CobraBackEscape.removeAction(from: first) }
         navigation.setViewControllers(native, animated: false)
         // This ends a transition that was running, and UIKit may not report the page it led to.
-        guard let interrupted = pending else {
+        guard let interrupted else {
             DispatchQueue.main.async { [weak self] in
                 guard let self, live, pending == nil else { return }
                 lastShown = self.pages.last
@@ -242,6 +247,7 @@ public final class CobraNavigationHost: NSObject, UINavigationControllerDelegate
         case .replace, .replaceAboveRoot: navigation.setViewControllers(native, animated: animated)
         case .pop: navigation.popViewController(animated: animated)
         }
+        if startsAnimationsAtOnce { navigation.view.layoutIfNeeded() }
         applying = false
         if let shown = admitted.shown { settle(admitted, shown: shown, navigation: navigation) }
     }
