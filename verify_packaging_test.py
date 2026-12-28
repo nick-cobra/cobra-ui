@@ -177,51 +177,64 @@ class IsolatedBuildTest(unittest.TestCase):
         *arguments,
         unnoticed=None,
         reason="Could not find io.github.nick-cobra:{}:0.2.2.",
+        bad_reason_for=None,
         caller_gradle_home=None,
+        stop_returncode=0,
+        stop_exception=None,
+        precreate_home=None,
     ):
         """Run the whole verifier with a stand-in for Gradle. `unnoticed` builds although a package is missing."""
-        commands, stops, homes = [], [], []
-        self.homes, self.stops = homes, stops
+        commands, stops, homes, events = [], [], [], []
+        self.homes, self.stops, self.events = homes, stops, events
         unnoticed_set = {unnoticed} if isinstance(unnoticed, str) else set(unnoticed or ())
-
-        def gradle(command, stdout, **_):
-            if "--stop" in command:
-                stops.append(command)
-                return mock.Mock(returncode=0)
-            log_stem = Path(stdout.name).stem
-            home_record = None
-            if "--gradle-user-home" in command:
-                home = Path(command[command.index("--gradle-user-home") + 1])
-                entries = sorted(
-                    str(path.relative_to(home))
-                    for path in home.rglob("*")
-                    if path.is_file()
-                )
-                top_level = sorted(path.name for path in home.glob("*"))
-                home_record = (log_stem, home.name, top_level, entries, command)
-                (home / "caches").mkdir(parents=True, exist_ok=True)
-            commands.append(command)
-            if home_record is not None:
-                homes.append(home_record)
-            options = dict(option[2:].split("=") for option in command if option.startswith("-P"))
-            repository = Path(options["packagingRepository"])
-            if "cobraOrigins" in options:
-                apple = ":shared:cobraOrigins" in command
-                Path(options["cobraOrigins"]).write_text(
-                    origins_of(repository, verify_packaging.APPLE if apple else verify_packaging.ANDROID))
-            family = repository.name.partition("maven-without-")[2]
-            stdout.write(reason.format(family))
-            return mock.Mock(returncode=0 if not family or log_stem in unnoticed_set else 1)
+        bad_reason_set = {bad_reason_for} if isinstance(bad_reason_for, str) else set(bad_reason_for or ())
 
         with tempfile.TemporaryDirectory() as directory:
-            out_dir = Path(directory) / "out"
+            out_dir = (Path(directory) / "out").resolve()
             self.last_output = out_dir
+
+            def gradle(command, stdout=None, **_):
+                if "--stop" in command:
+                    home = Path(command[command.index("--gradle-user-home") + 1])
+                    stops.append(command)
+                    events.append(("stop", home, command))
+                    if stop_exception is not None:
+                        raise stop_exception
+                    return mock.Mock(returncode=stop_returncode, stdout="", stderr="stop failed" if stop_returncode else "")
+                log_stem = Path(stdout.name).stem
+                if precreate_home and log_stem == "apple-consumer":
+                    (out_dir / precreate_home).mkdir(parents=True, exist_ok=True)
+                home_record = None
+                if "--gradle-user-home" in command:
+                    home = Path(command[command.index("--gradle-user-home") + 1])
+                    entries = sorted(
+                        str(path.relative_to(home))
+                        for path in home.rglob("*")
+                        if path.is_file()
+                    )
+                    top_level = sorted(path.name for path in home.glob("*"))
+                    home_record = (log_stem, home, top_level, entries, command)
+                    events.append(("build", log_stem, home, command))
+                    (home / "caches").mkdir(parents=True, exist_ok=True)
+                commands.append(command)
+                if home_record is not None:
+                    homes.append(home_record)
+                options = dict(option[2:].split("=") for option in command if option.startswith("-P"))
+                repository = Path(options["packagingRepository"])
+                if "cobraOrigins" in options:
+                    apple = ":shared:cobraOrigins" in command
+                    Path(options["cobraOrigins"]).write_text(
+                        origins_of(repository, verify_packaging.APPLE if apple else verify_packaging.ANDROID))
+                family = repository.name.partition("maven-without-")[2]
+                if log_stem in bad_reason_set:
+                    stdout.write("Another problem")
+                else:
+                    stdout.write(reason.format(family))
+                return mock.Mock(returncode=0 if not family or log_stem in unnoticed_set else 1)
+
             arguments = ["verify_packaging.py", "--output", str(out_dir), *arguments]
-            env_patch = (
-                mock.patch.dict(os.environ, {"GRADLE_USER_HOME": str(caller_gradle_home)}, clear=False)
-                if caller_gradle_home is not None
-                else contextlib.nullcontext()
-            )
+            effective_gradle_home = caller_gradle_home if caller_gradle_home is not None else Path(directory) / "empty-gradle-home"
+            env_patch = mock.patch.dict(os.environ, {"GRADLE_USER_HOME": str(effective_gradle_home)}, clear=False)
             with env_patch, mock.patch("sys.argv", arguments), mock.patch("shutil.which", return_value="gradle"), \
                     mock.patch("central_files.check_files"), \
                     mock.patch("verify_packaging.check_repository", return_value={}), \
@@ -230,6 +243,10 @@ class IsolatedBuildTest(unittest.TestCase):
                     verify_packaging.main()
                 finally:
                     self.remaining_homes = sorted(p.name for p in out_dir.glob("gradle-home-*")) if out_dir.exists() else []
+                    self.home_exists = {
+                        family: (out_dir / f"gradle-home-without-{family}").exists()
+                        for family in verify_packaging.FAMILIES
+                    }
         return commands
 
     def test_no_gradle_build_may_reuse_outputs_from_the_build_cache(self):
@@ -244,45 +261,87 @@ class IsolatedBuildTest(unittest.TestCase):
             wrapper_zip = fake_home / "wrapper/dists/gradle-9.7.0-bin/hash/gradle-9.7.0-bin.zip"
             wrapper_zip.parent.mkdir(parents=True)
             wrapper_zip.write_text("zip-bytes")
+            # Make the seeded wrapper directory and file read-only to prove private-copy cleanup handles read-only modes.
+            wrapper_zip.chmod(0o444)
+            wrapper_zip.parent.chmod(0o555)
             cached_cobra = fake_home / "caches/modules-2/files-2.1/io.github.nick-cobra/cobra-ui/0.2.2/cobra-ui.klib"
             cached_cobra.parent.mkdir(parents=True)
             cached_cobra.write_text("cached-cobra")
 
-            self.verify("--check-contracts", caller_gradle_home=fake_home)
-            self.assertEqual(
-                [(log_stem, home_name) for log_stem, home_name, *_ in self.homes],
-                [
-                    ("android-without-cobra-ui", "gradle-home-without-cobra-ui"),
-                    ("apple-without-cobra-ui", "gradle-home-without-cobra-ui"),
-                    ("android-without-cobra-navigation", "gradle-home-without-cobra-navigation"),
-                    ("apple-without-cobra-navigation", "gradle-home-without-cobra-navigation"),
-                ],
-            )
-            # First build of each family sees only wrapper/dists (zero caches or io.github.nick-cobra files).
-            for idx in (0, 2):
-                _, _, top_level, entries, command = self.homes[idx]
-                self.assertEqual(top_level, ["wrapper"])
-                self.assertEqual(entries, ["wrapper/dists/gradle-9.7.0-bin/hash/gradle-9.7.0-bin.zip"])
-                self.assertFalse(any("io.github.nick-cobra" in entry or entry.startswith("caches") for entry in entries))
-                self.assertNotIn("--no-daemon", command)
-                self.assertIn("--no-build-cache", command)
-            # Both per-family daemons are stopped cleanly and homes removed.
-            self.assertEqual(len(self.stops), 2)
-            self.assertEqual(
-                [Path(cmd[cmd.index("--gradle-user-home") + 1]).name for cmd in self.stops],
-                ["gradle-home-without-cobra-ui", "gradle-home-without-cobra-navigation"],
-            )
-            self.assertEqual(self.remaining_homes, [])
+            try:
+                self.verify("--check-contracts", caller_gradle_home=fake_home)
+                ui_home = self.last_output / "gradle-home-without-cobra-ui"
+                nav_home = self.last_output / "gradle-home-without-cobra-navigation"
+                self.assertEqual(
+                    [(event[0], event[1], event[2]) if event[0] == "build" else (event[0], None, event[1]) for event in self.events],
+                    [
+                        ("build", "android-without-cobra-ui", ui_home),
+                        ("build", "apple-without-cobra-ui", ui_home),
+                        ("stop", None, ui_home),
+                        ("build", "android-without-cobra-navigation", nav_home),
+                        ("build", "apple-without-cobra-navigation", nav_home),
+                        ("stop", None, nav_home),
+                    ],
+                )
+                # Every macOS negative build omits --no-daemon and keeps --no-build-cache.
+                for _, _, _, _, command in self.homes:
+                    self.assertNotIn("--no-daemon", command)
+                    self.assertIn("--no-build-cache", command)
+                # First build of each family sees only wrapper/dists (zero caches or io.github.nick-cobra files).
+                for idx in (0, 2):
+                    _, _, top_level, entries, _ = self.homes[idx]
+                    self.assertEqual(top_level, ["wrapper"])
+                    self.assertEqual(entries, ["wrapper/dists/gradle-9.7.0-bin/hash/gradle-9.7.0-bin.zip"])
+                    self.assertFalse(any("io.github.nick-cobra" in entry or entry.startswith("caches") for entry in entries))
+                # Both per-family --stop commands are issued after their builds and both homes are removed.
+                self.assertEqual(len(self.stops), 2)
+                self.assertEqual(self.remaining_homes, [])
+                self.assertEqual(self.home_exists, {"cobra-ui": False, "cobra-navigation": False})
 
-            # Single-build --android-only uses --no-daemon and skips --stop.
-            self.verify("--check-contracts", "--android-only", caller_gradle_home=fake_home)
-            self.assertEqual(len(self.homes), 2)
-            for _, _, top_level, entries, command in self.homes:
-                self.assertEqual(top_level, ["wrapper"])
-                self.assertEqual(entries, ["wrapper/dists/gradle-9.7.0-bin/hash/gradle-9.7.0-bin.zip"])
-                self.assertIn("--no-daemon", command)
-            self.assertEqual(self.stops, [])
-            self.assertEqual(self.remaining_homes, [])
+                # Single-build --android-only uses distinct per-family homes, --no-daemon, no --stop, and removes both homes.
+                self.verify("--check-contracts", "--android-only", caller_gradle_home=fake_home)
+                android_ui_home = self.last_output / "gradle-home-without-cobra-ui"
+                android_nav_home = self.last_output / "gradle-home-without-cobra-navigation"
+                self.assertEqual(
+                    [(log_stem, home) for log_stem, home, *_ in self.homes],
+                    [
+                        ("android-without-cobra-ui", android_ui_home),
+                        ("android-without-cobra-navigation", android_nav_home),
+                    ],
+                )
+                for _, _, top_level, entries, command in self.homes:
+                    self.assertEqual(top_level, ["wrapper"])
+                    self.assertEqual(entries, ["wrapper/dists/gradle-9.7.0-bin/hash/gradle-9.7.0-bin.zip"])
+                    self.assertIn("--no-daemon", command)
+                self.assertEqual(self.stops, [])
+                self.assertEqual(self.remaining_homes, [])
+                self.assertEqual(self.home_exists, {"cobra-ui": False, "cobra-navigation": False})
+            finally:
+                wrapper_zip.parent.chmod(0o755)
+                wrapper_zip.chmod(0o644)
+
+    def test_preexisting_family_home_is_refused(self):
+        with self.assertRaises(FileExistsError):
+            self.verify("--check-contracts", precreate_home="gradle-home-without-cobra-ui")
+        self.assertEqual(self.homes, [])
+
+    def test_daemon_shutdown_and_cleanup_failures_are_surfaced_without_masking_check_error(self):
+        with self.assertRaisesRegex(RuntimeError, "Failed to stop Gradle daemon"):
+            self.verify("--check-contracts", stop_returncode=1)
+        self.assertEqual(self.remaining_homes, ["gradle-home-without-cobra-ui"])
+
+        with self.assertRaisesRegex(ValueError, "did not stop"):
+            self.verify(
+                "--check-contracts",
+                unnoticed="android-without-cobra-ui",
+                stop_exception=OSError("stop launch failed"),
+            )
+        self.assertEqual(self.remaining_homes, ["gradle-home-without-cobra-ui"])
+
+        with mock.patch("verify_packaging.remove_tree", side_effect=OSError("permission denied")), \
+                self.assertRaisesRegex(OSError, "permission denied"):
+            self.verify("--check-contracts")
+        self.assertEqual(self.remaining_homes, ["gradle-home-without-cobra-ui"])
 
     def test_a_missing_package_has_to_stop_each_build(self):
         for name, family in (
@@ -291,15 +350,20 @@ class IsolatedBuildTest(unittest.TestCase):
             ("android-without-cobra-navigation", "cobra-navigation"),
             ("apple-without-cobra-navigation", "cobra-navigation"),
         ):
-            with self.subTest(name), self.assertRaisesRegex(ValueError, "did not stop"):
+            with self.subTest(("exit-0", name)), self.assertRaisesRegex(ValueError, "did not stop"):
                 self.verify("--check-contracts", unnoticed=name)
             self.assertEqual(self.remaining_homes, [f"gradle-home-without-{family}"])
             self.assertIn(
-                f"gradle-home-without-{family}",
-                [Path(cmd[cmd.index("--gradle-user-home") + 1]).name for cmd in self.stops],
+                self.last_output / f"gradle-home-without-{family}",
+                [Path(cmd[cmd.index("--gradle-user-home") + 1]) for cmd in self.stops],
             )
-        with self.assertRaisesRegex(ValueError, "did not stop"):
-            self.verify("--check-contracts", reason="Another problem")
+            with self.subTest(("missing-diagnostic", name)), self.assertRaisesRegex(ValueError, "did not stop"):
+                self.verify("--check-contracts", bad_reason_for=name)
+            self.assertEqual(self.remaining_homes, [f"gradle-home-without-{family}"])
+            self.assertIn(
+                self.last_output / f"gradle-home-without-{family}",
+                [Path(cmd[cmd.index("--gradle-user-home") + 1]) for cmd in self.stops],
+            )
 
 
 if __name__ == "__main__":

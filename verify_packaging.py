@@ -7,7 +7,9 @@ import json
 import os
 from pathlib import Path
 import shutil
+import stat
 import subprocess
+import sys
 import tempfile
 import urllib.parse
 
@@ -139,6 +141,24 @@ def check_repository(repository, version, android_only=False):
     return {"version": version, "androidOnly": android_only, "modules": modules, "payloads": digests}
 
 
+def remove_tree(path):
+    """Remove a private tree even if copied seed directories or files are read-only."""
+    def make_writable(func, target, _exc):
+        target_path = Path(target)
+        for candidate in (target_path.parent, target_path):
+            try:
+                mode = candidate.stat().st_mode
+                candidate.chmod(mode | stat.S_IWUSR | (stat.S_IXUSR if candidate.is_dir() else 0))
+            except OSError:
+                pass
+        func(target)
+
+    if sys.version_info >= (3, 12):
+        shutil.rmtree(path, onexc=make_writable)
+    else:
+        shutil.rmtree(path, onerror=make_writable)
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--gradle", default=str(Path(__file__).resolve().with_name("gradlew")),
@@ -229,9 +249,11 @@ class ExtractionFailureFixtureTest {
             # One fresh Gradle user home per missing family (seeding only wrapper/dists, never caches) so nothing
             # remembers earlier packages, while android and apple checks for the same incomplete repo reuse its daemon.
             home = output / f"gradle-home-without-{family}"
-            home.mkdir(parents=True, exist_ok=True)
+            home.mkdir(parents=True, exist_ok=False)
             if wrapper_dists.is_dir():
                 shutil.copytree(wrapper_dists, home / "wrapper" / "dists")
+            check_error = None
+            stop_error = None
             try:
                 for name, _, _, task in builds:
                     log = f"{name}-without-{family}"
@@ -240,16 +262,31 @@ class ExtractionFailureFixtureTest {
                                  repository=incomplete, check=False).returncode
                     if not failed or f"Could not find {GROUP}:{family}:" not in (output / f"{log}.log").read_text():
                         raise ValueError(f"The sample's {name} build did not stop because {family} was missing")
+            except BaseException as exc:
+                check_error = exc
+                raise
             finally:
                 if use_daemon:
-                    subprocess.run(
-                        [gradle, "-p", str(consumer), "--gradle-user-home", str(home), "--stop"],
-                        stdout=subprocess.DEVNULL,
-                        stderr=subprocess.DEVNULL,
-                        check=False,
-                        env=environment,
-                    )
-            shutil.rmtree(home, ignore_errors=True)
+                    try:
+                        stop_result = subprocess.run(
+                            [gradle, "-p", str(consumer), "--gradle-user-home", str(home), "--stop"],
+                            capture_output=True,
+                            text=True,
+                            check=False,
+                            env=environment,
+                        )
+                    except OSError as exc:
+                        stop_error = RuntimeError(f"Failed to stop Gradle daemon for {home}: {exc}")
+                    else:
+                        if stop_result.returncode != 0:
+                            detail = (stop_result.stderr or stop_result.stdout or "").strip()
+                            suffix = f": {detail}" if detail else ""
+                            stop_error = RuntimeError(
+                                f"Failed to stop Gradle daemon for {home} (exit {stop_result.returncode}){suffix}"
+                            )
+                if check_error is None and stop_error is not None:
+                    raise stop_error
+            remove_tree(home)
         central_files.check_files(repository, args.version, args.android_only)
     manifest = {
         "source": str(isolated),
