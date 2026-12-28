@@ -1,0 +1,83 @@
+CI results of pull request 171, head 1c805d4d3ee7486439bce6ad85767f1d837da9a2
+Run: https://github.com/nick-cobra/cobra-ui/actions/runs/52281693606 (28 December 2026)
+
+Each job checked out 84e1883ed7a0a86f3e38993354cdf7dbac9537ed, GitHub's merge of this head into main c49d4adcc734c72a9aca39215edcf10f079e9dd8.
+That merge and the head have the same tree, 6586062c71ce669946da42773f1c5076940aafd4, so CI tested exactly the files of the head.
+The packaging command has no --version, so it uses the default, which is 0.3.0 at this head: parser.add_argument("--version", default="0.3.0", ...) in verify_packaging.py:240.
+The lines below are copied from the job logs. Time stamps and environment lines are left out.
+
+
+verify (ubuntu-latest): success
+https://github.com/nick-cobra/cobra-ui/actions/runs/52281693606/job/161683780935
+
+HEAD is now at 84e1883 Merge 1c805d4d3ee7486439bce6ad85767f1d837da9a2 into c49d4adcc734c72a9aca39215edcf10f079e9dd8
+Ran 24 tests in 1.344s
+OK
+Ran 84 tests in 6.862s
+OK (skipped=1)
+Ran 26 tests in 0.088s
+OK
+args=(--check-contracts --output "$RUNNER_TEMP/verify")
+if [ "$RUNNER_OS" != "macOS" ]; then args+=(--android-only); fi
+python3 verify_packaging.py "${args[@]}"
+Running publish; log: /home/runner/work/_temp/verify/publish.log
+Running android-consumer; log: /home/runner/work/_temp/verify/android-consumer.log
+Running android-without-cobra-ui; log: /home/runner/work/_temp/verify/android-without-cobra-ui.log
+Running android-without-cobra-navigation; log: /home/runner/work/_temp/verify/android-without-cobra-navigation.log
+Packaging verification passed: /home/runner/work/_temp/verify
+BUILD SUCCESSFUL in 7s
+args=(--repository "$RUNNER_TEMP/verify/maven" --output "$RUNNER_TEMP/central")
+if [ "$RUNNER_OS" != "macOS" ]; then args+=(--android-only); fi
+
+
+verify (macos-latest): success
+https://github.com/nick-cobra/cobra-ui/actions/runs/52281693606/job/161683781345
+
+HEAD is now at 84e1883 Merge 1c805d4d3ee7486439bce6ad85767f1d837da9a2 into c49d4adcc734c72a9aca39215edcf10f079e9dd8
+Ran 24 tests in 3.739s
+OK
+Ran 84 tests in 13.240s
+OK
+Ran 26 tests in 0.206s
+OK
+args=(--check-contracts --output "$RUNNER_TEMP/verify")
+if [ "$RUNNER_OS" != "macOS" ]; then args+=(--android-only); fi
+python3 verify_packaging.py "${args[@]}"
+Running publish; log: <path>
+Running android-consumer; log: <path>
+Running apple-consumer; log: <path>
+Running android-without-cobra-ui; log: <path>
+Running apple-without-cobra-ui; log: <path>
+Running android-without-cobra-navigation; log: <path>
+Running apple-without-cobra-navigation; log: <path>
+Packaging verification passed: <path>
+** BUILD SUCCEEDED **
+args=(--repository "$RUNNER_TEMP/verify/maven" --output "$RUNNER_TEMP/central")
+if [ "$RUNNER_OS" != "macOS" ]; then args+=(--android-only); fi
+
+
+verify-ios-tests (macos-latest): success
+https://github.com/nick-cobra/cobra-ui/actions/runs/52281693606/job/161683781444
+
+HEAD is now at 84e1883 Merge 1c805d4d3ee7486439bce6ad85767f1d837da9a2 into c49d4adcc734c72a9aca39215edcf10f079e9dd8
+Ran 24 tests in 3.229s
+OK
+Ran 26 tests in 0.133s
+OK
+exec python3 run_ios_tests.py --output "$RUNNER_TEMP/ios-tests"
+The tests use iPhone 17 Pro, iOS 26.5
+Running gradlew; log: <path>
+Running gradlew; log: <path>
+Running xcodebuild; log: <path>
+cobra-ui: 441 tests ran, 0 failed
+cobra-navigation: 5 tests ran, 0 failed
+CobraNavigation (Swift): 96 tests ran, 0 failed
+
+
+What these commands run, from verify_packaging.py at this head
+
+publish (macOS): publishes both packages, and runs :cobra-ui:testAndroidHostTest, :cobra-navigation:testAndroidHostTest and, with --check-contracts, :cobra-ui:checkKotlinAbi and :cobra-navigation:checkKotlinAbi (lines 291 to 299).
+publish (Ubuntu, --android-only): the same without the ABI checks and the Apple packages.
+android-consumer: runs the sample's :shared:testAndroidHostTest and builds :androidApp:assembleDebug from the published 0.3.0 packages.
+apple-consumer (macOS): builds the sample's XCFramework from the published 0.3.0 packages.
+A command that fails stops the script before "Packaging verification passed".
