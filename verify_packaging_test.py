@@ -421,8 +421,31 @@ class IsolatedBuildTest(unittest.TestCase):
             os.symlink(external_dir, dir_link)
             ro_dir.chmod(0o555)
             try:
-                with mock.patch("os.chmod", side_effect=AssertionError("os.chmod must not be called")):
+                real_open = os.open
+                real_chmod_in_root_fd = verify_packaging.chmod_in_root_fd
+                repair_opens = []
+                in_repair = False
+
+                def tracking_open(path_arg, *args, **kwargs):
+                    if in_repair:
+                        repair_opens.append((path_arg, kwargs.get("dir_fd")))
+                    return real_open(path_arg, *args, **kwargs)
+
+                def tracking_chmod_in_root_fd(root_fd, rel_path):
+                    nonlocal in_repair
+                    in_repair = True
+                    try:
+                        return real_chmod_in_root_fd(root_fd, rel_path)
+                    finally:
+                        in_repair = False
+
+                with mock.patch("os.chmod", side_effect=AssertionError("os.chmod must not be called")), \
+                        mock.patch("verify_packaging.os.open", side_effect=tracking_open), \
+                        mock.patch("verify_packaging.chmod_in_root_fd", side_effect=tracking_chmod_in_root_fd):
                     verify_packaging.remove_tree(home)
+                # Every permission repair opens descendants solely via dir_fd relative to the pinned root_fd.
+                self.assertTrue(repair_opens)
+                self.assertTrue(all(dir_fd is not None for _, dir_fd in repair_opens))
                 self.assertFalse(home.exists())
                 self.assertTrue(external.exists())
                 self.assertEqual(stat.S_IMODE(external.stat().st_mode), 0o444)

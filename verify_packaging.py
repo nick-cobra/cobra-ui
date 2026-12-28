@@ -143,31 +143,44 @@ def check_repository(repository, version, android_only=False):
     return {"version": version, "androidOnly": android_only, "modules": modules, "payloads": digests}
 
 
-def chmod_in_root_dir(root_path, target_dir):
-    """Open target_dir strictly under root_path with O_NOFOLLOW/O_DIRECTORY and fchmod the verified descriptor."""
-    rel = target_dir.relative_to(root_path)
+def chmod_in_root_fd(root_fd, rel_path):
+    """Open rel_path strictly under an already-pinned root_fd with O_NOFOLLOW/O_DIRECTORY and fchmod its descriptor."""
     flags = os.O_RDONLY | getattr(os, "O_DIRECTORY", 0) | getattr(os, "O_NOFOLLOW", 0)
-    fd = os.open(root_path, flags)
+    fd = root_fd
+    owned = False
     try:
-        for part in rel.parts:
+        for part in rel_path.parts:
             next_fd = os.open(part, flags, dir_fd=fd)
-            os.close(fd)
+            if owned:
+                os.close(fd)
             fd = next_fd
+            owned = True
         st = os.fstat(fd)
         if stat.S_ISDIR(st.st_mode):
             os.fchmod(fd, st.st_mode | stat.S_IWUSR | stat.S_IXUSR)
     finally:
-        os.close(fd)
+        if owned:
+            os.close(fd)
 
 
 def remove_tree(path, retries=10, delay=0.5):
-    """Remove a private tree, fixing only in-root directories via verified descriptors and retrying transient races."""
+    """Remove a private tree, fixing only in-root directories via a pinned root descriptor and retrying transient races."""
     target_root = Path(path)
+    dir_flags = os.O_RDONLY | getattr(os, "O_DIRECTORY", 0) | getattr(os, "O_NOFOLLOW", 0)
 
     def is_missing_error(exc):
         return isinstance(exc, FileNotFoundError) or (
             isinstance(exc, tuple) and len(exc) > 0 and issubclass(exc[0], FileNotFoundError)
         )
+
+    if not target_root.exists() and not target_root.is_symlink():
+        return
+    try:
+        root_fd = os.open(target_root, dir_flags)
+    except FileNotFoundError:
+        if not target_root.exists() and not target_root.is_symlink():
+            return
+        raise
 
     def make_writable(func, target, exc):
         if is_missing_error(exc):
@@ -175,7 +188,8 @@ def remove_tree(path, retries=10, delay=0.5):
         target_path = Path(target)
         for candidate in (target_path.parent, target_path):
             try:
-                chmod_in_root_dir(target_root, candidate)
+                rel = candidate.relative_to(target_root)
+                chmod_in_root_fd(root_fd, rel)
             except (ValueError, OSError):
                 continue
         try:
@@ -183,26 +197,29 @@ def remove_tree(path, retries=10, delay=0.5):
         except FileNotFoundError:
             return
 
-    for attempt in range(retries):
-        try:
-            if not target_root.exists() and not target_root.is_symlink():
-                return
-            if sys.version_info >= (3, 12):
-                shutil.rmtree(target_root, onexc=make_writable)
-            else:
-                shutil.rmtree(target_root, onerror=make_writable)
-            if not target_root.exists() and not target_root.is_symlink():
-                return
-            last_error = OSError(errno.ENOTEMPTY, f"Directory still exists after removal: {target_root}", str(target_root))
-        except OSError as exc:
-            if not target_root.exists() and not target_root.is_symlink():
-                return
-            if exc.errno not in (errno.ENOTEMPTY, errno.EBUSY, errno.ENOENT):
-                raise
-            last_error = exc
-        if attempt + 1 == retries:
-            raise last_error
-        time.sleep(delay)
+    try:
+        for attempt in range(retries):
+            try:
+                if not target_root.exists() and not target_root.is_symlink():
+                    return
+                if sys.version_info >= (3, 12):
+                    shutil.rmtree(target_root, onexc=make_writable)
+                else:
+                    shutil.rmtree(target_root, onerror=make_writable)
+                if not target_root.exists() and not target_root.is_symlink():
+                    return
+                last_error = OSError(errno.ENOTEMPTY, f"Directory still exists after removal: {target_root}", str(target_root))
+            except OSError as exc:
+                if not target_root.exists() and not target_root.is_symlink():
+                    return
+                if exc.errno not in (errno.ENOTEMPTY, errno.EBUSY, errno.ENOENT):
+                    raise
+                last_error = exc
+            if attempt + 1 == retries:
+                raise last_error
+            time.sleep(delay)
+    finally:
+        os.close(root_fd)
 
 
 def decode_output(value):
