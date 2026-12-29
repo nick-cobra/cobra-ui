@@ -83,6 +83,9 @@ class TextFieldTrialDemo {
 
     fun text(label: String): String = field(label).text
 
+    /** Where the app's own state says the cursor is. */
+    fun cursor(label: String): Int = field(label).state.selection.start
+
     /**
      * What the field last answered its parent, in pixels: minimum and maximum width, minimum and maximum
      * height, then the height it was given.

@@ -66,6 +66,8 @@ final class TextFieldTrialTests: XCTestCase {
         try await eventually { input.wholeText == "Sam Lee" }
         try await settle()
         XCTAssertEqual(input.cursor, 3)
+        // Form B does not tell the app where the cursor is, so the app's state still has the start.
+        XCTAssertEqual(page.demo.cursor(label: "Name"), form == .a ? 3 : 0)
         XCTAssertTrue(page.input === input, "the field keeps the keyboard")
 
         input.insertText("m")
@@ -125,6 +127,7 @@ final class TextFieldTrialTests: XCTestCase {
         XCTAssertEqual(page.demo.text(label: "Name"), "Sam")
         XCTAssertEqual(input.wholeText, "Sam")
         XCTAssertEqual(input.cursor, 1)
+        XCTAssertEqual(page.demo.cursor(label: "Name"), form == .a ? 1 : 0)
         // The next accepted character goes where the refused one would have been.
         input.insertText("e")
         try await eventually { page.demo.text(label: "Name") == "Seam" && input.wholeText == "Seam" }

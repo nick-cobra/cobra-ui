@@ -98,6 +98,8 @@ final class TextFieldTrialUITests: XCTestCase {
     /// Condition 4. A row below the fields moves with them, and nothing cuts its frame at the edge of the form.
     private func checkTheFieldStaysAboveTheKeyboard(_ form: Form) {
         let row = app.staticTexts["Example row 1"]
+        // The form starts below the status bar, at most 62 points down, and a line of text is about 20 points high.
+        let lowestEndOfAHiddenLine: CGFloat = 82
         for label in ["Password", "Notes"] {
             open(form)
             let before = field(label).frame
@@ -127,6 +129,7 @@ final class TextFieldTrialUITests: XCTestCase {
             settle()
             settle()
             XCTAssertTrue(isAbove(line), "\(label): \(app.debugDescription)")
+            XCTAssertGreaterThan(line + row.frame.minY - rowBefore, lowestEndOfAHiddenLine, "\(label) is above the form")
             XCTAssertFalse(value(of: label).isEmpty)
         }
 
@@ -135,6 +138,7 @@ final class TextFieldTrialUITests: XCTestCase {
         settle()
         settle()
         XCTAssertLessThanOrEqual(row.frame.minY - 23, keyboardTop + 1, app.debugDescription)
+        XCTAssertGreaterThan(row.frame.minY - 23, lowestEndOfAHiddenLine, app.debugDescription)
         keepScreen("\(form) long notes")
     }
 
