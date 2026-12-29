@@ -41,7 +41,9 @@ private fun ApplyCallerTheme(theme: CallerTheme, content: @Composable () -> Unit
     val material = cobra?.material?.takeIf { it.colors === theme.colors }
     val colors = material?.let {
         val made = rememberCobraThemeState(it.arguments)
-        remember(made) { cobraMaterialColorScheme(made.colors, made.appearance.isDark) }
+        remember(made.colors, made.appearance.isDark) {
+            cobraMaterialColorScheme(made.colors, made.appearance.isDark)
+        }
     }
     val state = cobra?.let { rememberCobraThemeState(it.arguments) }
     MaterialTheme(colorScheme = colors ?: theme.colors, shapes = theme.shapes, typography = theme.typography) {
@@ -51,6 +53,7 @@ private fun ApplyCallerTheme(theme: CallerTheme, content: @Composable () -> Unit
             arrayOf(
                 LocalCobraColors provides state.colors,
                 LocalCobraTypography provides state.typography,
+                LocalCobraSpacing provides state.spacing,
                 LocalCobraAppearance provides state.appearance,
                 LocalCobraThemeSource provides cobra.copy(material = material?.copy(colors = MaterialTheme.colorScheme)),
             )

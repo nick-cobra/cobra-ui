@@ -16,7 +16,9 @@ import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.LineHeightStyle
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.TextUnit
+import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
 /**
@@ -85,6 +87,45 @@ public data class CobraAppearance(
     public val fontScale: Float,
 )
 
+/**
+ * Platform-adaptive spacing exposed to shared Compose UI.
+ *
+ * - [screenHorizontal]: from the edge of a page to its content (the leading
+ *   `systemMinimumLayoutMargins` of the hosting view controller on iOS; `16.dp` in a window
+ *   narrower than `600.dp` and `24.dp` otherwise on Android).
+ * - [sectionVertical]: between two sections (the space UIKit leaves between two headerless,
+ *   footerless sections of an inset grouped list on iOS; `24.dp` on Android).
+ * - [listItemHorizontal]: from the edge of a row to its content (the leading margin of
+ *   `UIListContentConfiguration.cell()` on iOS; `16.dp` on Android).
+ *
+ * The values follow the window while the app is open, and text size does not change them. Outside
+ * a [CobraTheme] they are `16.dp`, `24.dp` and `16.dp`.
+ */
+@Immutable
+public class CobraSpacing internal constructor(
+    public val screenHorizontal: Dp,
+    public val sectionVertical: Dp,
+    public val listItemHorizontal: Dp,
+) {
+    override fun equals(other: Any?): Boolean =
+        this === other || (
+            other is CobraSpacing &&
+                screenHorizontal == other.screenHorizontal &&
+                sectionVertical == other.sectionVertical &&
+                listItemHorizontal == other.listItemHorizontal
+            )
+
+    override fun hashCode(): Int {
+        var result = screenHorizontal.hashCode()
+        result = 31 * result + sectionVertical.hashCode()
+        result = 31 * result + listItemHorizontal.hashCode()
+        return result
+    }
+
+    override fun toString(): String =
+        "CobraSpacing(screenHorizontal=$screenHorizontal, sectionVertical=$sectionVertical, listItemHorizontal=$listItemHorizontal)"
+}
+
 /** Default light fallback when [CobraTheme] has not been installed higher in the tree. */
 private val DefaultCobraColors = CobraColors(
     background = Color(0xFFFFFFFF),
@@ -127,6 +168,12 @@ private val DefaultCobraAppearance = CobraAppearance(
     fontScale = 1f,
 )
 
+internal val DefaultCobraSpacing: CobraSpacing = CobraSpacing(
+    screenHorizontal = 16.dp,
+    sectionVertical = 24.dp,
+    listItemHorizontal = 16.dp,
+)
+
 public val LocalCobraColors: ProvidableCompositionLocal<CobraColors> =
     staticCompositionLocalOf { DefaultCobraColors }
 
@@ -136,13 +183,19 @@ public val LocalCobraTypography: ProvidableCompositionLocal<CobraTypography> =
 public val LocalCobraAppearance: ProvidableCompositionLocal<CobraAppearance> =
     staticCompositionLocalOf { DefaultCobraAppearance }
 
-/** Accessor for the current platform-adaptive [CobraColors], [CobraTypography] and [CobraAppearance]. */
+public val LocalCobraSpacing: ProvidableCompositionLocal<CobraSpacing> =
+    compositionLocalOf { DefaultCobraSpacing }
+
+/** Accessor for the current platform-adaptive [CobraColors], [CobraTypography], [CobraSpacing] and [CobraAppearance]. */
 public object CobraTheme {
     public val colors: CobraColors
         @Composable get() = LocalCobraColors.current
 
     public val typography: CobraTypography
         @Composable get() = LocalCobraTypography.current
+
+    public val spacing: CobraSpacing
+        @Composable get() = LocalCobraSpacing.current
 
     public val appearance: CobraAppearance
         @Composable get() = LocalCobraAppearance.current
@@ -216,10 +269,13 @@ private fun ProvideCobraTheme(arguments: CobraThemeArguments, content: @Composab
     CompositionLocalProvider(
         LocalCobraColors provides state.colors,
         LocalCobraTypography provides state.typography,
+        LocalCobraSpacing provides state.spacing,
         LocalCobraAppearance provides state.appearance,
     ) {
         if (arguments.applyMaterialTheme) {
-            val colors = remember(state) { cobraMaterialColorScheme(state.colors, state.appearance.isDark) }
+            val colors = remember(state.colors, state.appearance.isDark) {
+                cobraMaterialColorScheme(state.colors, state.appearance.isDark)
+            }
             MaterialTheme(colorScheme = colors) {
                 val source = CobraThemeSource(arguments, CobraMaterialSource(arguments, MaterialTheme.colorScheme))
                 CompositionLocalProvider(LocalCobraThemeSource provides source, content = content)
@@ -234,6 +290,7 @@ private fun ProvideCobraTheme(arguments: CobraThemeArguments, content: @Composab
 internal data class CobraThemeState(
     val colors: CobraColors,
     val typography: CobraTypography,
+    val spacing: CobraSpacing,
     val appearance: CobraAppearance,
 )
 

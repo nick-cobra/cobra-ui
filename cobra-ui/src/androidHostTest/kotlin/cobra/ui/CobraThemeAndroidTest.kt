@@ -10,18 +10,24 @@ import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.dynamicLightColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalWindowInfo
+import androidx.compose.ui.platform.WindowInfo
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.runComposeUiTest
 import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.DpSize
+import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import org.junit.runner.RunWith
@@ -308,6 +314,119 @@ class CobraThemeAndroidTest {
         assertEquals(6, seen.size)
         assertEquals(expected.mapValues { it.value.drawnSize() }, seen.mapValues { it.value.drawnSize() })
         for (layout in seen.values) assertEquals(2f, layout.layoutInput.density.fontScale)
+    }
+
+    @Test
+    @Config(sdk = [36], qualifiers = "w599dp-h891dp-xxhdpi")
+    fun spacingMatchesTheTableInANarrowWindow() = runComposeUiTest {
+        var inside: CobraSpacing? = null
+        var outside: CobraSpacing? = null
+        var seenDensity = 0f
+
+        setContent {
+            seenDensity = LocalDensity.current.density
+            outside = CobraTheme.spacing
+            CobraTheme { inside = CobraTheme.spacing }
+        }
+        waitForIdle()
+
+        assertTrue(seenDensity > 1f, "expected non-unit density, got $seenDensity")
+        assertEquals(16.dp, outside!!.screenHorizontal)
+        assertEquals(24.dp, outside!!.sectionVertical)
+        assertEquals(16.dp, outside!!.listItemHorizontal)
+        assertEquals(16.dp, inside!!.screenHorizontal)
+        assertEquals(24.dp, inside!!.sectionVertical)
+        assertEquals(16.dp, inside!!.listItemHorizontal)
+    }
+
+    @Test
+    @Config(sdk = [36], qualifiers = "w600dp-h891dp-xxhdpi")
+    fun spacingMatchesTheTableInAMediumWindow() = runComposeUiTest {
+        var inside: CobraSpacing? = null
+        var outside: CobraSpacing? = null
+        var seenDensity = 0f
+
+        setContent {
+            seenDensity = LocalDensity.current.density
+            outside = CobraTheme.spacing
+            CobraTheme { inside = CobraTheme.spacing }
+        }
+        waitForIdle()
+
+        assertTrue(seenDensity > 1f, "expected non-unit density, got $seenDensity")
+        assertEquals(16.dp, outside!!.screenHorizontal)
+        assertEquals(24.dp, outside!!.sectionVertical)
+        assertEquals(16.dp, outside!!.listItemHorizontal)
+        assertEquals(24.dp, inside!!.screenHorizontal)
+        assertEquals(24.dp, inside!!.sectionVertical)
+        assertEquals(16.dp, inside!!.listItemHorizontal)
+    }
+
+    @Test
+    @Config(sdk = [36], qualifiers = "w599dp-h891dp-xxhdpi", fontScale = 2f)
+    fun largeTextDoesNotChangeSpacingInANarrowWindow() = runComposeUiTest {
+        var seen: CobraSpacing? = null
+        setContent { CobraTheme { seen = CobraTheme.spacing } }
+        waitForIdle()
+
+        assertEquals(16.dp, seen!!.screenHorizontal)
+        assertEquals(24.dp, seen!!.sectionVertical)
+        assertEquals(16.dp, seen!!.listItemHorizontal)
+    }
+
+    @Test
+    @Config(sdk = [36], qualifiers = "w600dp-h891dp-xxhdpi", fontScale = 2f)
+    fun largeTextDoesNotChangeSpacingInAMediumWindow() = runComposeUiTest {
+        var seen: CobraSpacing? = null
+        setContent { CobraTheme { seen = CobraTheme.spacing } }
+        waitForIdle()
+
+        assertEquals(24.dp, seen!!.screenHorizontal)
+        assertEquals(24.dp, seen!!.sectionVertical)
+        assertEquals(16.dp, seen!!.listItemHorizontal)
+    }
+
+    @Test
+    @Config(sdk = [36], qualifiers = "w599dp-h891dp-xxhdpi")
+    fun screenHorizontalFollowsWindowWidthWithoutRecreatingContent() = runComposeUiTest {
+        var widthDp by mutableStateOf(599)
+        var created = 0
+        var seenRemembered = 0
+        var seenSpacing: CobraSpacing? = null
+        var seenDensity = 0f
+
+        setContent {
+            val base = LocalWindowInfo.current
+            val density = LocalDensity.current
+            seenDensity = density.density
+            val resized = remember(base, density) {
+                object : WindowInfo by base {
+                    override val containerSize: IntSize
+                        get() = with(density) { IntSize(widthDp.dp.roundToPx(), 891.dp.roundToPx()) }
+                    override val containerDpSize: DpSize
+                        get() = DpSize(widthDp.dp, 891.dp)
+                }
+            }
+            CompositionLocalProvider(LocalWindowInfo provides resized) {
+                CobraTheme {
+                    seenRemembered = remember { ++created }
+                    seenSpacing = CobraTheme.spacing
+                }
+            }
+        }
+        waitForIdle()
+        assertTrue(seenDensity > 1f, "expected non-unit density, got $seenDensity")
+        assertEquals(16.dp, seenSpacing!!.screenHorizontal)
+
+        widthDp = 600
+        waitForIdle()
+        assertEquals(24.dp, seenSpacing!!.screenHorizontal)
+
+        widthDp = 599
+        waitForIdle()
+        assertEquals(16.dp, seenSpacing!!.screenHorizontal)
+        assertEquals(1, seenRemembered)
+        assertEquals(1, created)
     }
 }
 

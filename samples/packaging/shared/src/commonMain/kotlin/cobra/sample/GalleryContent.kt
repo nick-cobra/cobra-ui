@@ -62,6 +62,7 @@ internal fun GalleryContent(state: PackagingGalleryState, onAppearanceChanged: (
             StepFlowDemonstration(state.stepFlow)
             AdaptiveThemeDemonstration(state.appearance, state.adaptiveTheme)
             TypographyDemonstration()
+            SpacingDemonstration()
             ActionGroupDemonstration(state.actionGroup)
             SwitchDemonstration(state.switches)
             IconDemonstration()

@@ -24,8 +24,10 @@ import androidx.lifecycle.ViewModelStoreOwner
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.viewmodel.compose.LocalViewModelStoreOwner
 import kotlinx.cinterop.ExperimentalForeignApi
+import kotlinx.cinterop.useContents
 import platform.UIKit.UIColor
 import platform.UIKit.UIUserInterfaceStyle
+import platform.UIKit.systemMinimumLayoutMargins
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNotEquals
@@ -40,6 +42,7 @@ class CallerThemeIosTest {
         val shapes: Shapes,
         val cobra: CobraColors,
         val cobraType: CobraTypography,
+        val spacing: CobraSpacing,
         val isDark: Boolean,
         val store: ViewModelStoreOwner?,
         val lifecycle: LifecycleOwner,
@@ -58,7 +61,7 @@ class CallerThemeIosTest {
     @Composable
     private fun look() = Look(
         MaterialTheme.colorScheme, MaterialTheme.typography.bodyLarge, MaterialTheme.shapes,
-        CobraTheme.colors, CobraTheme.typography, CobraTheme.appearance.isDark,
+        CobraTheme.colors, CobraTheme.typography, CobraTheme.spacing, CobraTheme.appearance.isDark,
         LocalViewModelStoreOwner.current, LocalLifecycleOwner.current, remember { Any() },
     )
 
@@ -180,6 +183,22 @@ class CallerThemeIosTest {
         CobraTheme(accent = Color.Red) { AppMaterial(content) }
     }) { assertBothThemes() }
 
+    @Test
+    fun sheetGetsTheSpacingOfItsOwnController() = pageAndSheet(
+        theme = { CobraTheme(content = it) },
+        pageWidth = 375.0,
+        sheetWidth = 820.0,
+    ) {
+        val pageMargin = pageWindow.window.rootViewController!!.systemMinimumLayoutMargins.useContents { leading }
+        val sheetMargin = sheetWindow.window.rootViewController!!.systemMinimumLayoutMargins.useContents { leading }
+        assertEquals(16.0, pageMargin, 0.5, "page system margin")
+        assertEquals(20.0, sheetMargin, 0.5, "sheet system margin")
+        assertEquals(16.dp, page!!.spacing.screenHorizontal, "page spacing")
+        assertEquals(20.dp, sheet!!.spacing.screenHorizontal, "sheet spacing")
+        assertEquals(page!!.spacing.sectionVertical, sheet!!.spacing.sectionVertical)
+        assertEquals(page!!.spacing.listItemHorizontal, sheet!!.spacing.listItemHorizontal)
+    }
+
     private fun assertBothThemes() {
         assertEquals(primary, sheet!!.material.primary)
         assertEquals(21.sp, sheet!!.body.fontSize)
@@ -209,17 +228,22 @@ class CallerThemeIosTest {
         sheetWindow.settle()
     }
 
-    private fun pageAndSheet(theme: @Composable (@Composable () -> Unit) -> Unit, inspect: () -> Unit) {
+    private fun pageAndSheet(
+        theme: @Composable (@Composable () -> Unit) -> Unit,
+        pageWidth: Double = 402.0,
+        sheetWidth: Double = 402.0,
+        inspect: () -> Unit,
+    ) {
         val environment = mutableStateOf<NativePresentationEnvironment?>(null)
         buttonWindow({
             theme {
                 page = look()
                 environment.value = rememberNativePresentationEnvironment()
             }
-        }, tint = UIColor.greenColor) {
+        }, tint = UIColor.greenColor, width = pageWidth) {
             pageWindow = this
             val shown = mutableStateOf(environment.value!!)
-            buttonWindow({ SheetHost(shown) { sheet = look() } }, tint = UIColor.greenColor) {
+            buttonWindow({ SheetHost(shown) { sheet = look() } }, tint = UIColor.greenColor, width = sheetWidth) {
                 sheetWindow = this
                 setStyles(UIUserInterfaceStyle.UIUserInterfaceStyleLight)
                 val first = environment.value

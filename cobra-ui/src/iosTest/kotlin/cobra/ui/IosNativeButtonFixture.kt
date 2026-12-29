@@ -92,10 +92,12 @@ internal fun buttonWindow(
     content: @Composable () -> Unit,
     textSize: TestTextSize = TestTextSize.Default,
     tint: UIColor? = null,
+    width: Double = 402.0,
+    height: Double = 874.0,
     inspect: ButtonWindow.() -> Unit,
 ) {
     val controller = ComposeUIViewController(configure = { enforceStrictPlistSanityCheck = false }) { content() }
-    val window = UIWindow(frame = CGRectMake(0.0, 0.0, 402.0, 874.0))
+    val window = UIWindow(frame = CGRectMake(0.0, 0.0, width, height))
     window.traitOverrides.setPreferredContentSizeCategory(textSize.category)
     if (tint != null) window.tintColor = tint
     window.rootViewController = controller

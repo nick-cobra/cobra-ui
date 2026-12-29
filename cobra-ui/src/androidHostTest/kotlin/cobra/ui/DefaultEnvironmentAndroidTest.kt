@@ -59,6 +59,7 @@ class DefaultEnvironmentAndroidTest {
         val shapes: Shapes,
         val accent: Color,
         val cobraType: CobraTypography,
+        val spacing: CobraSpacing,
         val isDark: Boolean,
         val store: ViewModelStoreOwner?,
         val lifecycle: LifecycleOwner,
@@ -72,7 +73,7 @@ class DefaultEnvironmentAndroidTest {
     @Composable
     private fun look() = Look(
         MaterialTheme.colorScheme.primary, MaterialTheme.typography.bodyLarge, MaterialTheme.shapes,
-        CobraTheme.colors.accent, CobraTheme.typography, CobraTheme.appearance.isDark,
+        CobraTheme.colors.accent, CobraTheme.typography, CobraTheme.spacing, CobraTheme.appearance.isDark,
         LocalViewModelStoreOwner.current, LocalLifecycleOwner.current,
     )
 
@@ -139,6 +140,7 @@ class DefaultEnvironmentAndroidTest {
         assertEquals(page.shapes, sheet.shapes, message)
         assertEquals(page.accent, sheet.accent, message)
         assertEquals(page.cobraType, sheet.cobraType, message)
+        assertEquals(page.spacing, sheet.spacing, message)
         assertEquals(page.isDark, sheet.isDark, message)
         assertSame(page.store, sheet.store, message)
         assertSame(page.lifecycle, sheet.lifecycle, message)
@@ -186,6 +188,29 @@ class DefaultEnvironmentAndroidTest {
                 AppMaterial { NativeTimePickerSheet("Time", LocalTime(18, 5), labels = labels, onPicked = {}, onDismissRequest = {}) }
             }
             onNodeWithText("Apply").assertExists()
+        }
+    }
+
+    @Test
+    @Config(sdk = [36], qualifiers = "w600dp-h891dp")
+    fun sheetGetsSpacingForA600DpWindow() {
+        val cobraThemes = themes.filterKeys { it != "MaterialTheme" }
+        for ((theme, around) in cobraThemes) for ((surface, show) in surfaces) runComposeUiTest {
+            dark = false
+            sheet = null
+            setContent {
+                System {
+                    around {
+                        page = look()
+                        show { sheet = look(); Text("content") }
+                    }
+                }
+            }
+            onNodeWithText("content").assertExists()
+            assertEquals(24.dp, page!!.spacing.screenHorizontal, "$surface in $theme (page)")
+            assertEquals(24.dp, sheet!!.spacing.screenHorizontal, "$surface in $theme (sheet)")
+            assertEquals(24.dp, sheet!!.spacing.sectionVertical, "$surface in $theme (sheet)")
+            assertEquals(16.dp, sheet!!.spacing.listItemHorizontal, "$surface in $theme (sheet)")
         }
     }
 }
