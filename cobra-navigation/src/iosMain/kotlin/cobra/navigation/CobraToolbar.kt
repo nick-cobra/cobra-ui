@@ -86,9 +86,39 @@ public class CobraToolbar(
             val copy = actions.toList()
             val seen = HashSet<String>(copy.size)
             for (action in copy) {
-                require(seen.add(action.id)) { "Duplicate toolbar action id: ${action.id}" }
+                require(seen.add(bridgedId(action.id))) { "Duplicate toolbar action id: ${action.id}" }
             }
             return copy
+        }
+
+        /**
+         * Swift `String` replaces unpaired UTF-16 surrogates with U+FFFD when bridging from Objective-C `NSString`.
+         * Normalising unpaired surrogates here ensures two Kotlin action IDs can never collide after bridging.
+         */
+        fun bridgedId(id: String): String {
+            var index = 0
+            var changed = false
+            val out = StringBuilder(id.length)
+            while (index < id.length) {
+                val ch = id[index]
+                when {
+                    ch.isHighSurrogate() && index + 1 < id.length && id[index + 1].isLowSurrogate() -> {
+                        out.append(ch)
+                        out.append(id[index + 1])
+                        index += 2
+                    }
+                    ch.isSurrogate() -> {
+                        out.append('\uFFFD')
+                        changed = true
+                        index += 1
+                    }
+                    else -> {
+                        out.append(ch)
+                        index += 1
+                    }
+                }
+            }
+            return if (changed) out.toString() else id
         }
     }
 }
