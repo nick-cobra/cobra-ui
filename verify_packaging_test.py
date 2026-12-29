@@ -263,9 +263,42 @@ class IsolatedBuildTest(unittest.TestCase):
 
     def test_no_gradle_build_may_reuse_outputs_from_the_build_cache(self):
         commands = self.verify("--check-contracts")
-        self.assertEqual(len(commands), 7)
+        self.assertEqual(len(commands), 9)
         for command in commands:
             self.assertIn("--no-build-cache", command)
+
+    def tasks(self, commands, sample):
+        return [task for command in commands if command[command.index("-p") + 1].endswith(sample)
+                for task in command if task.startswith(":")]
+
+    def test_the_reference_app_is_tested_and_built_from_the_published_packages(self):
+        android = [":shared:testAndroidHostTest", ":androidApp:testDebugUnitTest", ":androidApp:assembleDebug",
+                   ":androidApp:cobraOrigins"]
+        apple = [":shared:assembleReferenceSharedDebugXCFramework", ":shared:cobraOrigins"]
+        commands = self.verify()
+        self.assertEqual(self.tasks(commands, "samples/reference"), android + apple)
+        for command in commands:
+            self.assertIn(f"-PpackagingRepository={self.last_output / 'maven'}", command)
+        self.assertEqual(self.tasks(self.verify("--android-only"), "samples/reference"), android)
+
+    def test_the_packaging_sample_checks_still_run(self):
+        android = [":shared:testAndroidHostTest", ":androidApp:assembleDebug", ":androidApp:cobraOrigins"]
+        apple = [":shared:assemblePackagingSampleDebugXCFramework", ":shared:cobraOrigins"]
+        self.assertEqual(self.tasks(self.verify(), "samples/packaging"), android + apple)
+        self.assertEqual(self.tasks(self.verify("--android-only"), "samples/packaging"), android)
+
+    def test_a_reference_app_that_uses_the_library_source_is_refused(self):
+        checked = []
+
+        def check(origins, configurations, repository):
+            checked.append(configurations)
+            if len(checked) == 3:
+                raise ValueError("from source")
+
+        with mock.patch("verify_packaging.check_origins", side_effect=check), \
+                self.assertRaisesRegex(ValueError, "from source"):
+            self.verify()
+        self.assertEqual(checked, [verify_packaging.ANDROID, verify_packaging.APPLE, verify_packaging.ANDROID])
 
     def test_negative_builds_use_one_isolated_home_per_family_with_wrapper_dists_only(self):
         with tempfile.TemporaryDirectory() as fake_home_dir:

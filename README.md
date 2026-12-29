@@ -219,6 +219,7 @@ For full control of UIKit page stacks, toolbars, and guarded Back transitions, s
 
 ## Sample App & Documentation
 
+- **[Reference app (`samples/reference`)](samples/reference)** — A small complete app for Android and iOS: sign in, open a task, edit it, save it and sign out. It shows form errors, a failed save, unsaved changes, the keyboard and screen readers, and which parts belong to the app and which to the library.
 - **[Sample App (`samples/packaging`)](samples/packaging)** — End-to-end Android and iOS Gallery and Tasks app demonstrating sheets, step flows, pickers, alerts, menus, theming, native tabs, and guarded Back gestures.
 - **[Components & Navigation Guide](docs/components-and-navigation.md)** — Full reference covering state ownership, lifecycle, platform behaviour, and integration details.
 - **[Verification & Releasing](docs/releasing.md)** — Local packaging, ABI snapshot checks, iOS test runner, and release workflow.

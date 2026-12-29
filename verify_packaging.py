@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Build an isolated source copy and a coordinate-only consumer, retaining the proof."""
+"""Build an isolated source copy and both coordinate-only samples, retaining the proof."""
 
 import argparse
 import errno
@@ -309,6 +309,16 @@ class ExtractionFailureFixtureTest {
         run(f"{name}-consumer", consumer, "--init-script", str(script), f"-PcobraOrigins={origins}",
             *([":shared:testAndroidHostTest"] if name == "android" else []), task, f"{project}:cobraOrigins")
         check_origins(origins.read_text(), configurations, repository)
+    reference = isolated / "samples" / "reference"
+    reference_tasks = {
+        "android": [":shared:testAndroidHostTest", ":androidApp:testDebugUnitTest", ":androidApp:assembleDebug"],
+        "apple": [":shared:assembleReferenceSharedDebugXCFramework"],
+    }
+    for name, configurations, project, _ in builds:
+        origins = output / f"{name}-reference-origins.txt"
+        run(f"{name}-reference", reference, "--init-script", str(script), f"-PcobraOrigins={origins}",
+            *reference_tasks[name], f"{project}:cobraOrigins")
+        check_origins(origins.read_text(), configurations, repository)
     if args.check_contracts:
         # The library source is beside the sample, so a missing package must stop the build and not be replaced.
         caller_gradle_home = Path(os.environ["GRADLE_USER_HOME"]) if os.environ.get("GRADLE_USER_HOME") else Path.home() / ".gradle"
@@ -370,6 +380,7 @@ class ExtractionFailureFixtureTest {
     manifest = {
         "source": str(isolated),
         "consumer": str(consumer),
+        "reference": str(reference),
         "repository": str(repository),
         "androidOnly": args.android_only,
         "sources": source_digests,
