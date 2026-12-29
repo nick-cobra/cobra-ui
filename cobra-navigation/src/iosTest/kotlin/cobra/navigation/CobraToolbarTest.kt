@@ -51,17 +51,14 @@ class CobraToolbarTest {
     }
 
     @Test
-    fun toolbarRefusesUnpairedSurrogateIdsThatCollideAfterSwiftBridging() {
+    fun actionRefusesUnpairedSurrogateIdsWhileKeepingValidUnicodeDistinct() {
         assertFailsWith<IllegalArgumentException> {
-            CobraToolbar(
-                title = "Edit",
-                actions = listOf(
-                    CobraToolbarAction(id = "\uD800", label = "First", onClick = {}),
-                    CobraToolbarAction(id = "\uD801", label = "Second", onClick = {}),
-                ),
-            )
+            CobraToolbarAction(id = "\uD800", label = "Lone high", onClick = {})
         }
-        // Valid surrogate pairs and canonically equivalent Unicode sequences remain distinct.
+        assertFailsWith<IllegalArgumentException> {
+            CobraToolbarAction(id = "\uDC00", label = "Lone low", onClick = {})
+        }
+        // Valid surrogate pairs and canonically equivalent Unicode sequences remain valid and distinct.
         val toolbar = CobraToolbar(
             title = "Edit",
             actions = listOf(
