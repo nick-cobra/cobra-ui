@@ -1,6 +1,6 @@
 # Trial: native text fields in a scrolling Compose form
 
-Issue [#45](https://github.com/nick-cobra/cobra-ui/issues/45). Tested on 22 and 23 December 2026.
+Issue [#45](https://github.com/nick-cobra/cobra-ui/issues/45). Tested on 22, 23 and 29 December 2026.
 
 **Overall result: A for ordinary text, and B for a password in its own function.** A keeps more of what an app expects from a Compose field. It cannot hold a password yet, because Compose puts the password itself in the accessibility value, and VoiceOver says it aloud. VoiceOver also skips some of A's fields. That must be solved or explained before release, or B is the better choice for every field.
 
@@ -17,7 +17,7 @@ Nothing here is a released API. The trial types live in `samples/packaging`.
 
 Both forms use the same `TextFieldState` for each field, the same label, frame and error, and a 17-point font that follows the text size. Autocorrection and automatic capitals are off, so that a test finds the text it typed.
 
-B uses configuration B of [the glass button trial (#38)](https://github.com/nick-cobra/cobra-ui/issues/38):
+B uses configuration B of [the glass button trial](ios-glass-button.md) ([#38](https://github.com/nick-cobra/cobra-ui/issues/38)):
 
 ```kotlin
 UIKitInteropProperties(
@@ -44,13 +44,12 @@ Build the sample with its [instructions](../../samples/packaging/README.md), the
 
 ## Setup
 
-- iPhone 18 Pro simulator with iOS 27.0, for every result and capture below. The final versions of the trial's UI tests passed there in one run. In the run before it, two of the VoiceOver tests failed. Its hosted tests passed in an earlier run with the rest of the sample's iOS tests.
-- iPhone 17 Pro simulator with iOS 26.5: all the trial's tests also passed in one run, the dark captures included. The VoiceOver tests skip there, because control of VoiceOver needs iOS 27. After that run only one VoiceOver test, a comment in another and the failure message of the dark captures changed.
+- On 29 December, with the library as it is after 0.3.0: all the trial's tests passed in one run on an iPhone 18 Pro simulator with iOS 27.2, and all but the VoiceOver tests on an iPhone 17 Pro simulator with iOS 26.5. Control of VoiceOver needs iOS 27, so its tests skip on 26.5. The captures below, except the last, are from the run on 27.2.
+- On 22 and 23 December: an iPhone 18 Pro simulator with iOS 27.0, for the recorded checks and the counts of rounds below, and for the last capture.
 - VoiceOver was on in the simulator for its own tests. Xcode 27 can turn it on there, move it and read what it says, with `XCUIDevice.shared.voiceOverService`.
 - The VoiceOver tests do not pass every time. On a very busy Mac, some runs of them, or of checks made from them, failed because the page did not appear in time after the launch, the keyboard did not open, VoiceOver said nothing, the control of VoiceOver gave an error, or a double tap on a key did not type its letter. A capture test, which does not use VoiceOver, also failed once, because the field that it had tapped did not get the keyboard. The causes are unknown. One failed run of the trial's UI tests therefore does not show by itself that the behaviour changed.
 - A new simulator can stay light when a test first asks for dark, and the capture tests then fail. This is the simulator and not the page: iOS's own Settings app stayed light too. Run `xcrun simctl ui <UDID> appearance dark` once and restart the simulator before the tests.
 - Xcode 27.3, Compose Multiplatform 1.13.0, Kotlin 2.4.20.
-- Tested on 22 and 23 December 2026.
 
 ## Results
 
@@ -66,7 +65,8 @@ Where a condition has more than one part, each part has a row. A failed conditio
 | 4. The line with the cursor stays above the keyboard while the form scrolls, also in notes taller than the form | Pass | Pass, with the trial's own code | UI: `testTheFocusedFieldStaysAboveTheKeyboard…` |
 | 4. The whole focused field stays above the keyboard, when it fits | **Fail:** the keyboard covers what is below the cursor's line | Pass, with the trial's own code | The same test |
 | 5. Double tap selects a word, and Copy and Paste work | Pass | Pass | UI: `testDoubleTapCopyAndPaste…` |
-| 6. A drag that starts on a field scrolls the form | Pass | Pass | UI: `testADragFromAFieldScrollsTheForm…` |
+| 6. A drag at once, from a field, scrolls the form | Pass | Pass | UI: `testADragFromAFieldScrollsTheForm…` |
+| 6. A drag after the finger has rested for 0.6 seconds (recorded, not judged) | The form does not scroll, and the field does not take the hold | The form does not scroll. The field gets the cursor and the keyboard | UI: `testAHeldDragFromAField…` |
 | 7. The password is hidden on screen | Pass | Pass | A: the captures show dots. B: hosted `testThePasswordIsDrawnAsDotsInFormB`, and the Simulator picture below |
 | 7. The password is not in the accessibility value | **Fail:** the value is the password | Pass: the value is dots | UI: `testThePasswordIsHidden…` |
 | 7. AutoFill's content types are set | Pass | Pass | Hosted: `testTheFieldsTellAutoFillWhatTheyHold…` |
@@ -90,6 +90,7 @@ More about these results:
 - **Condition 2, recorded check:** the simulator had the Japanese (Romaji) keyboard, and a UI test tapped its keys. Both forms showed にほん, kept it while the page drew an error, and finished it as 日本語. When **Capitalise the name** changed "sam" before the unfinished word, A showed "Sam にほn", and the next keys started a new word. B kept "sam", and choosing 日本語 finished the word. The committed test makes an input method's calls, because a simulator does not have this keyboard at first. The recorded check ran on the first version of B. The hosted tests passed on the final one.
 - **Condition 3:** Return starts a new line in the notes, so the order is name, email, password, and Done is on the password.
 - **Condition 4:** in a scratch copy whose form did not end at the keyboard, this test failed for both forms. After typing, the test checks only that the cursor's line is not behind the keyboard. It would not notice a line that scrolled off the top. For the long notes, the picture below shows the line in view.
+- **Condition 6, a held drag:** the fields held text and were not focused. The same hold without a drag gave the same result. In B a hold puts the cursor in the field and usually opens the edit menu, as in other iOS apps. In A nothing happens: a person has to tap the field first. Both iOS versions behave in this way.
 - **Condition 7:** the value was also the password with `usingNativeTextInput` off, so it does not come from the native input. The accessibility tree also shows this field as an ordinary text view, not as a secure field. The email field has the content type `username`, because AutoFill pairs a saved password with that type.
 - **Condition 8, what VoiceOver says:** with "sam" in the email field and an error on the page, both forms say "Email. Enter an email address sam Text field". The password field is the one difference in the kind of element. The tests did not check whether VoiceOver says an error by itself at the moment it appears.
 - **Condition 8, typing:** with the software keyboard, VoiceOver says the key under the finger, such as "r Romeo", in the name and password fields. The email and the notes were not typed into with VoiceOver on. In the name field it then says the typed "r". In the password field of both forms it said only the key in every recorded round. The test looks for the single letter there, so it would not notice longer speech or a letter that it did not hear. In A it says the whole password when it moves to the field later.
@@ -135,7 +136,7 @@ B's password, taken with `xcrun simctl io screenshot`, which includes the text o
 
 ## Answers
 
-1. **Which form should a public `NativeTextField` use, or neither?** A. Both forms pass typing, the keyboard's keys, selection, scrolling, text size and intrinsic sizes. A also gets an app's change without code of our own, keeps it when typing goes on at once, is cut at the edge of the form, and needs no code of our own for sizes or the keyboard. Outside the password it also fails in places: the keyboard can cover the part of the field below the cursor's line, an app's change ends an unfinished word, VoiceOver skips a field behind the keyboard, it skips the email and the name when it moves back with the keyboard open, and at the largest text size it can go back to the top after the notes. B also skips a field behind the keyboard when the person edits the field just before it. With VoiceOver, B is clearly the better form for reaching fields. We still propose A because of the code that B needs, but only if these VoiceOver failures are solved or explained before release. If they cannot be, B is the better choice for every field.
+1. **Which form should a public `NativeTextField` use, or neither?** A. Both forms pass typing, the keyboard's keys, selection, scrolling, text size and intrinsic sizes. A also gets an app's change without code of our own, keeps it when typing goes on at once, is cut at the edge of the form, and needs no code of our own for sizes or the keyboard. A hold on a field that is not focused does nothing in A. Outside the password it also fails in places: the keyboard can cover the part of the field below the cursor's line, an app's change ends an unfinished word, VoiceOver skips a field behind the keyboard, it skips the email and the name when it moves back with the keyboard open, and at the largest text size it can go back to the top after the notes. B also skips a field behind the keyboard when the person edits the field just before it. With VoiceOver, B is clearly the better form for reaching fields. We still propose A because of the code that B needs, but only if these VoiceOver failures are solved or explained before release. If they cannot be, B is the better choice for every field.
 2. **Can the secure field share it?** No. In A, anything that reads the accessibility tree gets the password, and VoiceOver says it aloud to everyone near. The secure field should be a separate function that uses B's `UITextField`, which keeps it out. If a later Compose version fixes the value, the tests for A fail, and the secure field can move to A.
 3. **Which conditions remain risks?**
    - For A: a change from Kotlin during an unfinished word (2), the part of the field below the cursor's line (4), and VoiceOver (8). VoiceOver skips a field behind the keyboard, skips fields when it moves back with the keyboard open, and at the largest text size can go back to the top of the page after the notes, or say "Button" without a name. All of these need a solution or a known cause before release.

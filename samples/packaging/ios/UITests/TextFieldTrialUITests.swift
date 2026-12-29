@@ -48,6 +48,9 @@ final class TextFieldTrialUITests: XCTestCase {
     func testADragFromAFieldScrollsTheFormInFormA() { checkADragScrolls(.a) }
     func testADragFromAFieldScrollsTheFormInFormB() { checkADragScrolls(.b) }
 
+    func testAHeldDragFromAFieldInFormA() { checkAHeldDrag(.a) }
+    func testAHeldDragFromAFieldInFormB() { checkAHeldDrag(.b) }
+
     func testThePasswordIsHiddenInFormA() { checkThePasswordIsHidden(.a) }
     func testThePasswordIsHiddenInFormB() { checkThePasswordIsHidden(.b) }
 
@@ -168,6 +171,29 @@ final class TextFieldTrialUITests: XCTestCase {
             settle()
             XCTAssertLessThan(dragged.frame.minY, start.minY - 80, "\(label): the form did not scroll")
             XCTAssertFalse(app.keyboards.firstMatch.exists, "\(label): the drag also focused the field")
+        }
+    }
+
+    /// Condition 6, for a finger that rests before it moves. This states the behaviour seen: neither form scrolls,
+    /// and only UIKit's field takes the hold as its own.
+    private func checkAHeldDrag(_ form: Form) {
+        for label in ["Name", "Notes"] {
+            open(form)
+            type("sam lee", into: label)
+            // Done on the password is the way to leave the fields without the keyboard.
+            type("a", into: "Password")
+            tapKey("Done")
+            XCTAssertTrue(waitUntil { !self.app.keyboards.firstMatch.exists }, app.debugDescription)
+            reveal(label)
+            let dragged = field(label)
+            let start = dragged.frame
+            let from = dragged.coordinate(withNormalizedOffset: CGVector(dx: 0.1, dy: label == "Notes" ? 0.2 : 0.5))
+            from.press(forDuration: 0.6, thenDragTo: from.withOffset(CGVector(dx: 0, dy: -160)),
+                       withVelocity: .default, thenHoldForDuration: 0.3)
+            settle()
+            XCTAssertEqual(dragged.frame.minY, start.minY, accuracy: 1, "\(label): the form scrolled")
+            XCTAssertEqual(app.keyboards.firstMatch.exists, form == .b, "\(label): the keyboard")
+            XCTAssertEqual(value(of: label), "sam lee")
         }
     }
 
