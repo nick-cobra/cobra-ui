@@ -73,6 +73,9 @@ final class PackagingWindowScene: UIResponder, UIWindowSceneDelegate {
             retireContent = recipes.retire
             return recipes.controller
         }
+        if ProcessInfo.processInfo.arguments.contains("--text-field-trial") {
+            return TextFieldTrialKt.createTextFieldTrialController(demo: TextFieldTrialDemo())
+        }
         let content = PackagingScene()
         retireContent = content.retire
         return content.makeShellController()
