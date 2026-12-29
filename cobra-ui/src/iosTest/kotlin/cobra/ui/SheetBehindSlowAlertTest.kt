@@ -22,6 +22,9 @@ import platform.UIKit.UIViewController
 import platform.UIKit.UIWindow
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertSame
+import kotlin.test.assertTrue
 
 /** A sheet asked for while an alert or step sheet that has lost its caller is still being shown. */
 @OptIn(ExperimentalTestApi::class, ExperimentalForeignApi::class)
@@ -54,6 +57,12 @@ class SheetBehindSlowAlertTest {
         fun show() {
             completion?.invoke()
             taken = null
+        }
+
+        fun finishShowing() {
+            val callback = completion
+            completion = null
+            callback?.invoke()
         }
     }
 
@@ -122,6 +131,13 @@ class SheetBehindSlowAlertTest {
 
         host.show()
         advance(3)
+        assertEquals(listOf(true, false), host.requests.map { it is UINavigationController })
+        val waitingSheet = host.requests.last()
+        host.finishShowing()
+        advance(SLOW_FRAMES)
+        assertFalse(leavingControllers.containsObject(waitingSheet))
+        assertTrue(detachments.none { waitingSheet in it.leaving })
+        assertSame(waitingSheet, host.presentedViewController())
         assertEquals(listOf(true, false), host.requests.map { it is UINavigationController })
         assertEquals(listOf("steps dismissed"), received)
         window.hidden = true
