@@ -392,7 +392,14 @@ private final class StackPageToolbar {
             container.frame = spinner.bounds
             container.isEnabled = false
             container.isUserInteractionEnabled = false
+            spinner.translatesAutoresizingMaskIntoConstraints = false
             container.addSubview(spinner)
+            NSLayoutConstraint.activate([
+                spinner.centerXAnchor.constraint(equalTo: container.centerXAnchor),
+                spinner.centerYAnchor.constraint(equalTo: container.centerYAnchor),
+                container.widthAnchor.constraint(greaterThanOrEqualTo: spinner.widthAnchor),
+                container.heightAnchor.constraint(greaterThanOrEqualTo: spinner.heightAnchor),
+            ])
             return container
         }()
 
@@ -485,6 +492,7 @@ private final class StackPageToolbar {
         }
         if host.title != nextTitle {
             host.title = nextTitle
+            guard !isClosed, isStackActive() else { return }
         }
         guard Self.isValidActionList(actions) else {
             appliedNotificationCount = countBeforeRead
@@ -627,10 +635,7 @@ private final class StackPageToolbar {
             let spinner = slot.spinner
             spinner.isAccessibilityElement = false
             spinner.accessibilityElementsHidden = true
-            spinner.sizeToFit()
             let container = slot.busyContainer
-            container.bounds = spinner.bounds
-            spinner.center = CGPoint(x: container.bounds.midX, y: container.bounds.midY)
             spinner.startAnimating()
             if item.customView !== container {
                 item.customView = container
