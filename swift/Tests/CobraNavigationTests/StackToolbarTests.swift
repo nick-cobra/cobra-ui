@@ -257,11 +257,14 @@ final class StackToolbarTests: XCTestCase {
         XCTAssertEqual(hostA.navigationItem.rightBarButtonItems?.map(\.title), ["Publish"])
         stackA.retire()
 
-        // Case 2: mutation triggered during the initial title read inside apply(), after observer registration.
+        // Case 2: during the first render, actions getter publishes new actions and returns its captured old list.
+        // Without an observer registered before the first render, the update would be lost and the bar would stay on "Save".
         var titleReads = 0
         let readMutating = StubToolbar(title: "Stale", actions: [StubAction(id: "save", label: "Save")])
-        readMutating.onReadTitle = {
-            titleReads += 1
+        readMutating.onReadTitle = { titleReads += 1 }
+        readMutating.onReadActionsReturnsCaptured = true
+        readMutating.onReadActions = {
+            XCTAssertEqual(readMutating.observerCount, 1, "observer must already be registered before the first actions read")
             readMutating.title = "Fresh during read"
             readMutating.actions = [StubAction(id: "done", label: "Done")]
         }
@@ -479,7 +482,63 @@ final class StackToolbarTests: XCTestCase {
         stack.retire()
     }
 
-    func testTapFiredFromEarlierObserverDuringEnabledToEnabledSwapInvokesNeitherCallback() throws {
+    func testConformerRebuildingActionObjectsOnEachReadDispatchesTapsAndRespectsGuards() throws {
+        final class RebuildingToolbar: CobraStackToolbar {
+            var title = "Rebuilt"
+            var enabled = true { didSet { notify() } }
+            var busy = false { didSet { notify() } }
+            var taps = 0
+            private var observers: [(UUID, () -> Void)] = []
+
+            var actions: [StubAction] {
+                // Returns a fresh class instance on every read with the same stable ID and state.
+                [StubAction(id: "save", label: "Save", enabled: enabled, busy: busy, busyLabel: "Saving", onClick: { [weak self] in
+                    self?.taps += 1
+                })]
+            }
+
+            func observe(onChange: @escaping () -> Void) -> () -> Void {
+                let token = UUID()
+                observers.append((token, onChange))
+                return { [weak self] in self?.observers.removeAll { $0.0 == token } }
+            }
+
+            private func notify() {
+                for (_, listener) in observers { listener() }
+            }
+        }
+
+        let toolbar = RebuildingToolbar()
+        let stack = TabPageStack(tab: "home") { _, _ in
+            CobraStackPage(toolbar: toolbar, controller: UIViewController())
+        }
+        mount(stack.controller)
+        let host = try XCTUnwrap(stack.controller.topViewController)
+        let action = try XCTUnwrap(host.navigationItem.rightBarButtonItems?.first?.primaryAction)
+
+        UIControl().sendAction(action)
+        UIControl().sendAction(action)
+        XCTAssertEqual(toolbar.taps, 2, "fresh action objects with matching stable ID and state must still dispatch taps")
+
+        toolbar.enabled = false
+        UIControl().sendAction(action)
+        XCTAssertEqual(toolbar.taps, 2, "disabled rebuilt action must run nothing")
+
+        toolbar.enabled = true
+        toolbar.busy = true
+        UIControl().sendAction(action)
+        XCTAssertEqual(toolbar.taps, 2, "busy rebuilt action must run nothing")
+
+        toolbar.busy = false
+        UIControl().sendAction(action)
+        XCTAssertEqual(toolbar.taps, 3)
+
+        stack.retire()
+        UIControl().sendAction(action)
+        XCTAssertEqual(toolbar.taps, 3, "retired rebuilt action must run nothing")
+    }
+
+    func testEarlierObserverDuringCallbackOnlySwapInvokesLatestCallbackNotSupersededOne() throws {
         var oldTaps = 0
         var newTaps = 0
         var retainedAction: UIAction?
@@ -500,15 +559,8 @@ final class StackToolbarTests: XCTestCase {
         retainedAction = try XCTUnwrap(host.navigationItem.rightBarButtonItems?.first?.primaryAction)
 
         toolbar.actions = [StubAction(id: "save", label: "Save", enabled: true, busy: false, onClick: { newTaps += 1 })]
-        XCTAssertEqual(oldTaps, 0, "old callback must not run during unapplied enabled-to-enabled swap")
-        XCTAssertEqual(newTaps, 0, "replacement callback must not run before the mounted bar applies the swap")
-
-        // Once the swap has been applied, a normal tap invokes the replacement callback once.
-        retainedAction = nil
-        let appliedAction = try XCTUnwrap(host.navigationItem.rightBarButtonItems?.first?.primaryAction)
-        UIControl().sendAction(appliedAction)
-        XCTAssertEqual(oldTaps, 0)
-        XCTAssertEqual(newTaps, 1)
+        XCTAssertEqual(oldTaps, 0, "superseded callback must never run")
+        XCTAssertEqual(newTaps, 1, "latest callback set for the id runs once")
         stop()
         stack.retire()
     }

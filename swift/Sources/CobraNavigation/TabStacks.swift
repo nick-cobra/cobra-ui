@@ -308,7 +308,6 @@ private final class StackPageController: UIViewController {
 }
 
 struct ToolbarActionSnapshot {
-    let source: AnyObject?
     let key: [UInt16]
     let label: String
     let systemImage: String?
@@ -318,10 +317,7 @@ struct ToolbarActionSnapshot {
     let onClick: () -> Void
 
     func matchesApplied(_ other: ToolbarActionSnapshot) -> Bool {
-        if let lhs = source, let rhs = other.source, lhs !== rhs {
-            return false
-        }
-        return key == other.key
+        key == other.key
             && label == other.label
             && systemImage == other.systemImage
             && enabled == other.enabled
@@ -340,7 +336,6 @@ final class ToolbarBinding {
         readActions = {
             toolbar.actions.map {
                 ToolbarActionSnapshot(
-                    source: type(of: $0) is AnyClass ? ($0 as AnyObject) : nil,
                     key: Array($0.id.utf16),
                     label: $0.label,
                     systemImage: $0.systemImage,
@@ -604,7 +599,7 @@ private final class StackPageToolbar {
             if Self.isValidActionList(liveActions) {
                 guard let live = liveActions.first(where: { $0.key == slot.key }),
                       live.matchesApplied(applied) else { return }
-                action = applied
+                action = live
             } else {
                 action = applied
             }
