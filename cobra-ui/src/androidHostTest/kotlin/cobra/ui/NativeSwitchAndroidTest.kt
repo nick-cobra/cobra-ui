@@ -141,6 +141,19 @@ class NativeSwitchAndroidTest {
     }
 
     @Test
+    fun aVerticalDragThatOnlyShowsAsTheFingerLiftsReportsNothing() = runComposeUiTest {
+        val calls = mutableListOf<Boolean>()
+        setContent { NativeSwitch(false, { calls += it }, contentDescription = "Wi-Fi") }
+        wifi().performTouchInput { down(topCenter + Offset(0f, 1f)) }
+        wifi().performTouchInput {
+            updatePointerBy(0, Offset(0f, height * 0.9f))
+            up()
+        }
+        waitForIdle()
+        assertEquals(emptyList(), calls)
+    }
+
+    @Test
     fun theSwitchWorksWhenTheCallbackComesAndGoes() = runComposeUiTest {
         val calls = mutableListOf<Boolean>()
         var callback by mutableStateOf<((Boolean) -> Unit)?>(null)

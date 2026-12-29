@@ -71,7 +71,11 @@ private suspend fun AwaitPointerEventScope.awaitSidewaysDrag(): Float {
         if (change.isConsumed) return 0f
         val (x, y) = change.position - down.position
         if (!dragging && maxOf(abs(x), abs(y)) > slop) {
-            if (abs(y) >= abs(x)) return 0f
+            if (abs(y) >= abs(x)) {
+                // The page takes a move, but not one that comes as the finger lifts. Material would call that a tap.
+                if (!change.pressed) change.consume()
+                return 0f
+            }
             dragging = true
         }
         if (dragging) change.consume()
