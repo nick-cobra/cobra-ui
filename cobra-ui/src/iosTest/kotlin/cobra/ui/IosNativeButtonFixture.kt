@@ -20,6 +20,7 @@ import platform.UIKit.UIContentSizeCategoryAccessibilityExtraExtraExtraLarge
 import platform.UIKit.UIContentSizeCategoryLarge
 import platform.UIKit.UIControlEventPrimaryActionTriggered
 import platform.UIKit.UIControlEventTouchUpInside
+import platform.UIKit.UISegmentedControl
 import platform.UIKit.UIUserInterfaceStyle
 import platform.UIKit.UIView
 import platform.UIKit.UIViewTintAdjustmentMode
@@ -36,7 +37,8 @@ internal enum class TestTextSize(val category: String) {
 /** Compose content in a real controller and window, with a text size the test chooses. */
 @OptIn(ExperimentalForeignApi::class)
 internal class ButtonWindow(val window: UIWindow, val root: UIView) {
-    val buttons: List<UIButton> get() = root.uiButtons()
+    val buttons: List<UIButton> get() = root.withDescendants().filterIsInstance<UIButton>()
+    val segmentedControls: List<UISegmentedControl> get() = root.withDescendants().filterIsInstance<UISegmentedControl>()
 
     /** The page's own tint as it is now, so grey while the page is dimmed. */
     val tint: Color get() = root.tintColor.toComposeColor(root.traitCollection)
@@ -81,10 +83,9 @@ internal class ButtonWindow(val window: UIWindow, val root: UIView) {
         window.layoutIfNeeded()
         NSRunLoop.mainRunLoop.runUntilDate(NSDate.dateWithTimeIntervalSinceNow(0.03))
     }
-
-    private fun UIView.uiButtons(): List<UIButton> =
-        listOfNotNull(this as? UIButton) + subviews.flatMap { (it as UIView).uiButtons() }
 }
+
+internal fun UIView.withDescendants(): List<UIView> = listOf(this) + subviews.flatMap { (it as UIView).withDescendants() }
 
 @OptIn(ExperimentalForeignApi::class)
 internal fun buttonWindow(

@@ -466,13 +466,13 @@ private fun Coloured(content: @Composable () -> Unit) {
 }
 
 @Composable
-private fun Themed(fontScale: Float, content: @Composable () -> Unit) {
+internal fun Themed(fontScale: Float, content: @Composable () -> Unit) {
     CompositionLocalProvider(LocalDensity provides Density(LocalDensity.current.density, fontScale)) {
         MaterialTheme(content = content)
     }
 }
 
-private data class Asked(var minHeight: Int = 0, var maxHeight: Int = 0, var maxWidth: Int = 0, var laidOut: IntSize = IntSize.Zero) {
+internal data class Asked(var minHeight: Int = 0, var maxHeight: Int = 0, var maxWidth: Int = 0, var laidOut: IntSize = IntSize.Zero) {
     fun assertMatches(buttonHeight: Int, case: String) {
         assertEquals(laidOut.height.toDouble(), minHeight.toDouble(), 2.0, "$case: $this")
         assertEquals(laidOut.height.toDouble(), maxHeight.toDouble(), 2.0, "$case: $this")
@@ -482,7 +482,7 @@ private data class Asked(var minHeight: Int = 0, var maxHeight: Int = 0, var max
 
 /** Ask for the child's sizes, then lay it out at [widthInDp]. */
 @Composable
-private fun Asking(asked: Asked, widthInDp: Int, content: @Composable () -> Unit) {
+internal fun Asking(asked: Asked, widthInDp: Int, content: @Composable () -> Unit) {
     Layout(content) { measurables, _ ->
         val child = measurables.single()
         val width = widthInDp.dp.roundToPx()

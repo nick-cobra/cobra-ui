@@ -180,9 +180,9 @@ Android components take their colours, typography and shapes from a `MaterialThe
 | `NativeDatePickerSheet`, `NativeTimePickerSheet` | The theme in place around the call. They accept an environment, but Android does not use its `themedRoot`. |
 | `NativeDatePickerContent`, `NativeTimePickerContent` | The theme in place around the call. Inside a sheet or step, that is the sheet's theme. |
 | `NativeMenuAnchor`, `NativeOverflowMenu` | The theme in place around the call. |
-| `NativeButton`, `NativeIconButton` | The theme in place around the call. |
+| `NativeButton`, `NativeIconButton`, `NativeSegmentedControl` | The theme in place around the call. |
 
-An alert, picker, menu or button called inside a sheet's content uses the sheet's theme. Call the others inside `AppTheme`. If `themedRoot` applies no theme, an Android sheet keeps the one around its call, but an iOS sheet has its own Compose root and gets none, so always apply your theme there.
+An alert, picker, menu, button or segmented control called inside a sheet's content uses the sheet's theme. Call the others inside `AppTheme`. If `themedRoot` applies no theme, an Android sheet keeps the one around its call, but an iOS sheet has its own Compose root and gets none, so always apply your theme there.
 
 ### Typography
 
@@ -582,6 +582,15 @@ NativeSwitch(
 )
 ```
 
+Each state, with a fixed value:
+
+```kotlin
+NativeSwitch(checked = true, onCheckedChange = {}, contentDescription = "On")
+NativeSwitch(checked = false, onCheckedChange = {}, contentDescription = "Off")
+NativeSwitch(checked = true, onCheckedChange = {}, enabled = false, contentDescription = "On and disabled")
+NativeSwitch(checked = false, onCheckedChange = {}, enabled = false, contentDescription = "Off and disabled")
+```
+
 Your app owns the value. The switch reports the value the person asks for, once. If your app does not take it, the switch goes back to `checked`. A new `checked` from your app is not reported.
 
 - **Colours:** on iOS a switch that is on has the `accent` that your app passes to the nearest `CobraTheme`. Without one it has Apple's green, and not the tint of the page, as every `UISwitch`. On Android the switch has the colours of the `MaterialTheme` around the call. Light and dark follow the view controller on iOS, as for the other native controls.
@@ -651,6 +660,48 @@ A height that you set on the group, for example with `Modifier.height`, applies 
 A parent can ask for the size before it places the group. `Modifier.width(IntrinsicSize.Max)` gives the width that fits the actions side by side. `Modifier.height(IntrinsicSize.Min)` gives the height the group has at that width.
 
 The group has one row or one column. It does not choose a primary action, move actions into a menu or stay at the bottom of the screen.
+
+## Segmented controls
+
+**From 0.4.0.** `NativeSegmentedControl` is a choice of one from two to five options that the platform draws: a `UISegmentedControl` on iOS and Material 3 single-choice segmented buttons on Android.
+
+```kotlin
+NativeSegmentedControl(
+    segments = listOf(
+        NativeSegment(id = "system", label = "System"),
+        NativeSegment(id = "light", label = "Light"),
+        NativeSegment(id = "dark", label = "Dark"),
+    ),
+    selectedId = appearance,
+    onSelected = { appearance = it },
+)
+```
+
+Your app owns the selection:
+
+- **A tap on another segment** calls `onSelected` once with its ID. A tap on the selected segment calls nothing.
+- **The control shows `selectedId`.** If your app does not pass the new ID, the iOS control moves its selection back. If your app must first save the choice, pass the new ID at once and the old one again if the save fails.
+- **IDs stay, labels change.** You can change labels and add, remove or reorder segments. The selection stays on its ID.
+- **Invalid input throws `IllegalArgumentException`:** fewer than two or more than five segments, a repeated ID, or a `selectedId` that no segment has. When you remove the selected segment, pass another `selectedId` in the same update.
+
+`enabled = false` applies to the whole control. It shows the platform's disabled look and ignores taps. A tap that UIKit or Android delivers after the control has been removed calls nothing.
+
+A screen reader hears each segment once, with its label and whether it is selected. The segments of a disabled control are reported as unavailable. UIKit leaves that out for the selected one.
+
+- **Colours:** iOS uses the system's own, and follows the view controller the control is in. It does not use `CobraTheme`. Android uses the `MaterialTheme` around the call: `secondaryContainer` for the selected segment and `surface` for the others. The theme that `CobraTheme` applies by default has no `secondaryContainer`, so pass `applyMaterialTheme = false` to keep your own.
+- **Android shows no check mark.** The selected segment has its own fill. The mark would take the room of about three letters from every label.
+
+### Size and long labels
+
+Every segment has the same width. The control is as wide as its labels need unless the `modifier` sets a width, and at least 44 points high on iOS and 48 dp on Android. A parent can ask for its size before it places the control, as with `NativeButton`.
+
+- **iOS:** labels follow the system text size, which UIKit's own do not. If they do not all fit on one line, every label gets the largest size that fits with 6 points free at each side, but never less than UIKit's standard 13 points. UIKit alone would leave 4, and large letters would touch the round ends of the selected segment. A label that is too long even at that size is cut off with an ellipsis. Its accessibility label is still the full label, and VoiceOver reads all of it.
+- **Long press on iOS:** at the largest accessibility text size, a long press shows the full label of the pressed segment in UIKit's large content viewer. It selects nothing, and works on a disabled control too. Without this, UIKit would show a list of all the labels, in which a tap selects.
+- **Android:** labels wrap and the whole control grows taller. A word that is wider than its segment is hyphenated where Android can. Otherwise it breaks at any letter without a hyphen. In a very narrow segment, that can happen in a language that Android knows too.
+
+Keep labels to one short word, and use fewer segments or the full width in a narrow window.
+
+On iOS the control is a UIKit view over the Compose content, so the [limits of `NativeButton` on iOS](#limits-on-ios) apply to it too.
 
 ## Navigation contract
 

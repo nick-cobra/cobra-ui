@@ -2,8 +2,6 @@ package cobra.ui
 
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
-import androidx.compose.foundation.gestures.awaitHorizontalTouchSlopOrCancellation
-import androidx.compose.foundation.gestures.horizontalDrag
 import androidx.compose.material3.LocalMinimumInteractiveComponentSize
 import androidx.compose.material3.Switch
 import androidx.compose.runtime.Composable
@@ -14,6 +12,8 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.input.pointer.AwaitPointerEventScope
+import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.semantics.contentDescription
@@ -31,10 +31,7 @@ internal actual fun PlatformSwitch(
     enabled: Boolean,
     contentDescription: String?,
 ) {
-    if (onCheckedChange == null) {
-        Switch(checked, onCheckedChange = null, modifier, enabled = enabled)
-        return
-    }
+    val interactive = onCheckedChange != null
     val action = remember { NativeSwitchAction() }
     SideEffect { action.update(onCheckedChange, enabled) }
     DisposableEffect(action) {
@@ -42,31 +39,42 @@ internal actual fun PlatformSwitch(
     }
     val current by rememberUpdatedState(checked)
     val on = if (LocalLayoutDirection.current == LayoutDirection.Ltr) 1 else -1
-    val interactive = modifier.semantics {
+    val control = if (!interactive) modifier else modifier.semantics {
         this.contentDescription = contentDescription.orEmpty()
         // A screen reader can keep Material's own action after the switch is removed. This one calls nothing then.
         onClick { action(!checked); enabled }
     }.pointerInput(enabled, on) {
-        if (!enabled) return@pointerInput
-        // Material's switch only takes taps, and drops one that ends outside it.
-        awaitEachGesture {
-            val down = awaitFirstDown(requireUnconsumed = false)
-            var vertical = false
-            val drag = awaitHorizontalTouchSlopOrCancellation(down.id) { change, _ ->
-                // One fast move can pass the slop in both directions. A mostly vertical drag is the page's until it ends.
-                val way = change.position - down.position
-                if (abs(way.y) >= abs(way.x)) vertical = true
-                if (!vertical) change.consume()
-            } ?: return@awaitEachGesture
-            val lifted = horizontalDrag(drag.id) { it.consume() }
-            // The event that lifts the finger can also move it.
-            val end = currentEvent.changes.firstOrNull { it.id == drag.id } ?: return@awaitEachGesture
-            val moved = (end.position.x - down.position.x) * on
-            if (lifted && abs(moved) > viewConfiguration.touchSlop && (moved > 0f) != current) action(!current)
+        if (enabled) awaitEachGesture {
+            val moved = awaitSidewaysDrag() * on
+            if (moved != 0f && (moved > 0f) != current) action(!current)
         }
     }
     // An app can turn off Material's minimum touch size for its own controls.
     CompositionLocalProvider(LocalMinimumInteractiveComponentSize provides 48.dp) {
-        Switch(checked, onCheckedChange = { action(it) }, interactive, enabled = enabled)
+        Switch(checked, onCheckedChange = if (interactive) ({ action(it) }) else null, control, enabled = enabled)
+    }
+}
+
+/**
+ * Material's switch only takes taps, and drops one that ends outside it. This takes a sideways drag from it, and
+ * returns how far to the right the finger went. A tap, a cancelled drag, one that ends where it began and one that
+ * starts out mostly vertical, which is the page's, return 0.
+ */
+private suspend fun AwaitPointerEventScope.awaitSidewaysDrag(): Float {
+    // The initial pass comes before Material's own, so even a drag that only shows as the finger lifts is no tap.
+    val down = awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
+    val slop = viewConfiguration.touchSlop
+    var dragging = false
+    while (true) {
+        val change = awaitPointerEvent(PointerEventPass.Initial).changes.firstOrNull { it.id == down.id } ?: return 0f
+        // Compose reports a cancelled gesture as one that is already consumed.
+        if (change.isConsumed) return 0f
+        val (x, y) = change.position - down.position
+        if (!dragging && maxOf(abs(x), abs(y)) > slop) {
+            if (abs(y) >= abs(x)) return 0f
+            dragging = true
+        }
+        if (dragging) change.consume()
+        if (!change.pressed) return if (dragging && abs(x) > slop) x else 0f
     }
 }

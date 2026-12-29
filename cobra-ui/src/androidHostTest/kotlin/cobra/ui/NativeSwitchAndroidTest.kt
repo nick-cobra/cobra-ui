@@ -37,6 +37,7 @@ import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertIsOff
 import androidx.compose.ui.test.assertIsOn
 import androidx.compose.ui.test.captureToImage
+import androidx.compose.ui.test.click
 import androidx.compose.ui.test.isToggleable
 import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onNodeWithContentDescription
@@ -74,7 +75,7 @@ class NativeSwitchAndroidTest {
             Box(Modifier.testTag("around")) { NativeSwitch(checked, { calls += it; checked = it }, contentDescription = "Wi-Fi") }
         }
         onNodeWithTag("around").assertHeightIsAtLeast(48.dp)
-        wifi().assertIsOff().performClick()
+        wifi().assertIsOff().performTouchInput { click() }
         wifi().assertIsOn()
         assertEquals(listOf(true), calls)
         wifi().performTouchInput { swipe(Offset(width * 0.75f, centerY), Offset(width * 0.25f, centerY)) }
@@ -120,6 +121,39 @@ class NativeSwitchAndroidTest {
     }
 
     @Test
+    fun aDragThatOnlyShowsAsTheFingerLiftsReportsTheSideItWentTo() = runComposeUiTest {
+        var checked by mutableStateOf(true)
+        val calls = mutableListOf<Boolean>()
+        setContent {
+            Box(Modifier.padding(100.dp)) {
+                NativeSwitch(checked, { checked = it; calls += it }, contentDescription = "Wi-Fi")
+            }
+        }
+        for (side in listOf(1, -1, -1, 1)) {
+            wifi().performTouchInput { down(centerLeft + Offset(width * (1 - side) / 2f, 0f)) }
+            wifi().performTouchInput {
+                updatePointerBy(0, Offset(side * width * 0.9f, 0f))
+                up()
+            }
+            waitForIdle()
+        }
+        assertEquals(listOf(false, true), calls)
+    }
+
+    @Test
+    fun theSwitchWorksWhenTheCallbackComesAndGoes() = runComposeUiTest {
+        val calls = mutableListOf<Boolean>()
+        var callback by mutableStateOf<((Boolean) -> Unit)?>(null)
+        setContent { NativeSwitch(false, callback, contentDescription = "Wi-Fi") }
+        onAllNodes(isToggleable()).assertCountEquals(0)
+        callback = { calls += it }
+        wifi().performTouchInput { click() }
+        assertEquals(listOf(true), calls)
+        callback = null
+        onAllNodes(isToggleable()).assertCountEquals(0)
+    }
+
+    @Test
     fun aCancelledDragReportsNothing() = runComposeUiTest {
         val calls = mutableListOf<Boolean>()
         setContent { NativeSwitch(false, { calls += it }, contentDescription = "Wi-Fi") }
@@ -149,8 +183,8 @@ class NativeSwitchAndroidTest {
     fun theSwitchKeepsTheValueOfTheApp() = runComposeUiTest {
         val calls = mutableListOf<Boolean>()
         setContent { NativeSwitch(false, { calls += it }, contentDescription = "Wi-Fi") }
-        wifi().performClick().assertIsOff()
-        wifi().performClick().assertIsOff()
+        wifi().performTouchInput { click() }.assertIsOff()
+        wifi().performTouchInput { click() }.assertIsOff()
         assertEquals(listOf(true, true), calls)
     }
 
