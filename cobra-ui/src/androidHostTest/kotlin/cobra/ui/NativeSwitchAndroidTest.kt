@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.LocalMinimumInteractiveComponentSize
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.lightColorScheme
@@ -21,6 +22,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toPixelMap
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
@@ -43,6 +45,7 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.runComposeUiTest
 import androidx.compose.ui.test.swipe
+import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import org.junit.runner.RunWith
@@ -97,6 +100,31 @@ class NativeSwitchAndroidTest {
             }
             assertEquals(listOf(true, false), calls, "$direction")
         }
+    }
+
+    @Test
+    fun aCancelledDragReportsNothing() = runComposeUiTest {
+        val calls = mutableListOf<Boolean>()
+        setContent { NativeSwitch(false, { calls += it }, contentDescription = "Wi-Fi") }
+        wifi().performTouchInput {
+            down(center)
+            repeat(4) { moveBy(Offset(width / 4f, 0f)) }
+            cancel()
+        }
+        waitForIdle()
+        assertEquals(emptyList(), calls)
+    }
+
+    @Test
+    fun theTouchSizeStaysWhenTheAppTurnsOffMaterialsMinimum() = runComposeUiTest {
+        var size = IntSize.Zero
+        setContent {
+            CompositionLocalProvider(LocalMinimumInteractiveComponentSize provides 0.dp) {
+                Box(Modifier.onSizeChanged { size = it }) { NativeSwitch(true, {}, contentDescription = "Wi-Fi") }
+            }
+        }
+        waitForIdle()
+        assertTrue(size.height >= with(density) { 48.dp.roundToPx() }, "$size")
     }
 
     @Test
