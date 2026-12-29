@@ -1,10 +1,21 @@
 package cobra.sample
 
 import androidx.activity.ComponentActivity
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.width
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Outline
 import androidx.compose.ui.graphics.toPixelMap
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.ExperimentalTestApi
@@ -13,6 +24,9 @@ import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertWidthIsEqualTo
 import androidx.compose.ui.test.captureToImage
+import androidx.compose.ui.test.hasParent
+import androidx.compose.ui.test.hasTestTag
+import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithTag
@@ -22,6 +36,7 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.text.TextLayoutResult
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.toSize
 import org.junit.Rule
@@ -32,6 +47,8 @@ import org.robolectric.RuntimeEnvironment
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
+import kotlin.test.assertFalse
 import kotlin.test.assertNotEquals
 import kotlin.test.assertTrue
 
@@ -121,6 +138,39 @@ class AdaptiveThemeJourneyTest {
     private fun TextLayoutResult.line(index: Int) =
         Rect(getLineLeft(index), getLineTop(index), getLineRight(index), getLineBottom(index))
 
+    /** Checks line count and swatch bounds only (the pre-existing checks, which miss single-line shortening). */
+    private fun SemanticsNodeInteraction.assertSingleLineInsideSwatch(
+        textScale: Float,
+        label: String,
+    ): TextLayoutResult {
+        val text = textLayout(textScale)
+        assertEquals(1, text.lineCount, "$label has too little width at $textScale")
+
+        val place = fetchSemanticsNode().layoutInfo
+        val swatch = checkNotNull(place.parentInfo).coordinates
+        val line = text.line(0).translate(swatch.localPositionOf(place.coordinates))
+        assertTrue(
+            line.left >= 0 && line.top >= 0 && line.right <= swatch.size.width && line.bottom <= swatch.size.height,
+            "$label is ${swatch.size} at $textScale and its text is at $line",
+        )
+        return text
+    }
+
+    /** Checks single line, swatch bounds, and deliberate defence-in-depth shortening/overflow guards. */
+    private fun SemanticsNodeInteraction.assertSwatchFitsOnOneWholeLine(
+        textScale: Float,
+        label: String,
+    ) {
+        val text = assertSingleLineInsideSwatch(textScale, label)
+        assertFalse(text.didOverflowHeight, "$label overflows vertically at $textScale")
+        assertFalse(text.isLineEllipsized(0), "$label is ellipsized at $textScale")
+        assertEquals(
+            text.layoutInput.text.length,
+            text.getLineEnd(0, visibleEnd = true),
+            "$label is shortened at $textScale",
+        )
+    }
+
     @Test
     @Config(qualifiers = "w320dp-h891dp")
     fun everySwatchShowsItsTextOnOneWholeLineAtTheLargestTextSizes() {
@@ -130,16 +180,55 @@ class AdaptiveThemeJourneyTest {
             samples.assertCountEquals(7)
             repeat(7) { index ->
                 val sample = samples[index].performScrollTo().assertIsDisplayed()
-                val text = sample.textLayout(scale)
-                assertEquals(1, text.lineCount, "swatch $index has too little width at $scale")
+                sample.assertSwatchFitsOnOneWholeLine(scale, "swatch $index")
+            }
+        }
+    }
 
-                val place = sample.fetchSemanticsNode().layoutInfo
-                val swatch = checkNotNull(place.parentInfo).coordinates
-                val line = text.line(0).translate(swatch.localPositionOf(place.coordinates))
-                assertTrue(
-                    line.left >= 0 && line.top >= 0 && line.right <= swatch.size.width && line.bottom <= swatch.size.height,
-                    "swatch $index is ${swatch.size} at $scale and its text is at $line",
-                )
+    /** The custom Material scheme and sheet accent chip exist only on Android, so Android's 2.0 scale applies. */
+    @Test
+    @Config(qualifiers = "w320dp-h891dp")
+    fun theGlassStepSheetAccentChipShowsItsTextOnOneWholeLineAtTheLargestAndroidTextSize() {
+        showGallery(AndroidLargestTextScale)
+        tapInGallery("Material scheme: System")
+        tapInGallery("Open glass step sheet")
+        compose.onNode(
+            hasText("Aa") and hasParent(hasTestTag("adaptive-sheet-accent")),
+            useUnmergedTree = true,
+        ).assertSwatchFitsOnOneWholeLine(AndroidLargestTextScale, "sheet accent swatch")
+    }
+
+    /** Proves the new shortening checks fail where the old line-count and bounds checks still pass. */
+    @Test
+    @Config(qualifiers = "w320dp-h891dp")
+    fun theSwatchCheckFailsWhenTextIsShortenedInsideTheBox() {
+        RuntimeEnvironment.setFontScale(AndroidLargestTextScale)
+        var overflow by mutableStateOf(TextOverflow.Ellipsis)
+        compose.setContent {
+            MaterialTheme {
+                Box(
+                    modifier = Modifier.testTag("narrow-swatch").width(22.dp).height(44.dp),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Text(
+                        "Aa",
+                        style = MaterialTheme.typography.labelSmall,
+                        maxLines = 1,
+                        overflow = overflow,
+                    )
+                }
+            }
+        }
+        val sample = compose.onNode(
+            hasText("Aa") and hasParent(hasTestTag("narrow-swatch")),
+            useUnmergedTree = true,
+        )
+        for (mode in listOf(TextOverflow.Ellipsis, TextOverflow.Clip)) {
+            overflow = mode
+            compose.waitForIdle()
+            sample.assertSingleLineInsideSwatch(AndroidLargestTextScale, "narrow swatch ($mode)")
+            assertFailsWith<AssertionError>("expected shortening failure for $mode") {
+                sample.assertSwatchFitsOnOneWholeLine(AndroidLargestTextScale, "narrow swatch ($mode)")
             }
         }
     }
@@ -168,7 +257,8 @@ class AdaptiveThemeJourneyTest {
     }
 
     private companion object {
+        const val AndroidLargestTextScale = 2f
         /** The largest text size of Android, and a larger one that stands for the largest of iOS. */
-        val LargestTextScales = listOf(2f, 3f)
+        val LargestTextScales = listOf(AndroidLargestTextScale, 3f)
     }
 }
