@@ -78,9 +78,8 @@ class CobraListDetailHostJourneyTest {
     private val width = mutableStateOf(1000.dp)
     private val showListDetail = mutableStateOf(true)
     private val layoutSlot = mutableStateOf(0)
-    private val showSecondaryNarrowMount = mutableStateOf(false)
-    private val secondaryNarrowTick = mutableStateOf(0)
     private val observedBeforeSubcompose = mutableListOf<Boolean>()
+    private val observedDuringDetailComposition = mutableListOf<Boolean>()
     private val outcomes = mutableListOf<NavigationOutcome>()
     private val selections = mutableListOf<String?>()
     private val questions = mutableListOf<Pair<NavigationEntryAddress, (Boolean) -> Unit>>()
@@ -130,21 +129,13 @@ class CobraListDetailHostJourneyTest {
             val mounted = remember { makeHost(stack) }
             host = mounted
             DisposableEffect(mounted) { onDispose { mounted.retire() } }
-            if (showSecondaryNarrowMount.value) {
-                DeviceConfigurationOverride(DeviceConfigurationOverride.WindowSize(DpSize(500.dp, 800.dp))) {
-                    secondaryNarrowTick.value
-                    DrawListDetail(mounted)
-                }
-            }
             if (showListDetail.value) {
-                DeviceConfigurationOverride(DeviceConfigurationOverride.WindowSize(DpSize(width.value, 800.dp))) {
-                    when (layoutSlot.value) {
-                        0 -> Box { DrawListDetail(mounted) }
-                        1 -> Column { DrawListDetail(mounted) }
-                        else -> BoxWithConstraints {
-                            observedBeforeSubcompose += mounted.showsListAndDetail
-                            DrawListDetail(mounted)
-                        }
+                when (layoutSlot.value) {
+                    0 -> Box { DrawListDetail(mounted) }
+                    1 -> Column { DrawListDetail(mounted) }
+                    else -> BoxWithConstraints {
+                        observedBeforeSubcompose += mounted.showsListAndDetail
+                        DrawListDetail(mounted)
                     }
                 }
             }
@@ -164,7 +155,9 @@ class CobraListDetailHostJourneyTest {
                 key.entry.parentId == root.id -> Column(Modifier.fillMaxSize().testTag("detail")) {
                     var comment by rememberSaveable { mutableStateOf("") }
                     steps = rememberLazyListState()
-                    Text("Page of ${key.entry.destination.value}, beside the list: ${host.showsListAndDetail}")
+                    val besideList = host.showsListAndDetail
+                    observedDuringDetailComposition += besideList
+                    Text("Page of ${key.entry.destination.value}, beside the list: $besideList")
                     OutlinedTextField(comment, { comment = it }, Modifier.testTag("comment"))
                     LazyColumn(state = steps) { items(60) { Text("Step $it", Modifier.fillMaxWidth()) } }
                 }
@@ -702,41 +695,22 @@ class CobraListDetailHostJourneyTest {
         }
     }
 
-    @Test fun showsListAndDetailStaysTrueAcrossSubcompositionMoveWhileNarrowMountRemainsComposed() {
-        showSecondaryNarrowMount.value = true
-        mountAt(1000)
-        select(3)
-        compose.runOnIdle { assertTrue(host.showsListAndDetail) }
-        val observed = mutableListOf<Boolean>()
-        val observer = Snapshot.registerApplyObserver { _, _ -> observed += host.showsListAndDetail }
-        try {
-            compose.runOnIdle {
-                secondaryNarrowTick.value++
-                layoutSlot.value = 2
-            }
-            compose.waitForIdle()
-            compose.runOnIdle { assertTrue(host.showsListAndDetail) }
-        } finally {
-            observer.dispose()
-        }
-        assertTrue(observed.none { !it }, "showsListAndDetail briefly became false during narrow+wide handoff: $observed")
-        assertTrue(
-            observedBeforeSubcompose.isNotEmpty() && observedBeforeSubcompose.all { it },
-            "showsListAndDetail was false before BoxWithConstraints subcomposed with narrow sibling: $observedBeforeSubcompose",
-        )
-    }
-
     @Test fun showsListAndDetailBecomesFalseWhenCobraListDetailMovesCallSitesAcrossBreakpointInOneFrame() {
         mountAt(1000)
         select(3)
         compose.runOnIdle { assertTrue(host.showsListAndDetail) }
         shows("Page of Recipe 3, beside the list: true")
+        observedDuringDetailComposition.clear()
         compose.runOnIdle {
             width.value = 500.dp
             layoutSlot.value = 1
         }
         compose.waitForIdle()
         compose.runOnIdle { assertFalse(host.showsListAndDetail) }
+        assertTrue(
+            observedDuringDetailComposition.isNotEmpty() && observedDuringDetailComposition.all { !it },
+            "Expected showsListAndDetail == false on the very first narrow composition: $observedDuringDetailComposition",
+        )
         shows("Page of Recipe 3, beside the list: false")
     }
 

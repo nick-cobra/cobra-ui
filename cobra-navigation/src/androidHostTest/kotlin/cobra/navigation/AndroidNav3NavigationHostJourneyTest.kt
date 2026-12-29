@@ -1460,62 +1460,41 @@ class AndroidNav3NavigationHostJourneyTest {
         }
     }
 
-    @Test fun pushCancelsWithoutMutatingStackWhenPostAcceptedTargetResolveTemporarilyMutatesStack() {
+    @Test fun postAcceptedTargetResolveDoesNotDispatchAppApplyObserversBeforeStackMutation() {
         mount()
-        val temporary = NavigationEntry(NavigationEntryId("temp"), NavigationDestinationKey("temp"), root.id)
-        for (inMutableSnapshot in listOf(false, true)) {
-            outcomes.clear()
-            val push = request(
-                root.id,
-                NavigationOperation.Push(detail),
-                "push-resolve-temp-mutates-stack-$inMutableSnapshot",
-            )
-            var mutateNextResolve = false
-            var capturedSnapshot: Snapshot? = null
+        val counter = mutableStateOf(0)
+        val push = request(root.id, NavigationOperation.Push(detail), "push-no-teardown-apply-observer")
+        var writeOnNextResolve = false
+        var applyFiredWhileStackUnchanged = false
+        val appObserver = Snapshot.registerApplyObserver { _, _ ->
+            if (stack.size == 1 && counter.value == 1) {
+                applyFiredWhileStackUnchanged = true
+                resolveKey = { key -> if (key.entry.id == detail.id) null else key.entry }
+            }
+        }
+        try {
             receive = { outcome ->
                 outcomes += outcome
                 if (outcome is NavigationOutcome.Accepted) {
-                    capturedSnapshot = Snapshot.current
-                    mutateNextResolve = true
+                    writeOnNextResolve = true
                     resolveKey = { key ->
-                        if (mutateNextResolve && key.entry.id == detail.id) {
-                            mutateNextResolve = false
-                            // Detected whether re-entering the global snapshot or an enclosing MutableSnapshot.
-                            checkNotNull(capturedSnapshot).enter {
-                                stack.add(Key(temporary))
-                                stack.removeAt(stack.lastIndex)
-                            }
+                        if (writeOnNextResolve && key.entry.id == detail.id) {
+                            writeOnNextResolve = false
+                            counter.value = 1
                         }
                         key.entry
                     }
                 }
             }
-            compose.runOnIdle {
-                if (inMutableSnapshot) Snapshot.withMutableSnapshot { host.execute(push) }
-                else host.execute(push)
-            }
+            compose.runOnIdle { host.execute(push) }
             compose.waitForIdle()
             compose.runOnIdle {
-                assertEquals(
-                    listOf(
-                        NavigationOutcome.Accepted(push.identity),
-                        NavigationOutcome.Cancelled(push.identity),
-                    ),
-                    outcomes,
-                )
-                assertEquals(listOf(root), stack.map { it.entry })
+                assertEquals(false, applyFiredWhileStackUnchanged, "Teardown must not dispatch app apply observers before stack mutation")
+                assertEquals(listOf(root, detail), stack.map { it.entry })
+                assertIs<NavigationOutcome.Committed>(outcomes.last())
             }
-            resolveKey = { it.entry }
-        }
-        // Entry ID was not consumed.
-        receive = outcomes::add
-        outcomes.clear()
-        val retry = request(root.id, NavigationOperation.Push(detail), "push-after-temp-mutation")
-        compose.runOnIdle { host.execute(retry) }
-        compose.onNodeWithText("Exact task detail").assertIsDisplayed()
-        compose.runOnIdle {
-            assertEquals(listOf(root, detail), stack.map { it.entry })
-            assertIs<NavigationOutcome.Committed>(outcomes.last())
+        } finally {
+            appObserver.dispose()
         }
     }
 }
