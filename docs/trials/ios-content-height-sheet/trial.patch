@@ -50,10 +50,10 @@ index 0ff119e..ec83746 100644
                  },
 diff --git a/cobra-ui/src/iosMain/kotlin/cobra/ui/SheetContentHeightTrial.kt b/cobra-ui/src/iosMain/kotlin/cobra/ui/SheetContentHeightTrial.kt
 new file mode 100644
-index 0000000..559b310
+index 0000000..6fd86eb
 --- /dev/null
 +++ b/cobra-ui/src/iosMain/kotlin/cobra/ui/SheetContentHeightTrial.kt
-@@ -0,0 +1,163 @@
+@@ -0,0 +1,189 @@
 +@file:OptIn(ExperimentalForeignApi::class, BetaInteropApi::class)
 +
 +package cobra.ui
@@ -71,6 +71,7 @@ index 0000000..559b310
 +import androidx.compose.ui.unit.Dp
 +import androidx.compose.ui.unit.dp
 +import kotlinx.cinterop.BetaInteropApi
++import kotlinx.cinterop.CPointer
 +import kotlinx.cinterop.ExperimentalForeignApi
 +import kotlinx.cinterop.ObjCAction
 +import kotlinx.cinterop.useContents
@@ -87,6 +88,7 @@ index 0000000..559b310
 +import platform.darwin.NSObject
 +import platform.darwin.dispatch_async
 +import platform.darwin.dispatch_get_main_queue
++import platform.posix.FILE
 +import platform.posix.fclose
 +import platform.posix.fflush
 +import platform.posix.fopen
@@ -101,8 +103,22 @@ index 0000000..559b310
 +
 +    private var recorder: HeightRecorder? = null
 +
-+    /** Writes a line to the file at [path] for every frame in which a height changed. */
-+    public fun record(path: String) { recorder = HeightRecorder(path) }
++    /**
++     * Writes a line to a new file at [path] for every frame in which a height changed. It ends the recording before.
++     * False when the file exists already or cannot be written.
++     */
++    public fun record(path: String): Boolean {
++        stopRecording()
++        val file = fopen(path, "wx") ?: return false
++        recorder = HeightRecorder(file)
++        return true
++    }
++
++    /** Ends the recording and closes its file. */
++    public fun stopRecording() {
++        recorder?.stop()
++        recorder = null
++    }
 +
 +    public fun mark(name: String) { recorder?.mark(name) }
 +
@@ -155,7 +171,9 @@ index 0000000..559b310
 +        val ime = keyboard.getBottom(this)
 +        val safeBottom = controller.view.safeAreaInsets.useContents { bottom }
 +        // The most that the sheet can offer, whatever it offers now. So the answer does not depend on the present height.
-+        val limit = fit.maximum?.let { (it + safeBottom).dp.roundToPx() - topInset.roundToPx() - ime }
++        // The safe area at the bottom stays free, also below content that scrolls. The keyboard covers it.
++        val keyboardAbove = max(ime - safeBottom.dp.roundToPx(), 0)
++        val limit = fit.maximum?.let { it.dp.roundToPx() - topInset.roundToPx() - keyboardAbove }
 +            ?: UIScreen.mainScreen.bounds.useContents { size.height.dp.roundToPx() }
 +        val most = max(limit, 0)
 +        val placeables = measurables.map { it.measure(Constraints(maxWidth = constraints.maxWidth, maxHeight = most)) }
@@ -173,8 +191,7 @@ index 0000000..559b310
 +    }
 +}
 +
-+private class HeightRecorder(path: String) : NSObject() {
-+    private val file = fopen(path, "w")
++private class HeightRecorder(private val file: CPointer<FILE>) : NSObject() {
 +    private val start = CACurrentMediaTime()
 +    private var last = ""
 +    private var navigation: UINavigationController? = null
@@ -186,8 +203,17 @@ index 0000000..559b310
 +
 +    init {
 +        fputs("time,mark,needed,bar,safeBottom,sheet,bounds,top,bottom,window\n", file)
-+        CADisplayLink.displayLinkWithTarget(this, NSSelectorFromString("tick"))
-+            .addToRunLoop(NSRunLoop.mainRunLoop, NSRunLoopCommonModes)
++    }
++
++    // It keeps this recorder until it is invalidated.
++    private val link = CADisplayLink.displayLinkWithTarget(this, NSSelectorFromString("tick")).apply {
++        addToRunLoop(NSRunLoop.mainRunLoop, NSRunLoopCommonModes)
++    }
++
++    fun stop() {
++        link.invalidate()
++        content = null
++        fclose(file)
 +    }
 +
 +    fun mark(name: String) { write(name, last.ifEmpty { ",,,,,,," }) }
@@ -218,14 +244,15 @@ index 0000000..559b310
 +    }
 +}
 diff --git a/samples/packaging/ios/App/PackagingApp.swift b/samples/packaging/ios/App/PackagingApp.swift
-index d07eb73..c3ac87e 100644
+index d07eb73..6e53531 100644
 --- a/samples/packaging/ios/App/PackagingApp.swift
 +++ b/samples/packaging/ios/App/PackagingApp.swift
-@@ -73,6 +73,9 @@ final class PackagingWindowScene: UIResponder, UIWindowSceneDelegate {
+@@ -73,6 +73,10 @@ final class PackagingWindowScene: UIResponder, UIWindowSceneDelegate {
              retireContent = recipes.retire
              return recipes.controller
          }
 +        if ProcessInfo.processInfo.arguments.contains("--content-height-trial") {
++            retireContent = ContentHeightTrialKt.stopContentHeightTrial
 +            return ContentHeightTrialKt.createContentHeightTrialController()
 +        }
          if ProcessInfo.processInfo.arguments.contains("--text-field-trial") {
@@ -274,10 +301,10 @@ index ac72acb..3d011b0 100644
  			isa = PBXFileReference;
 diff --git a/samples/packaging/ios/UITests/ContentHeightTrialUITests.swift b/samples/packaging/ios/UITests/ContentHeightTrialUITests.swift
 new file mode 100644
-index 0000000..2d5753d
+index 0000000..39309ad
 --- /dev/null
 +++ b/samples/packaging/ios/UITests/ContentHeightTrialUITests.swift
-@@ -0,0 +1,139 @@
+@@ -0,0 +1,142 @@
 +import XCTest
 +
 +/// Trial of #181. The app writes every height to a file of its own in Documents.
@@ -314,11 +341,12 @@ index 0000000..2d5753d
 +        keep("rows-2")
 +    }
 +
-+    /// The script changes the text size of the simulator while this waits.
++    /// Change the text size of the simulator from outside once this has printed READY.
 +    func testC3TextSize() {
 +        open("Rows")
 +        let row = app.staticTexts["Row 1"]
 +        let before = row.frame.height
++        print("READY: change the text size now")
 +        let grown = expectation(for: NSPredicate { _, _ in row.frame.height > before * 1.3 }, evaluatedWith: row)
 +        wait(for: [grown], timeout: 60)
 +        Thread.sleep(forTimeInterval: 2)
@@ -359,8 +387,10 @@ index 0000000..2d5753d
 +    private func scrollToTheEnd(_ sheet: String) {
 +        open(sheet)
 +        keep("\(sheet)-top")
-+        let last = app.staticTexts["Row 40"]
-+        for _ in 0..<20 where !(last.exists && last.isHittable) {
++        let last = app.descendants(matching: .any)["Row 40"].firstMatch
++        // The list clips a row that it does not wholly show. A row behind the safe area would not count as shown.
++        let isWhole = { last.exists && last.value as? String == "whole" }
++        for _ in 0..<20 where !isWhole() {
 +            // From inside the sheet on every device. On an open iPhone Duo, a swipe on the app itself misses it.
 +            let window = app.windows.firstMatch
 +            window.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.7))
@@ -368,8 +398,8 @@ index 0000000..2d5753d
 +        }
 +        Thread.sleep(forTimeInterval: 1)
 +        keep("\(sheet)-end")
-+        XCTAssertTrue(last.exists && last.isHittable)
-+        XCTAssertLessThanOrEqual(last.frame.maxY, app.frame.maxY)
++        XCTAssertTrue(isWhole(), "Row 40: \(String(describing: last.value))")
++        XCTAssertTrue(last.isHittable)
 +    }
 +
 +    func testC6Close() {
@@ -419,10 +449,10 @@ index 0000000..2d5753d
 +}
 diff --git a/samples/packaging/shared/src/iosMain/kotlin/cobra/sample/ContentHeightTrial.kt b/samples/packaging/shared/src/iosMain/kotlin/cobra/sample/ContentHeightTrial.kt
 new file mode 100644
-index 0000000..bf9b643
+index 0000000..a4c7b91
 --- /dev/null
 +++ b/samples/packaging/shared/src/iosMain/kotlin/cobra/sample/ContentHeightTrial.kt
-@@ -0,0 +1,156 @@
+@@ -0,0 +1,201 @@
 +package cobra.sample
 +
 +import androidx.compose.foundation.layout.Arrangement
@@ -449,8 +479,12 @@ index 0000000..bf9b643
 +import androidx.compose.runtime.remember
 +import androidx.compose.runtime.setValue
 +import androidx.compose.ui.Modifier
++import androidx.compose.ui.layout.boundsInRoot
++import androidx.compose.ui.layout.onGloballyPositioned
 +import androidx.compose.ui.layout.onSizeChanged
 +import androidx.compose.ui.platform.LocalDensity
++import androidx.compose.ui.semantics.semantics
++import androidx.compose.ui.semantics.stateDescription
 +import androidx.compose.ui.unit.dp
 +import androidx.compose.ui.window.ComposeUIViewController
 +import cobra.ui.NativeDismissResult
@@ -461,16 +495,28 @@ index 0000000..bf9b643
 +import cobra.ui.nativePresentationAppearance
 +import platform.Foundation.NSDate
 +import platform.Foundation.NSHomeDirectory
++import platform.Foundation.NSUUID
 +import platform.Foundation.timeIntervalSince1970
 +import platform.UIKit.UIViewController
 +
 +private enum class TrialSheet { Rows, Field, LongColumn, LongList, Close, Steps, Large }
 +
-+/** Trial of #181. Each button opens one sheet. Each launch writes every height to its own `Documents/heights-<time>.csv`. */
++/** Trial of #181. Each button opens one sheet. Each launch writes every height to its own `Documents/heights-<time>-<id>.csv`. */
 +fun createContentHeightTrialController(): UIViewController {
 +    SheetContentHeightTrial.isOn = true
-+    SheetContentHeightTrial.record("${NSHomeDirectory()}/Documents/heights-${NSDate().timeIntervalSince1970.toLong()}.csv")
-+    return ComposeUIViewController { PackagingTheme(dark = nativePresentationAppearance().dark) { TrialPage() } }
++    val name = "heights-${NSDate().timeIntervalSince1970.toLong()}-${NSUUID().UUIDString}.csv"
++    val records = SheetContentHeightTrial.record("${NSHomeDirectory()}/Documents/$name")
++    return ComposeUIViewController {
++        PackagingTheme(dark = nativePresentationAppearance().dark) {
++            // Without a file there is nothing to measure, so the page has no buttons and every test fails.
++            if (records) TrialPage() else Text("The heights cannot be recorded. Start the app again.", Modifier.safeDrawingPadding())
++        }
++    }
++}
++
++/** For the end of the scene. */
++fun stopContentHeightTrial() {
++    SheetContentHeightTrial.stopRecording()
 +}
 +
 +@Composable
@@ -502,21 +548,22 @@ index 0000000..bf9b643
 +            val density = LocalDensity.current.density
 +            // Below the scroll there is no limit, so this is the height of all rows.
 +            val all = Modifier.onSizeChanged { SheetContentHeightTrial.mark("All rows ${it.height / density}") }
-+            Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).then(all).padding(horizontal = 24.dp)) {
-+                repeat(40) { TrialRow(it + 1) }
++            Column(Modifier.logBottom("Viewport").fillMaxWidth().verticalScroll(rememberScrollState()).then(all).padding(horizontal = 24.dp)) {
++                repeat(39) { TrialRow(it + 1) }
++                LastRow()
 +            }
 +        }
 +        TrialSheet.LongList -> NativeSheet(onDismissRequest = close) {
 +            val density = LocalDensity.current.density
 +            val heights = remember { mutableMapOf<Int, Int>() }
-+            LazyColumn(Modifier.fillMaxWidth().padding(horizontal = 24.dp)) {
++            LazyColumn(Modifier.logBottom("Viewport").fillMaxWidth().padding(horizontal = 24.dp)) {
 +                items(40) { row ->
 +                    // A lazy list never has all rows at once, so their heights are added up while it scrolls.
 +                    Box(Modifier.onSizeChanged {
 +                        if (heights.put(row, it.height) == null && heights.size == 40) {
 +                            SheetContentHeightTrial.mark("All rows ${heights.values.sum() / density}")
 +                        }
-+                    }) { TrialRow(row + 1) }
++                    }) { if (row == 39) LastRow() else TrialRow(row + 1) }
 +                }
 +            }
 +        }
@@ -557,6 +604,34 @@ index 0000000..bf9b643
 +            TrialButton("Remove") { rows-- }
 +        }
 +        Column(Modifier.logHeight("Rows")) { repeat(rows) { TrialRow(it + 1) } }
++    }
++}
++
++/** Row 40. Its accessibility value tells the test whether the list shows all of it. */
++@Composable
++private fun LastRow() {
++    var shown by remember { mutableStateOf("cut off") }
++    val density = LocalDensity.current.density
++    Column(
++        Modifier.semantics(mergeDescendants = true) { stateDescription = shown }.onGloballyPositioned {
++            // The bounds are what is left of the row after the list has clipped it.
++            val visible = it.boundsInRoot()
++            val now = if (visible.height >= it.size.height - 0.5f) "whole" else "cut off"
++            if (now != shown) SheetContentHeightTrial.mark("Row 40 $now to ${visible.bottom / density}")
++            shown = now
++        },
++    ) { TrialRow(40) }
++}
++
++/** Writes where this part of the content ends, from the top of the sheet's Compose view. */
++@Composable
++private fun Modifier.logBottom(name: String): Modifier {
++    val density = LocalDensity.current.density
++    var last by remember { mutableStateOf(-1f) }
++    return onGloballyPositioned {
++        val bottom = it.boundsInRoot().bottom / density
++        if (bottom != last) SheetContentHeightTrial.mark("$name to $bottom")
++        last = bottom
 +    }
 +}
 +

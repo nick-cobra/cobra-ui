@@ -24,7 +24,7 @@ Xcode 27.3, Compose Multiplatform 1.13.0, Kotlin 2.4.20, debug build.
 The trial code is in [trial.patch](ios-content-height-sheet/trial.patch). It is not applied. It changes the library's internal sheet code and adds a page and UI tests to the sample. It works like this:
 
 - UIKit gets one custom detent (`customDetentWithIdentifier`, iOS 16 and later) in place of medium or large.
-- A Compose layout measures the content with the most height that a sheet can have there, whatever height the sheet has now. The detent answers with that height and the bar above it. UIKit adds the safe area at the bottom.
+- A Compose layout measures the content with the most height that a sheet can have there, whatever height the sheet has now. The detent answers with that height and the bar above it. UIKit adds the safe area at the bottom, and the content stays above it, also when it scrolls.
 - When the content needs another height, the sheet asks UIKit for the detent again, inside `animateChanges`.
 
 ### Run it again
@@ -36,18 +36,34 @@ git checkout a42d6cb9
 git apply trial.patch   # a copy of the file above
 xcodebuild test -project samples/packaging/ios/PackagingApp.xcodeproj -scheme PackagingApp \
   -destination 'platform=iOS Simulator,name=<simulator>' \
-  -only-testing:PackagingUITests/ContentHeightTrialUITests
+  -only-testing:PackagingUITests/ContentHeightTrialUITests \
+  -skip-testing:PackagingUITests/ContentHeightTrialUITests/testC3TextSize
 ```
 
-`testC3TextSize` waits up to a minute for a new text size. Give it one from another terminal once its sheet is open, and put it back afterwards:
+**C3 runs on its own,** because the text size is changed from outside. Start it with the normal text size:
+
+```bash
+xcrun simctl ui <simulator> content_size large
+xcodebuild test -project samples/packaging/ios/PackagingApp.xcodeproj -scheme PackagingApp \
+  -destination 'platform=iOS Simulator,name=<simulator>' \
+  -only-testing:PackagingUITests/ContentHeightTrialUITests/testC3TextSize
+```
+
+When it has measured the sheet, it prints `READY: change the text size now` and waits up to a minute. Then, in another terminal and on the same simulator:
 
 ```bash
 xcrun simctl ui <simulator> content_size accessibility-extra-extra-extra-large
 ```
 
+After the test, and before any other case, put the size back:
+
+```bash
+xcrun simctl ui <simulator> content_size large
+```
+
 On the open iPhone Duo and the iPad, run only the tests of C1, C2, C4 and C5.
 
-**Read the heights.** Each test starts the app once, and each start writes a file of its own, so no case replaces another. A line in the file names the button that was tapped, such as `Open Rows`, so the case can be told from it:
+**Read the heights.** Each test starts the app once, and each start writes a file of its own with a unique name, so no case replaces another. If the file cannot be made, the page says so and shows no buttons, and the test fails. A line in the file names the button that was tapped, such as `Open Rows`, so the case can be told from it:
 
 ```bash
 ls "$(xcrun simctl get_app_container <simulator> cobra.sample data)"/Documents/heights-*.csv
@@ -104,6 +120,9 @@ In C5 the content does not fit, so the sheet is lower than the sum. It is compar
 | Sum: the height it would need | 2,014 | 2,014 | 1,980 | 2,014 |
 | **Sheet** | **812** | **802** | **660** | **661** |
 | Ordinary large sheet | 812 | 802 | 660 | 661 |
+| Where the list ends, from the top of the sheet | 778 | 768 | 660 | 627 |
+
+The list ends at the safe area: its last line is the sheet without the 34 points of the safe area on the iPhones and the Duo.
 
 ### How each number was read
 
@@ -141,7 +160,9 @@ The trial reads all of them in every frame that the display shows, and writes a 
 
 The last row differs because the content did: the Material field needs 1.33 points less (1.5 on iPad) with text in it. For the same reason the sheet with the empty field grew by that much in the first two or three frames of the opening, as part of the opening movement.
 
-**C5.** Both kinds of list scrolled to row 40, which was wholly visible.
+**C5.** Both kinds of list scrolled to row 40, and all of it was inside the list and above the safe area. The list clips a row that it does not wholly show. The test waits until nothing of row 40 is clipped.
+
+A first version of the trial let the list use the safe area, so row 40 was partly behind the home indicator at the end. An ordinary large sheet leaves that area to the app. A sheet that fits its content has to keep it free, because UIKit adds it below the content.
 
 **C6.** Close closed the sheet, with one call of `onDismissRequest`. With `dismissGuarded` and with `holdDetent`, Close was disabled and a swipe down did not close the sheet. Without them, both worked again. From left to right, on iOS 27 and then on iOS 18.6: the sheet as it opened; with `dismissGuarded`, after a swipe down; with `holdDetent`, after a swipe down. "Closed 0" behind the sheet counts the calls of `onDismissRequest`. On iOS 18.6 a disabled Close looks almost like an enabled one, so the test also reads that it is disabled, before and after the swipe.
 
@@ -186,6 +207,7 @@ The two fit next to each other, and nothing here changes the approved design of 
 ### To settle when it is built
 
 - **Going back in a step sheet:** try to shrink the sheet together with the pop (C7).
+- **The safe area at the bottom:** the sheet keeps it free, so an app's content must not add it again. The guide should say so, because an ordinary iOS sheet leaves it to the app.
 - **Content that fills the height it gets,** such as `fillMaxSize()`, asks for all of it, so the sheet should become as high as a large one. The guide should say so. It was not tried.
 - **Not tried either:** `NativeSheetBackground.SystemMaterial`, turning the device, folding a Duo or resizing a window while the sheet is open, content that changes while the keyboard is open, and VoiceOver.
 - **iOS 16, 17 and 26 and a physical iPhone** need a check before release.
