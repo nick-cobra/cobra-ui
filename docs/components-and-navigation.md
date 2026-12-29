@@ -645,7 +645,7 @@ A screen reader hears each segment once, with its label and whether it is select
 
 Every segment has the same width. The control is as wide as its labels need unless the `modifier` sets a width, and at least 44 points high on iOS and 48 dp on Android. A parent can ask for its size before it places the control, as with `NativeButton`.
 
-- **iOS:** labels follow the system text size, which UIKit's own do not. If they do not all fit on one line, every label gets the largest size that fits, but never less than UIKit's standard 13 points. A label that is too long even at that size is cut off with an ellipsis. Its accessibility label is still the full label, and VoiceOver reads all of it.
+- **iOS:** labels follow the system text size, which UIKit's own do not. If they do not all fit on one line, every label gets the largest size that fits with 6 points free at each side, but never less than UIKit's standard 13 points. UIKit alone would leave 4, and large letters would touch the round ends of the selected segment. A label that is too long even at that size is cut off with an ellipsis. Its accessibility label is still the full label, and VoiceOver reads all of it.
 - **Long press on iOS:** at the largest accessibility text size, a long press shows the full label of the pressed segment in UIKit's large content viewer. It selects nothing, and works on a disabled control too. Without this, UIKit would show a list of all the labels, in which a tap selects.
 - **Android:** labels wrap and the whole control grows taller. A word that is wider than its segment is hyphenated where Android can. Otherwise it breaks at any letter without a hyphen. In a very narrow segment, that can happen in a language that Android knows too.
 
