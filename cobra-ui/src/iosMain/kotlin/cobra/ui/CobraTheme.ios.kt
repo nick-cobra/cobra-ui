@@ -12,6 +12,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.uikit.LocalUIViewController
+import androidx.compose.ui.unit.Dp
 import kotlinx.cinterop.ExperimentalForeignApi
 import kotlinx.cinterop.alloc
 import kotlinx.cinterop.memScoped
@@ -35,6 +36,8 @@ import platform.UIKit.UITraitCollection
 import platform.UIKit.UIUserInterfaceLevelElevated
 import platform.UIKit.UIUserInterfaceStyle
 import platform.UIKit.UIView
+import platform.UIKit.UIViewAutoresizingFlexibleHeight
+import platform.UIKit.UIViewAutoresizingFlexibleWidth
 import platform.UIKit.isAccessibilityElement
 import platform.UIKit.labelColor
 import platform.UIKit.opaqueSeparatorColor
@@ -60,17 +63,21 @@ import platform.UIKit.tertiarySystemGroupedBackgroundColor
 private class CobraTraitObserverView(
     private var onChange: (() -> Unit)?,
     private var onTint: ((UIColor?) -> Unit)?,
+    private var onMargins: (() -> Unit)?,
 ) : UIView(frame = CGRectZero.readValue()) {
     init {
         hidden = true
         userInteractionEnabled = false
         isAccessibilityElement = false
+        preservesSuperviewLayoutMargins = true
+        autoresizingMask = UIViewAutoresizingFlexibleWidth or UIViewAutoresizingFlexibleHeight
     }
 
     override fun traitCollectionDidChange(previousTraitCollection: UITraitCollection?) {
         super.traitCollectionDidChange(previousTraitCollection)
         // The grey of a dimmed page differs between light and dark, and UIKit reports no new tint for that.
         onTint?.invoke(tintColor)
+        onMargins?.invoke()
         onChange?.invoke()
     }
 
@@ -80,9 +87,25 @@ private class CobraTraitObserverView(
         onTint?.invoke(tintColor)
     }
 
+    override fun layoutMarginsDidChange() {
+        super.layoutMarginsDidChange()
+        onMargins?.invoke()
+    }
+
+    override fun layoutSubviews() {
+        super.layoutSubviews()
+        onMargins?.invoke()
+    }
+
+    override fun didMoveToWindow() {
+        super.didMoveToWindow()
+        onMargins?.invoke()
+    }
+
     fun detach() {
         onChange = null
         onTint = null
+        onMargins = null
         removeFromSuperview()
     }
 }
@@ -100,12 +123,23 @@ internal actual fun rememberPlatformCobraThemeState(
     val fonts = LocalIosFontSource.current
     var revision by remember { mutableIntStateOf(0) }
     var tint by remember(controller) { mutableStateOf(controller.viewIfLoaded?.tintColor) }
+    var screenHorizontal by remember(controller) { mutableStateOf(controller.leadingSystemMinimumMargin()) }
 
     DisposableEffect(controller) {
-        val observerView = CobraTraitObserverView(onChange = { revision++ }, onTint = { tint = it })
+        val updateMargins = {
+            val next = controller.leadingSystemMinimumMargin()
+            if (next != screenHorizontal) screenHorizontal = next
+        }
+        val observerView = CobraTraitObserverView(
+            onChange = { revision++ },
+            onTint = { tint = it },
+            onMargins = updateMargins,
+        )
         // Loads the view if it is not loaded yet, because UIKit does not report when that happens later.
+        observerView.setFrame(controller.view.bounds)
         controller.view.addSubview(observerView)
         tint = observerView.tintColor
+        updateMargins()
         val center = NSNotificationCenter.defaultCenter
         val names = listOf(
             UIAccessibilityDarkerSystemColorsStatusDidChangeNotification,
@@ -126,7 +160,7 @@ internal actual fun rememberPlatformCobraThemeState(
         }
     }
 
-    return remember(controller, darkTheme, accent, systemDark, fontScale, fonts, revision, tint) {
+    return remember(controller, darkTheme, accent, systemDark, fontScale, fonts, revision, tint, screenHorizontal) {
         val baseTraits = controller.traitCollection
         val effectiveTraits = when (darkTheme) {
             null -> baseTraits
@@ -155,6 +189,7 @@ internal actual fun rememberPlatformCobraThemeState(
             reduceTransparencyEnabled = UIAccessibilityIsReduceTransparencyEnabled(),
             fontScale = fontScale,
             fonts = fonts,
+            screenHorizontal = screenHorizontal,
         )
     }
 }
@@ -168,6 +203,7 @@ internal fun resolveIosCobraThemeState(
     reduceTransparencyEnabled: Boolean = false,
     fontScale: Float = 1f,
     fonts: IosFontSource = UIKitFontSource,
+    screenHorizontal: Dp = DefaultCobraSpacing.screenHorizontal,
 ): CobraThemeState {
     fun UIColor.resolve(): Color = toComposeColor(traits)
 
@@ -210,6 +246,7 @@ internal fun resolveIosCobraThemeState(
     return CobraThemeState(
         colors = colors,
         typography = resolveIosTypography(traits, fontScale, fonts),
+        spacing = resolveIosSpacing(screenHorizontal),
         appearance = appearance,
     )
 }

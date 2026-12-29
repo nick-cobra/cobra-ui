@@ -13,9 +13,15 @@ import platform.UIKit.UIWindow
 
 /** Compose content in a real controller and window, with a text size the test chooses. */
 @OptIn(ExperimentalForeignApi::class)
-internal class ComposeWindow(private val window: UIWindow) {
+internal class ComposeWindow(val window: UIWindow) {
     fun setTextSize(category: String) {
         window.traitOverrides.setPreferredContentSizeCategory(category)
+        settle()
+    }
+
+    fun setWidth(width: Double, height: Double = 874.0) {
+        window.setFrame(CGRectMake(0.0, 0.0, width, height))
+        window.rootViewController?.view?.setFrame(window.bounds)
         settle()
     }
 
@@ -26,9 +32,14 @@ internal class ComposeWindow(private val window: UIWindow) {
 }
 
 @OptIn(ExperimentalForeignApi::class)
-internal fun composeWindow(content: @Composable () -> Unit, inspect: ComposeWindow.() -> Unit) {
+internal fun composeWindow(
+    content: @Composable () -> Unit,
+    width: Double = 402.0,
+    height: Double = 874.0,
+    inspect: ComposeWindow.() -> Unit,
+) {
     val controller = ComposeUIViewController(configure = { enforceStrictPlistSanityCheck = false }) { content() }
-    val window = UIWindow(frame = CGRectMake(0.0, 0.0, 402.0, 874.0))
+    val window = UIWindow(frame = CGRectMake(0.0, 0.0, width, height))
     window.traitOverrides.setPreferredContentSizeCategory(UIContentSizeCategoryLarge!!)
     window.rootViewController = controller
     window.hidden = false

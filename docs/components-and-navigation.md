@@ -242,6 +242,7 @@ CobraTheme {
 | `secondary` | Subheadline | `bodyMedium` |
 | `caption` | Footnote | `bodySmall` |
 
+- **Roles:** use `largeTitle` for a screen title and `headline` for a section title.
 - **iOS:** each style has the size, line height and weight that UIKit gives its text style, in the system font. They change while the app is open when the person changes the text size or turns Bold Text on.
 - **Android:** the styles are those of the `MaterialTheme` around the `CobraTheme` call, unchanged. To keep your app's own fonts, set them in your `MaterialTheme` and call `CobraTheme` inside it, as `AppTheme` does above. This works for both values of `applyMaterialTheme`.
 - **Do not add a font scale of your own.** The styles already follow the system text size on both platforms. If you multiply their sizes by `CobraTheme.appearance.fontScale`, or by a scale you read from the system, the text grows twice.
@@ -249,6 +250,38 @@ CobraTheme {
 - **Material components:** they keep the typography of the `MaterialTheme` around them. `CobraTheme` does not change it, on either platform.
 
 Outside a `CobraTheme`, the styles have the iOS sizes at the default text size.
+
+### Spacing
+
+**From 0.4.0.** `CobraTheme.spacing` exposes three platform-adaptive spacing values (`Dp`) for shared screens:
+
+```kotlin
+CobraTheme {
+    Column(
+        Modifier.padding(horizontal = CobraTheme.spacing.screenHorizontal),
+        verticalArrangement = Arrangement.spacedBy(CobraTheme.spacing.sectionVertical),
+    ) {
+        Text("Section", style = CobraTheme.typography.headline, color = CobraTheme.colors.label)
+        Text(
+            "Row",
+            Modifier.padding(horizontal = CobraTheme.spacing.listItemHorizontal),
+            style = CobraTheme.typography.body,
+            color = CobraTheme.colors.label,
+        )
+    }
+}
+```
+
+| Value | Meaning | iOS | Android |
+| --- | --- | --- | --- |
+| `screenHorizontal` | From the edge of the page to its content | The leading `systemMinimumLayoutMargins` of the view controller that holds the Compose content | 16 dp in a window narrower than 600 dp, otherwise 24 dp |
+| `sectionVertical` | Between two sections | The space UIKit leaves between two sections, without header or footer, of an inset grouped collection view list | 24 dp |
+| `listItemHorizontal` | From the edge of a row to its content | The leading margin of `UIListContentConfiguration.cell()` | 16 dp, as Material's list item |
+
+- **Window size and text size:** the values follow the window while the app is open, without recreating the screen content. Text size does not change them.
+- **Android choices:** 600 dp is Material's breakpoint between a compact and a medium window; 24 dp between sections is the library's own choice because Material does not define a section gap.
+- **Sheets:** the content of a `NativeSheet` gets the spacing values for the window or view controller that shows the sheet.
+- **Defaults:** outside a `CobraTheme`, the values are 16 dp (`screenHorizontal`), 24 dp (`sectionVertical`) and 16 dp (`listItemHorizontal`).
 
 ## Step sheets
 

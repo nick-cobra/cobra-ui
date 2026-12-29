@@ -68,11 +68,22 @@ public final class cobra/ui/CobraColors {
 	public fun toString ()Ljava/lang/String;
 }
 
+public final class cobra/ui/CobraSpacing {
+	public static final field $stable I
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getListItemHorizontal-D9Ej5fM ()F
+	public final fun getScreenHorizontal-D9Ej5fM ()F
+	public final fun getSectionVertical-D9Ej5fM ()F
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
 public final class cobra/ui/CobraTheme {
 	public static final field $stable I
 	public static final field INSTANCE Lcobra/ui/CobraTheme;
 	public final fun getAppearance (Landroidx/compose/runtime/Composer;I)Lcobra/ui/CobraAppearance;
 	public final fun getColors (Landroidx/compose/runtime/Composer;I)Lcobra/ui/CobraColors;
+	public final fun getSpacing (Landroidx/compose/runtime/Composer;I)Lcobra/ui/CobraSpacing;
 	public final fun getTypography (Landroidx/compose/runtime/Composer;I)Lcobra/ui/CobraTypography;
 }
 
@@ -81,6 +92,7 @@ public final class cobra/ui/CobraThemeKt {
 	public static final fun CobraTheme-et4H-rQ (Landroidx/compose/material3/ColorScheme;Ljava/lang/Boolean;Landroidx/compose/ui/graphics/Color;ZLkotlin/jvm/functions/Function2;Landroidx/compose/runtime/Composer;II)V
 	public static final fun getLocalCobraAppearance ()Landroidx/compose/runtime/ProvidableCompositionLocal;
 	public static final fun getLocalCobraColors ()Landroidx/compose/runtime/ProvidableCompositionLocal;
+	public static final fun getLocalCobraSpacing ()Landroidx/compose/runtime/ProvidableCompositionLocal;
 	public static final fun getLocalCobraTypography ()Landroidx/compose/runtime/ProvidableCompositionLocal;
 }
 

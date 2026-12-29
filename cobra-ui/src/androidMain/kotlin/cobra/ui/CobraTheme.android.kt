@@ -13,8 +13,14 @@ import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalWindowInfo
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.isSpecified
+
+private val AndroidMediumWindowWidth = 600.dp
 
 @Composable
 internal actual fun rememberPlatformCobraThemeState(
@@ -26,8 +32,15 @@ internal actual fun rememberPlatformCobraThemeState(
     val isDark = darkTheme ?: isSystemInDarkTheme()
     val fontScale = LocalDensity.current.fontScale
     val material = MaterialTheme.typography
+    val containerWidth = LocalWindowInfo.current.containerDpSize.width
+    val windowWidth = if (containerWidth.isSpecified && containerWidth > 0.dp) {
+        containerWidth
+    } else {
+        LocalConfiguration.current.screenWidthDp.dp
+    }
+    val wideWindow = windowWidth >= AndroidMediumWindowWidth
 
-    return remember(context, androidColorScheme, isDark, accent, fontScale, material) {
+    return remember(context, androidColorScheme, isDark, accent, fontScale, material, wideWindow) {
         val scheme = androidColorScheme ?: if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
             if (isDark) dynamicDarkColorScheme(context) else dynamicLightColorScheme(context)
         } else {
@@ -57,7 +70,12 @@ internal actual fun rememberPlatformCobraThemeState(
             isElevated = false,
             fontScale = fontScale,
         )
-        CobraThemeState(colors = colors, typography = typography, appearance = appearance)
+        val spacing = CobraSpacing(
+            screenHorizontal = if (wideWindow) 24.dp else 16.dp,
+            sectionVertical = 24.dp,
+            listItemHorizontal = 16.dp,
+        )
+        CobraThemeState(colors = colors, typography = typography, spacing = spacing, appearance = appearance)
     }
 }
 

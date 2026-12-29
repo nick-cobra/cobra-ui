@@ -205,6 +205,19 @@ final class cobra.ui/CobraColors { // cobra.ui/CobraColors|null[0]
     final fun toString(): kotlin/String // cobra.ui/CobraColors.toString|toString(){}[0]
 }
 
+final class cobra.ui/CobraSpacing { // cobra.ui/CobraSpacing|null[0]
+    final val listItemHorizontal // cobra.ui/CobraSpacing.listItemHorizontal|{}listItemHorizontal[0]
+        final fun <get-listItemHorizontal>(): androidx.compose.ui.unit/Dp // cobra.ui/CobraSpacing.listItemHorizontal.<get-listItemHorizontal>|<get-listItemHorizontal>(){}[0]
+    final val screenHorizontal // cobra.ui/CobraSpacing.screenHorizontal|{}screenHorizontal[0]
+        final fun <get-screenHorizontal>(): androidx.compose.ui.unit/Dp // cobra.ui/CobraSpacing.screenHorizontal.<get-screenHorizontal>|<get-screenHorizontal>(){}[0]
+    final val sectionVertical // cobra.ui/CobraSpacing.sectionVertical|{}sectionVertical[0]
+        final fun <get-sectionVertical>(): androidx.compose.ui.unit/Dp // cobra.ui/CobraSpacing.sectionVertical.<get-sectionVertical>|<get-sectionVertical>(){}[0]
+
+    final fun equals(kotlin/Any?): kotlin/Boolean // cobra.ui/CobraSpacing.equals|equals(kotlin.Any?){}[0]
+    final fun hashCode(): kotlin/Int // cobra.ui/CobraSpacing.hashCode|hashCode(){}[0]
+    final fun toString(): kotlin/String // cobra.ui/CobraSpacing.toString|toString(){}[0]
+}
+
 final class cobra.ui/CobraTypography { // cobra.ui/CobraTypography|null[0]
     constructor <init>(androidx.compose.ui.text/TextStyle, androidx.compose.ui.text/TextStyle, androidx.compose.ui.text/TextStyle, androidx.compose.ui.text/TextStyle, androidx.compose.ui.text/TextStyle, androidx.compose.ui.text/TextStyle) // cobra.ui/CobraTypography.<init>|<init>(androidx.compose.ui.text.TextStyle;androidx.compose.ui.text.TextStyle;androidx.compose.ui.text.TextStyle;androidx.compose.ui.text.TextStyle;androidx.compose.ui.text.TextStyle;androidx.compose.ui.text.TextStyle){}[0]
 
@@ -383,6 +396,8 @@ final object cobra.ui/CobraTheme { // cobra.ui/CobraTheme|null[0]
         final fun <get-appearance>(androidx.compose.runtime/Composer?, kotlin/Int): cobra.ui/CobraAppearance // cobra.ui/CobraTheme.appearance.<get-appearance>|<get-appearance>(androidx.compose.runtime.Composer?;kotlin.Int){}[0]
     final val colors // cobra.ui/CobraTheme.colors|{}colors[0]
         final fun <get-colors>(androidx.compose.runtime/Composer?, kotlin/Int): cobra.ui/CobraColors // cobra.ui/CobraTheme.colors.<get-colors>|<get-colors>(androidx.compose.runtime.Composer?;kotlin.Int){}[0]
+    final val spacing // cobra.ui/CobraTheme.spacing|{}spacing[0]
+        final fun <get-spacing>(androidx.compose.runtime/Composer?, kotlin/Int): cobra.ui/CobraSpacing // cobra.ui/CobraTheme.spacing.<get-spacing>|<get-spacing>(androidx.compose.runtime.Composer?;kotlin.Int){}[0]
     final val typography // cobra.ui/CobraTheme.typography|{}typography[0]
         final fun <get-typography>(androidx.compose.runtime/Composer?, kotlin/Int): cobra.ui/CobraTypography // cobra.ui/CobraTheme.typography.<get-typography>|<get-typography>(androidx.compose.runtime.Composer?;kotlin.Int){}[0]
 }
@@ -391,6 +406,8 @@ final val cobra.ui/LocalCobraAppearance // cobra.ui/LocalCobraAppearance|{}Local
     final fun <get-LocalCobraAppearance>(): androidx.compose.runtime/ProvidableCompositionLocal<cobra.ui/CobraAppearance> // cobra.ui/LocalCobraAppearance.<get-LocalCobraAppearance>|<get-LocalCobraAppearance>(){}[0]
 final val cobra.ui/LocalCobraColors // cobra.ui/LocalCobraColors|{}LocalCobraColors[0]
     final fun <get-LocalCobraColors>(): androidx.compose.runtime/ProvidableCompositionLocal<cobra.ui/CobraColors> // cobra.ui/LocalCobraColors.<get-LocalCobraColors>|<get-LocalCobraColors>(){}[0]
+final val cobra.ui/LocalCobraSpacing // cobra.ui/LocalCobraSpacing|{}LocalCobraSpacing[0]
+    final fun <get-LocalCobraSpacing>(): androidx.compose.runtime/ProvidableCompositionLocal<cobra.ui/CobraSpacing> // cobra.ui/LocalCobraSpacing.<get-LocalCobraSpacing>|<get-LocalCobraSpacing>(){}[0]
 final val cobra.ui/LocalCobraTypography // cobra.ui/LocalCobraTypography|{}LocalCobraTypography[0]
     final fun <get-LocalCobraTypography>(): androidx.compose.runtime/ProvidableCompositionLocal<cobra.ui/CobraTypography> // cobra.ui/LocalCobraTypography.<get-LocalCobraTypography>|<get-LocalCobraTypography>(){}[0]
 final val cobra.ui/LocalNativeSheetBackground // cobra.ui/LocalNativeSheetBackground|{}LocalNativeSheetBackground[0]
@@ -403,6 +420,7 @@ final val cobra.ui/UIKitContentSizeChangeObserver // cobra.ui/UIKitContentSizeCh
     final fun <get-UIKitContentSizeChangeObserver>(): cobra.ui/IosContentSizeChangeObserver // cobra.ui/UIKitContentSizeChangeObserver.<get-UIKitContentSizeChangeObserver>|<get-UIKitContentSizeChangeObserver>(){}[0]
 final val cobra.ui/cobra_ui_CobraAppearance$stableprop // cobra.ui/cobra_ui_CobraAppearance$stableprop|#static{}cobra_ui_CobraAppearance$stableprop[0]
 final val cobra.ui/cobra_ui_CobraColors$stableprop // cobra.ui/cobra_ui_CobraColors$stableprop|#static{}cobra_ui_CobraColors$stableprop[0]
+final val cobra.ui/cobra_ui_CobraSpacing$stableprop // cobra.ui/cobra_ui_CobraSpacing$stableprop|#static{}cobra_ui_CobraSpacing$stableprop[0]
 final val cobra.ui/cobra_ui_CobraTheme$stableprop // cobra.ui/cobra_ui_CobraTheme$stableprop|#static{}cobra_ui_CobraTheme$stableprop[0]
 final val cobra.ui/cobra_ui_CobraTypography$stableprop // cobra.ui/cobra_ui_CobraTypography$stableprop|#static{}cobra_ui_CobraTypography$stableprop[0]
 final val cobra.ui/cobra_ui_IosPresentationHost$stableprop // cobra.ui/cobra_ui_IosPresentationHost$stableprop|#static{}cobra_ui_IosPresentationHost$stableprop[0]
@@ -441,6 +459,7 @@ final fun cobra.ui/NativeTimePickerContent(kotlinx.datetime/LocalTime, cobra.ui/
 final fun cobra.ui/NativeTimePickerSheet(kotlin/String, kotlinx.datetime/LocalTime, cobra.ui/NativePresentationEnvironment?, cobra.ui/NativePickerLabels, kotlin/Boolean?, kotlin/Function1<kotlinx.datetime/LocalTime, kotlin/Unit>, kotlin/Function0<kotlin/Unit>, androidx.compose.runtime/Composer?, kotlin/Int, kotlin/Int) // cobra.ui/NativeTimePickerSheet|NativeTimePickerSheet(kotlin.String;kotlinx.datetime.LocalTime;cobra.ui.NativePresentationEnvironment?;cobra.ui.NativePickerLabels;kotlin.Boolean?;kotlin.Function1<kotlinx.datetime.LocalTime,kotlin.Unit>;kotlin.Function0<kotlin.Unit>;androidx.compose.runtime.Composer?;kotlin.Int;kotlin.Int){}[0]
 final fun cobra.ui/cobra_ui_CobraAppearance$stableprop_getter(): kotlin/Int // cobra.ui/cobra_ui_CobraAppearance$stableprop_getter|cobra_ui_CobraAppearance$stableprop_getter(){}[0]
 final fun cobra.ui/cobra_ui_CobraColors$stableprop_getter(): kotlin/Int // cobra.ui/cobra_ui_CobraColors$stableprop_getter|cobra_ui_CobraColors$stableprop_getter(){}[0]
+final fun cobra.ui/cobra_ui_CobraSpacing$stableprop_getter(): kotlin/Int // cobra.ui/cobra_ui_CobraSpacing$stableprop_getter|cobra_ui_CobraSpacing$stableprop_getter(){}[0]
 final fun cobra.ui/cobra_ui_CobraTheme$stableprop_getter(): kotlin/Int // cobra.ui/cobra_ui_CobraTheme$stableprop_getter|cobra_ui_CobraTheme$stableprop_getter(){}[0]
 final fun cobra.ui/cobra_ui_CobraTypography$stableprop_getter(): kotlin/Int // cobra.ui/cobra_ui_CobraTypography$stableprop_getter|cobra_ui_CobraTypography$stableprop_getter(){}[0]
 final fun cobra.ui/cobra_ui_IosPresentationHost$stableprop_getter(): kotlin/Int // cobra.ui/cobra_ui_IosPresentationHost$stableprop_getter|cobra_ui_IosPresentationHost$stableprop_getter(){}[0]
