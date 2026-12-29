@@ -223,6 +223,17 @@ class NativeSwitchAndroidTest {
         wifi().assertIsOff()
         assertTrue(scroll.value > 100, "scrolled ${scroll.value}")
         assertEquals(emptyList(), calls)
+        // So fast that its first move passes the slop in both directions.
+        val before = scroll.value
+        wifi().performTouchInput { down(center) }
+        repeat(3) {
+            wifi().performTouchInput { moveBy(Offset(60f, -100f)) }
+            waitForIdle()
+        }
+        wifi().performTouchInput { up() }
+        waitForIdle()
+        assertTrue(scroll.value > before + 100, "scrolled from $before to ${scroll.value}")
+        assertEquals(emptyList(), calls)
     }
 
     @Test

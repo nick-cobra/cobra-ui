@@ -51,13 +51,17 @@ internal actual fun PlatformSwitch(
         // Material's switch only takes taps, and drops one that ends outside it.
         awaitEachGesture {
             val down = awaitFirstDown(requireUnconsumed = false)
-            val drag = awaitHorizontalTouchSlopOrCancellation(down.id) { change, _ -> change.consume() } ?: return@awaitEachGesture
-            var end = drag.position.x
-            val lifted = horizontalDrag(drag.id) { change ->
-                change.consume()
-                end = change.position.x
-            }
-            val moved = (end - down.position.x) * on
+            var vertical = false
+            val drag = awaitHorizontalTouchSlopOrCancellation(down.id) { change, _ ->
+                // One fast move can pass the slop in both directions. A mostly vertical drag is the page's until it ends.
+                val way = change.position - down.position
+                if (abs(way.y) >= abs(way.x)) vertical = true
+                if (!vertical) change.consume()
+            } ?: return@awaitEachGesture
+            val lifted = horizontalDrag(drag.id) { it.consume() }
+            // The event that lifts the finger can also move it.
+            val end = currentEvent.changes.firstOrNull { it.id == drag.id } ?: return@awaitEachGesture
+            val moved = (end.position.x - down.position.x) * on
             if (lifted && abs(moved) > viewConfiguration.touchSlop && (moved > 0f) != current) action(!current)
         }
     }
