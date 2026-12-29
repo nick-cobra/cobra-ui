@@ -106,6 +106,21 @@ final class PackagingSegmentedControlTests: XCTestCase {
         }
     }
 
+    func testShortLabelsCanBeReadInFullInANarrowWindow() throws {
+        launch(textSize: "UICTContentSizeCategoryAccessibilityXXXL", narrow: true)
+        XCTAssertEqual(app.scrollViews.firstMatch.frame.width, 320, app.debugDescription)
+        for appearance in ["Light", "Dark"] {
+            segment(appearance).tap()
+            settle()
+            let screen = XCUIScreen.main.screenshot()
+            keep(screen, "segmented controls in 320 points in \(appearance)")
+            let shown = try lines(in: screen.image.cgImage!).joined(separator: " ")
+            for label in ["Upcoming", "Completed"] {
+                XCTAssertTrue(shown.contains(label), "\(label) is not shown in full: \(shown)")
+            }
+        }
+    }
+
     /// The app cannot be asked anything until the press ends, so the test reads the capture taken during it.
     func testALongPressAtTheLargestTextSizeShowsThePressedLabelAndSelectsNothing() throws {
         launch(textSize: "UICTContentSizeCategoryAccessibilityXXXL")
@@ -175,10 +190,10 @@ final class PackagingSegmentedControlTests: XCTestCase {
     }
 #endif
 
-    private func launch(textSize: String = "UICTContentSizeCategoryL") {
-        app.launchArguments = ["-UIPreferredContentSizeCategoryName", textSize]
+    private func launch(textSize: String = "UICTContentSizeCategoryL", narrow: Bool = false) {
+        app.launchArguments = ["-UIPreferredContentSizeCategoryName", textSize] + (narrow ? ["--narrow-window"] : [])
         app.launch()
-        reveal()
+        reveal(besideAt: narrow ? 0.86 : 0.97)
     }
 
     private func segment(_ label: String) -> XCUIElement {
@@ -186,7 +201,7 @@ final class PackagingSegmentedControlTests: XCTestCase {
     }
 
     /// Brings these segments and all between them on to the screen, clear of the clock and the tab bar.
-    private func reveal(from top: String = "System", to bottom: String = "Completed") {
+    private func reveal(from top: String = "System", to bottom: String = "Completed", besideAt x: CGFloat = 0.97) {
         XCTAssertTrue(app.staticTexts["Component gallery"].existsWithin(10), app.debugDescription)
         let first = segment(top), last = segment(bottom)
         let shown = app.frame.insetBy(dx: 0, dy: 100)
@@ -195,7 +210,7 @@ final class PackagingSegmentedControlTests: XCTestCase {
             let above = first.exists && first.frame.minY < shown.minY
             let distance = above ? first.frame.minY - shown.minY - 20
                 : last.exists ? last.frame.maxY - shown.maxY + 20 : 300
-            let from = app.coordinate(withNormalizedOffset: CGVector(dx: 0.97, dy: 0.5))
+            let from = app.coordinate(withNormalizedOffset: CGVector(dx: x, dy: 0.5))
             from.press(forDuration: 0, thenDragTo: from.withOffset(CGVector(dx: 0, dy: -min(max(distance, -300), 300))),
                        withVelocity: .fast, thenHoldForDuration: 0.2)
             // A tap while the page still moves would only stop it.
