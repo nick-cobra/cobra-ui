@@ -257,17 +257,29 @@ Outside a `CobraTheme`, the styles have the iOS sizes at the default text size.
 
 ```kotlin
 CobraTheme {
+    val spacing = CobraTheme.spacing
     Column(
-        Modifier.padding(horizontal = CobraTheme.spacing.screenHorizontal),
-        verticalArrangement = Arrangement.spacedBy(CobraTheme.spacing.sectionVertical),
+        Modifier.padding(horizontal = spacing.screenHorizontal),
+        verticalArrangement = Arrangement.spacedBy(spacing.sectionVertical),
     ) {
-        Text("Section", style = CobraTheme.typography.headline, color = CobraTheme.colors.label)
-        Text(
-            "Row",
-            Modifier.padding(horizontal = CobraTheme.spacing.listItemHorizontal),
-            style = CobraTheme.typography.body,
-            color = CobraTheme.colors.label,
-        )
+        Column {
+            Text("Account", style = CobraTheme.typography.headline, color = CobraTheme.colors.label)
+            Text(
+                "Profile",
+                Modifier.padding(horizontal = spacing.listItemHorizontal),
+                style = CobraTheme.typography.body,
+                color = CobraTheme.colors.label,
+            )
+        }
+        Column {
+            Text("Notifications", style = CobraTheme.typography.headline, color = CobraTheme.colors.label)
+            Text(
+                "Reminders",
+                Modifier.padding(horizontal = spacing.listItemHorizontal),
+                style = CobraTheme.typography.body,
+                color = CobraTheme.colors.label,
+            )
+        }
     }
 }
 ```
