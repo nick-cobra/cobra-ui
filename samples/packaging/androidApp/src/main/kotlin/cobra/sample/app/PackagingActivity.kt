@@ -4,6 +4,7 @@ import android.content.res.Configuration
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.enableEdgeToEdge
+import cobra.sample.createBrandThemeView
 import cobra.sample.createListDetailView
 import cobra.sample.createPackagingView
 
@@ -12,7 +13,15 @@ class PackagingActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         val showsListDetail = intent.getBooleanExtra("list-detail", false)
-        setContentView(if (showsListDetail) createListDetailView(this) else createPackagingView(this))
+        val showsBrandTheme = intent.getBooleanExtra("brand-theme", false)
+        val overlay = intent.getStringExtra("brand-overlay")
+        setContentView(
+            when {
+                showsBrandTheme -> createBrandThemeView(this, initialOverlay = overlay)
+                showsListDetail -> createListDetailView(this)
+                else -> createPackagingView(this)
+            },
+        )
     }
     override fun onConfigurationChanged(newConfig: Configuration) {
         super.onConfigurationChanged(newConfig)

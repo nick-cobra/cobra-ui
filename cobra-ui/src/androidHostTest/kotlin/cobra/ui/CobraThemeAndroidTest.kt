@@ -1,5 +1,6 @@
 package cobra.ui
 
+import android.content.res.Configuration
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.ColorScheme
 import androidx.compose.material3.MaterialTheme
@@ -16,6 +17,9 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.colorspace.ColorSpaces
+import androidx.compose.ui.graphics.luminance
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalWindowInfo
@@ -427,6 +431,120 @@ class CobraThemeAndroidTest {
         assertEquals(16.dp, seenSpacing!!.screenHorizontal)
         assertEquals(1, seenRemembered)
         assertEquals(1, created)
+    }
+
+    @Test
+    fun cobraThemeFromMaterialMatchesThreeArgCallPreservesMaterialAndUpdatesLive() = runComposeUiTest {
+        val first = distinctScheme(firstColor = 0xFF8899AA).copy(background = Color(0xFFFDF8F4))
+        val second = distinctScheme(firstColor = 0xFF223344).copy(background = Color(0xFF1A1410))
+        val appTypography = Typography(bodyLarge = TextStyle(fontSize = 21.sp))
+        val appShapes = Shapes(medium = RoundedCornerShape(3.dp))
+        val customAccent = Color(0xFF0052CC)
+        var scheme by mutableStateOf(first)
+        var created = 0
+        var seenRemembered = 0
+        var seenCobra: CobraColors? = null
+        var expectedCobra: CobraColors? = null
+        var seenAccented: CobraColors? = null
+        var expectedAccented: CobraColors? = null
+        var seenScheme: ColorScheme? = null
+        var seenTypography: Typography? = null
+        var seenShapes: Shapes? = null
+
+        setContent {
+            MaterialTheme(colorScheme = scheme, typography = appTypography, shapes = appShapes) {
+                CobraThemeFromMaterial {
+                    seenRemembered = remember { ++created }
+                    seenCobra = CobraTheme.colors
+                    seenScheme = MaterialTheme.colorScheme
+                    seenTypography = MaterialTheme.typography
+                    seenShapes = MaterialTheme.shapes
+                }
+                CobraTheme(androidColorScheme = scheme, applyMaterialTheme = false) {
+                    expectedCobra = CobraTheme.colors
+                }
+                CobraThemeFromMaterial(accent = customAccent) {
+                    seenAccented = CobraTheme.colors
+                }
+                CobraTheme(androidColorScheme = scheme, accent = customAccent, applyMaterialTheme = false) {
+                    expectedAccented = CobraTheme.colors
+                }
+            }
+        }
+        waitForIdle()
+
+        assertEquals(expectedCobra, seenCobra)
+        assertEquals(expectedAccented, seenAccented)
+        assertSame(first, seenScheme)
+        assertSame(appTypography, seenTypography)
+        assertSame(appShapes, seenShapes)
+
+        scheme = second
+        waitForIdle()
+
+        assertEquals(expectedCobra, seenCobra)
+        assertEquals(expectedAccented, seenAccented)
+        assertSame(second, seenScheme)
+        assertSame(appTypography, seenTypography)
+        assertSame(appShapes, seenShapes)
+        assertEquals(1, seenRemembered)
+        assertEquals(1, created)
+    }
+
+    @Test
+    fun cobraThemeFromMaterialDerivesIsDarkFromSchemeLuminanceAndHonorsExplicitOverride() = runComposeUiTest {
+        // Linear sRGB grays bracketing the exact 0.5 luminance cutoff: < 0.5 is dark, >= 0.5 is light.
+        val justBelowHalf = Color(0.499f, 0.499f, 0.499f, colorSpace = ColorSpaces.LinearSrgb)
+        val exactlyHalf = Color(0.5f, 0.5f, 0.5f, colorSpace = ColorSpaces.LinearSrgb)
+        val justAboveHalf = Color(0.501f, 0.501f, 0.501f, colorSpace = ColorSpaces.LinearSrgb)
+        assertTrue(justBelowHalf.luminance() in 0.495f..0.4999f, "justBelowHalf=${justBelowHalf.luminance()}")
+        assertEquals(0.5f, exactlyHalf.luminance(), "exactlyHalf=${exactlyHalf.luminance()}")
+        assertTrue(justAboveHalf.luminance() in 0.5001f..0.505f, "justAboveHalf=${justAboveHalf.luminance()}")
+
+        val belowScheme = distinctScheme(firstColor = 0xFF102030).copy(background = justBelowHalf)
+        val exactScheme = distinctScheme(firstColor = 0xFF556677).copy(background = exactlyHalf)
+        val aboveScheme = distinctScheme(firstColor = 0xFF8899AA).copy(background = justAboveHalf)
+        var systemNight by mutableStateOf(true)
+        var exactAutoDark: Boolean? = null
+        var exactForcedDark: Boolean? = null
+        var aboveAutoDark: Boolean? = null
+        var aboveForcedDark: Boolean? = null
+        var belowAutoDark: Boolean? = null
+        var belowForcedLight: Boolean? = null
+
+        setContent {
+            val config = Configuration(LocalConfiguration.current).apply {
+                uiMode = if (systemNight) Configuration.UI_MODE_NIGHT_YES else Configuration.UI_MODE_NIGHT_NO
+            }
+            CompositionLocalProvider(LocalConfiguration provides config) {
+                MaterialTheme(colorScheme = exactScheme) {
+                    CobraThemeFromMaterial { exactAutoDark = CobraTheme.appearance.isDark }
+                    CobraThemeFromMaterial(darkTheme = true) { exactForcedDark = CobraTheme.appearance.isDark }
+                }
+                MaterialTheme(colorScheme = aboveScheme) {
+                    CobraThemeFromMaterial { aboveAutoDark = CobraTheme.appearance.isDark }
+                    CobraThemeFromMaterial(darkTheme = true) { aboveForcedDark = CobraTheme.appearance.isDark }
+                }
+                MaterialTheme(colorScheme = belowScheme) {
+                    CobraThemeFromMaterial { belowAutoDark = CobraTheme.appearance.isDark }
+                    CobraThemeFromMaterial(darkTheme = false) { belowForcedLight = CobraTheme.appearance.isDark }
+                }
+            }
+        }
+        waitForIdle()
+
+        // System is dark, but backgrounds at and just above 0.5 luminance give isDark = false; explicit true wins.
+        assertFalse(exactAutoDark!!, "luminance == 0.5 under dark system must be light")
+        assertTrue(exactForcedDark!!, "explicit darkTheme = true over luminance == 0.5 scheme")
+        assertFalse(aboveAutoDark!!, "luminance just above 0.5 under dark system must be light")
+        assertTrue(aboveForcedDark!!, "explicit darkTheme = true over light scheme")
+
+        systemNight = false
+        waitForIdle()
+
+        // System is light, but background just below 0.5 luminance gives isDark = true; explicit false wins.
+        assertTrue(belowAutoDark!!, "luminance just below 0.5 under light system must be dark")
+        assertFalse(belowForcedLight!!, "explicit darkTheme = false over dark scheme")
     }
 }
 

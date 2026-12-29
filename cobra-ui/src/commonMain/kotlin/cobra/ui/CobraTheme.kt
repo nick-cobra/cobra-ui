@@ -247,6 +247,32 @@ public fun CobraTheme(
     ProvideCobraTheme(CobraThemeArguments(androidColorScheme, darkTheme, accent, applyMaterialTheme), content)
 }
 
+/**
+ * [CobraTheme] for an app that already wraps its UI in its own [MaterialTheme].
+ *
+ * - **Android:** maps [CobraTheme.colors] from the surrounding [MaterialTheme.colorScheme] and leaves
+ *   the surrounding [MaterialTheme] (`colorScheme`, `typography` and `shapes`) in place. When
+ *   [darkTheme] is `null`, [CobraAppearance.isDark] is `true` when the luminance of the scheme's
+ *   `background` is below `0.5`. An explicit [darkTheme] value always wins.
+ * - **iOS:** equivalent to `CobraTheme(darkTheme = darkTheme, accent = accent, applyMaterialTheme = false)`,
+ *   keeping UIKit semantic colors and leaving the surrounding [MaterialTheme] in place.
+ */
+@Composable
+public fun CobraThemeFromMaterial(
+    darkTheme: Boolean? = null,
+    accent: Color? = null,
+    content: @Composable () -> Unit,
+) {
+    PlatformCobraThemeFromMaterial(darkTheme = darkTheme, accent = accent, content = content)
+}
+
+@Composable
+internal expect fun PlatformCobraThemeFromMaterial(
+    darkTheme: Boolean?,
+    accent: Color?,
+    content: @Composable () -> Unit,
+)
+
 /** What the app passed to a [CobraTheme], to apply the same theme in another Compose root. */
 internal data class CobraThemeArguments(
     val androidColorScheme: ColorScheme?,

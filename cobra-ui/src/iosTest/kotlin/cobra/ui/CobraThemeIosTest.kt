@@ -1,13 +1,20 @@
 package cobra.ui
 
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.ColorScheme
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Shapes
+import androidx.compose.material3.Typography
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.runComposeUiTest
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.uikit.LocalUIViewController
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import kotlinx.cinterop.ExperimentalForeignApi
 import platform.UIKit.UIAccessibilityContrastHigh
 import platform.UIKit.UIColor
@@ -21,6 +28,7 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertNotEquals
+import kotlin.test.assertSame
 import kotlin.test.assertTrue
 
 @OptIn(ExperimentalForeignApi::class, ExperimentalTestApi::class)
@@ -156,5 +164,61 @@ class CobraThemeIosTest {
         assertEquals(appearances.size * accents.size * schemes.size, seen.size)
         for ((case, colors) in seen) assertEquals(expected[case.second to case.third], colors, "$case")
         assertNotEquals(expected[false to null], expected[true to null])
+    }
+
+    @Test
+    fun cobraThemeFromMaterialKeepsUIKitColorsAndSurroundingMaterialThemeOnIos() {
+        val lightMaterial = lightColorScheme(
+            primary = Color(0xFF9A3F12),
+            secondary = Color(0xFF2E6B5E),
+            background = Color(0xFFFFF8F0),
+        )
+        val customTypography = Typography(bodyLarge = TextStyle(fontSize = 21.sp))
+        val customShapes = Shapes(medium = RoundedCornerShape(4.dp))
+        val customAccent = Color(0xFF0052CC)
+
+        var expectedDefault: CobraColors? = null
+        var seenDefault: CobraColors? = null
+        var seenDefaultIsDark: Boolean? = null
+        var expectedAccented: CobraColors? = null
+        var seenAccented: CobraColors? = null
+        var seenMaterialScheme: ColorScheme? = null
+        var seenMaterialTypography: Typography? = null
+        var seenMaterialShapes: Shapes? = null
+
+        buttonWindow({
+            MaterialTheme(colorScheme = lightMaterial, typography = customTypography, shapes = customShapes) {
+                CobraTheme(applyMaterialTheme = false) { expectedDefault = CobraTheme.colors }
+                CobraThemeFromMaterial {
+                    seenDefault = CobraTheme.colors
+                    seenDefaultIsDark = CobraTheme.appearance.isDark
+                    seenMaterialScheme = MaterialTheme.colorScheme
+                    seenMaterialTypography = MaterialTheme.typography
+                    seenMaterialShapes = MaterialTheme.shapes
+                }
+                CobraTheme(accent = customAccent, applyMaterialTheme = false) { expectedAccented = CobraTheme.colors }
+                CobraThemeFromMaterial(accent = customAccent) { seenAccented = CobraTheme.colors }
+            }
+        }) {
+            // Default darkTheme = null must follow dark UIKit traits even inside a light MaterialTheme.
+            setStyle(UIUserInterfaceStyle.UIUserInterfaceStyleDark)
+            assertTrue(seenDefaultIsDark!!, "default call follows dark UIKit trait")
+            assertEquals(expectedDefault, seenDefault, "default call resolves dark UIKit colors")
+            assertNotEquals(lightMaterial.primary, seenDefault!!.accent)
+            assertNotEquals(lightMaterial.background, seenDefault!!.background)
+            assertEquals(expectedAccented, seenAccented, "accented default call matches dark UIKit colors")
+            assertSame(lightMaterial, seenMaterialScheme)
+            assertSame(customTypography, seenMaterialTypography)
+            assertSame(customShapes, seenMaterialShapes)
+
+            val darkColors = seenDefault
+            setStyle(UIUserInterfaceStyle.UIUserInterfaceStyleLight)
+            assertFalse(seenDefaultIsDark!!, "default call follows light UIKit trait")
+            assertEquals(expectedDefault, seenDefault, "default call resolves light UIKit colors")
+            assertNotEquals(darkColors, seenDefault, "UIKit colors differ between light and dark")
+            assertSame(lightMaterial, seenMaterialScheme)
+            assertSame(customTypography, seenMaterialTypography)
+            assertSame(customShapes, seenMaterialShapes)
+        }
     }
 }

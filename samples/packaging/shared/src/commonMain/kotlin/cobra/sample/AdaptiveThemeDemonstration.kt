@@ -33,6 +33,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
 import cobra.ui.CobraTheme
+import cobra.ui.CobraThemeFromMaterial
 import cobra.ui.LocalNativeSheetBackground
 import cobra.ui.LocalNativeStepSheetChrome
 import cobra.ui.NativeDismissResult
@@ -100,12 +101,7 @@ private fun AdaptiveThemeRoot(customScheme: Boolean, darkTheme: Boolean?, conten
     val dark = darkTheme ?: isSystemInDarkTheme()
     val scheme = if (dark) CustomDarkScheme else CustomLightScheme
     MaterialTheme(colorScheme = scheme) {
-        CobraTheme(
-            androidColorScheme = scheme,
-            darkTheme = dark,
-            applyMaterialTheme = false,
-            content = keptContent,
-        )
+        CobraThemeFromMaterial(darkTheme = dark, content = keptContent)
     }
 }
 

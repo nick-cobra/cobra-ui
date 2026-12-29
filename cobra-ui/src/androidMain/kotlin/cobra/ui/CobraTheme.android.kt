@@ -13,6 +13,7 @@ import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
@@ -21,6 +22,22 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.isSpecified
 
 private val AndroidMediumWindowWidth = 600.dp
+
+@Composable
+internal actual fun PlatformCobraThemeFromMaterial(
+    darkTheme: Boolean?,
+    accent: Color?,
+    content: @Composable () -> Unit,
+) {
+    val scheme = MaterialTheme.colorScheme
+    CobraTheme(
+        androidColorScheme = scheme,
+        darkTheme = darkTheme ?: (scheme.background.luminance() < 0.5f),
+        accent = accent,
+        applyMaterialTheme = false,
+        content = content,
+    )
+}
 
 @Composable
 internal actual fun rememberPlatformCobraThemeState(

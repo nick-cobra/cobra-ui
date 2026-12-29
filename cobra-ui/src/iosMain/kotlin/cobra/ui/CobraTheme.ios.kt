@@ -112,6 +112,21 @@ private class CobraTraitObserverView(
 
 @OptIn(ExperimentalForeignApi::class)
 @Composable
+internal actual fun PlatformCobraThemeFromMaterial(
+    darkTheme: Boolean?,
+    accent: Color?,
+    content: @Composable () -> Unit,
+) {
+    CobraTheme(
+        darkTheme = darkTheme,
+        accent = accent,
+        applyMaterialTheme = false,
+        content = content,
+    )
+}
+
+@OptIn(ExperimentalForeignApi::class)
+@Composable
 internal actual fun rememberPlatformCobraThemeState(
     androidColorScheme: ColorScheme?,
     darkTheme: Boolean?,
