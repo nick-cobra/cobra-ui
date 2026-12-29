@@ -62,7 +62,7 @@ final class ShellTrialUITests: XCTestCase {
         XCTAssertTrue(updates.waitForExistence(timeout: 10), app.debugDescription)
         print("TAB_VALUE badge 3: \(value)")
         XCTAssertEqual(value, "3" + words)
-        XCTAssertEqual(app.tabBars.buttons["Plan"].value as? String ?? "", "")
+        XCTAssertNil(Self.emptyBadgeFailureMessage(for: app.tabBars.buttons["Plan"].value))
         app.buttons["Add to badge"].tap()
         XCTAssertTrue(waitUntil { value == "4" + words }, value)
         print("TAB_VALUE badge 4: \(value)")
@@ -70,9 +70,34 @@ final class ShellTrialUITests: XCTestCase {
         XCTAssertTrue(app.buttons["Remove badge"].waitForExistence(timeout: 5), app.debugDescription)
         XCTAssertEqual(value, "4" + words)
         app.buttons["Remove badge"].tap()
-        XCTAssertTrue(waitUntil { value.isEmpty }, value)
-        print("TAB_VALUE no badge: \(value)")
+        var lastFailure: String?
+        XCTAssertTrue(
+            waitUntil {
+                lastFailure = Self.emptyBadgeFailureMessage(for: updates.value)
+                return lastFailure == nil
+            },
+            lastFailure ?? "Expected no badge value or empty text"
+        )
+        print("TAB_VALUE no badge: \(String(describing: updates.value))")
         XCTAssertTrue(updates.isSelected)
+    }
+
+    func testEmptyBadgeCheckRejectsNonTextAndNonEmptyValues() {
+        XCTAssertNil(Self.emptyBadgeFailureMessage(for: nil))
+        XCTAssertNil(Self.emptyBadgeFailureMessage(for: ""))
+        let numberFailure = Self.emptyBadgeFailureMessage(for: NSNumber(value: 3))
+        XCTAssertNotNil(numberFailure)
+        XCTAssertTrue(numberFailure?.contains("3") == true, numberFailure ?? "")
+        let textFailure = Self.emptyBadgeFailureMessage(for: "4")
+        XCTAssertNotNil(textFailure)
+        XCTAssertTrue(textFailure?.contains("4") == true, textFailure ?? "")
+    }
+
+    /// Accepts only `nil` or `""`; any leftover text or non-text value fails with what was found.
+    private static func emptyBadgeFailureMessage(for value: Any?) -> String? {
+        guard let value else { return nil }
+        if let text = value as? String, text.isEmpty { return nil }
+        return "Expected no badge value or empty text, found \(type(of: value)): \(String(describing: value))"
     }
 
     func testCaptureThePageAtTheTopAndScrolled() {
