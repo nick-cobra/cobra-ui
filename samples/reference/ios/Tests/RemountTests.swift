@@ -63,13 +63,16 @@ final class RemountTests: XCTestCase {
     }
 
     func testRemountingBeforeAFailedSaveKeepsWhatWasTypedAndTheError() async throws {
-        try await saveChangedTask()
+        let form = try await saveChangedTask()
         try await remount()
-        try await openEditor()
-        let button = try await waitFor("Saving")
-        XCTAssertTrue(button.accessibilityTraits.contains(.notEnabled))
-
+        try await waitFor("Water the garden")
+        XCTAssertTrue(form.isSaving)
         service.saves[0](KotlinBoolean(bool: false), nil)
+        try await eventually("the save to fail") { form.isSaving == false }
+        XCTAssertNotNil(element("Water the garden"), "The list keeps the title that was not replaced")
+        XCTAssertNil(element("Water the balcony"))
+
+        try await openEditor()
         try await waitFor("The task was not saved.")
         let title = try await waitFor("Title")
         XCTAssertEqual(title.accessibilityValue, "Water the balcony")
