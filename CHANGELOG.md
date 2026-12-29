@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Add `NativeSwitch`, an on/off switch that the platform draws: a `UISwitch` on iOS and a Material 3 switch on Android. The app owns the value. On iOS a switch that is on has the accent that the app passes to `CobraTheme`, or else Apple's green. Without a callback it is display only, for a row that is one control with its text (#99).
 - Add icons to menu items and buttons. `NativeMenuItem` and `NativeButton` take an `icon`, and the new `NativeIconButton` shows only an icon and requires a spoken label. A `NativeIcon` holds the name of an SF Symbol for iOS and an image for Android; the app chooses both. Code without an icon does not change (#97).
 - Start an iOS app with native tabs, page stacks and a Back that can ask first from one short Swift file, with the new Swift `CobraTabStacks` and `CobraStackPage` and the Kotlin `CobraPage`. A new page then needs only Kotlin. The present navigation API does not change (#149).
 - Show a list beside its detail on an Android tablet and an open foldable with the new Kotlin `CobraListDetailHost` and `CobraListDetail`. When the app saves its stack, the open pages, their saved state and their scroll position stay across folds, rotations and new activities. `cobra-navigation` now depends on Material's `adaptive-navigation3` on Android (#159).

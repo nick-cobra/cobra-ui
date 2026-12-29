@@ -341,6 +341,10 @@ public final class cobra/ui/NativeStepSheet_androidKt {
 	public static final fun getNativeStepSheetHostsSteps ()Z
 }
 
+public final class cobra/ui/NativeSwitchKt {
+	public static final fun NativeSwitch (ZLkotlin/jvm/functions/Function1;Landroidx/compose/ui/Modifier;ZLjava/lang/String;Landroidx/compose/runtime/Composer;II)V
+}
+
 public final class cobra/ui/SheetPresentationDriver {
 	public static final field $stable I
 	public fun <init> (I)V
