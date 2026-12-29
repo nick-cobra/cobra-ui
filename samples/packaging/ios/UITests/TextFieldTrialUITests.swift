@@ -166,14 +166,15 @@ final class TextFieldTrialUITests: XCTestCase {
     /// Condition 6.
     private func checkADragScrolls(_ form: Form) {
         for label in ["Name", "Notes"] {
-            open(form)
+            openWithText(in: label, form)
             let dragged = field(label)
             let start = dragged.frame
+            // Short enough to keep the field in view: form B has no element for a field out of view.
             let from = dragged.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
-            from.press(forDuration: 0, thenDragTo: from.withOffset(CGVector(dx: 0, dy: -160)),
+            from.press(forDuration: 0, thenDragTo: from.withOffset(CGVector(dx: 0, dy: -100)),
                        withVelocity: .default, thenHoldForDuration: 0.3)
             settle()
-            XCTAssertLessThan(dragged.frame.minY, start.minY - 80, "\(label): the form did not scroll")
+            XCTAssertLessThan(dragged.frame.minY, start.minY - 50, "\(label): the form did not scroll")
             XCTAssertFalse(app.keyboards.firstMatch.exists, "\(label): the drag also focused the field")
         }
     }
@@ -182,13 +183,7 @@ final class TextFieldTrialUITests: XCTestCase {
     /// and only UIKit's field takes the hold as its own.
     private func checkAHeldDrag(_ form: Form) {
         for label in ["Name", "Notes"] {
-            open(form)
-            type("sam lee", into: label)
-            // Done on the password is the way to leave the fields without the keyboard.
-            type("a", into: "Password")
-            tapKey("Done")
-            XCTAssertTrue(waitUntil { !self.app.keyboards.firstMatch.exists }, app.debugDescription)
-            reveal(label)
+            openWithText(in: label, form)
             let dragged = field(label)
             let start = dragged.frame
             let from = dragged.coordinate(withNormalizedOffset: CGVector(dx: 0.1, dy: label == "Notes" ? 0.2 : 0.5))
@@ -340,6 +335,17 @@ final class TextFieldTrialUITests: XCTestCase {
     }
 
     private func value(of label: String) -> String { field(label).value as? String ?? "" }
+
+    /// Leaves the field with text in it, on the screen and without the keyboard.
+    private func openWithText(in label: String, _ form: Form) {
+        open(form)
+        type("sam lee", into: label)
+        // Done on the password is the way to leave the fields without the keyboard.
+        type("a", into: "Password")
+        tapKey("Done")
+        XCTAssertTrue(waitUntil { !self.app.keyboards.firstMatch.exists }, app.debugDescription)
+        reveal(label)
+    }
 
     private func type(_ text: String, into label: String) {
         reveal(label)

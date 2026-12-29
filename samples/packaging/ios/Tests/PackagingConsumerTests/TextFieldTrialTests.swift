@@ -65,6 +65,7 @@ final class TextFieldTrialTests: XCTestCase {
         page.demo.capitaliseName()
         try await eventually { input.wholeText == "Sam Lee" }
         try await settle()
+        XCTAssertEqual(page.demo.text(label: "Name"), "Sam Lee")
         XCTAssertEqual(input.cursor, 3)
         // Form B does not tell the app where the cursor is, so the app's state still has the start.
         XCTAssertEqual(page.demo.cursor(label: "Name"), form == .a ? 3 : 0)
