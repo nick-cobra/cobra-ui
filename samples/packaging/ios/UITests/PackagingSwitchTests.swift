@@ -53,6 +53,17 @@ final class PackagingSwitchTests: XCTestCase {
         }
     }
 
+    /// The switch is 28 or 31 points high, and 44 points take the tap.
+    func testATapJustAboveOrBelowTheSwitchCounts() {
+        let control = app.switches["Reminders"]
+        let frame = control.frame
+        let origin = control.coordinate(withNormalizedOffset: .zero)
+        origin.withOffset(CGVector(dx: frame.width / 2, dy: -5)).tap()
+        assertSwitch("Reminders", on: false, changes: 1)
+        origin.withOffset(CGVector(dx: frame.width / 2, dy: frame.height + 5)).tap()
+        assertSwitch("Reminders", on: true, changes: 2)
+    }
+
     func testEachSwitchIsOneElementWithItsValue() {
         keepScreen("switches")
         let all: [(String, Bool, Bool)] = [

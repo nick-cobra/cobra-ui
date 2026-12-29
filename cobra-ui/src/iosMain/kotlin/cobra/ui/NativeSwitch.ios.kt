@@ -19,12 +19,17 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.UIKitInteropInteractionMode
 import androidx.compose.ui.viewinterop.UIKitInteropProperties
 import androidx.compose.ui.viewinterop.UIKitView
+import kotlinx.cinterop.CValue
 import kotlinx.cinterop.ExperimentalForeignApi
 import kotlinx.cinterop.readValue
 import kotlinx.cinterop.useContents
+import platform.CoreGraphics.CGPoint
+import platform.CoreGraphics.CGPointMake
+import platform.CoreGraphics.CGRectMake
 import platform.CoreGraphics.CGRectZero
 import platform.UIKit.UIAction
 import platform.UIKit.UIControlEventValueChanged
+import platform.UIKit.UIEvent
 import platform.UIKit.UIGestureRecognizer
 import platform.UIKit.UIGestureRecognizerDelegateProtocol
 import platform.UIKit.UIPanGestureRecognizer
@@ -76,17 +81,18 @@ internal actual fun PlatformSwitch(
     key(interactive) {
         Layout(
             content = {
-                UIKitView(factory = { host.view }, properties = if (interactive) SwitchInterop else DisplayOnlyInterop)
+                UIKitView(factory = { host.container }, properties = if (interactive) SwitchInterop else DisplayOnlyInterop)
             },
             modifier = modifier,
         ) { measurables, constraints ->
             val (width, height) = host.view.intrinsicContentSize.useContents {
                 ceil(width * density).toInt() to ceil(height * density).toInt()
             }
-            val view = measurables.single().measure(Constraints.fixed(width, height))
+            val touchHeight = if (interactive) maxOf(height, MinimumHeight.roundToPx()) else height
+            val view = measurables.single().measure(Constraints.fixed(width, touchHeight))
             val outerWidth = constraints.constrainWidth(width)
-            val outerHeight = constraints.constrainHeight(if (interactive) maxOf(height, MinimumHeight.roundToPx()) else height)
-            layout(outerWidth, outerHeight) { view.place((outerWidth - width) / 2, (outerHeight - height) / 2) }
+            val outerHeight = constraints.constrainHeight(touchHeight)
+            layout(outerWidth, outerHeight) { view.place((outerWidth - width) / 2, (outerHeight - touchHeight) / 2) }
         }
     }
 }
@@ -121,10 +127,34 @@ private class VerticalDragDelegate(private val view: UISwitch) : NSObject(), UIG
         gestureRecognizers.orEmpty().map { it as UIGestureRecognizer } + subviews.flatMap { (it as UIView).recognizers() }
 }
 
+/** Holds the switch in the middle of its height, and gives it the touches above and below it. */
+@OptIn(ExperimentalForeignApi::class)
+private class SwitchContainer(private val switch: UISwitch) : UIView(frame = CGRectZero.readValue()) {
+    init {
+        addSubview(switch)
+    }
+
+    override fun layoutSubviews() {
+        super.layoutSubviews()
+        val (width, height) = bounds.useContents { size.width to size.height }
+        val switchHeight = switch.intrinsicContentSize.useContents { this.height }
+        switch.setFrame(CGRectMake(0.0, (height - switchHeight) / 2, width, switchHeight))
+    }
+
+    override fun hitTest(point: CValue<CGPoint>, withEvent: UIEvent?): UIView? {
+        if (!pointInside(point, withEvent)) return null
+        val (top, bottom) = switch.frame.useContents { origin.y to origin.y + size.height }
+        val onSwitch = point.useContents { CGPointMake(x, y.coerceIn(top + 1, bottom - 1)) }
+        return switch.hitTest(convertPoint(onSwitch, toView = switch), withEvent)
+    }
+}
+
 @OptIn(ExperimentalForeignApi::class)
 private class IosNativeSwitchHost {
     private val action = NativeSwitchAction()
     val view = UISwitch(frame = CGRectZero.readValue())
+
+    val container: UIView = SwitchContainer(view)
 
     // UIKit holds the delegate weakly.
     private val verticalDrag = VerticalDragDelegate(view)
