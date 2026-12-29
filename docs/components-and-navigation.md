@@ -44,6 +44,44 @@ raised after the finger has started the gesture, Back is refused but the sheet
 can stay slightly smaller while the guard is on, and after that until a later
 gesture is cancelled or the sheet opens again. Material offers no way to reset it.
 
+### Height
+
+An Android sheet is as high as its content. An iOS sheet always has the height of
+its detent.
+
+| | Android | iOS |
+| --- | --- | --- |
+| Short content | The sheet is as high as its content and the drag handle, for both detents | The sheet has the height of its detent, and the rest is empty |
+| Content that fills the height | The sheet is as high as the screen allows | No difference |
+| `Medium` | A sheet higher than half the screen opens at half and can be dragged to its full height | The system's medium detent, which cannot be dragged to large |
+| `Large` | The sheet opens at its full height and has no half height | The system's large detent |
+
+**Do not put `fillMaxSize` or `fillMaxHeight` on the content of a short sheet.** It
+asks for all the height there is, so on Android two rows of text then take the
+whole screen. Set only the width:
+
+```kotlin
+NativeSheet(onDismissRequest = onClose) {
+    Column(Modifier.fillMaxWidth().padding(24.dp)) {
+        Text("Signed in as alex@example.com")
+        NativeButton("Sign out", onClick = onSignOut)
+    }
+}
+```
+
+A long list needs no height either. The sheet grows with the list until it is as
+high as the screen allows, and then the list scrolls:
+
+```kotlin
+NativeSheet(onDismissRequest = onClose, detent = NativeSheetDetent.Large) {
+    LazyColumn(Modifier.fillMaxWidth()) {
+        items(countries) { country -> Text(country, Modifier.padding(16.dp)) }
+    }
+}
+```
+
+### Theme and environment
+
 Sheets, step sheets and pickers use the `ViewModelStoreOwner`, `LifecycleOwner`
 and theme around the call, and follow changes to them while they are open. That
 is the nearest `CobraTheme`, and the colours, typography and shapes of your
