@@ -1,0 +1,4 @@
+Test Case '-[ReferenceUITests.VoiceOverTests testTheWholeJourneyAndBothErrorsAreSpoken]' passed (74.377 seconds).
+	 Executed 1 test, with 0 failures (0 unexpected) in 74.377 (74.380) seconds
+	 Executed 1 test, with 0 failures (0 unexpected) in 74.377 (74.381) seconds
+	 Executed 1 test, with 0 failures (0 unexpected) in 74.377 (74.382) seconds

@@ -1,0 +1,6 @@
+Test Case '-[ReferenceTests.RemountTests testRemountingBeforeAFailedSaveKeepsWhatWasTypedAndTheError]' passed (2.122 seconds).
+Test Case '-[ReferenceTests.RemountTests testRemountingDuringASaveShowsTheNewTitleInTheListOnce]' passed (1.087 seconds).
+Test Case '-[ReferenceTests.RemountTests testRemountingDuringSignInKeepsTheFormAndCompletesItOnce]' passed (1.479 seconds).
+	 Executed 3 tests, with 0 failures (0 unexpected) in 4.688 (4.691) seconds
+	 Executed 3 tests, with 0 failures (0 unexpected) in 4.688 (4.692) seconds
+	 Executed 3 tests, with 0 failures (0 unexpected) in 4.688 (4.693) seconds

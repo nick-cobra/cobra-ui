@@ -1,0 +1,23 @@
+Test Case '-[ReferenceTests.RemountTests testRemountingBeforeAFailedSaveKeepsWhatWasTypedAndTheError]' passed (2.265 seconds).
+Test Case '-[ReferenceTests.RemountTests testRemountingDuringASaveShowsTheNewTitleInTheListOnce]' passed (1.116 seconds).
+Test Case '-[ReferenceTests.RemountTests testRemountingDuringSignInKeepsTheFormAndCompletesItOnce]' passed (1.665 seconds).
+	 Executed 3 tests, with 0 failures (0 unexpected) in 5.045 (5.048) seconds
+	 Executed 3 tests, with 0 failures (0 unexpected) in 5.045 (5.049) seconds
+	 Executed 3 tests, with 0 failures (0 unexpected) in 5.045 (5.050) seconds
+Test Case '-[ReferenceUITests.AccessibilityTests testEveryScreenPassesTheAuditInDark]' passed (66.050 seconds).
+Test Case '-[ReferenceUITests.AccessibilityTests testEveryScreenPassesTheAuditInLight]' passed (58.787 seconds).
+	 Executed 2 tests, with 0 failures (0 unexpected) in 124.837 (124.849) seconds
+Test Case '-[ReferenceUITests.JourneyTests testACancelledSwipeBackLeavesAnUnchangedFormOpenAndUsable]' passed (35.735 seconds).
+Test Case '-[ReferenceUITests.JourneyTests testAnotherTabKeepsTheFormAndASaveThatEndsThereClosesIt]' passed (52.113 seconds).
+Test Case '-[ReferenceUITests.JourneyTests testASaveThatFinishesInTheBackgroundIsShownOnReturn]' passed (60.110 seconds).
+Test Case '-[ReferenceUITests.JourneyTests testAWrongPasswordShowsTheErrorAndKeepsTheEmail]' passed (29.067 seconds).
+Test Case '-[ReferenceUITests.JourneyTests testBackDuringASaveDoesNothing]' passed (42.801 seconds).
+Test Case '-[ReferenceUITests.JourneyTests testBackFromAChangedFormAsksAndEachAnswerIsKept]' passed (32.808 seconds).
+Test Case '-[ReferenceUITests.JourneyTests testEachAccountOpensItsOwnTasks]' passed (26.400 seconds).
+Test Case '-[ReferenceUITests.JourneyTests testHoldingBackAsksLikeATap]' passed (29.847 seconds).
+Test Case '-[ReferenceUITests.JourneyTests testNotesAndSaveCanBeReachedWithTheKeyboardOpen]' passed (32.422 seconds).
+Test Case '-[ReferenceUITests.JourneyTests testSavingReturnsToTheTaskAndTheListShowsTheNewTitle]' passed (28.762 seconds).
+Test Case '-[ReferenceUITests.JourneyTests testSigningOutFromAnOpenTaskLeavesNoWayBack]' passed (29.683 seconds).
+	 Executed 11 tests, with 0 failures (0 unexpected) in 399.746 (399.754) seconds
+	 Executed 13 tests, with 0 failures (0 unexpected) in 524.584 (524.611) seconds
+	 Executed 13 tests, with 0 failures (0 unexpected) in 524.584 (524.613) seconds

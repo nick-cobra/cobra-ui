@@ -1,0 +1,1 @@
+Pictures and test results of the reference app for issue 36. The code is a7d0eae224e56a2588363447154988066192216e. The pictures and the suites are from its parent, which differs only in one hosted test; new-hosted and mid-hosted are from a7d0eae224e56a2588363447154988066192216e itself.

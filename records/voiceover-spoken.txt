@@ -1,0 +1,25 @@
+VoiceOver spoke: Cobra Tasks Sign in Heading
+VoiceOver focused: Email Text field Double-tap to edit.
+VoiceOver focused: Password Text field Double-tap to edit.
+VoiceOver focused: Use the email and password of your account.
+VoiceOver focused: Sign in Button
+VoiceOver focused: Use the email and password of your account.
+VoiceOver focused: Sign in Button
+VoiceOver spoke: That email and password do not match. Check them and try again.
+    t =    24.24s Added attachment named 'voiceover-wrong-password-spoken'
+VoiceOver focused: That email and password do not match. Check them and try again.
+VoiceOver focused: Sign in Button
+VoiceOver focused: That email and password do not match. Check them and try again.
+VoiceOver focused: Sign in Button
+VoiceOver focused: Notes Start with the tomatoes. Text field Double-tap to edit.
+VoiceOver focused: Due date: 12 March 2027 Button
+VoiceOver focused: A task needs a title.
+VoiceOver focused: Save Button
+VoiceOver spoke: The task was not saved. Check the title and try again.
+    t =    50.49s Added attachment named 'voiceover-failed-save-spoken'
+VoiceOver focused: The task was not saved. Check the title and try again.
+VoiceOver focused: Save Button
+VoiceOver focused: Notes Start with the tomatoes. Text field Double-tap to edit.
+VoiceOver focused: Due date: 12 March 2027 Button
+VoiceOver focused: The task was not saved. Check the title and try again.
+VoiceOver focused: Save Button
