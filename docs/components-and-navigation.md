@@ -1063,20 +1063,46 @@ A page written in SwiftUI or UIKit can be a `CobraStackPage` without Kotlin.
 `CobraToolbarAction`, and pass `CobraPage(toolbar = toolbar, controller = controller)` to Swift:
 
 ```kotlin
-val toolbar = CobraToolbar(
-    title = recipe,
-    actions = listOf(
+var note by mutableStateOf("")
+var saving by mutableStateOf(false)
+var asks by mutableStateOf(false)
+lateinit var toolbar: CobraToolbar
+
+fun syncToolbar() {
+    toolbar.actions = listOf(
         CobraToolbarAction(
             id = "save",
             label = "Save",
             enabled = note.isNotBlank() && !saving,
             busy = saving,
             busyLabel = "Saving",
-            onClick = { saving = true },
+            onClick = {
+                saving = true
+                syncToolbar()
+            },
         ),
-    ),
+    )
+}
+
+toolbar = CobraToolbar(title = recipe)
+syncToolbar() // Starts disabled while note is empty.
+
+CobraPage(
+    toolbar = toolbar,
+    controller = createCobraUIContentController {
+        OutlinedTextField(
+            value = note,
+            onValueChange = {
+                note = it
+                syncToolbar() // Rebuilds actions so Save enables when text is entered.
+            },
+            label = { Text("Your note") },
+            enabled = !saving,
+        )
+    },
+    mayClose = { note.isEmpty() && !saving },
+    askToClose = { asks = true },
 )
-CobraPage(toolbar = toolbar, controller = controller, mayClose = { note.isEmpty() && !saving }, askToClose = { asks = true })
 ```
 
 Update `toolbar.title` and `toolbar.actions` on the main thread as the page's state changes (for example disabled while a

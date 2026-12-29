@@ -103,6 +103,22 @@ class CobraToolbarTest {
     }
 
     @Test
+    fun actionsGetterCannotBeCastToMutableListToBypassDuplicateValidation() {
+        val toolbar = CobraToolbar(
+            title = "Edit",
+            actions = listOf(
+                CobraToolbarAction(id = "share", label = "Share", onClick = {}),
+                CobraToolbarAction(id = "save", label = "Save", onClick = {}),
+            ),
+        )
+        val exposed = toolbar.actions
+        @Suppress("UNCHECKED_CAST")
+        val mutable = exposed as? MutableList<CobraToolbarAction>
+        assertFalse(mutable != null, "actions getter must not expose a MutableList alias")
+        assertEquals(listOf("share", "save"), toolbar.actions.map { it.id })
+    }
+
+    @Test
     fun cobraPageSupportsBothTitleAndToolbarConstructors() {
         val controllerA = UIViewController(nibName = null, bundle = null)
         var asked = 0

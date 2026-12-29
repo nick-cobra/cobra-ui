@@ -8,23 +8,24 @@ final class ShortSetupToolbarUITests: XCTestCase {
 
     override func setUp() {
         continueAfterFailure = false
-        app.launchArguments = ["--toolbar"]
-        app.launch()
-        assertShown(app.navigationBars["Recipes"])
     }
 
     /// AC3: bar shows the buttons of the visible page after opening a second page, Back,
-    /// a finished swipe back, a cancelled swipe back, and a change of tab and back.
+    /// a cancelled interactive swipe back on a clean editor, a change of tab and back, and a finished swipe back.
     func testTheBarShowsTheButtonsOfTheVisiblePageAfterEveryMove() {
+        launchApp(observePop: true)
+
         // Initial root page: Recipes has "Add", not "Save".
         assertShown(app.navigationBars.buttons["Add"], "root Recipes bar button")
         XCTAssertFalse(app.navigationBars.buttons["Save"].exists)
 
-        // 1. Opening a second page shows Save (disabled), not Add.
+        // 1. Opening a second page shows Save (disabled, single accessibility element), not Add.
         app.staticTexts["Apple cake"].firstMatch.tap()
         assertShown(app.navigationBars["Apple cake"])
         let saveButton = app.navigationBars.buttons["Save"]
         assertShown(saveButton, "opened page Save button")
+        let navSaveMatches = app.navigationBars.descendants(matching: .any).matching(NSPredicate(format: "label == %@", "Save"))
+        XCTAssertEqual(navSaveMatches.count, 1, "disabled Save must expose exactly one accessibility element in the navigation bar")
         XCTAssertFalse(saveButton.isEnabled, "Save starts disabled while note is empty")
         XCTAssertFalse(app.navigationBars.buttons["Add"].exists)
 
@@ -34,22 +35,32 @@ final class ShortSetupToolbarUITests: XCTestCase {
         assertShown(app.navigationBars.buttons["Add"], "after Back tap")
         XCTAssertFalse(app.navigationBars.buttons["Save"].exists)
 
-        // 3. Re-open, type note -> Save becomes enabled; cancelled swipe back keeps Apple cake and Save.
+        // 3. Re-open a clean editor (mayClose == true), start an interactive swipe back and cancel it.
         app.staticTexts["Apple cake"].firstMatch.tap()
         assertShown(app.navigationBars["Apple cake"])
+        assertShown(saveButton, "clean editor Save button")
+        XCTAssertFalse(saveButton.isEnabled, "clean editor starts with Save disabled")
+        let popObserver = app.otherElements["interactive-pop-observer"]
+        assertShown(popObserver, "interactive pop observer on clean editor")
+        XCTAssertEqual(popObserver.value as? String, "started=0,cancelled=0")
+
+        swipeBack(to: 0.25)
+        XCTAssertTrue(
+            waitUntil { (popObserver.value as? String) == "started=1,cancelled=1" },
+            "clean editor swipe must genuinely start and cancel an interactive pop transition (got \(String(describing: popObserver.value)))"
+        )
+        assertShown(app.navigationBars["Apple cake"], "stayed after cancelled interactive swipe")
+        XCTAssertTrue(saveButton.exists && !saveButton.isEnabled, "Save stays shown after cancelled interactive swipe")
+        XCTAssertFalse(app.navigationBars.buttons["Add"].exists)
+
+        // 4. Type note -> Save becomes enabled (still single accessibility element); switch to Settings tab (About) and back (Apple cake + Save).
         note.tap()
         note.typeText("More")
         XCTAssertTrue(waitUntil { saveButton.exists && saveButton.isEnabled }, "Save enables once text is entered")
-
-        swipeBack(to: 0.15)
-        XCTAssertFalse(app.alerts.firstMatch.waitForExistence(timeout: 1))
-        assertShown(app.navigationBars["Apple cake"], "stayed after cancelled swipe")
-        XCTAssertTrue(saveButton.exists && saveButton.isEnabled, "Save stays shown after cancelled swipe")
-        XCTAssertFalse(app.navigationBars.buttons["Add"].exists)
-
-        // 4. Switch to Settings tab and back: Settings shows About, returning shows Apple cake and Save.
+        XCTAssertEqual(navSaveMatches.count, 1, "enabled Save must expose exactly one accessibility element in the navigation bar")
         note.typeText("\n")
         XCTAssertTrue(app.keyboards.firstMatch.waitForNonExistence(timeout: 5))
+
         tab("Settings").tap()
         assertShown(app.navigationBars["Settings"])
         assertShown(app.navigationBars.buttons["About"], "Settings tab button")
@@ -61,12 +72,16 @@ final class ShortSetupToolbarUITests: XCTestCase {
         XCTAssertTrue(saveButton.waitForExistence(timeout: 5) && saveButton.isEnabled, "Save returns with tab")
         XCTAssertFalse(app.navigationBars.buttons["About"].exists)
 
-        // Tap Save -> enters busy state (spinner with label Save, value Saving, not enabled), then finish saving.
+        // Tap Save -> enters busy state (sole spinner accessibility element with label Save, value Saving, not enabled), then finish saving.
         saveButton.tap()
-        let busySave = app.navigationBars.descendants(matching: .any)["Save"]
+        let busySaveMatches = app.navigationBars.descendants(matching: .any).matching(NSPredicate(format: "label == %@", "Save"))
         XCTAssertTrue(
-            waitUntil { busySave.exists && (busySave.value as? String) == "Saving" && !busySave.isEnabled },
-            "Save should show busy spinner with value Saving and disabled state\n\(app.debugDescription)"
+            waitUntil {
+                busySaveMatches.count == 1
+                    && (busySaveMatches.firstMatch.value as? String) == "Saving"
+                    && !busySaveMatches.firstMatch.isEnabled
+            },
+            "Save should expose exactly one busy accessibility element with value Saving and disabled state\n\(app.debugDescription)"
         )
         assertShown(app.buttons["Finish saving"])
         app.buttons["Finish saving"].tap()
@@ -86,6 +101,8 @@ final class ShortSetupToolbarUITests: XCTestCase {
 
     /// Captures the toolbar page in disabled, enabled, and busy states for visual review.
     func testCaptureToolbarSaveStates() {
+        launchApp(observePop: false)
+
         app.staticTexts["Apple cake"].firstMatch.tap()
         assertShown(app.navigationBars["Apple cake"])
         let saveButton = app.navigationBars.buttons["Save"]
@@ -101,9 +118,17 @@ final class ShortSetupToolbarUITests: XCTestCase {
         take("toolbar-enabled")
 
         saveButton.tap()
-        let busySave = app.navigationBars.descendants(matching: .any)["Save"]
-        XCTAssertTrue(waitUntil { busySave.exists && (busySave.value as? String) == "Saving" && !busySave.isEnabled })
+        let busySave = app.navigationBars.descendants(matching: .any).matching(NSPredicate(format: "label == %@", "Save"))
+        XCTAssertTrue(waitUntil {
+            busySave.count == 1 && (busySave.firstMatch.value as? String) == "Saving" && !busySave.firstMatch.isEnabled
+        })
         take("toolbar-busy")
+    }
+
+    private func launchApp(observePop: Bool) {
+        app.launchArguments = observePop ? ["--toolbar", "--observe-pop"] : ["--toolbar"]
+        app.launch()
+        assertShown(app.navigationBars["Recipes"])
     }
 
     private func tab(_ name: String) -> XCUIElement { app.tabBars.buttons[name].firstMatch }

@@ -4,7 +4,7 @@ import UIKit
 /// One trailing button in a native iOS navigation bar described by `CobraStackToolbar`.
 ///
 /// An app using Kotlin's `CobraToolbarAction` adds a one-line conformance:
-/// `extension CobraToolbarAction: CobraStackToolbarAction {}`
+/// `extension CobraToolbarAction: @retroactive CobraStackToolbarAction {}`
 public protocol CobraStackToolbarAction {
     var id: String { get }
     var label: String { get }
@@ -18,7 +18,7 @@ public protocol CobraStackToolbarAction {
 /// Mutable navigation bar title and trailing actions for a `CobraStackPage`.
 ///
 /// An app using Kotlin's `CobraToolbar` adds a one-line conformance:
-/// `extension CobraToolbar: CobraStackToolbar {}`
+/// `extension CobraToolbar: @retroactive CobraStackToolbar {}`
 public protocol CobraStackToolbar: AnyObject {
     associatedtype Action: CobraStackToolbarAction
     var title: String { get }
@@ -325,14 +325,25 @@ final class ToolbarBinding {
 
 @MainActor
 private final class StackPageToolbar {
+    @MainActor
     private final class ActionSlot {
         let key: [UInt16]
         var item: UIBarButtonItem!
         lazy var spinner: UIActivityIndicatorView = {
             let indicator = UIActivityIndicatorView(style: .medium)
-            indicator.isAccessibilityElement = true
+            indicator.isAccessibilityElement = false
+            indicator.accessibilityElementsHidden = true
+            indicator.isUserInteractionEnabled = false
             indicator.sizeToFit()
             return indicator
+        }()
+        lazy var busyContainer: UIButton = {
+            let container = UIButton(type: .custom)
+            container.frame = spinner.bounds
+            container.isEnabled = false
+            container.isUserInteractionEnabled = false
+            container.addSubview(spinner)
+            return container
         }()
 
         init(key: [UInt16], onTap: @escaping (ActionSlot) -> Void) {
@@ -348,7 +359,10 @@ private final class StackPageToolbar {
     private var binding: ToolbarBinding?
     private var stopObserving: (() -> Void)?
     private var isClosed = false
+    private var isApplying = false
+    private var needsApplyAgain = false
     private var slots: [[UInt16]: ActionSlot] = [:]
+    private var appliedActions: [[UInt16]: ToolbarActionSnapshot] = [:]
 
     init(binding: ToolbarBinding) {
         self.binding = binding
@@ -359,23 +373,31 @@ private final class StackPageToolbar {
     }
 
     func attach(to controller: UIViewController) {
+        guard !isClosed else { return }
         host = controller
-        apply()
-        stopObserving = binding?.observe { [weak self] in
+        let stop = binding?.observe { [weak self] in
             if Thread.isMainThread {
                 MainActor.assumeIsolated { self?.apply() }
             } else {
                 DispatchQueue.main.async { self?.apply() }
             }
         }
+        if isClosed {
+            stop?()
+            return
+        }
+        stopObserving = stop
+        apply()
     }
 
     func close() {
         guard !isClosed else { return }
         isClosed = true
+        needsApplyAgain = false
         let stop = stopObserving
         stopObserving = nil
         binding = nil
+        appliedActions.removeAll()
         for slot in slots.values { slot.spinner.stopAnimating() }
         slots.removeAll()
         stop?()
@@ -383,11 +405,25 @@ private final class StackPageToolbar {
 
     private func apply() {
         guard !isClosed, let host, let binding else { return }
+        if isApplying {
+            needsApplyAgain = true
+            return
+        }
+        isApplying = true
+        defer {
+            isApplying = false
+            if needsApplyAgain && !isClosed {
+                needsApplyAgain = false
+                apply()
+            }
+        }
         let nextTitle = binding.readTitle()
         if host.title != nextTitle {
             host.title = nextTitle
         }
         let actions = binding.readActions()
+        guard Self.isValidActionList(actions) else { return }
+        appliedActions = Dictionary(uniqueKeysWithValues: actions.map { ($0.key, $0) })
         let keptKeys = Set(actions.map(\.key))
         for removedKey in slots.keys where !keptKeys.contains(removedKey) {
             slots.removeValue(forKey: removedKey)?.spinner.stopAnimating()
@@ -409,13 +445,63 @@ private final class StackPageToolbar {
         }
     }
 
+    private static func isValidActionList(_ actions: [ToolbarActionSnapshot]) -> Bool {
+        var seen: Set<[UInt16]> = []
+        seen.reserveCapacity(actions.count)
+        for action in actions {
+            if action.label.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+                return false
+            }
+            if !seen.insert(action.key).inserted {
+                return false
+            }
+        }
+        return true
+    }
+
+    private func isVisible(_ host: UIViewController) -> Bool {
+        guard host.parent != nil,
+              let nav = host.navigationController,
+              nav.topViewController === host,
+              nav.transitionCoordinator == nil,
+              let view = host.viewIfLoaded,
+              view.window != nil,
+              !view.isHidden,
+              view.alpha > 0 else { return false }
+        if let tabBar = nav.tabBarController, let selected = tabBar.selectedViewController {
+            if selected !== nav && !Self.isAncestor(selected, of: nav) {
+                return false
+            }
+        }
+        var ancestor: UIView? = view.superview
+        while let current = ancestor {
+            if current.isHidden || current.alpha <= 0 { return false }
+            ancestor = current.superview
+        }
+        return true
+    }
+
+    private static func isAncestor(_ candidate: UIViewController, of descendant: UIViewController) -> Bool {
+        var current = descendant.parent
+        while let parent = current {
+            if parent === candidate { return true }
+            current = parent.parent
+        }
+        return false
+    }
+
     private func makeSlot(key: [UInt16]) -> ActionSlot {
         ActionSlot(key: key) { [weak self] slot in
             guard let self, !self.isClosed, self.slots[slot.key] === slot, let binding = self.binding,
-                  let host = self.host, host.parent != nil,
-                  host.navigationController?.viewControllers.contains(host) == true else { return }
-            guard let action = binding.readActions().first(where: { $0.key == slot.key }) else { return }
-            guard action.enabled && !action.busy else { return }
+                  let host = self.host, self.isVisible(host) else { return }
+            let liveActions = binding.readActions()
+            let action: ToolbarActionSnapshot?
+            if Self.isValidActionList(liveActions) {
+                action = liveActions.first(where: { $0.key == slot.key })
+            } else {
+                action = self.appliedActions[slot.key]
+            }
+            guard let action, action.enabled && !action.busy else { return }
             action.onClick()
         }
     }
@@ -432,28 +518,40 @@ private final class StackPageToolbar {
             item.image = nil
             item.title = action.label
         }
-        item.isAccessibilityElement = true
-        item.accessibilityLabel = action.label
         if action.busy {
             item.isEnabled = false
-            item.accessibilityValue = action.busyLabel
+            item.isAccessibilityElement = false
+            item.accessibilityLabel = nil
+            item.accessibilityValue = nil
             item.accessibilityTraits = [.button, .notEnabled]
             let spinner = slot.spinner
-            spinner.isAccessibilityElement = true
-            spinner.accessibilityLabel = action.label
-            spinner.accessibilityValue = action.busyLabel
-            spinner.accessibilityTraits = [.button, .notEnabled]
+            spinner.isAccessibilityElement = false
+            spinner.accessibilityElementsHidden = true
             spinner.sizeToFit()
+            let container = slot.busyContainer
+            container.bounds = spinner.bounds
+            spinner.center = CGPoint(x: container.bounds.midX, y: container.bounds.midY)
             spinner.startAnimating()
-            if item.customView !== spinner {
-                item.customView = spinner
+            if item.customView !== container {
+                item.customView = container
             }
+            container.isEnabled = false
+            container.isAccessibilityElement = true
+            container.accessibilityLabel = action.label
+            container.accessibilityValue = action.busyLabel
+            container.accessibilityTraits = [.button, .notEnabled]
         } else {
             if item.customView != nil {
                 slot.spinner.stopAnimating()
+                slot.busyContainer.isAccessibilityElement = false
+                slot.busyContainer.accessibilityLabel = nil
+                slot.busyContainer.accessibilityValue = nil
+                slot.busyContainer.accessibilityTraits = []
                 item.customView = nil
             }
             item.isEnabled = action.enabled
+            item.isAccessibilityElement = true
+            item.accessibilityLabel = action.label
             item.accessibilityValue = nil
             item.accessibilityTraits = action.enabled ? [.button] : [.button, .notEnabled]
         }

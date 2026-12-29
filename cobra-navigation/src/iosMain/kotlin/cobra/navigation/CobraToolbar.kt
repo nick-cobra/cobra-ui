@@ -84,14 +84,24 @@ public class CobraToolbar(
 
     private companion object {
         fun validateActions(actions: List<CobraToolbarAction>): List<CobraToolbarAction> {
-            val copy = actions.toList()
-            val seen = HashSet<String>(copy.size)
-            for (action in copy) {
+            val copy = ArrayList<CobraToolbarAction>(actions.size)
+            val seen = HashSet<String>(actions.size)
+            for (action in actions) {
                 require(seen.add(action.id)) { "Duplicate toolbar action id: ${action.id}" }
+                copy.add(action)
             }
-            return copy
+            return ReadOnlyActionList(copy)
         }
     }
+}
+
+private class ReadOnlyActionList(
+    private val backing: List<CobraToolbarAction>,
+) : AbstractList<CobraToolbarAction>() {
+    override val size: Int
+        get() = backing.size
+
+    override fun get(index: Int): CobraToolbarAction = backing[index]
 }
 
 private fun hasNoUnpairedSurrogates(value: String): Boolean {

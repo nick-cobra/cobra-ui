@@ -14,7 +14,6 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -27,7 +26,17 @@ import cobra.ui.NativeAlertDialog
 import cobra.ui.NativeDialogAction
 import cobra.ui.NativeDialogActionStyle
 import cobra.ui.createCobraUIContentController
+import kotlinx.cinterop.ExperimentalForeignApi
+import platform.CoreGraphics.CGRectMake
+import platform.Foundation.NSProcessInfo
+import platform.UIKit.UIColor
 import platform.UIKit.UIViewController
+import platform.UIKit.accessibilityLabel
+import platform.UIKit.accessibilityValue
+import platform.UIKit.addChildViewController
+import platform.UIKit.didMoveToParentViewController
+import platform.UIKit.isAccessibilityElement
+import platform.UIKit.transitionCoordinator
 
 /** The pages of the short setup. The Swift file `ShortSetup.swift` asks for them by destination. */
 class IosApp {
@@ -117,65 +126,61 @@ class IosApp {
                     enabled = note.isNotBlank() && !saving,
                     busy = saving,
                     busyLabel = "Saving",
-                    onClick = { saving = true },
+                    onClick = {
+                        saving = true
+                        syncToolbar()
+                    },
                 ),
             )
         }
 
-        toolbar = CobraToolbar(
-            title = recipe,
-            actions = listOf(
-                CobraToolbarAction(
-                    id = "save",
-                    label = "Save",
-                    enabled = false,
-                    busy = false,
-                    busyLabel = "Saving",
-                    onClick = { saving = true },
-                ),
-            ),
-        )
+        toolbar = CobraToolbar(title = recipe)
+        syncToolbar()
+
+        val controller = screen {
+            Column(Modifier.padding(16.dp)) {
+                OutlinedTextField(
+                    value = note,
+                    onValueChange = {
+                        note = it
+                        syncToolbar()
+                    },
+                    modifier = Modifier.fillMaxWidth(),
+                    label = { Text("Your note") },
+                    enabled = !saving,
+                    singleLine = true,
+                )
+                if (saving) {
+                    Text("Saving note…", Modifier.padding(top = 16.dp))
+                    Button(
+                        onClick = {
+                            saving = false
+                            syncToolbar()
+                            close()
+                        },
+                        modifier = Modifier.padding(top = 8.dp),
+                    ) { Text("Finish saving") }
+                }
+            }
+            if (asks) {
+                NativeAlertDialog(
+                    title = "Discard your note?",
+                    text = null,
+                    confirm = NativeDialogAction("Discard", NativeDialogActionStyle.Destructive) { asks = false; close() },
+                    dismiss = NativeDialogAction("Keep editing", NativeDialogActionStyle.Cancel) { asks = false },
+                    onDismissRequest = { asks = false }
+                )
+            }
+        }
+        if (NSProcessInfo.processInfo.arguments.contains("--observe-pop")) {
+            val observer = InteractivePopObserverController()
+            controller.addChildViewController(observer)
+            controller.view.addSubview(observer.view)
+            observer.didMoveToParentViewController(controller)
+        }
         return CobraPage(
             toolbar = toolbar,
-            controller = screen {
-                val currentNote = note
-                val currentSaving = saving
-                SideEffect {
-                    // Keeps toolbar action enabled/busy state synchronised with Compose state.
-                    if (toolbar.actions.singleOrNull()?.let { it.enabled == (currentNote.isNotBlank() && !currentSaving) && it.busy == currentSaving } != true) {
-                        syncToolbar()
-                    }
-                }
-                Column(Modifier.padding(16.dp)) {
-                    OutlinedTextField(
-                        value = currentNote,
-                        onValueChange = { note = it },
-                        modifier = Modifier.fillMaxWidth(),
-                        label = { Text("Your note") },
-                        enabled = !currentSaving,
-                        singleLine = true,
-                    )
-                    if (currentSaving) {
-                        Text("Saving note…", Modifier.padding(top = 16.dp))
-                        Button(
-                            onClick = {
-                                saving = false
-                                close()
-                            },
-                            modifier = Modifier.padding(top = 8.dp),
-                        ) { Text("Finish saving") }
-                    }
-                }
-                if (asks) {
-                    NativeAlertDialog(
-                        title = "Discard your note?",
-                        text = null,
-                        confirm = NativeDialogAction("Discard", NativeDialogActionStyle.Destructive) { asks = false; close() },
-                        dismiss = NativeDialogAction("Keep editing", NativeDialogActionStyle.Cancel) { asks = false },
-                        onDismissRequest = { asks = false }
-                    )
-                }
-            },
+            controller = controller,
             mayClose = { note.isEmpty() && !saving },
             askToClose = { asks = true },
         )
@@ -185,5 +190,40 @@ class IosApp {
         MaterialTheme(if (isSystemInDarkTheme()) darkColorScheme() else lightColorScheme()) {
             Surface(Modifier.fillMaxSize()) { Column(Modifier.safeDrawingPadding()) { content() } }
         }
+    }
+}
+
+@OptIn(ExperimentalForeignApi::class)
+private class InteractivePopObserverController : UIViewController(nibName = null, bundle = null) {
+    private var started = 0
+    private var cancelled = 0
+
+    override fun viewDidLoad() {
+        super.viewDidLoad()
+        view.setFrame(CGRectMake(0.0, 0.0, 1.0, 1.0))
+        view.setBackgroundColor(UIColor.clearColor)
+        view.setAlpha(0.02)
+        view.setUserInteractionEnabled(false)
+        view.isAccessibilityElement = true
+        view.accessibilityLabel = "interactive-pop-observer"
+        syncValue()
+    }
+
+    override fun viewWillDisappear(animated: Boolean) {
+        super.viewWillDisappear(animated)
+        val coordinator = transitionCoordinator ?: return
+        if (!coordinator.isInteractive()) return
+        started += 1
+        syncValue()
+        coordinator.notifyWhenInteractionChangesUsingBlock { context ->
+            if (context?.isCancelled() == true) {
+                cancelled += 1
+                syncValue()
+            }
+        }
+    }
+
+    private fun syncValue() {
+        view.accessibilityValue = "started=$started,cancelled=$cancelled"
     }
 }
