@@ -1,0 +1,32 @@
+VoiceOver spoke: Last action: None
+VoiceOver spoke: Report Button
+VoiceOver spoke: Complete job Button
+VoiceOver spoke: Buttons with icons
+VoiceOver spoke: Share list Button
+VoiceOver spoke: Send list Button
+VoiceOver spoke: Clear list Button
+VoiceOver spoke: Delete list Button
+VoiceOver spoke: Edit list dimmed Button
+VoiceOver spoke: Post list Posting dimmed Button
+VoiceOver spoke: Share Button
+VoiceOver spoke: Send Button
+VoiceOver spoke: Clear Button
+VoiceOver spoke: Delete Button
+VoiceOver spoke: Edit dimmed Button
+VoiceOver spoke: Post Posting dimmed Button
+VoiceOver spoke: Segmented controls
+VoiceOver spoke: Segment taps: 0
+VoiceOver spoke: selected System Button 1 of 3
+VoiceOver spoke: Light Button 2 of 3
+VoiceOver spoke: Dark Button 3 of 3
+VoiceOver spoke: Disabled choice
+VoiceOver spoke: Day dimmed Button 1 of 3
+VoiceOver spoke: selected Week Button 2 of 3
+VoiceOver spoke: All dimmed Button 3 of 3
+VoiceOver spoke: Full width
+VoiceOver spoke: selected Upcoming Button 1 of 2
+VoiceOver spoke: Completed Button 2 of 2
+VoiceOver spoke: Long labels
+VoiceOver spoke: Training sessions Button 1 of 2
+VoiceOver spoke: selected Weekend matches Button 2 of 2
+VoiceOver spoke: Native buttons
