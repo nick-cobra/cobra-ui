@@ -169,29 +169,70 @@ final class StackToolbarTests: XCTestCase {
         stack.retire()
     }
 
-    func testCollidingBridgedIDsStillGetDistinctButtonsAndCallbacks() throws {
+    func testUnpairedSurrogateObjectiveCIDsStayDistinctAcrossRemoval() throws {
+        final class ObjCAction: NSObject, CobraStackToolbarAction {
+            @objc(id) let rawID: NSString
+            var id: String { rawID as String }
+            let label: String
+            let systemImage: String? = nil
+            let enabled: Bool = true
+            let busy: Bool = false
+            let busyLabel: String? = nil
+            let onClick: () -> Void
+
+            init(codeUnit: unichar, label: String, onClick: @escaping () -> Void) {
+                var value = codeUnit
+                rawID = NSString(characters: &value, length: 1)
+                self.label = label
+                self.onClick = onClick
+            }
+        }
+
+        final class ObjCToolbar: CobraStackToolbar {
+            var title = "Surrogates"
+            var actions: [ObjCAction] { didSet { notify() } }
+            private var observers: [(UUID, () -> Void)] = []
+            init(actions: [ObjCAction]) { self.actions = actions }
+            func observe(onChange: @escaping () -> Void) -> () -> Void {
+                let token = UUID()
+                observers.append((token, onChange))
+                return { [weak self] in self?.observers.removeAll { $0.0 == token } }
+            }
+            private func notify() { for (_, l) in observers { l() } }
+        }
+
         var firstTaps = 0, secondTaps = 0
-        let toolbar = StubToolbar(
-            title: "Colliding",
-            actions: [
-                StubAction(id: "\u{FFFD}", label: "First", onClick: { firstTaps += 1 }),
-                StubAction(id: "\u{FFFD}", label: "Second", onClick: { secondTaps += 1 }),
-            ]
-        )
+        let first = ObjCAction(codeUnit: 0xD800, label: "First", onClick: { firstTaps += 1 })
+        let second = ObjCAction(codeUnit: 0xD801, label: "Second", onClick: { secondTaps += 1 })
+        // Both bridge to U+FFFD as Swift Strings, yet their Obj-C NSString UTF-16 units differ.
+        XCTAssertEqual(first.id, second.id)
+        let toolbar = ObjCToolbar(actions: [first, second])
         let stack = TabPageStack(tab: "home") { _, _ in
             CobraStackPage(toolbar: toolbar, controller: UIViewController())
         }
         let host = try XCTUnwrap(stack.controller.topViewController)
         let items = try XCTUnwrap(host.navigationItem.rightBarButtonItems)
         XCTAssertEqual(items.count, 2)
-        XCTAssertFalse(items[0] === items[1])
-        XCTAssertEqual(items[0].title, "Second")
-        XCTAssertEqual(items[1].title, "First")
+        let secondItem = items[0]
+        let firstItem = items[1]
+        XCTAssertFalse(firstItem === secondItem)
+        let removedFirstAction = try XCTUnwrap(firstItem.primaryAction)
 
-        UIControl().sendAction(try XCTUnwrap(items[1].primaryAction))
-        UIControl().sendAction(try XCTUnwrap(items[0].primaryAction))
+        UIControl().sendAction(removedFirstAction)
+        UIControl().sendAction(try XCTUnwrap(secondItem.primaryAction))
         XCTAssertEqual(firstTaps, 1)
         XCTAssertEqual(secondTaps, 1)
+
+        // Removing U+D800 keeps U+D801's original UIBarButtonItem and ensures removed U+D800's action runs nothing.
+        toolbar.actions = [second]
+        let remaining = try XCTUnwrap(host.navigationItem.rightBarButtonItems)
+        XCTAssertEqual(remaining.count, 1)
+        XCTAssertTrue(remaining[0] === secondItem, "surviving action must keep its original UIBarButtonItem")
+        UIControl().sendAction(removedFirstAction)
+        XCTAssertEqual(firstTaps, 1, "removed U+D800 action must not fire")
+        XCTAssertEqual(secondTaps, 1, "removed U+D800 action must not invoke U+D801")
+        UIControl().sendAction(try XCTUnwrap(secondItem.primaryAction))
+        XCTAssertEqual(secondTaps, 2)
         stack.retire()
     }
 }

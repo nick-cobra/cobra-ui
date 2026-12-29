@@ -290,7 +290,7 @@ private final class StackPageController: UIViewController {
 }
 
 struct ToolbarActionSnapshot {
-    let id: String
+    let key: [UInt16]
     let label: String
     let systemImage: String?
     let enabled: Bool
@@ -300,6 +300,8 @@ struct ToolbarActionSnapshot {
 }
 
 final class ToolbarBinding {
+    private static let idSelector = NSSelectorFromString("id")
+
     let readTitle: () -> String
     let readActions: () -> [ToolbarActionSnapshot]
     let observe: (@escaping () -> Void) -> () -> Void
@@ -309,7 +311,7 @@ final class ToolbarBinding {
         readActions = {
             toolbar.actions.map {
                 ToolbarActionSnapshot(
-                    id: $0.id,
+                    key: Self.exactUTF16Key(of: $0),
                     label: $0.label,
                     systemImage: $0.systemImage,
                     enabled: $0.enabled,
@@ -321,17 +323,23 @@ final class ToolbarBinding {
         }
         observe = { onChange in toolbar.observe(onChange: onChange) }
     }
+
+    /// Reads exact UTF-16 code units from Objective-C `NSString` when available (such as Kotlin `CobraToolbarAction`),
+    /// avoiding Swift `String` canonical equivalence and unpaired-surrogate replacement (`U+FFFD`).
+    private static func exactUTF16Key<Action: CobraStackToolbarAction>(of action: Action) -> [UInt16] {
+        if let object = action as? NSObject,
+           object.responds(to: idSelector),
+           let raw = object.perform(idSelector)?.takeUnretainedValue() as? NSString {
+            return (0..<raw.length).map { raw.character(at: $0) }
+        }
+        return Array(action.id.utf16)
+    }
 }
 
 @MainActor
 private final class StackPageToolbar {
-    private struct SlotKey: Hashable {
-        let utf16: [UInt16]
-        let occurrence: Int
-    }
-
     private final class ActionSlot {
-        let key: SlotKey
+        let key: [UInt16]
         var item: UIBarButtonItem!
         lazy var spinner: UIActivityIndicatorView = {
             let indicator = UIActivityIndicatorView(style: .medium)
@@ -340,7 +348,7 @@ private final class StackPageToolbar {
             return indicator
         }()
 
-        init(key: SlotKey, onTap: @escaping (ActionSlot) -> Void) {
+        init(key: [UInt16], onTap: @escaping (ActionSlot) -> Void) {
             self.key = key
             item = UIBarButtonItem(primaryAction: UIAction { [weak self] _ in
                 guard let self else { return }
@@ -353,7 +361,7 @@ private final class StackPageToolbar {
     private var binding: ToolbarBinding?
     private var stopObserving: (() -> Void)?
     private var isClosed = false
-    private var slots: [SlotKey: ActionSlot] = [:]
+    private var slots: [[UInt16]: ActionSlot] = [:]
 
     init(binding: ToolbarBinding) {
         self.binding = binding
@@ -392,16 +400,16 @@ private final class StackPageToolbar {
         if host.title != nextTitle {
             host.title = nextTitle
         }
-        let keyedActions = keyed(binding.readActions())
-        let keptKeys = Set(keyedActions.map(\.0))
+        let actions = binding.readActions()
+        let keptKeys = Set(actions.map(\.key))
         for removedKey in slots.keys where !keptKeys.contains(removedKey) {
             slots.removeValue(forKey: removedKey)?.spinner.stopAnimating()
         }
         var orderedItems: [UIBarButtonItem] = []
-        orderedItems.reserveCapacity(keyedActions.count)
-        for (key, action) in keyedActions {
-            let slot = slots[key] ?? makeSlot(key: key)
-            slots[key] = slot
+        orderedItems.reserveCapacity(actions.count)
+        for action in actions {
+            let slot = slots[action.key] ?? makeSlot(key: action.key)
+            slots[action.key] = slot
             configure(slot, with: action)
             orderedItems.append(slot.item)
         }
@@ -414,24 +422,12 @@ private final class StackPageToolbar {
         }
     }
 
-    /// Pairs each action with its UTF-16 code units and per-ID occurrence index so distinct actions never alias one bar button
-    /// even if two IDs collide after Swift String bridging (such as unpaired surrogates mapped to U+FFFD).
-    private func keyed(_ actions: [ToolbarActionSnapshot]) -> [(SlotKey, ToolbarActionSnapshot)] {
-        var counts: [[UInt16]: Int] = [:]
-        return actions.map { action in
-            let utf16 = Array(action.id.utf16)
-            let occurrence = counts[utf16, default: 0]
-            counts[utf16] = occurrence + 1
-            return (SlotKey(utf16: utf16, occurrence: occurrence), action)
-        }
-    }
-
-    private func makeSlot(key: SlotKey) -> ActionSlot {
+    private func makeSlot(key: [UInt16]) -> ActionSlot {
         ActionSlot(key: key) { [weak self] slot in
             guard let self, !self.isClosed, self.slots[slot.key] === slot, let binding = self.binding,
                   let host = self.host, host.parent != nil,
                   host.navigationController?.viewControllers.contains(host) == true else { return }
-            guard let (_, action) = self.keyed(binding.readActions()).first(where: { $0.0 == slot.key }) else { return }
+            guard let action = binding.readActions().first(where: { $0.key == slot.key }) else { return }
             guard action.enabled && !action.busy else { return }
             action.onClick()
         }
