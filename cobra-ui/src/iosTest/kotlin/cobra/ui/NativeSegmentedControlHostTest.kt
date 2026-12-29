@@ -89,6 +89,20 @@ class NativeSegmentedControlHostTest {
     }
 
     @Test
+    fun anEventWithNoSelectedSegmentReportsNothingAndTheSelectionComesBack() {
+        for (enabled in listOf(true, false)) {
+            val calls = mutableListOf<String>()
+            buttonWindow({ NativeSegmentedControl(Appearance, "light", { calls += it }, enabled = enabled) }) {
+                val control = segmentedControls.single()
+                control.tap(-1)
+                settle()
+                assertEquals(1, control.selectedSegmentIndex, "enabled: $enabled")
+                assertEquals(emptyList(), calls, "enabled: $enabled")
+            }
+        }
+    }
+
+    @Test
     fun everyChangeUpdatesTheSameControlAndKeepsTheSelectionOnItsId() {
         var segments by mutableStateOf(Appearance)
         var selected by mutableStateOf("light")

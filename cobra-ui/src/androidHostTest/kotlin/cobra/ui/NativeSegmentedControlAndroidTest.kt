@@ -157,6 +157,18 @@ class NativeSegmentedControlAndroidTest {
     }
 
     @Test
+    fun anActionKeptFromADisabledControlCallsNothingAfterItsRemoval() = runComposeUiTest {
+        var shown by mutableStateOf(true)
+        val calls = mutableListOf<String>()
+        setContent { MaterialTheme { if (shown) NativeSegmentedControl(Appearance, "light", { calls += it }, enabled = false) } }
+        val kept = onNodeWithText("Dark").fetchSemanticsNode().config[SemanticsActions.OnClick].action!!
+        shown = false
+        waitForIdle()
+        runOnIdle { kept() }
+        assertEquals(emptyList(), calls)
+    }
+
+    @Test
     fun segmentsThatCannotBeShownAreRefused() {
         val refused = listOf(
             Appearance.take(1) to "system",

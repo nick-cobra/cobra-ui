@@ -110,10 +110,12 @@ private class IosSegmentedControlHost {
     }
 
     private fun selectionMoved(onSelected: ((String) -> Unit)?) {
-        val id = segments[view.selectedSegmentIndex.toInt()].id
+        // UIKit has the index -1 when no segment is selected. That is no choice, and the update shows the app's own again.
+        val id = segments.getOrNull(view.selectedSegmentIndex.toInt())?.id
         if (id == shownId) return
-        shownId = id
         taps++
+        if (id == null) return
+        shownId = id
         onSelected?.invoke(id)
     }
 

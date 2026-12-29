@@ -73,10 +73,9 @@ private fun SingleChoiceSegmentedButtonRowScope.Segment(
         selected = selected,
         onClick = { action() },
         shape = shape,
-        // Material's own action throws if it runs after the segment is removed. This one calls nothing.
-        modifier = Modifier.heightIn(min = 48.dp).fillMaxHeight().semantics {
-            if (enabled) onClick { action(); true }
-        },
+        // Material's own action, which a disabled segment has too, throws if it runs after the segment is removed.
+        // This one calls nothing.
+        modifier = Modifier.heightIn(min = 48.dp).fillMaxHeight().semantics { onClick { action(); true } },
         enabled = enabled,
         contentPadding = PaddingValues(8.dp),
         icon = ::NoCheckMark,
