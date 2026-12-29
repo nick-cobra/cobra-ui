@@ -570,6 +570,56 @@ On iOS the button is a UIKit view placed over the Compose content. The [glass bu
 - **In a fast-scrolling list, the button can be out of place for a frame or two.** This happened in 6 of 22 simulator recordings on a busy Mac, by up to 42 points, and in none of 12 later ones on a less busy one. The button never disappeared. The likely cause is how Compose 1.13.0 hands its image to the system, so the button cannot prevent it. A button that stays in place is not affected by its own movement.
 - **Tested on simulators.** Performance, touch and fast scrolling have not been checked on a physical iPhone.
 
+## Switches
+
+**From 0.4.0.** `NativeSwitch` is an on/off switch that the platform draws: a `UISwitch` on iOS and a Material 3 switch on Android.
+
+```kotlin
+NativeSwitch(
+    checked = wifi,
+    onCheckedChange = { wifi = it },
+    contentDescription = "Wi-Fi",
+)
+```
+
+Each state, with a fixed value:
+
+```kotlin
+NativeSwitch(checked = true, onCheckedChange = {}, contentDescription = "On")
+NativeSwitch(checked = false, onCheckedChange = {}, contentDescription = "Off")
+NativeSwitch(checked = true, onCheckedChange = {}, enabled = false, contentDescription = "On and disabled")
+NativeSwitch(checked = false, onCheckedChange = {}, enabled = false, contentDescription = "Off and disabled")
+```
+
+Your app owns the value. The switch reports the value the person asks for, once. If your app does not take it, the switch goes back to `checked`. A new `checked` from your app is not reported.
+
+- **Colours:** on iOS a switch that is on has the `accent` that your app passes to the nearest `CobraTheme`. Without one it has Apple's green, and not the tint of the page, as every `UISwitch`. On Android the switch has the colours of the `MaterialTheme` around the call. Light and dark follow the view controller on iOS, as for the other native controls.
+- **Disabled:** `enabled = false` shows the platform's disabled look and ignores touches.
+- **Screen readers** hear one switch with its `contentDescription` and its value. A switch with a callback needs one: a missing or blank one throws an `IllegalArgumentException`.
+- **Size:** the switch has the platform's own size, and with a callback takes at least 44 points of height on iOS and 48 dp on Android. A larger `modifier` gives it more room and leaves it in the centre.
+
+A change that UIKit or Android delivers after the switch has been removed calls nothing.
+
+### A row with a switch
+
+In a list of settings, make the whole row the control. Pass `null` as `onCheckedChange`, so that the switch only shows the value:
+
+```kotlin
+Row(
+    Modifier.fillMaxWidth()
+        .toggleable(wifi, role = Role.Switch) { wifi = it }
+        .heightIn(min = 56.dp),
+    verticalAlignment = Alignment.CenterVertically,
+) {
+    Text("Wi-Fi", Modifier.weight(1f))
+    NativeSwitch(checked = wifi, onCheckedChange = null)
+}
+```
+
+A tap anywhere in the row changes the value, and a screen reader hears one switch with the text of the row. If the row is disabled, pass the same `enabled` to `toggleable` and to the switch.
+
+On iOS the switch is a UIKit view over the Compose content, so [the limits of the buttons](#limits-on-ios) apply to it too.
+
 ## Action groups
 
 `NativeActionGroup` puts two or more actions side by side with equal sizes, or stacks them when they do not fit.

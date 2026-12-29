@@ -48,6 +48,7 @@ Write your screens once in Kotlin while sheets, pickers, alerts, menus, navigati
 | [Date & time pickers](docs/components-and-navigation.md#date-and-time-pickers) | Material calendar and time inputs | UIKit calendar and time wheels |
 | [Anchored & overflow menus](docs/components-and-navigation.md#anchored-and-overflow-menus) | Compose Material menu | UIKit `UIMenu` attached to a native anchor |
 | [Buttons](docs/components-and-navigation.md#buttons) | Material 3 button, also with an icon | `UIButton` (Liquid Glass on iOS 26+, filled/tinted earlier), also with an SF Symbol |
+| [Switches](docs/components-and-navigation.md#switches) (**From 0.4.0**) | Material 3 switch | `UISwitch`, green or in the app's accent |
 | [Segmented controls](docs/components-and-navigation.md#segmented-controls) (**From 0.4.0**) | Material 3 single-choice segmented buttons | `UISegmentedControl` with labels that follow the text size |
 | [Typography](docs/components-and-navigation.md#typography) | Text styles from the app's `MaterialTheme` | UIKit Dynamic Type styles following text size and Bold Text |
 | [Action groups](docs/components-and-navigation.md#action-groups) | Actions side by side, or stacked when space is tight | Shared adaptive layout |

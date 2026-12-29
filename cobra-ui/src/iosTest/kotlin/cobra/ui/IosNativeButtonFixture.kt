@@ -36,7 +36,7 @@ internal enum class TestTextSize(val category: String) {
 
 /** Compose content in a real controller and window, with a text size the test chooses. */
 @OptIn(ExperimentalForeignApi::class)
-internal class ButtonWindow(private val window: UIWindow, private val root: UIView) {
+internal class ButtonWindow(val window: UIWindow, val root: UIView) {
     val buttons: List<UIButton> get() = root.withDescendants().filterIsInstance<UIButton>()
     val segmentedControls: List<UISegmentedControl> get() = root.withDescendants().filterIsInstance<UISegmentedControl>()
 
