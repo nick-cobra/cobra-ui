@@ -9,7 +9,6 @@ import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.requiredWidth
 import androidx.compose.foundation.layout.width
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -346,12 +345,5 @@ class NativeActionGroupAndroidTest {
         }
         assertFalse(layout.isLineEllipsized(layout.lineCount - 1), "$case: $label")
         assertEquals(label.length, layout.getLineEnd(layout.lineCount - 1), "$case: $label")
-    }
-}
-
-@Composable
-private fun Themed(fontScale: Float, content: @Composable () -> Unit) {
-    CompositionLocalProvider(LocalDensity provides Density(LocalDensity.current.density, fontScale)) {
-        MaterialTheme(content = content)
     }
 }

@@ -88,8 +88,8 @@ internal expect fun PlatformIconButton(
 )
 
 /**
- * The one action a mounted button gives its platform. It reads the current callback, and calls nothing
- * while the button refuses taps or after it has left the screen, however late the platform delivers it.
+ * The one action a mounted button or segmented control gives its platform. It reads the current callback, and calls
+ * nothing while the control refuses taps or after it has left the screen, however late the platform delivers it.
  */
 internal class NativeButtonAction {
     private var current: (() -> Unit)? = null
