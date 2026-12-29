@@ -153,7 +153,8 @@ final class PackagingSegmentedControlTests: XCTestCase {
         launch()
         let voiceOver = XCUIDevice.shared.voiceOverService
         try voiceOver.enable()
-        defer { try? voiceOver.disable() }
+        // A failure ends the test without its `defer`, and with VoiceOver on, no later test could scroll.
+        addTeardownBlock { try? voiceOver.disable() }
         settle()
         var spoken: [String] = []
         while spoken.last != "Native buttons", spoken.count < 120 {
