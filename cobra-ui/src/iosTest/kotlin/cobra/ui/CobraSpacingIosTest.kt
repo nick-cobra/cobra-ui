@@ -4,6 +4,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.runComposeUiTest
 import androidx.compose.ui.unit.dp
+import kotlinx.cinterop.BetaInteropApi
 import kotlinx.cinterop.ExperimentalForeignApi
 import kotlinx.cinterop.useContents
 import platform.CoreGraphics.CGRectMake
@@ -20,6 +21,7 @@ import platform.UIKit.UICollectionViewListCell
 import platform.UIKit.UIContentSizeCategoryAccessibilityExtraExtraExtraLarge
 import platform.UIKit.UIContentSizeCategoryLarge
 import platform.UIKit.UIListContentConfiguration
+import platform.UIKit.UIListContentView
 import platform.UIKit.UIWindow
 import platform.UIKit.indexPathForItem
 import platform.UIKit.layoutWithListConfiguration
@@ -37,8 +39,19 @@ private class ProbeListDataSource : NSObject(), UICollectionViewDataSourceProtoc
     override fun collectionView(
         collectionView: UICollectionView,
         cellForItemAtIndexPath: NSIndexPath,
-    ): UICollectionViewCell = collectionView.dequeueReusableCellWithReuseIdentifier("cell", forIndexPath = cellForItemAtIndexPath)
+    ): UICollectionViewCell {
+        val cell = collectionView.dequeueReusableCellWithReuseIdentifier(
+            "cell",
+            forIndexPath = cellForItemAtIndexPath,
+        ) as UICollectionViewListCell
+        val configuration = UIListContentConfiguration.cellConfiguration()
+        configuration.text = "Row"
+        cell.contentConfiguration = configuration
+        return cell
+    }
 }
+
+private data class MountedListMetrics(val sectionGap: Double, val listItemLeading: Double)
 
 @OptIn(ExperimentalForeignApi::class, ExperimentalTestApi::class)
 class CobraSpacingIosTest {
@@ -46,12 +59,10 @@ class CobraSpacingIosTest {
     fun sectionVerticalAndListItemHorizontalMatchUIKit() {
         var seen: CobraSpacing? = null
         composeWindow({ CobraTheme { seen = CobraTheme.spacing } }) {
-            val expectedSectionGap = measureMountedInsetGroupedSectionGap(window)
-            val expectedListItemLeading = UIListContentConfiguration.cellConfiguration()
-                .directionalLayoutMargins.useContents { leading }
+            val expected = measureMountedInsetGroupedList(window)
             val spacing = assertNotNull(seen)
-            assertEquals(expectedSectionGap, spacing.sectionVertical.value.toDouble(), 0.5, "sectionVertical")
-            assertEquals(expectedListItemLeading, spacing.listItemHorizontal.value.toDouble(), 0.5, "listItemHorizontal")
+            assertEquals(expected.sectionGap, spacing.sectionVertical.value.toDouble(), 0.5, "sectionVertical")
+            assertEquals(expected.listItemLeading, spacing.listItemHorizontal.value.toDouble(), 0.5, "listItemHorizontal")
         }
     }
 
@@ -121,7 +132,8 @@ class CobraSpacingIosTest {
         assertEquals(16.dp, spacing.listItemHorizontal)
     }
 
-    private fun measureMountedInsetGroupedSectionGap(window: UIWindow): Double {
+    @OptIn(BetaInteropApi::class)
+    private fun measureMountedInsetGroupedList(window: UIWindow): MountedListMetrics {
         val config = UICollectionLayoutListConfiguration(
             appearance = UICollectionLayoutListAppearance.UICollectionLayoutListAppearanceInsetGrouped,
         ).apply {
@@ -136,12 +148,21 @@ class CobraSpacingIosTest {
         window.addSubview(list)
         try {
             list.layoutIfNeeded()
-            val first = list.layoutAttributesForItemAtIndexPath(NSIndexPath.indexPathForItem(0, inSection = 0))!!
-            val second = list.layoutAttributesForItemAtIndexPath(NSIndexPath.indexPathForItem(0, inSection = 1))!!
-            val firstBottom = first.frame.useContents { origin.y + size.height }
-            val secondTop = second.frame.useContents { origin.y }
-            return secondTop - firstBottom
+            val firstPath = NSIndexPath.indexPathForItem(0, inSection = 0)
+            val secondPath = NSIndexPath.indexPathForItem(0, inSection = 1)
+            val firstCell = assertNotNull(list.cellForItemAtIndexPath(firstPath) as? UICollectionViewListCell)
+            val secondCell = assertNotNull(list.cellForItemAtIndexPath(secondPath) as? UICollectionViewListCell)
+            firstCell.layoutIfNeeded()
+            val firstBottom = firstCell.frame.useContents { origin.y + size.height }
+            val secondTop = secondCell.frame.useContents { origin.y }
+            val contentView = assertNotNull(firstCell.contentView as? UIListContentView)
+            val cellLeading = contentView.directionalLayoutMargins.useContents { leading }
+            return MountedListMetrics(
+                sectionGap = secondTop - firstBottom,
+                listItemLeading = cellLeading,
+            )
         } finally {
+            list.dataSource = null
             list.removeFromSuperview()
         }
     }

@@ -18,6 +18,7 @@ import platform.UIKit.UICollectionViewDataSourceProtocol
 import platform.UIKit.UICollectionViewListCell
 import platform.UIKit.UIContentSizeCategoryLarge
 import platform.UIKit.UIListContentConfiguration
+import platform.UIKit.UIListContentView
 import platform.UIKit.UIViewController
 import platform.UIKit.indexPathForItem
 import platform.UIKit.layoutWithListConfiguration
@@ -26,21 +27,28 @@ import platform.darwin.NSInteger
 import platform.darwin.NSObject
 
 @OptIn(ExperimentalForeignApi::class)
-private class SectionGapProbeDataSource : NSObject(), UICollectionViewDataSourceProtocol {
+private class ListMetricsProbeDataSource : NSObject(), UICollectionViewDataSourceProtocol {
     override fun numberOfSectionsInCollectionView(collectionView: UICollectionView): NSInteger = 2
     override fun collectionView(collectionView: UICollectionView, numberOfItemsInSection: NSInteger): NSInteger = 1
     override fun collectionView(
         collectionView: UICollectionView,
         cellForItemAtIndexPath: NSIndexPath,
-    ): UICollectionViewCell =
-        collectionView.dequeueReusableCellWithReuseIdentifier("cell", forIndexPath = cellForItemAtIndexPath)
+    ): UICollectionViewCell {
+        val cell = collectionView.dequeueReusableCellWithReuseIdentifier(
+            "cell",
+            forIndexPath = cellForItemAtIndexPath,
+        ) as UICollectionViewListCell
+        val configuration = UIListContentConfiguration.cellConfiguration()
+        configuration.text = "Row"
+        cell.contentConfiguration = configuration
+        return cell
+    }
 }
 
-@OptIn(ExperimentalForeignApi::class)
-private val IosSectionVertical: Dp by lazy { measureIosSectionVertical() }
+private data class IosListMetrics(val sectionVertical: Dp, val listItemHorizontal: Dp)
 
 @OptIn(ExperimentalForeignApi::class)
-private val IosListItemHorizontal: Dp by lazy { measureIosListItemHorizontal() }
+private val CachedIosListMetrics: IosListMetrics by lazy { measureIosListMetrics() }
 
 @OptIn(ExperimentalForeignApi::class)
 internal fun UIViewController.leadingSystemMinimumMargin(): Dp {
@@ -51,18 +59,12 @@ internal fun UIViewController.leadingSystemMinimumMargin(): Dp {
 @OptIn(ExperimentalForeignApi::class)
 internal fun resolveIosSpacing(screenHorizontal: Dp): CobraSpacing = CobraSpacing(
     screenHorizontal = screenHorizontal,
-    sectionVertical = IosSectionVertical,
-    listItemHorizontal = IosListItemHorizontal,
+    sectionVertical = CachedIosListMetrics.sectionVertical,
+    listItemHorizontal = CachedIosListMetrics.listItemHorizontal,
 )
 
-@OptIn(ExperimentalForeignApi::class)
-private fun measureIosListItemHorizontal(): Dp {
-    val leading = UIListContentConfiguration.cellConfiguration().directionalLayoutMargins.useContents { leading }
-    return if (leading > 0.0) leading.toFloat().dp else DefaultCobraSpacing.listItemHorizontal
-}
-
 @OptIn(ExperimentalForeignApi::class, BetaInteropApi::class)
-private fun measureIosSectionVertical(): Dp {
+private fun measureIosListMetrics(): IosListMetrics {
     val config = UICollectionLayoutListConfiguration(
         appearance = UICollectionLayoutListAppearance.UICollectionLayoutListAppearanceInsetGrouped,
     ).apply {
@@ -71,19 +73,28 @@ private fun measureIosSectionVertical(): Dp {
     }
     val layout = UICollectionViewCompositionalLayout.layoutWithListConfiguration(config)
     val list = UICollectionView(frame = CGRectMake(0.0, 0.0, 390.0, 400.0), collectionViewLayout = layout)
-    // Pin the default text size so Dynamic Type cannot alter the measured section gap.
+    // Pin the default text size so Dynamic Type cannot alter the measured metrics.
     list.traitOverrides.setPreferredContentSizeCategory(UIContentSizeCategoryLarge!!)
-    val dataSource = SectionGapProbeDataSource()
+    val dataSource = ListMetricsProbeDataSource()
     list.registerClass(UICollectionViewListCell.`class`(), forCellWithReuseIdentifier = "cell")
     list.dataSource = dataSource
     list.layoutIfNeeded()
-    val first = list.layoutAttributesForItemAtIndexPath(NSIndexPath.indexPathForItem(0, inSection = 0))
-    val second = list.layoutAttributesForItemAtIndexPath(NSIndexPath.indexPathForItem(0, inSection = 1))
-    val gap = if (first != null && second != null) {
-        second.frame.useContents { origin.y } - first.frame.useContents { origin.y + size.height }
+    val firstPath = NSIndexPath.indexPathForItem(0, inSection = 0)
+    val secondPath = NSIndexPath.indexPathForItem(0, inSection = 1)
+    val firstCell = list.cellForItemAtIndexPath(firstPath) as? UICollectionViewListCell
+    val secondCell = list.cellForItemAtIndexPath(secondPath) as? UICollectionViewListCell
+    firstCell?.layoutIfNeeded()
+    val gap = if (firstCell != null && secondCell != null) {
+        secondCell.frame.useContents { origin.y } - firstCell.frame.useContents { origin.y + size.height }
     } else {
         0.0
     }
+    val leading = (firstCell?.contentView as? UIListContentView)
+        ?.directionalLayoutMargins?.useContents { leading }
+        ?: UIListContentConfiguration.cellConfiguration().directionalLayoutMargins.useContents { leading }
     list.dataSource = null
-    return if (gap > 0.0) gap.toFloat().dp else DefaultCobraSpacing.sectionVertical
+    return IosListMetrics(
+        sectionVertical = if (gap > 0.0) gap.toFloat().dp else DefaultCobraSpacing.sectionVertical,
+        listItemHorizontal = if (leading > 0.0) leading.toFloat().dp else DefaultCobraSpacing.listItemHorizontal,
+    )
 }

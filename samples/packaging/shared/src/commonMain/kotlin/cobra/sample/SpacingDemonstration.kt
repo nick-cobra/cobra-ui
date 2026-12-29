@@ -35,17 +35,14 @@ internal fun SpacingDemonstration() {
             Text(
                 "Screen horizontal: ${formatDp(spacing.screenHorizontal)}",
                 style = typography.secondary,
-                color = colors.secondaryLabel,
             )
             Text(
                 "Section vertical: ${formatDp(spacing.sectionVertical)}",
                 style = typography.secondary,
-                color = colors.secondaryLabel,
             )
             Text(
                 "List item horizontal: ${formatDp(spacing.listItemHorizontal)}",
                 style = typography.secondary,
-                color = colors.secondaryLabel,
             )
             val pageShape = RoundedCornerShape(16.dp)
             Column(
