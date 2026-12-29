@@ -977,6 +977,58 @@ confirmation after settlement. Real UIKit interactive tests require an active
 `UIWindowScene` and therefore live in the hosted consumer test target; hostless
 Swift-package tests cover nonanimated mechanics and callback/identity lifetimes.
 
+### Search on iOS
+
+Cobra UI has no shared search control. On iOS, attach a native `UISearchController`
+to the `navigationItem` of a page controller that your app makes in Swift around a
+Compose controller, as `PackagingScene.swift` does for its pages:
+
+```swift
+final class SearchablePageController: UIViewController, UISearchResultsUpdating, UISearchBarDelegate {
+    private let content: UIViewController
+    private let onQueryChange: (String) -> Void
+    private let search = UISearchController(searchResultsController: nil)
+
+    init(title: String, content: UIViewController, onQueryChange: @escaping (String) -> Void) {
+        self.content = content
+        self.onQueryChange = onQueryChange
+        super.init(nibName: nil, bundle: nil)
+        self.title = title
+        search.obscuresBackgroundDuringPresentation = false
+        search.searchResultsUpdater = self
+        search.searchBar.delegate = self
+        navigationItem.searchController = search
+        navigationItem.hidesSearchBarWhenScrolling = false
+        definesPresentationContext = true
+    }
+
+    required init?(coder: NSCoder) { return nil }
+
+    override func viewDidLoad() {
+        super.viewDidLoad()
+        addChild(content)
+        content.view.frame = view.bounds
+        content.view.autoresizingMask = [.flexibleWidth, .flexibleHeight]
+        view.addSubview(content.view)
+        content.didMove(toParent: self)
+    }
+
+    func updateSearchResults(for searchController: UISearchController) {
+        onQueryChange(searchController.searchBar.text ?? "")
+    }
+
+    func searchBarCancelButtonClicked(_ searchBar: UISearchBar) {
+        onQueryChange("")
+    }
+}
+
+let root = SearchablePageController(title: "Tasks", content: taskListController) { [tasks] in tasks.searchQuery = $0 }
+```
+
+- **Ownership:** Swift owns the `UISearchController` and its search field, the app's shared Kotlin state owns the query (`tasks.searchQuery`) and filters the items, and Compose draws the filtered results.
+- **Limit:** a page created inside `CobraTabStacks` does not expose its `navigationItem` to the app, so this pattern applies only to pages your app builds directly in Swift (for example with `CobraNavigationHost` and `CobraTabHost`), not to `CobraTabStacks` pages.
+- **Android:** use Material's search bar (`SearchBar`) in Compose.
+
 ### A list beside its detail
 
 Available **from 0.4.0** on Android; the current release has it for iOS. `CobraListDetailHost` shows a list beside the detail of its
