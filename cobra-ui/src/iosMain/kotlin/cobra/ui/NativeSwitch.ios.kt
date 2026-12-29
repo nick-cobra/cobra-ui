@@ -65,14 +65,15 @@ internal actual fun PlatformSwitch(
     // UIKit's switch does not follow the tint of its page, so without an accent of the app's own it stays green.
     val accent = LocalCobraThemeSource.current?.arguments?.accent
     val interactive = onCheckedChange != null
+    val host = remember { IosNativeSwitchHost() }
+    // Read here, so that each change by the person ends in an update that puts the app's value back.
+    host.changes
+    SideEffect { host.update(checked, onCheckedChange, enabled, contentDescription.takeIf { interactive }, accent) }
+    DisposableEffect(host) {
+        onDispose(host::dispose)
+    }
+    // Compose reads the interop properties once, so a new container takes the same switch.
     key(interactive) {
-        val host = remember { IosNativeSwitchHost() }
-        // Read here, so that each change by the person ends in an update that puts the app's value back.
-        host.changes
-        SideEffect { host.update(checked, onCheckedChange, enabled, contentDescription.takeIf { interactive }, accent) }
-        DisposableEffect(host) {
-            onDispose(host::dispose)
-        }
         Layout(
             content = {
                 UIKitView(factory = { host.view }, properties = if (interactive) SwitchInterop else DisplayOnlyInterop)

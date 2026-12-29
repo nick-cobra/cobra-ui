@@ -13,6 +13,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.lightColorScheme
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -20,6 +21,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toPixelMap
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.SemanticsActions
@@ -41,6 +43,7 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.runComposeUiTest
 import androidx.compose.ui.test.swipe
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -74,6 +77,26 @@ class NativeSwitchAndroidTest {
         wifi().performTouchInput { swipe(Offset(width * 0.75f, centerY), Offset(width * 0.25f, centerY)) }
         wifi().assertIsOff()
         assertEquals(listOf(true, false), calls)
+    }
+
+    @Test
+    fun aDragThatEndsOutsideTheSwitchReportsTheSideItWentTo() {
+        for (direction in LayoutDirection.entries) runComposeUiTest {
+            var checked by mutableStateOf(false)
+            val calls = mutableListOf<Boolean>()
+            setContent {
+                CompositionLocalProvider(LocalLayoutDirection provides direction) {
+                    Box(Modifier.padding(200.dp)) {
+                        NativeSwitch(checked, { checked = it; calls += it }, contentDescription = "Wi-Fi")
+                    }
+                }
+            }
+            val on = if (direction == LayoutDirection.Ltr) 1 else -1
+            for (side in listOf(on, on, -on, -on)) {
+                wifi().performTouchInput { swipe(center, center + Offset(side * width * 2f, 0f)) }
+            }
+            assertEquals(listOf(true, false), calls, "$direction")
+        }
     }
 
     @Test

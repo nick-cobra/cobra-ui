@@ -146,6 +146,26 @@ class NativeSwitchHostTest {
     }
 
     @Test
+    fun theSameSwitchStaysWhenTheCallbackComesAndGoes() {
+        val calls = mutableListOf<Boolean>()
+        var callback by mutableStateOf<((Boolean) -> Unit)?>({ calls += it })
+        buttonWindow({ NativeSwitch(false, callback, contentDescription = "Wi-Fi") }) {
+            val first = switch
+            callback = null
+            settle()
+            assertEquals(first, switch)
+            assertNull(switch.accessibilityLabel)
+            callback = { calls += it }
+            settle()
+            assertEquals(first, switch)
+            assertEquals("Wi-Fi", switch.accessibilityLabel)
+            switch.setOn(true, animated = false)
+            switch.sendActionsForControlEvents(UIControlEventValueChanged)
+            assertEquals(listOf(true), calls)
+        }
+    }
+
+    @Test
     fun aParentGetsTheSizeTheSwitchHas() {
         var free = IntSize.Zero
         var asked = IntSize.Zero
