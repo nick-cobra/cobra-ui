@@ -11,11 +11,10 @@ import kotlin.test.assertTrue
 class CobraToolbarTest {
     @Test
     fun actionRefusesBlankLabel() {
-        assertFailsWith<IllegalArgumentException> {
-            CobraToolbarAction(id = "save", label = "", onClick = {})
-        }
-        assertFailsWith<IllegalArgumentException> {
-            CobraToolbarAction(id = "save", label = "   \t\n ", onClick = {})
+        for (blank in listOf("", "   \t\n ", "\u001C\u001D\u001E\u001F", "\u00A0", "\u2007", "\u202F")) {
+            assertFailsWith<IllegalArgumentException> {
+                CobraToolbarAction(id = "save", label = blank, onClick = {})
+            }
         }
     }
 

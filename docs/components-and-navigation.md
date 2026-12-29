@@ -1065,7 +1065,6 @@ A page written in SwiftUI or UIKit can be a `CobraStackPage` without Kotlin.
 ```kotlin
 var note by mutableStateOf("")
 var saving by mutableStateOf(false)
-var asks by mutableStateOf(false)
 lateinit var toolbar: CobraToolbar
 
 fun syncToolbar() {
@@ -1084,7 +1083,7 @@ fun syncToolbar() {
     )
 }
 
-toolbar = CobraToolbar(title = recipe)
+toolbar = CobraToolbar(title = "Apple cake")
 syncToolbar() // Starts disabled while note is empty.
 
 CobraPage(
@@ -1100,8 +1099,6 @@ CobraPage(
             enabled = !saving,
         )
     },
-    mayClose = { note.isEmpty() && !saving },
-    askToClose = { asks = true },
 )
 ```
 

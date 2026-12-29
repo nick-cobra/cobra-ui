@@ -62,7 +62,7 @@ public struct CobraStackPage {
         toolbar: Toolbar, controller: UIViewController,
         mayClose: @escaping () -> Bool = { true }, askToClose: @escaping () -> Void = {}
     ) {
-        self.title = toolbar.title
+        self.title = ""
         self.toolbar = ToolbarBinding(toolbar)
         self.controller = controller
         self.mayClose = mayClose
@@ -149,6 +149,7 @@ final class TabPageStack {
     private let identity: CobraNavigationHostIdentity
     private let permit = CobraSystemPopPermit()
     private var hasFirstPage = false
+    private var isRetired = false
     private let livePages = NSHashTable<StackPageController>.weakObjects()
     private var refusedSwipe: (page: CobraNavigationEntryAddress, token: String, ask: () -> Void)?
     private lazy var gates = CobraSystemBackGateRegistry(
@@ -172,7 +173,9 @@ final class TabPageStack {
     }
 
     func retire() {
+        isRetired = true
         refusedSwipe = nil
+        for page in controller.viewControllers.compactMap({ $0 as? StackPageController }) { page.retire() }
         for page in livePages.allObjects { page.retire() }
         livePages.removeAllObjects()
         gates.retire()
@@ -190,8 +193,21 @@ final class TabPageStack {
             close: { [weak self] in self?.close(entry, at: address) }
         ))
         let bridge = entry.parentID == nil ? nil : makeBridge(for: page, entry: entry, at: address)
-        let pageController = StackPageController(page: page, bridge: bridge)
+        let pageController = StackPageController(
+            page: page,
+            bridge: bridge,
+            isStackActive: { [weak self] in self?.isRetired == false }
+        )
+        guard !isRetired else {
+            pageController.retire()
+            return pageController
+        }
         livePages.add(pageController)
+        pageController.attachToolbar()
+        if isRetired {
+            pageController.retire()
+            livePages.remove(pageController)
+        }
         return pageController
     }
 
@@ -248,16 +264,18 @@ private final class StackPageController: UIViewController {
     private let bridge: CobraSystemBackBridgeController?
     private let toolbar: StackPageToolbar?
 
-    init(page: CobraStackPage, bridge: CobraSystemBackBridgeController?) {
+    init(page: CobraStackPage, bridge: CobraSystemBackBridgeController?, isStackActive: @escaping () -> Bool) {
         content = page.controller
         self.bridge = bridge
-        toolbar = page.toolbar.map(StackPageToolbar.init(binding:))
+        toolbar = page.toolbar.map { StackPageToolbar(binding: $0, isStackActive: isStackActive) }
         super.init(nibName: nil, bundle: nil)
-        if let toolbar {
-            toolbar.attach(to: self)
-        } else {
+        if toolbar == nil {
             title = page.title
         }
+    }
+
+    func attachToolbar() {
+        toolbar?.attach(to: self)
     }
 
     required init?(coder: NSCoder) { return nil }
@@ -290,6 +308,7 @@ private final class StackPageController: UIViewController {
 }
 
 struct ToolbarActionSnapshot {
+    let source: AnyObject?
     let key: [UInt16]
     let label: String
     let systemImage: String?
@@ -297,6 +316,18 @@ struct ToolbarActionSnapshot {
     let busy: Bool
     let busyLabel: String?
     let onClick: () -> Void
+
+    func matchesApplied(_ other: ToolbarActionSnapshot) -> Bool {
+        if let lhs = source, let rhs = other.source, lhs !== rhs {
+            return false
+        }
+        return key == other.key
+            && label == other.label
+            && systemImage == other.systemImage
+            && enabled == other.enabled
+            && busy == other.busy
+            && busyLabel == other.busyLabel
+    }
 }
 
 final class ToolbarBinding {
@@ -309,6 +340,7 @@ final class ToolbarBinding {
         readActions = {
             toolbar.actions.map {
                 ToolbarActionSnapshot(
+                    source: type(of: $0) is AnyClass ? ($0 as AnyObject) : nil,
                     key: Array($0.id.utf16),
                     label: $0.label,
                     systemImage: $0.systemImage,
@@ -325,6 +357,24 @@ final class ToolbarBinding {
 
 @MainActor
 private final class StackPageToolbar {
+    private final class NotificationCounter: @unchecked Sendable {
+        private let lock = NSLock()
+        private var count: UInt64 = 0
+
+        func increment() {
+            lock.lock()
+            count &+= 1
+            lock.unlock()
+        }
+
+        func read() -> UInt64 {
+            lock.lock()
+            let current = count
+            lock.unlock()
+            return current
+        }
+    }
+
     @MainActor
     private final class ActionSlot {
         let key: [UInt16]
@@ -357,15 +407,19 @@ private final class StackPageToolbar {
 
     private weak var host: UIViewController?
     private var binding: ToolbarBinding?
+    private let isStackActive: () -> Bool
     private var stopObserving: (() -> Void)?
     private var isClosed = false
     private var isApplying = false
     private var needsApplyAgain = false
+    private let notificationCounter = NotificationCounter()
+    private var appliedNotificationCount: UInt64 = 0
     private var slots: [[UInt16]: ActionSlot] = [:]
     private var appliedActions: [[UInt16]: ToolbarActionSnapshot] = [:]
 
-    init(binding: ToolbarBinding) {
+    init(binding: ToolbarBinding, isStackActive: @escaping () -> Bool) {
         self.binding = binding
+        self.isStackActive = isStackActive
     }
 
     deinit {
@@ -375,7 +429,9 @@ private final class StackPageToolbar {
     func attach(to controller: UIViewController) {
         guard !isClosed else { return }
         host = controller
+        let counter = notificationCounter
         let stop = binding?.observe { [weak self] in
+            counter.increment()
             if Thread.isMainThread {
                 MainActor.assumeIsolated { self?.apply() }
             } else {
@@ -404,7 +460,7 @@ private final class StackPageToolbar {
     }
 
     private func apply() {
-        guard !isClosed, let host, let binding else { return }
+        guard !isClosed, isStackActive(), let host, let binding else { return }
         if isApplying {
             needsApplyAgain = true
             return
@@ -412,18 +468,33 @@ private final class StackPageToolbar {
         isApplying = true
         defer {
             isApplying = false
-            if needsApplyAgain && !isClosed {
+            if needsApplyAgain && !isClosed && isStackActive() {
                 needsApplyAgain = false
                 apply()
             }
         }
+        // Only lifecycle closure stops bar updates; a covered or hidden-tab page still updates
+        // its own navigationItem so its bar is current when it returns to view.
+        let countBeforeRead = notificationCounter.read()
         let nextTitle = binding.readTitle()
+        guard !isClosed, isStackActive() else { return }
+        let actions = binding.readActions()
+        guard !isClosed, isStackActive() else { return }
+        if notificationCounter.read() != countBeforeRead {
+            needsApplyAgain = true
+        }
         if host.title != nextTitle {
             host.title = nextTitle
         }
-        let actions = binding.readActions()
-        guard Self.isValidActionList(actions) else { return }
+        guard Self.isValidActionList(actions) else {
+            appliedNotificationCount = countBeforeRead
+            return
+        }
+        // Keep previous snapshots alive until after all bar writes finish so an action's deinit
+        // retiring the stack cannot run mid-apply and be overwritten by this call.
+        let retainedPrevious = appliedActions
         appliedActions = Dictionary(uniqueKeysWithValues: actions.map { ($0.key, $0) })
+        appliedNotificationCount = countBeforeRead
         let keptKeys = Set(actions.map(\.key))
         for removedKey in slots.keys where !keptKeys.contains(removedKey) {
             slots.removeValue(forKey: removedKey)?.spinner.stopAnimating()
@@ -443,13 +514,14 @@ private final class StackPageToolbar {
         if current.count != barItems.count || zip(current, barItems).contains(where: { $0 !== $1 }) {
             host.navigationItem.rightBarButtonItems = barItems.isEmpty ? nil : barItems
         }
+        withExtendedLifetime(retainedPrevious) {}
     }
 
     private static func isValidActionList(_ actions: [ToolbarActionSnapshot]) -> Bool {
         var seen: Set<[UInt16]> = []
         seen.reserveCapacity(actions.count)
         for action in actions {
-            if action.label.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+            if isBlankLabel(action.label) {
                 return false
             }
             if !seen.insert(action.key).inserted {
@@ -457,6 +529,24 @@ private final class StackPageToolbar {
             }
         }
         return true
+    }
+
+    private static func isBlankLabel(_ label: String) -> Bool {
+        // Matches Kotlin's Char.isWhitespace() / String.isBlank(): Unicode space/line/paragraph separators
+        // plus ASCII control whitespace U+0009..U+000D and U+001C..U+001F.
+        label.unicodeScalars.allSatisfy { scalar in
+            switch scalar.value {
+            case 0x0009...0x000D, 0x001C...0x001F:
+                return true
+            default:
+                switch scalar.properties.generalCategory {
+                case .spaceSeparator, .lineSeparator, .paragraphSeparator:
+                    return true
+                default:
+                    return false
+                }
+            }
+        }
     }
 
     private func isVisible(_ host: UIViewController) -> Bool {
@@ -492,16 +582,26 @@ private final class StackPageToolbar {
 
     private func makeSlot(key: [UInt16]) -> ActionSlot {
         ActionSlot(key: key) { [weak self] slot in
-            guard let self, !self.isClosed, self.slots[slot.key] === slot, let binding = self.binding,
+            guard let self, !self.isClosed, self.isStackActive(), !self.isApplying, self.slots[slot.key] === slot,
+                  let applied = self.appliedActions[slot.key], applied.enabled && !applied.busy,
+                  let binding = self.binding,
                   let host = self.host, self.isVisible(host) else { return }
+            let expectedCount = self.appliedNotificationCount
+            guard self.notificationCounter.read() == expectedCount else { return }
             let liveActions = binding.readActions()
+            guard !self.isClosed, self.isStackActive(), !self.isApplying,
+                  self.slots[slot.key] === slot,
+                  let liveHost = self.host, liveHost === host, self.isVisible(liveHost) else { return }
             let action: ToolbarActionSnapshot?
             if Self.isValidActionList(liveActions) {
-                action = liveActions.first(where: { $0.key == slot.key })
+                guard let live = liveActions.first(where: { $0.key == slot.key }),
+                      live.matchesApplied(applied) else { return }
+                action = applied
             } else {
-                action = self.appliedActions[slot.key]
+                action = applied
             }
-            guard let action, action.enabled && !action.busy else { return }
+            guard let action, action.enabled && !action.busy,
+                  self.notificationCounter.read() == expectedCount else { return }
             action.onClick()
         }
     }

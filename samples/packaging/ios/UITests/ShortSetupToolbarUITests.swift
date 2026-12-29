@@ -15,8 +15,11 @@ final class ShortSetupToolbarUITests: XCTestCase {
     func testTheBarShowsTheButtonsOfTheVisiblePageAfterEveryMove() {
         launchApp(observePop: true)
 
-        // Initial root page: Recipes has "Add", not "Save".
+        // Initial root page: Recipes has "Add" (SF Symbol, single accessibility element), not "Save".
         assertShown(app.navigationBars.buttons["Add"], "root Recipes bar button")
+        let navAddMatches = app.navigationBars.descendants(matching: .any).matching(NSPredicate(format: "label == %@", "Add"))
+        XCTAssertEqual(navAddMatches.count, 1, "symbol action Add must expose exactly one accessibility element")
+        XCTAssertTrue(navAddMatches.firstMatch.isEnabled)
         XCTAssertFalse(app.navigationBars.buttons["Save"].exists)
 
         // 1. Opening a second page shows Save (disabled, single accessibility element), not Add.
@@ -64,6 +67,9 @@ final class ShortSetupToolbarUITests: XCTestCase {
         tab("Settings").tap()
         assertShown(app.navigationBars["Settings"])
         assertShown(app.navigationBars.buttons["About"], "Settings tab button")
+        let navAboutMatches = app.navigationBars.descendants(matching: .any).matching(NSPredicate(format: "label == %@", "About"))
+        XCTAssertEqual(navAboutMatches.count, 1, "symbol action About must expose exactly one accessibility element")
+        XCTAssertTrue(navAboutMatches.firstMatch.isEnabled)
         XCTAssertFalse(app.navigationBars.buttons["Save"].exists)
         XCTAssertFalse(app.navigationBars.buttons["Add"].exists)
 
@@ -72,7 +78,8 @@ final class ShortSetupToolbarUITests: XCTestCase {
         XCTAssertTrue(saveButton.waitForExistence(timeout: 5) && saveButton.isEnabled, "Save returns with tab")
         XCTAssertFalse(app.navigationBars.buttons["About"].exists)
 
-        // Tap Save -> enters busy state (sole spinner accessibility element with label Save, value Saving, not enabled), then finish saving.
+        // Tap Save -> enters busy state (sole accessibility element with label Save, value Saving, disabled),
+        // cancel saving -> restores idle enabled state (still single accessibility element with empty value), then save and finish.
         saveButton.tap()
         let busySaveMatches = app.navigationBars.descendants(matching: .any).matching(NSPredicate(format: "label == %@", "Save"))
         XCTAssertTrue(
@@ -82,6 +89,24 @@ final class ShortSetupToolbarUITests: XCTestCase {
                     && !busySaveMatches.firstMatch.isEnabled
             },
             "Save should expose exactly one busy accessibility element with value Saving and disabled state\n\(app.debugDescription)"
+        )
+        assertShown(app.buttons["Cancel saving"])
+        app.buttons["Cancel saving"].tap()
+        XCTAssertTrue(
+            waitUntil {
+                busySaveMatches.count == 1
+                    && busySaveMatches.firstMatch.isEnabled
+                    && ((busySaveMatches.firstMatch.value as? String) ?? "").isEmpty
+            },
+            "Restored idle Save should expose exactly one enabled accessibility element with no busy value\n\(app.debugDescription)"
+        )
+        saveButton.tap()
+        XCTAssertTrue(
+            waitUntil {
+                busySaveMatches.count == 1
+                    && (busySaveMatches.firstMatch.value as? String) == "Saving"
+                    && !busySaveMatches.firstMatch.isEnabled
+            }
         )
         assertShown(app.buttons["Finish saving"])
         app.buttons["Finish saving"].tap()

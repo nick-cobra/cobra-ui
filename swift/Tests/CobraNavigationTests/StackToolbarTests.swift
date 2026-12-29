@@ -31,6 +31,7 @@ final class StackToolbarTests: XCTestCase {
         let busy: Bool
         let busyLabel: String?
         let onClick: () -> Void
+        var onDeinit: (() -> Void)?
 
         init(
             id: String,
@@ -39,7 +40,8 @@ final class StackToolbarTests: XCTestCase {
             enabled: Bool = true,
             busy: Bool = false,
             busyLabel: String? = nil,
-            onClick: @escaping () -> Void = {}
+            onClick: @escaping () -> Void = {},
+            onDeinit: (() -> Void)? = nil
         ) {
             self.id = id
             self.label = label
@@ -48,6 +50,11 @@ final class StackToolbarTests: XCTestCase {
             self.busy = busy
             self.busyLabel = busyLabel
             self.onClick = onClick
+            self.onDeinit = onDeinit
+        }
+
+        deinit {
+            onDeinit?()
         }
     }
 
@@ -67,17 +74,31 @@ final class StackToolbarTests: XCTestCase {
                 }
             }
         }
+        private var storedActions: [StubAction]
         var actions: [StubAction] {
-            didSet { notify() }
+            get {
+                let captured = storedActions
+                let hook = onReadActions
+                onReadActions = nil
+                hook?()
+                return onReadActionsReturnsCaptured ? captured : storedActions
+            }
+            set {
+                storedActions = newValue
+                notify()
+            }
         }
         var onObserve: (() -> Void)?
+        var onUnsubscribe: (() -> Void)?
         var onReadTitle: (() -> Void)?
+        var onReadActions: (() -> Void)?
+        var onReadActionsReturnsCaptured = false
         private var observers: [(UUID, () -> Void)] = []
         var observerCount: Int { observers.count }
 
         init(title: String, actions: [StubAction] = []) {
             self.storedTitle = title
-            self.actions = actions
+            self.storedActions = actions
         }
 
         func observe(onChange: @escaping () -> Void) -> () -> Void {
@@ -88,6 +109,9 @@ final class StackToolbarTests: XCTestCase {
             hook?()
             return { [weak self] in
                 self?.observers.removeAll { $0.0 == token }
+                let unsub = self?.onUnsubscribe
+                self?.onUnsubscribe = nil
+                unsub?()
             }
         }
 
@@ -233,19 +257,42 @@ final class StackToolbarTests: XCTestCase {
         XCTAssertEqual(hostA.navigationItem.rightBarButtonItems?.map(\.title), ["Publish"])
         stackA.retire()
 
-        // Case 2: mutation triggered during the initial title read while observer is already registered.
+        // Case 2: mutation triggered during the initial title read inside apply(), after observer registration.
+        var titleReads = 0
         let readMutating = StubToolbar(title: "Stale", actions: [StubAction(id: "save", label: "Save")])
         readMutating.onReadTitle = {
+            titleReads += 1
             readMutating.title = "Fresh during read"
             readMutating.actions = [StubAction(id: "done", label: "Done")]
         }
         let stackB = TabPageStack(tab: "b") { _, _ in
-            CobraStackPage(toolbar: readMutating, controller: UIViewController())
+            let page = CobraStackPage(toolbar: readMutating, controller: UIViewController())
+            XCTAssertEqual(titleReads, 0, "CobraStackPage.init must not read title before observer attachment")
+            return page
         }
         let hostB = try XCTUnwrap(stackB.controller.topViewController)
+        XCTAssertEqual(titleReads, 1)
         XCTAssertEqual(hostB.title, "Fresh during read")
         XCTAssertEqual(hostB.navigationItem.rightBarButtonItems?.map(\.title), ["Done"])
         stackB.retire()
+
+        // Case 3: retiring the stack from observe() during attachment of a pushed page unsubscribes cleanly.
+        var pushRetireStack: TabPageStack?
+        var rootMove: CobraTabStacks.Stack?
+        let pushedToolbar = StubToolbar(title: "Pushed", actions: [StubAction(id: "save", label: "Save")])
+        pushedToolbar.onObserve = { pushRetireStack?.retire() }
+        let stackC = TabPageStack(tab: "c") { destination, moves in
+            if destination == "c" {
+                rootMove = moves
+                return CobraStackPage(title: "Root", controller: UIViewController())
+            }
+            return CobraStackPage(toolbar: pushedToolbar, controller: UIViewController())
+        }
+        pushRetireStack = stackC
+        mount(stackC.controller)
+        rootMove?.open("child")
+        XCTAssertEqual(pushedToolbar.observerCount, 0, "observer must be cleaned up if stack retires during attachment")
+        stackC.retire()
     }
 
     func testSwiftConformerDuplicateActionIDsAreRejectedAndKeepLastValidItems() throws {
@@ -288,9 +335,281 @@ final class StackToolbarTests: XCTestCase {
         XCTAssertTrue(afterDuplicate[1] === shareItem)
         XCTAssertEqual(saveItem.title, "Save")
         UIControl().sendAction(try XCTUnwrap(saveItem.primaryAction))
-        XCTAssertEqual(validTaps, 2, "kept valid button still invokes last valid callback")
+        XCTAssertEqual(validTaps, 2, "kept valid button still invokes last valid callback after duplicate-ID rejection")
         XCTAssertEqual(invalidTaps, 0, "rejected duplicate callbacks must never run")
+
+        // Mutate to blank labels (matching Kotlin Char.isWhitespace() including U+001C..U+001F and space separators): rejected.
+        for blank in ["", "   \t\n ", "\u{001C}\u{001D}\u{001E}\u{001F}", "\u{00A0}", "\u{2007}", "\u{202F}"] {
+            toolbar.actions = [
+                StubAction(id: "save", label: blank, onClick: { invalidTaps += 1 }),
+            ]
+            let afterBlank = try XCTUnwrap(host.navigationItem.rightBarButtonItems)
+            XCTAssertEqual(afterBlank.count, 2)
+            XCTAssertTrue(afterBlank[0] === saveItem)
+            XCTAssertTrue(afterBlank[1] === shareItem)
+            XCTAssertEqual(saveItem.title, "Save")
+        }
+        UIControl().sendAction(try XCTUnwrap(saveItem.primaryAction))
+        XCTAssertEqual(validTaps, 3, "kept valid button still invokes last valid callback after blank-label rejection")
+        XCTAssertEqual(invalidTaps, 0, "rejected blank-label callbacks must never run")
         stack.retire()
+    }
+
+    func testRetiringInsideConformerGetterDoesNotRepopulateBar() throws {
+        var retiringTaps = 0
+        let toolbar = StubToolbar(
+            title: "Original",
+            actions: [StubAction(id: "save", label: "Save", onClick: { retiringTaps += 1 })]
+        )
+        let stack = TabPageStack(tab: "home") { _, _ in
+            CobraStackPage(toolbar: toolbar, controller: UIViewController())
+        }
+        mount(stack.controller)
+        let host = try XCTUnwrap(stack.controller.topViewController)
+        let originalItem = try XCTUnwrap(host.navigationItem.rightBarButtonItems?.first)
+
+        // When the next update reads actions, synchronously retire the stack.
+        toolbar.onReadActions = { stack.retire() }
+        toolbar.title = "Should not apply"
+        XCTAssertEqual(host.title, "Original", "title must not be written after getter retires the stack")
+        XCTAssertTrue(host.navigationItem.rightBarButtonItems?.first === originalItem)
+        XCTAssertEqual(toolbar.observerCount, 0)
+        UIControl().sendAction(try XCTUnwrap(originalItem.primaryAction))
+        XCTAssertEqual(retiringTaps, 0, "retired action must not run")
+    }
+
+    func testRetiringInsideConformerGetterDuringTapDoesNotInvokeAction() throws {
+        var retiringTaps = 0
+        let toolbar = StubToolbar(
+            title: "Active",
+            actions: [StubAction(id: "save", label: "Save", onClick: { retiringTaps += 1 })]
+        )
+        let stack = TabPageStack(tab: "home") { _, _ in
+            CobraStackPage(toolbar: toolbar, controller: UIViewController())
+        }
+        mount(stack.controller)
+        let host = try XCTUnwrap(stack.controller.topViewController)
+        let action = try XCTUnwrap(host.navigationItem.rightBarButtonItems?.first?.primaryAction)
+
+        toolbar.onReadActions = { stack.retire() }
+        UIControl().sendAction(action)
+        XCTAssertEqual(retiringTaps, 0, "action must not run if getter retires the stack mid-tap")
+    }
+
+    func testSameIDUpdateInsideConformerGetterDuringTapDoesNotInvokeEitherCallback() throws {
+        for replacementEnabled in [false, true] {
+            var staleTaps = 0
+            var replacementTaps = 0
+            let toolbar = StubToolbar(
+                title: "Active",
+                actions: [StubAction(id: "save", label: "Save", enabled: true, busy: false, onClick: { staleTaps += 1 })]
+            )
+            let stack = TabPageStack(tab: "home") { _, _ in
+                CobraStackPage(toolbar: toolbar, controller: UIViewController())
+            }
+            mount(stack.controller)
+            let host = try XCTUnwrap(stack.controller.topViewController)
+            let action = try XCTUnwrap(host.navigationItem.rightBarButtonItems?.first?.primaryAction)
+
+            // Getter captures the old array, synchronously publishes a replacement with the same ID
+            // (either disabled/busy or still enabled/idle), then returns the captured array:
+            // the in-flight tap must invoke neither the stale nor the replacement callback.
+            toolbar.onReadActionsReturnsCaptured = true
+            toolbar.onReadActions = {
+                toolbar.actions = [
+                    StubAction(
+                        id: "save",
+                        label: "Save",
+                        enabled: replacementEnabled,
+                        busy: !replacementEnabled,
+                        busyLabel: replacementEnabled ? nil : "Saving",
+                        onClick: { replacementTaps += 1 }
+                    ),
+                ]
+            }
+            UIControl().sendAction(action)
+            XCTAssertEqual(staleTaps, 0, "stale callback must not run (replacementEnabled=\(replacementEnabled))")
+            XCTAssertEqual(replacementTaps, 0, "replacement callback must not run on the original tap (replacementEnabled=\(replacementEnabled))")
+            stack.retire()
+        }
+    }
+
+    func testTapFiredDuringInProgressToolbarUpdateRunsNothing() throws {
+        var taps = 0
+        let toolbar = StubToolbar(
+            title: "Initial",
+            actions: [StubAction(id: "save", label: "Save", onClick: { taps += 1 })]
+        )
+        let stack = TabPageStack(tab: "home") { _, _ in
+            CobraStackPage(toolbar: toolbar, controller: UIViewController())
+        }
+        mount(stack.controller)
+        let host = try XCTUnwrap(stack.controller.topViewController)
+        let action = try XCTUnwrap(host.navigationItem.rightBarButtonItems?.first?.primaryAction)
+
+        toolbar.onReadTitle = { UIControl().sendAction(action) }
+        toolbar.title = "Updating"
+        XCTAssertEqual(taps, 0, "tap fired while apply() is in progress must run nothing")
+        stack.retire()
+    }
+
+    func testTapFiredBeforeBarAppliesEnabledTransitionRunsNothing() throws {
+        var taps = 0
+        var retainedAction: UIAction?
+        let toolbar = StubToolbar(
+            title: "Initial",
+            actions: [StubAction(id: "save", label: "Save", enabled: false, busy: false, onClick: { taps += 1 })]
+        )
+        // Observer registered before mounting runs before the bar's observer applies the enabled transition.
+        let stop = toolbar.observe {
+            if let retainedAction {
+                UIControl().sendAction(retainedAction)
+            }
+        }
+        let stack = TabPageStack(tab: "home") { _, _ in
+            CobraStackPage(toolbar: toolbar, controller: UIViewController())
+        }
+        mount(stack.controller)
+        let host = try XCTUnwrap(stack.controller.topViewController)
+        retainedAction = try XCTUnwrap(host.navigationItem.rightBarButtonItems?.first?.primaryAction)
+
+        toolbar.actions = [StubAction(id: "save", label: "Save", enabled: true, busy: false, onClick: { taps += 1 })]
+        XCTAssertEqual(taps, 0, "tap fired while mounted bar is still disabled must run nothing")
+        stop()
+        stack.retire()
+    }
+
+    func testTapFiredFromEarlierObserverDuringEnabledToEnabledSwapInvokesNeitherCallback() throws {
+        var oldTaps = 0
+        var newTaps = 0
+        var retainedAction: UIAction?
+        let toolbar = StubToolbar(
+            title: "Initial",
+            actions: [StubAction(id: "save", label: "Save", enabled: true, busy: false, onClick: { oldTaps += 1 })]
+        )
+        let stop = toolbar.observe {
+            if let retainedAction {
+                UIControl().sendAction(retainedAction)
+            }
+        }
+        let stack = TabPageStack(tab: "home") { _, _ in
+            CobraStackPage(toolbar: toolbar, controller: UIViewController())
+        }
+        mount(stack.controller)
+        let host = try XCTUnwrap(stack.controller.topViewController)
+        retainedAction = try XCTUnwrap(host.navigationItem.rightBarButtonItems?.first?.primaryAction)
+
+        toolbar.actions = [StubAction(id: "save", label: "Save", enabled: true, busy: false, onClick: { newTaps += 1 })]
+        XCTAssertEqual(oldTaps, 0, "old callback must not run during unapplied enabled-to-enabled swap")
+        XCTAssertEqual(newTaps, 0, "replacement callback must not run before the mounted bar applies the swap")
+
+        // Once the swap has been applied, a normal tap invokes the replacement callback once.
+        retainedAction = nil
+        let appliedAction = try XCTUnwrap(host.navigationItem.rightBarButtonItems?.first?.primaryAction)
+        UIControl().sendAction(appliedAction)
+        XCTAssertEqual(oldTaps, 0)
+        XCTAssertEqual(newTaps, 1)
+        stop()
+        stack.retire()
+    }
+
+    func testOffMainSameIDUpdateDuringTapDoesNotInvokeStaleCallback() throws {
+        var staleTaps = 0
+        var replacementTaps = 0
+        let toolbar = StubToolbar(
+            title: "Active",
+            actions: [StubAction(id: "save", label: "Save", enabled: true, busy: false, onClick: { staleTaps += 1 })]
+        )
+        let stack = TabPageStack(tab: "home") { _, _ in
+            CobraStackPage(toolbar: toolbar, controller: UIViewController())
+        }
+        mount(stack.controller)
+        let host = try XCTUnwrap(stack.controller.topViewController)
+        let action = try XCTUnwrap(host.navigationItem.rightBarButtonItems?.first?.primaryAction)
+
+        toolbar.onReadActionsReturnsCaptured = true
+        toolbar.onReadActions = {
+            let group = DispatchGroup()
+            group.enter()
+            DispatchQueue.global().async {
+                toolbar.actions = [
+                    StubAction(id: "save", label: "Save", enabled: false, busy: true, busyLabel: "Saving", onClick: { replacementTaps += 1 }),
+                ]
+                group.leave()
+            }
+            group.wait()
+        }
+        UIControl().sendAction(action)
+        XCTAssertEqual(staleTaps, 0, "off-main notification during tap must block stale callback")
+        XCTAssertEqual(replacementTaps, 0)
+        stack.retire()
+    }
+
+    func testRetiringFromReplacedActionDeinitLeavesToolbarClosed() throws {
+        var newTaps = 0
+        var stackRef: TabPageStack?
+        let toolbar = StubToolbar(
+            title: "Active",
+            actions: [
+                StubAction(
+                    id: "save",
+                    label: "Save",
+                    onDeinit: {
+                        MainActor.assumeIsolated { stackRef?.retire() }
+                    }
+                ),
+            ]
+        )
+        let stack = TabPageStack(tab: "home") { _, _ in
+            CobraStackPage(toolbar: toolbar, controller: UIViewController())
+        }
+        stackRef = stack
+        mount(stack.controller)
+        let host = try XCTUnwrap(stack.controller.topViewController)
+
+        toolbar.actions = [StubAction(id: "publish", label: "Publish", onClick: { newTaps += 1 })]
+        XCTAssertEqual(toolbar.observerCount, 0, "retire triggered by previous action deinit must unsubscribe")
+        if let item = host.navigationItem.rightBarButtonItems?.first, let action = item.primaryAction {
+            UIControl().sendAction(action)
+        }
+        XCTAssertEqual(newTaps, 0, "replacement action must not run after deinit retired the stack")
+    }
+
+    func testUnsubscribeDuringStackRetirementCannotFireVisiblePageAction() async throws {
+        var visibleTaps = 0
+        var rootMove: CobraTabStacks.Stack?
+        var visibleAction: UIAction?
+        let rootToolbar = StubToolbar(title: "Root", actions: [StubAction(id: "add", label: "Add")])
+        let childToolbar = StubToolbar(
+            title: "Child",
+            actions: [StubAction(id: "save", label: "Save", onClick: { visibleTaps += 1 })]
+        )
+        var childVC: UIViewController?
+        let stack = TabPageStack(tab: "home") { destination, moves in
+            if destination == "home" {
+                rootMove = moves
+                return CobraStackPage(toolbar: rootToolbar, controller: UIViewController())
+            }
+            let vc = UIViewController()
+            childVC = vc
+            return CobraStackPage(toolbar: childToolbar, controller: vc)
+        }
+        mount(stack.controller)
+        rootMove?.open("child")
+        try await until("child visible") { self.isShown(childVC) }
+        visibleAction = try XCTUnwrap(childVC?.parent?.navigationItem.rightBarButtonItems?.first?.primaryAction)
+
+        // Root retires first (before child closes); confirm child's toolbar is still open when firing visibleAction.
+        var firedWhileChildOpen = false
+        rootToolbar.onUnsubscribe = {
+            XCTAssertEqual(childToolbar.observerCount, 1, "child toolbar must still be open when root unsubscribes")
+            firedWhileChildOpen = true
+            if let visibleAction { UIControl().sendAction(visibleAction) }
+        }
+        stack.retire()
+        XCTAssertTrue(firedWhileChildOpen, "root unsubscribe must run while child toolbar is still open")
+        XCTAssertEqual(childToolbar.observerCount, 0)
+        XCTAssertEqual(visibleTaps, 0, "visible page action must run nothing as soon as stack retirement begins")
     }
 
     func testRetainedActionRunsNothingWhenCoveredByPushOrHiddenByTabSwitch() async throws {

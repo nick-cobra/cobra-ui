@@ -185,83 +185,97 @@ final class ToolbarTests: XCTestCase {
         UIControl().sendAction(freshAction)
         XCTAssertEqual(demo.saveTaps, 3)
 
-        // Closing and closed page: runs nothing mid-pop or after pop completes.
+        // Closing and closed page: confirm pop transition is active mid-pop, blocking BOTH the outgoing editor action
+        // and the revealed root page's action during the transition; once complete, editor stays blocked and root works.
+        let rootHost = try XCTUnwrap(mounted.navigation.viewControllers.first)
+        let rootAction = try XCTUnwrap(rootHost.navigationItem.rightBarButtonItems?.first?.primaryAction)
         mounted.closeEditor()
-        try await eventually { mounted.navigation.viewControllers.count == 1 }
+        XCTAssertEqual(mounted.navigation.viewControllers.count, 1, "pop removes editor from stack synchronously")
+        XCTAssertNotNil(mounted.navigation.transitionCoordinator, "pop transition must still be active when firing mid-pop actions")
         UIControl().sendAction(freshAction)
-        XCTAssertEqual(demo.saveTaps, 3, "closing page action runs nothing even mid-pop")
+        UIControl().sendAction(rootAction)
+        XCTAssertEqual(demo.saveTaps, 3, "closing page action runs nothing mid-pop")
+        XCTAssertEqual(mounted.rootTaps(), 0, "revealed topmost page action runs nothing while pop transition is active")
         try await eventually { mounted.navigation.transitionCoordinator == nil }
         UIControl().sendAction(freshAction)
-        XCTAssertEqual(demo.saveTaps, 3, "closed page action runs nothing")
+        XCTAssertEqual(demo.saveTaps, 3, "closed page action runs nothing after pop completes")
+        UIControl().sendAction(rootAction)
+        XCTAssertEqual(mounted.rootTaps(), 1, "revealed page action runs once after pop transition completes")
     }
 
-    /// AC5: mounted navigation bar exposes exactly one accessibility element per action in idle, disabled, busy, and restored states.
+    /// AC5: single accessibility ownership in idle, disabled, busy, and restored states without duplicating item and customView elements.
     func testAccessibilityLabelValueAndTraitsForIdleDisabledSymbolAndBusy() async throws {
         let demo = ToolbarBridgeDemo()
         let mounted = try await mount(demo: demo)
         let bar = mounted.navigation.navigationBar
 
-        // Idle: two buttons (symbol + text), exactly one accessibility element each.
+        // Idle: two buttons (symbol + text), each exposed solely by its UIBarButtonItem (zero customView accessibility duplicates).
         demo.showTwoActions(unknownSaveSymbol: false)
         try await eventually {
             bar.layoutIfNeeded()
-            return self.barAccessibilityElements(labeled: "Share", in: bar).count == 1
-                && self.barAccessibilityElements(labeled: "Save", in: bar).count == 1
+            return bar.topItem?.rightBarButtonItems?.count == 2
         }
-        let shareElements = barAccessibilityElements(labeled: "Share", in: bar)
-        XCTAssertEqual(shareElements.count, 1)
-        XCTAssertNil(shareElements[0].accessibilityValue)
-        XCTAssertFalse(shareElements[0].accessibilityTraits.contains(.notEnabled))
+        let items = try XCTUnwrap(bar.topItem?.rightBarButtonItems)
+        let saveItem = items[0]
+        let shareItem = items[1]
 
-        let idleSaveElements = barAccessibilityElements(labeled: "Save", in: bar)
-        XCTAssertEqual(idleSaveElements.count, 1)
-        XCTAssertNil(idleSaveElements[0].accessibilityValue)
-        XCTAssertFalse(idleSaveElements[0].accessibilityTraits.contains(.notEnabled))
+        XCTAssertEqual(accessibleBarItems(labeled: "Share", in: bar).count, 1)
+        XCTAssertNil(shareItem.customView)
+        XCTAssertNil(shareItem.accessibilityValue)
+        XCTAssertFalse(shareItem.accessibilityTraits.contains(.notEnabled))
+        XCTAssertTrue(mountedCustomAccessibilityElements(labeled: "Share", in: bar).isEmpty)
 
-        // Disabled: exactly one accessibility element for Save, marked unavailable with no busy value.
+        XCTAssertEqual(accessibleBarItems(labeled: "Save", in: bar).count, 1)
+        XCTAssertNil(saveItem.customView)
+        XCTAssertNil(saveItem.accessibilityValue)
+        XCTAssertFalse(saveItem.accessibilityTraits.contains(.notEnabled))
+        XCTAssertTrue(mountedCustomAccessibilityElements(labeled: "Save", in: bar).isEmpty)
+
+        // Disabled: single bar item owner marked unavailable with no busy value.
         updateSave(demo, label: "Save", enabled: false, busy: false, busyLabel: "Saving")
         try await eventually {
             bar.layoutIfNeeded()
-            let elements = self.barAccessibilityElements(labeled: "Save", in: bar)
-            return elements.count == 1 && elements[0].accessibilityTraits.contains(.notEnabled)
+            return saveItem.accessibilityTraits.contains(.notEnabled)
         }
-        let disabledSaveElements = barAccessibilityElements(labeled: "Save", in: bar)
-        XCTAssertEqual(disabledSaveElements.count, 1)
-        XCTAssertNil(disabledSaveElements[0].accessibilityValue)
-        XCTAssertTrue(disabledSaveElements[0].accessibilityTraits.contains(.notEnabled))
+        XCTAssertEqual(accessibleBarItems(labeled: "Save", in: bar).count, 1)
+        XCTAssertNil(saveItem.accessibilityValue)
+        XCTAssertTrue(saveItem.accessibilityTraits.contains(.notEnabled))
+        XCTAssertFalse(saveItem.isEnabled)
+        XCTAssertTrue(mountedCustomAccessibilityElements(labeled: "Save", in: bar).isEmpty)
 
-        // Busy: busy container is the sole accessibility element for Save in the mounted bar, with value "Saving" and .notEnabled trait.
+        // Busy: mounted UINavigationBar accessibility tree (excluding bar-item metadata) exposes ONLY busyView;
+        // UIBarButtonItem itself is not an accessibility element and inner spinner is hidden from accessibility.
         updateSave(demo, label: "Save", enabled: false, busy: true, busyLabel: "Saving")
-        let saveItem = try XCTUnwrap(bar.topItem?.rightBarButtonItems?.first)
         try await eventually {
             bar.layoutIfNeeded()
-            let elements = self.barAccessibilityElements(labeled: "Save", in: bar)
-            return elements.count == 1 && (elements[0].accessibilityValue as? String) == "Saving"
+            let mountedElements = self.mountedCustomAccessibilityElements(labeled: "Save", in: bar)
+            return mountedElements.count == 1 && (mountedElements[0].accessibilityValue as? String) == "Saving"
         }
         let busyView = try XCTUnwrap(saveItem.customView)
         let spinner = try XCTUnwrap(busyView.subviews.compactMap { $0 as? UIActivityIndicatorView }.first)
         XCTAssertTrue(spinner.isAnimating)
-        XCTAssertFalse(spinner.isAccessibilityElement, "inner spinner must not duplicate busy accessibility element")
-        XCTAssertFalse(saveItem.isAccessibilityElement, "item must not duplicate busy accessibility while busy")
-        let busySaveElements = barAccessibilityElements(labeled: "Save", in: bar)
-        XCTAssertEqual(busySaveElements.count, 1, "mounted navigation bar must expose exactly one element for busy Save")
-        XCTAssertTrue(busySaveElements[0] === busyView, "busy view must be the sole exposed busy accessibility element")
-        XCTAssertTrue(busyView.isDescendant(of: bar), "busy view must be mounted inside UINavigationBar")
-        XCTAssertEqual(busySaveElements[0].accessibilityLabel, "Save")
-        XCTAssertEqual(busySaveElements[0].accessibilityValue as? String, "Saving")
-        XCTAssertTrue(busySaveElements[0].accessibilityTraits.contains(.notEnabled))
+        XCTAssertFalse(spinner.isAccessibilityElement)
+        XCTAssertTrue(spinner.accessibilityElementsHidden)
+        XCTAssertTrue(accessibleBarItems(labeled: "Save", in: bar).isEmpty, "item must relinquish accessibility while busy")
+        let mountedBusyElements = mountedCustomAccessibilityElements(labeled: "Save", in: bar)
+        XCTAssertEqual(mountedBusyElements.count, 1, "mounted navigation bar tree must expose exactly one busy element for Save")
+        XCTAssertTrue(mountedBusyElements[0] === busyView)
+        XCTAssertTrue(busyView.isDescendant(of: bar))
+        XCTAssertEqual(mountedBusyElements[0].accessibilityLabel, "Save")
+        XCTAssertEqual(mountedBusyElements[0].accessibilityValue as? String, "Saving")
+        XCTAssertTrue(mountedBusyElements[0].accessibilityTraits.contains(.notEnabled))
         XCTAssertFalse(saveItem.isEnabled)
 
-        // Restored to idle: still exactly one accessibility element, back to enabled with no busy value.
+        // Restored to idle: busyView removed from mounted bar tree, item regains sole accessibility ownership.
         updateSave(demo, label: "Save", enabled: true, busy: false, busyLabel: "Saving")
         try await eventually {
             bar.layoutIfNeeded()
-            let elements = self.barAccessibilityElements(labeled: "Save", in: bar)
-            return elements.count == 1 && elements[0].accessibilityValue == nil
-                && !elements[0].accessibilityTraits.contains(.notEnabled)
+            return saveItem.customView == nil && self.mountedCustomAccessibilityElements(labeled: "Save", in: bar).isEmpty
         }
-        XCTAssertNil(saveItem.customView)
-        XCTAssertTrue(saveItem.isAccessibilityElement)
+        XCTAssertEqual(accessibleBarItems(labeled: "Save", in: bar).count, 1)
+        XCTAssertNil(saveItem.accessibilityValue)
+        XCTAssertFalse(saveItem.accessibilityTraits.contains(.notEnabled))
+        XCTAssertTrue(saveItem.isEnabled)
         XCTAssertFalse(busyView.isAccessibilityElement)
     }
 
@@ -275,6 +289,7 @@ final class ToolbarTests: XCTestCase {
         let closeEditor: () -> Void
         let openDetail: () -> Void
         let closeDetail: () -> Void
+        let rootTaps: () -> Int
 
         var navigationBarLabels: [String] {
             labels(in: navigation.navigationBar)
@@ -297,6 +312,21 @@ final class ToolbarTests: XCTestCase {
         var editorStack: CobraTabStacks.Stack?
         var detailStack: CobraTabStacks.Stack?
         var editorContent: UIViewController?
+        var rootTapCount = 0
+        let rootToolbar = CobraToolbar(
+            title: "Recipes",
+            actions: [
+                CobraToolbarAction(
+                    id: "add",
+                    label: "Add",
+                    systemImage: "plus",
+                    enabled: true,
+                    busy: false,
+                    busyLabel: nil,
+                    onClick: { rootTapCount += 1 }
+                ),
+            ]
+        )
 
         let view = CobraTabStacks(tabs: [
             CobraTabDescriptor(id: "recipes", title: "Recipes", systemImage: "book"),
@@ -305,7 +335,7 @@ final class ToolbarTests: XCTestCase {
             switch destination {
             case "recipes":
                 rootStack = stack
-                return CobraStackPage(title: "Recipes", controller: UIViewController())
+                return CobraStackPage(toolbar: rootToolbar, controller: UIViewController())
             case "settings":
                 return CobraStackPage(title: "Settings", controller: UIViewController())
             case "detail":
@@ -344,7 +374,8 @@ final class ToolbarTests: XCTestCase {
             contentController: content,
             closeEditor: close,
             openDetail: openDetail,
-            closeDetail: closeDetail
+            closeDetail: closeDetail,
+            rootTaps: { rootTapCount }
         )
     }
 
@@ -391,17 +422,17 @@ final class ToolbarTests: XCTestCase {
         try await eventually(expecting)
     }
 
-    private func barAccessibilityElements(labeled label: String, in bar: UINavigationBar) -> [NSObject] {
-        var found: [NSObject] = []
-        for item in bar.topItem?.rightBarButtonItems ?? [] where item.isAccessibilityElement && item.accessibilityLabel == label {
-            found.append(item)
-        }
-        for element in accessibilityElementsTree(bar) where element.accessibilityLabel == label {
-            if !found.contains(where: { $0 === element }) {
-                found.append(element)
-            }
-        }
-        return found
+    private func accessibleBarItems(labeled label: String, in bar: UINavigationBar) -> [UIBarButtonItem] {
+        (bar.topItem?.rightBarButtonItems ?? []).filter { $0.isAccessibilityElement && $0.accessibilityLabel == label }
+    }
+
+    private func mountedCustomAccessibilityElements(labeled label: String, in bar: UINavigationBar) -> [NSObject] {
+        let customViews = (bar.topItem?.rightBarButtonItems ?? [])
+            .compactMap(\.customView)
+            .filter { $0.isDescendant(of: bar) }
+        return customViews
+            .flatMap(accessibilityElementsTree)
+            .filter { $0.accessibilityLabel == label }
     }
 
     private func findAccessibilityElement(named name: String, in root: UIView) -> NSObject? {
@@ -409,10 +440,14 @@ final class ToolbarTests: XCTestCase {
     }
 
     private func accessibilityElementsTree(_ root: NSObject) -> [NSObject] {
-        if let view = root as? UIView, view.isHidden || view.alpha <= 0 { return [] }
+        if let view = root as? UIView, view.isHidden || view.alpha <= 0 || view.accessibilityElementsHidden { return [] }
         if root.isAccessibilityElement { return [root] }
         if let children = root.accessibilityElements as? [NSObject] {
             return children.flatMap(accessibilityElementsTree)
+        }
+        let indexedCount = root.accessibilityElementCount()
+        if indexedCount != NSNotFound && indexedCount > 0 {
+            return (0..<indexedCount).compactMap { root.accessibilityElement(at: $0) as? NSObject }.flatMap(accessibilityElementsTree)
         }
         return (root as? UIView)?.subviews.flatMap(accessibilityElementsTree) ?? []
     }

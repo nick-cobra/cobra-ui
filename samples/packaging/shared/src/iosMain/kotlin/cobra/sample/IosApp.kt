@@ -137,6 +137,7 @@ class IosApp {
         toolbar = CobraToolbar(title = recipe)
         syncToolbar()
 
+        val observePop = NSProcessInfo.processInfo.arguments.contains("--observe-pop")
         val controller = screen {
             Column(Modifier.padding(16.dp)) {
                 OutlinedTextField(
@@ -160,6 +161,15 @@ class IosApp {
                         },
                         modifier = Modifier.padding(top = 8.dp),
                     ) { Text("Finish saving") }
+                    if (observePop) {
+                        Button(
+                            onClick = {
+                                saving = false
+                                syncToolbar()
+                            },
+                            modifier = Modifier.padding(top = 8.dp),
+                        ) { Text("Cancel saving") }
+                    }
                 }
             }
             if (asks) {
@@ -172,7 +182,7 @@ class IosApp {
                 )
             }
         }
-        if (NSProcessInfo.processInfo.arguments.contains("--observe-pop")) {
+        if (observePop) {
             val observer = InteractivePopObserverController()
             controller.addChildViewController(observer)
             controller.view.addSubview(observer.view)
