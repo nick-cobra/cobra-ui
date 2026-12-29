@@ -1,1 +1,1 @@
-Pictures of the sample gallery for issue 99. iOS: built from 0d95de4ae7c1def97084cec944caa056d12056ed. Android: built from 70a2128; the commit after it changes iOS code only.
+Pictures of the sample gallery for issue 99. Android: built from 7ec26bc8fffed2aa4029a0e4fb132c0b08ab6590. iOS: built from 0d95de4; the commit after it changes Android code only.
