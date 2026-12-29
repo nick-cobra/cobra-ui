@@ -349,6 +349,79 @@ class IosStackedDismissalTest {
         assertWaitsForATransition(flow.presenter.presentationHost)
     }
 
+    /** Runs the presenter's own retry loop so the last remaining retry survives a transition started after refusals. */
+    @Test
+    fun aReturningSheetKeepsItsLastRetryAcrossATransition() = runComposeUiTest {
+        sheet.lose()
+        val first = sheet.built.single()
+        sheet.refuses = true
+        var inTransition = false
+        sheet.presenter.presentationHost.isInTransition = { inTransition }
+        mainClock.autoAdvance = false
+        setContent { Ask(sheet.presenter, retryBudget = 2) }
+        // Advance until the first 2 refused attempts have been made (1 initial + 2 refused = 3 requests),
+        // leaving 1 final allowed attempt in SheetPresentationDriver(retryBudget = 2).
+        repeat(10) { if (sheet.requests < 3) mainClock.advanceTimeByFrame() }
+        assertEquals(3, sheet.requests)
+        assertEquals(0, sheet.closed)
+        assertEquals(sheet.root, first.parentViewController)
+
+        inTransition = true
+        repeat(300) { mainClock.advanceTimeByFrame() }
+        assertEquals(3, sheet.requests, "UIKit is not asked while the transition runs")
+        assertEquals(0, sheet.closed, "the caller does not hear that the sheet closed during the transition")
+        assertEquals(sheet.root, first.parentViewController)
+
+        inTransition = false
+        sheet.refuses = false
+        repeat(2) { mainClock.advanceTimeByFrame() }
+        assertEquals(4, sheet.requests, "UIKit is asked once after the transition ends")
+        assertSame(first, sheet.onScreen)
+        assertNull(first.parentViewController)
+        assertEquals(0, sheet.closed)
+    }
+
+    @Test
+    fun aReturningStepSheetKeepsItsLastRetryAcrossATransition() = runComposeUiTest {
+        loseFlow()
+        val first = flow.navigation
+        flow.driver.holdPresentations = true
+        var inTransition = false
+        flow.presenter.presentationHost.isInTransition = { inTransition }
+        mainClock.autoAdvance = false
+        setContent {
+            LaunchedEffect(flow.presenter) {
+                presentWithRetry(
+                    driver = SheetPresentationDriver(retryBudget = 2),
+                    present = flow.presenter::present,
+                    awaitFrame = { flow.presenter.presentationHost.awaitRetryFrame(flow.presenter::isSettled) },
+                    onGaveUp = { flow.presenter.presentationGaveUp() },
+                )
+            }
+        }
+        // Advance until the first 2 refused attempts have been made (1 initial + 2 refused = 3 presentations),
+        // leaving 1 final allowed attempt in SheetPresentationDriver(retryBudget = 2).
+        repeat(10) { if (flow.driver.presented.size < 3) mainClock.advanceTimeByFrame() }
+        assertEquals(3, flow.driver.presented.size)
+        assertEquals(emptyList(), flow.events)
+        assertEquals(flow.host, first.parentViewController)
+
+        inTransition = true
+        repeat(300) { mainClock.advanceTimeByFrame() }
+        assertEquals(3, flow.driver.presented.size, "UIKit is not asked while the transition runs")
+        assertEquals(emptyList(), flow.events, "the caller does not hear that the step sheet closed during the transition")
+        assertEquals(flow.host, first.parentViewController)
+
+        inTransition = false
+        flow.driver.holdPresentations = false
+        repeat(2) { mainClock.advanceTimeByFrame() }
+        assertEquals(4, flow.driver.presented.size, "UIKit is asked once after the transition ends")
+        assertSame(first, flow.driver.presented.last())
+        assertEquals(1, flow.driver.presented.distinct().size)
+        assertNull(first.parentViewController)
+        assertEquals(emptyList(), flow.events)
+    }
+
     private fun assertWaitsForATransition(host: IosPresentationHost) = runComposeUiTest {
         var inTransition = true
         host.isInTransition = { inTransition }
@@ -1911,9 +1984,9 @@ class IosStackedDismissalTest {
 
     /** Asks for [presenter]'s sheet as [NativeSheet] does. */
     @Composable
-    private fun Ask(presenter: IosSheetPresenter) = LaunchedEffect(presenter) {
+    private fun Ask(presenter: IosSheetPresenter, retryBudget: Int = 120) = LaunchedEffect(presenter) {
         presentWithRetry(
-            driver = SheetPresentationDriver(retryBudget = 120),
+            driver = SheetPresentationDriver(retryBudget = retryBudget),
             present = { presenter.present(NativeSheetDetent.Large) },
             awaitFrame = { presenter.presentationHost.awaitRetryFrame(presenter::isTaken) },
             onGaveUp = presenter::presentationGaveUp,
