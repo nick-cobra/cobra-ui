@@ -1,5 +1,6 @@
 package cobra.ui
 
+import android.content.res.Configuration
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.ColorScheme
 import androidx.compose.material3.MaterialTheme
@@ -16,6 +17,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalWindowInfo
@@ -427,6 +429,103 @@ class CobraThemeAndroidTest {
         assertEquals(16.dp, seenSpacing!!.screenHorizontal)
         assertEquals(1, seenRemembered)
         assertEquals(1, created)
+    }
+
+    @Test
+    fun cobraThemeFromMaterialMatchesThreeArgCallPreservesMaterialAndUpdatesLive() = runComposeUiTest {
+        val first = distinctScheme(firstColor = 0xFF8899AA).copy(background = Color(0xFFFDF8F4))
+        val second = distinctScheme(firstColor = 0xFF223344).copy(background = Color(0xFF1A1410))
+        val appTypography = Typography(bodyLarge = TextStyle(fontSize = 21.sp))
+        val appShapes = Shapes(medium = RoundedCornerShape(3.dp))
+        val customAccent = Color(0xFF0052CC)
+        var scheme by mutableStateOf(first)
+        var created = 0
+        var seenRemembered = 0
+        var seenCobra: CobraColors? = null
+        var expectedCobra: CobraColors? = null
+        var seenAccented: CobraColors? = null
+        var expectedAccented: CobraColors? = null
+        var seenScheme: ColorScheme? = null
+        var seenTypography: Typography? = null
+        var seenShapes: Shapes? = null
+
+        setContent {
+            MaterialTheme(colorScheme = scheme, typography = appTypography, shapes = appShapes) {
+                CobraThemeFromMaterial {
+                    seenRemembered = remember { ++created }
+                    seenCobra = CobraTheme.colors
+                    seenScheme = MaterialTheme.colorScheme
+                    seenTypography = MaterialTheme.typography
+                    seenShapes = MaterialTheme.shapes
+                }
+                CobraTheme(androidColorScheme = scheme, applyMaterialTheme = false) {
+                    expectedCobra = CobraTheme.colors
+                }
+                CobraThemeFromMaterial(accent = customAccent) {
+                    seenAccented = CobraTheme.colors
+                }
+                CobraTheme(androidColorScheme = scheme, accent = customAccent, applyMaterialTheme = false) {
+                    expectedAccented = CobraTheme.colors
+                }
+            }
+        }
+        waitForIdle()
+
+        assertEquals(expectedCobra, seenCobra)
+        assertEquals(expectedAccented, seenAccented)
+        assertSame(first, seenScheme)
+        assertSame(appTypography, seenTypography)
+        assertSame(appShapes, seenShapes)
+
+        scheme = second
+        waitForIdle()
+
+        assertEquals(expectedCobra, seenCobra)
+        assertEquals(expectedAccented, seenAccented)
+        assertSame(second, seenScheme)
+        assertSame(appTypography, seenTypography)
+        assertSame(appShapes, seenShapes)
+        assertEquals(1, seenRemembered)
+        assertEquals(1, created)
+    }
+
+    @Test
+    fun cobraThemeFromMaterialDerivesIsDarkFromSchemeLuminanceAndHonorsExplicitOverride() = runComposeUiTest {
+        val lightScheme = distinctScheme(firstColor = 0xFF8899AA).copy(background = Color(0xFFF6F2EC))
+        val darkScheme = distinctScheme(firstColor = 0xFF102030).copy(background = Color(0xFF191512))
+        var systemNight by mutableStateOf(true)
+        var lightAutoDark: Boolean? = null
+        var lightForcedDark: Boolean? = null
+        var darkAutoDark: Boolean? = null
+        var darkForcedLight: Boolean? = null
+
+        setContent {
+            val config = Configuration(LocalConfiguration.current).apply {
+                uiMode = if (systemNight) Configuration.UI_MODE_NIGHT_YES else Configuration.UI_MODE_NIGHT_NO
+            }
+            CompositionLocalProvider(LocalConfiguration provides config) {
+                MaterialTheme(colorScheme = lightScheme) {
+                    CobraThemeFromMaterial { lightAutoDark = CobraTheme.appearance.isDark }
+                    CobraThemeFromMaterial(darkTheme = true) { lightForcedDark = CobraTheme.appearance.isDark }
+                }
+                MaterialTheme(colorScheme = darkScheme) {
+                    CobraThemeFromMaterial { darkAutoDark = CobraTheme.appearance.isDark }
+                    CobraThemeFromMaterial(darkTheme = false) { darkForcedLight = CobraTheme.appearance.isDark }
+                }
+            }
+        }
+        waitForIdle()
+
+        // System is dark, but light app scheme gives isDark = false; explicit true wins.
+        assertFalse(lightAutoDark!!, "light scheme under dark system")
+        assertTrue(lightForcedDark!!, "explicit darkTheme = true over light scheme")
+
+        systemNight = false
+        waitForIdle()
+
+        // System is light, but dark app scheme gives isDark = true; explicit false wins.
+        assertTrue(darkAutoDark!!, "dark scheme under light system")
+        assertFalse(darkForcedLight!!, "explicit darkTheme = false over dark scheme")
     }
 }
 

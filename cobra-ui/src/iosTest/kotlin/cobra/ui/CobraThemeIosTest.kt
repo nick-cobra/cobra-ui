@@ -1,13 +1,20 @@
 package cobra.ui
 
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.ColorScheme
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Shapes
+import androidx.compose.material3.Typography
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.runComposeUiTest
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.uikit.LocalUIViewController
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import kotlinx.cinterop.ExperimentalForeignApi
 import platform.UIKit.UIAccessibilityContrastHigh
 import platform.UIKit.UIColor
@@ -21,6 +28,7 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertNotEquals
+import kotlin.test.assertSame
 import kotlin.test.assertTrue
 
 @OptIn(ExperimentalForeignApi::class, ExperimentalTestApi::class)
@@ -156,5 +164,55 @@ class CobraThemeIosTest {
         assertEquals(appearances.size * accents.size * schemes.size, seen.size)
         for ((case, colors) in seen) assertEquals(expected[case.second to case.third], colors, "$case")
         assertNotEquals(expected[false to null], expected[true to null])
+    }
+
+    @Test
+    fun cobraThemeFromMaterialKeepsUIKitColorsAndSurroundingMaterialThemeOnIos() = runComposeUiTest {
+        val customScheme = lightColorScheme(
+            primary = Color(0xFF9A3F12),
+            secondary = Color(0xFF2E6B5E),
+            background = Color(0xFFFFF8F0),
+        )
+        val customTypography = Typography(bodyLarge = TextStyle(fontSize = 21.sp))
+        val customShapes = Shapes(medium = RoundedCornerShape(4.dp))
+        val customAccent = Color(0xFF0052CC)
+        val host = UIViewController(nibName = null, bundle = null)
+
+        var expectedLight: CobraColors? = null
+        var seenLight: CobraColors? = null
+        var expectedDarkAccented: CobraColors? = null
+        var seenDarkAccented: CobraColors? = null
+        var seenMaterialScheme: ColorScheme? = null
+        var seenMaterialTypography: Typography? = null
+        var seenMaterialShapes: Shapes? = null
+
+        setContent {
+            CompositionLocalProvider(LocalUIViewController provides host) {
+                MaterialTheme(colorScheme = customScheme, typography = customTypography, shapes = customShapes) {
+                    CobraTheme(darkTheme = false, applyMaterialTheme = false) { expectedLight = CobraTheme.colors }
+                    CobraThemeFromMaterial(darkTheme = false) {
+                        seenLight = CobraTheme.colors
+                        seenMaterialScheme = MaterialTheme.colorScheme
+                        seenMaterialTypography = MaterialTheme.typography
+                        seenMaterialShapes = MaterialTheme.shapes
+                    }
+                    CobraTheme(darkTheme = true, accent = customAccent, applyMaterialTheme = false) {
+                        expectedDarkAccented = CobraTheme.colors
+                    }
+                    CobraThemeFromMaterial(darkTheme = true, accent = customAccent) {
+                        seenDarkAccented = CobraTheme.colors
+                    }
+                }
+            }
+        }
+        waitForIdle()
+
+        assertEquals(expectedLight, seenLight)
+        assertNotEquals(customScheme.primary, seenLight!!.accent)
+        assertNotEquals(customScheme.background, seenLight!!.background)
+        assertEquals(expectedDarkAccented, seenDarkAccented)
+        assertSame(customScheme, seenMaterialScheme)
+        assertSame(customTypography, seenMaterialTypography)
+        assertSame(customShapes, seenMaterialShapes)
     }
 }

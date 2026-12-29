@@ -179,6 +179,11 @@ class CallerThemeIosTest {
     }) { assertBothThemes() }
 
     @Test
+    fun cobraThemeFromMaterialInsideAMaterialThemeLeavesItsColoursInPlace() = pageAndSheet({ content ->
+        AppMaterial { CobraThemeFromMaterial(accent = Color.Red, content = content) }
+    }) { assertBothThemes() }
+
+    @Test
     fun aMaterialThemeInsideACobraThemeWins() = pageAndSheet({ content ->
         CobraTheme(accent = Color.Red) { AppMaterial(content) }
     }) { assertBothThemes() }

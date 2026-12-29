@@ -137,7 +137,7 @@ Without an `accent`, the accent on iOS is the page's tint colour. It follows the
 
 ### Use your app's own Material theme
 
-By default, `CobraTheme.colors` on Android comes from the wallpaper or the standard Material schemes, even inside your own `MaterialTheme`. Pass your scheme as `androidColorScheme` to take the colours from it instead. A call with `androidColorScheme` compiles for Android only when your app has its own Material 3 dependency, such as `org.jetbrains.compose.material3:material3:1.13.0`. Put both themes in one function. A sheet or picker without an `environment` takes the theme around its call:
+**From 0.4.0.** By default, `CobraTheme.colors` on Android comes from the wallpaper or the standard Material schemes, even inside your own `MaterialTheme`. Call `CobraThemeFromMaterial` inside your `MaterialTheme` to take `CobraTheme.colors` from it in one step while keeping your colours, typography and shapes in place. Put both themes in one function. A sheet or picker without an `environment` takes the theme around its call:
 
 ```kotlin
 import androidx.compose.foundation.isSystemInDarkTheme
@@ -163,6 +163,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import cobra.ui.CobraTheme
+import cobra.ui.CobraThemeFromMaterial
 import cobra.ui.NativeSheet
 
 private val AppLightColors = lightColorScheme(primary = Color(0xFF9A3F12), onPrimary = Color.White)
@@ -172,15 +173,9 @@ private val AppShapes = Shapes(medium = RoundedCornerShape(8.dp))
 
 @Composable
 fun AppTheme(content: @Composable () -> Unit) {
-    val dark = isSystemInDarkTheme()
-    val scheme = if (dark) AppDarkColors else AppLightColors
+    val scheme = if (isSystemInDarkTheme()) AppDarkColors else AppLightColors
     MaterialTheme(colorScheme = scheme, typography = AppTypography, shapes = AppShapes) {
-        CobraTheme(
-            androidColorScheme = scheme,
-            darkTheme = dark,
-            applyMaterialTheme = false,
-            content = content,
-        )
+        CobraThemeFromMaterial(content = content)
     }
 }
 
@@ -203,10 +198,10 @@ fun App() {
 }
 ```
 
-- `darkTheme` sets `CobraTheme.appearance.isDark` and does not change the supplied scheme. Pass the scheme that matches it.
-- Without an `accent`, `accent` and `onAccent` are the scheme's `primary` and `onPrimary`. With one, `accent` is that colour, `onAccent` is black or white, whichever has more contrast with it, and the other colours still come from the scheme.
-- With `applyMaterialTheme = false`, the colours, typography and shapes of your `MaterialTheme` stay in place. With the default `true`, `CobraTheme` applies its own `MaterialTheme` built from `CobraTheme.colors`. That theme has no value for roles such as `secondary` and `primaryContainer`, so they return to the Material defaults.
-- iOS ignores the scheme. `CobraTheme.colors` stays with the UIKit colours, while Material components still use your `MaterialTheme`.
+- **Android:** `CobraThemeFromMaterial` maps `CobraTheme.colors` from the surrounding `MaterialTheme.colorScheme` and keeps that `MaterialTheme`'s colours, typography and shapes intact. When `darkTheme` is `null` (the default), `CobraTheme.appearance.isDark` is `true` when the luminance of the scheme's `background` is below `0.5`; an explicit `darkTheme = true` or `false` always wins over the scheme.
+- **iOS:** `CobraThemeFromMaterial` keeps the UIKit colours, follows the system when `darkTheme` is `null`, and leaves the surrounding `MaterialTheme` in place.
+- **Accent:** without an `accent`, `accent` and `onAccent` on Android are the scheme's `primary` and `onPrimary`. With one, `accent` is that colour, `onAccent` is black or white, whichever has more contrast with it, and the other colours still come from the scheme.
+- **Explicit scheme overload:** `CobraTheme(androidColorScheme = scheme, darkTheme = dark, applyMaterialTheme = false)` remains available when passing a scheme explicitly instead of reading the surrounding `MaterialTheme`. A call with `androidColorScheme` compiles for Android only when your app has its own Material 3 dependency, such as `org.jetbrains.compose.material3:material3:1.13.0`. With `applyMaterialTheme = true`, `CobraTheme` replaces the surrounding `MaterialTheme` with one built from `CobraTheme.colors`, resetting roles such as `secondary` and `primaryContainer` to Material defaults.
 
 Android components take their colours, typography and shapes from a `MaterialTheme`. Which one depends on the component:
 

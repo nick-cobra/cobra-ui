@@ -97,6 +97,9 @@ class DefaultEnvironmentAndroidTest {
         "CobraTheme in a MaterialTheme" to { content ->
             AppMaterial { CobraTheme(accent = primary, applyMaterialTheme = false, content = content) }
         },
+        "CobraThemeFromMaterial in a MaterialTheme" to { content ->
+            AppMaterial { CobraThemeFromMaterial(content = content) }
+        },
     )
 
     private val surfaces = mapOf<String, @Composable (@Composable () -> Unit) -> Unit>(
@@ -211,6 +214,56 @@ class DefaultEnvironmentAndroidTest {
             assertEquals(24.dp, sheet!!.spacing.screenHorizontal, "$surface in $theme (sheet)")
             assertEquals(24.dp, sheet!!.spacing.sectionVertical, "$surface in $theme (sheet)")
             assertEquals(16.dp, sheet!!.spacing.listItemHorizontal, "$surface in $theme (sheet)")
+        }
+    }
+
+    @Test
+    fun cobraThemeFromMaterialReachesSheetsWithBrandRolesAndSchemeDerivedDarkness() {
+        val brandLight = lightColorScheme(
+            primary = Color(0xFF9A3F12),
+            onPrimary = Color(0xFFFFFFFF),
+            secondary = Color(0xFF2E6B5E),
+            background = Color(0xFFFFF8F0),
+            surface = Color(0xFFFFF1E2),
+        )
+        for ((surface, show) in surfaces) runComposeUiTest {
+            dark = true
+            var pageColors: CobraColors? = null
+            var sheetColors: CobraColors? = null
+            var pageSecondary: Color? = null
+            var sheetSecondary: Color? = null
+            var pageDark: Boolean? = null
+            var sheetDark: Boolean? = null
+            var sheetShapes: Shapes? = null
+            var sheetType: Typography? = null
+            setContent {
+                System {
+                    MaterialTheme(brandLight, appShapes, appType) {
+                        CobraThemeFromMaterial {
+                            pageColors = CobraTheme.colors
+                            pageSecondary = MaterialTheme.colorScheme.secondary
+                            pageDark = CobraTheme.appearance.isDark
+                            show {
+                                sheetColors = CobraTheme.colors
+                                sheetSecondary = MaterialTheme.colorScheme.secondary
+                                sheetDark = CobraTheme.appearance.isDark
+                                sheetShapes = MaterialTheme.shapes
+                                sheetType = MaterialTheme.typography
+                                Text("content")
+                            }
+                        }
+                    }
+                }
+            }
+            onNodeWithText("content").assertExists()
+            assertEquals(pageColors, sheetColors, "$surface cobra colors")
+            assertEquals(brandLight.primary, sheetColors!!.accent, "$surface brand accent")
+            assertEquals(pageSecondary, sheetSecondary, "$surface material secondary")
+            assertEquals(brandLight.secondary, sheetSecondary, "$surface preserves secondary role")
+            assertEquals(false, pageDark, "$surface page isDark follows light brand scheme under dark system")
+            assertEquals(pageDark, sheetDark, "$surface sheet isDark")
+            assertSame(appShapes, sheetShapes, "$surface shapes")
+            assertSame(appType, sheetType, "$surface typography")
         }
     }
 }
