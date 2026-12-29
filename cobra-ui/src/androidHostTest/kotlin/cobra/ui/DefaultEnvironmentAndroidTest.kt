@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.material3.Button
+import androidx.compose.material3.ColorScheme
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Shapes
 import androidx.compose.material3.Text
@@ -219,19 +220,64 @@ class DefaultEnvironmentAndroidTest {
 
     @Test
     fun cobraThemeFromMaterialReachesSheetsWithBrandRolesAndSchemeDerivedDarkness() {
-        val brandLight = lightColorScheme(
-            primary = Color(0xFF9A3F12),
-            onPrimary = Color(0xFFFFFFFF),
-            secondary = Color(0xFF2E6B5E),
+        var nextColor = 0xFF203040L
+        fun distinct() = Color(nextColor++)
+        val brandLight = ColorScheme(
+            primary = distinct(),
+            onPrimary = distinct(),
+            primaryContainer = distinct(),
+            onPrimaryContainer = distinct(),
+            inversePrimary = distinct(),
+            secondary = distinct(),
+            onSecondary = distinct(),
+            secondaryContainer = distinct(),
+            onSecondaryContainer = distinct(),
+            tertiary = distinct(),
+            onTertiary = distinct(),
+            tertiaryContainer = distinct(),
+            onTertiaryContainer = distinct(),
             background = Color(0xFFFFF8F0),
-            surface = Color(0xFFFFF1E2),
+            onBackground = distinct(),
+            surface = distinct(),
+            onSurface = distinct(),
+            surfaceVariant = distinct(),
+            onSurfaceVariant = distinct(),
+            surfaceTint = distinct(),
+            inverseSurface = distinct(),
+            inverseOnSurface = distinct(),
+            error = distinct(),
+            onError = distinct(),
+            errorContainer = distinct(),
+            onErrorContainer = distinct(),
+            outline = distinct(),
+            outlineVariant = distinct(),
+            scrim = distinct(),
+            surfaceBright = distinct(),
+            surfaceContainer = distinct(),
+            surfaceContainerHigh = distinct(),
+            surfaceContainerHighest = distinct(),
+            surfaceContainerLow = distinct(),
+            surfaceContainerLowest = distinct(),
+            surfaceDim = distinct(),
+            primaryFixed = distinct(),
+            primaryFixedDim = distinct(),
+            onPrimaryFixed = distinct(),
+            onPrimaryFixedVariant = distinct(),
+            secondaryFixed = distinct(),
+            secondaryFixedDim = distinct(),
+            onSecondaryFixed = distinct(),
+            onSecondaryFixedVariant = distinct(),
+            tertiaryFixed = distinct(),
+            tertiaryFixedDim = distinct(),
+            onTertiaryFixed = distinct(),
+            onTertiaryFixedVariant = distinct(),
         )
         for ((surface, show) in surfaces) runComposeUiTest {
             dark = true
             var pageColors: CobraColors? = null
             var sheetColors: CobraColors? = null
-            var pageSecondary: Color? = null
-            var sheetSecondary: Color? = null
+            var pageScheme: ColorScheme? = null
+            var sheetScheme: ColorScheme? = null
             var pageDark: Boolean? = null
             var sheetDark: Boolean? = null
             var sheetShapes: Shapes? = null
@@ -241,11 +287,11 @@ class DefaultEnvironmentAndroidTest {
                     MaterialTheme(brandLight, appShapes, appType) {
                         CobraThemeFromMaterial {
                             pageColors = CobraTheme.colors
-                            pageSecondary = MaterialTheme.colorScheme.secondary
+                            pageScheme = MaterialTheme.colorScheme
                             pageDark = CobraTheme.appearance.isDark
                             show {
                                 sheetColors = CobraTheme.colors
-                                sheetSecondary = MaterialTheme.colorScheme.secondary
+                                sheetScheme = MaterialTheme.colorScheme
                                 sheetDark = CobraTheme.appearance.isDark
                                 sheetShapes = MaterialTheme.shapes
                                 sheetType = MaterialTheme.typography
@@ -258,8 +304,8 @@ class DefaultEnvironmentAndroidTest {
             onNodeWithText("content").assertExists()
             assertEquals(pageColors, sheetColors, "$surface cobra colors")
             assertEquals(brandLight.primary, sheetColors!!.accent, "$surface brand accent")
-            assertEquals(pageSecondary, sheetSecondary, "$surface material secondary")
-            assertEquals(brandLight.secondary, sheetSecondary, "$surface preserves secondary role")
+            assertEquals(pageScheme, sheetScheme, "$surface full material scheme matches page")
+            assertSame(brandLight, sheetScheme, "$surface preserves exact caller material scheme")
             assertEquals(false, pageDark, "$surface page isDark follows light brand scheme under dark system")
             assertEquals(pageDark, sheetDark, "$surface sheet isDark")
             assertSame(appShapes, sheetShapes, "$surface shapes")

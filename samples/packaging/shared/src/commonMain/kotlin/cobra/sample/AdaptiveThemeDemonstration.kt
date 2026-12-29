@@ -101,7 +101,7 @@ private fun AdaptiveThemeRoot(customScheme: Boolean, darkTheme: Boolean?, conten
     val dark = darkTheme ?: isSystemInDarkTheme()
     val scheme = if (dark) CustomDarkScheme else CustomLightScheme
     MaterialTheme(colorScheme = scheme) {
-        CobraThemeFromMaterial(content = keptContent)
+        CobraThemeFromMaterial(darkTheme = dark, content = keptContent)
     }
 }
 
