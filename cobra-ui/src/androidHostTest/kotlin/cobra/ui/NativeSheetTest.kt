@@ -1,8 +1,11 @@
 package cobra.ui
 
+import android.content.res.Resources
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.size
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.getValue
@@ -26,12 +29,14 @@ import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.runComposeUiTest
 import androidx.compose.ui.test.swipeDown
 import androidx.compose.ui.test.swipeUp
+import androidx.compose.ui.unit.dp
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import org.robolectric.shadows.ShadowDialog
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertTrue
 
 private const val SHEET_TAG = "native-sheet-under-test"
 private const val SHEET_BODY = "Sheet body"
@@ -130,6 +135,36 @@ class NativeSheetTest {
             pressTheSheetBack()
         }
         assertEquals(1, dismissals)
+    }
+
+    @Test
+    @Config(qualifiers = "w411dp-h891dp")
+    fun aSheetIsAsHighAsItsContentUnlessTheContentFillsTheHeight() = runComposeUiTest {
+        var detent by mutableStateOf(NativeSheetDetent.Medium)
+        var fills by mutableStateOf(false)
+        setContent {
+            MaterialTheme {
+                key(detent, fills) {
+                    NativeSheet(onDismissRequest = {}, detent = detent, modifier = Modifier.testTag(SHEET_TAG)) {
+                        Box(if (fills) Modifier.fillMaxSize() else Modifier) { Box(Modifier.size(200.dp)) }
+                    }
+                }
+            }
+        }
+        for (each in NativeSheetDetent.entries) {
+            runOnIdle { detent = each; fills = false }
+            val short = sheetPartOfScreen()
+            assertTrue(short < 0.5f, "$each: short content gives a sheet of $short of the screen")
+            runOnIdle { fills = true }
+            val full = sheetPartOfScreen()
+            assertTrue(full >= 0.9f, "$each: content that fills the height gives a sheet of $full of the screen")
+        }
+    }
+
+    private fun ComposeUiTest.sheetPartOfScreen(): Float {
+        waitForIdle()
+        val screen = Resources.getSystem().displayMetrics.heightPixels
+        return onNodeWithTag(SHEET_TAG).fetchSemanticsNode().size.height.toFloat() / screen
     }
 
     @Test
