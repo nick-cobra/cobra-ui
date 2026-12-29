@@ -289,8 +289,13 @@ private final class StackPageController: UIViewController {
     override var childForHomeIndicatorAutoHidden: UIViewController? { content }
 }
 
+struct ActionKey: Hashable {
+    let bridgedUTF16: [UInt16]
+    let rawObjCUTF16: [UInt16]?
+}
+
 struct ToolbarActionSnapshot {
-    let key: [UInt16]
+    let key: ActionKey
     let label: String
     let systemImage: String?
     let enabled: Bool
@@ -311,7 +316,7 @@ final class ToolbarBinding {
         readActions = {
             toolbar.actions.map {
                 ToolbarActionSnapshot(
-                    key: Self.exactUTF16Key(of: $0),
+                    key: Self.actionKey(of: $0),
                     label: $0.label,
                     systemImage: $0.systemImage,
                     enabled: $0.enabled,
@@ -324,22 +329,28 @@ final class ToolbarBinding {
         observe = { onChange in toolbar.observe(onChange: onChange) }
     }
 
-    /// Reads exact UTF-16 code units from Objective-C `NSString` when available (such as Kotlin `CobraToolbarAction`),
-    /// avoiding Swift `String` canonical equivalence and unpaired-surrogate replacement (`U+FFFD`).
-    private static func exactUTF16Key<Action: CobraStackToolbarAction>(of action: Action) -> [UInt16] {
+    /// Combines the Swift protocol `id` UTF-16 units with the raw Objective-C `NSString` UTF-16 units when
+    /// `raw as String == action.id` (such as Kotlin `CobraToolbarAction`), keeping both distinct Swift IDs and
+    /// distinct unpaired-surrogate Objective-C IDs separate.
+    private static func actionKey<Action: CobraStackToolbarAction>(of action: Action) -> ActionKey {
+        let bridged = Array(action.id.utf16)
+        let rawObjC: [UInt16]?
         if let object = action as? NSObject,
            object.responds(to: idSelector),
-           let raw = object.perform(idSelector)?.takeUnretainedValue() as? NSString {
-            return (0..<raw.length).map { raw.character(at: $0) }
+           let raw = object.perform(idSelector)?.takeUnretainedValue() as? NSString,
+           (raw as String) == action.id {
+            rawObjC = (0..<raw.length).map { raw.character(at: $0) }
+        } else {
+            rawObjC = nil
         }
-        return Array(action.id.utf16)
+        return ActionKey(bridgedUTF16: bridged, rawObjCUTF16: rawObjC)
     }
 }
 
 @MainActor
 private final class StackPageToolbar {
     private final class ActionSlot {
-        let key: [UInt16]
+        let key: ActionKey
         var item: UIBarButtonItem!
         lazy var spinner: UIActivityIndicatorView = {
             let indicator = UIActivityIndicatorView(style: .medium)
@@ -348,7 +359,7 @@ private final class StackPageToolbar {
             return indicator
         }()
 
-        init(key: [UInt16], onTap: @escaping (ActionSlot) -> Void) {
+        init(key: ActionKey, onTap: @escaping (ActionSlot) -> Void) {
             self.key = key
             item = UIBarButtonItem(primaryAction: UIAction { [weak self] _ in
                 guard let self else { return }
@@ -361,7 +372,7 @@ private final class StackPageToolbar {
     private var binding: ToolbarBinding?
     private var stopObserving: (() -> Void)?
     private var isClosed = false
-    private var slots: [[UInt16]: ActionSlot] = [:]
+    private var slots: [ActionKey: ActionSlot] = [:]
 
     init(binding: ToolbarBinding) {
         self.binding = binding
@@ -422,7 +433,7 @@ private final class StackPageToolbar {
         }
     }
 
-    private func makeSlot(key: [UInt16]) -> ActionSlot {
+    private func makeSlot(key: ActionKey) -> ActionSlot {
         ActionSlot(key: key) { [weak self] slot in
             guard let self, !self.isClosed, self.slots[slot.key] === slot, let binding = self.binding,
                   let host = self.host, host.parent != nil,
