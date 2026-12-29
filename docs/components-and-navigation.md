@@ -1145,10 +1145,75 @@ has them in `ShortSetup.swift` and `IosApp.kt`.
 `CobraPage` in Kotlin has the same four values as the Swift `CobraStackPage`, so that the Swift file only passes them on.
 A page written in SwiftUI or UIKit can be a `CobraStackPage` without Kotlin.
 
-What it does not do:
+#### Page title and trailing toolbar buttons
+
+**From 0.4.0.** A shared Kotlin page can describe its navigation bar title and trailing buttons with `CobraToolbar` and
+`CobraToolbarAction`, and pass `CobraPage(toolbar = toolbar, controller = controller)` to Swift:
+
+```kotlin
+var note by mutableStateOf("")
+var saving by mutableStateOf(false)
+lateinit var toolbar: CobraToolbar
+
+fun syncToolbar() {
+    toolbar.actions = listOf(
+        CobraToolbarAction(
+            id = "save",
+            label = "Save",
+            enabled = note.isNotBlank() && !saving,
+            busy = saving,
+            busyLabel = "Saving",
+            onClick = {
+                saving = true
+                syncToolbar()
+            },
+        ),
+    )
+}
+
+toolbar = CobraToolbar(title = "Apple cake")
+syncToolbar() // Starts disabled while note is empty.
+
+CobraPage(
+    toolbar = toolbar,
+    controller = createCobraUIContentController {
+        OutlinedTextField(
+            value = note,
+            onValueChange = {
+                note = it
+                syncToolbar() // Rebuilds actions so Save enables when text is entered.
+            },
+            label = { Text("Your note") },
+            enabled = !saving,
+        )
+    },
+)
+```
+
+Update `toolbar.title` and `toolbar.actions` on the main thread as the page's state changes (for example disabled while a
+note is empty, enabled after editing, and `busy = true` with `busyLabel = "Saving"` while saving). Keeping an action's
+`id` keeps its mounted bar button without replacing the page's content controller. An action with a known SF Symbol in
+`systemImage` shows the symbol; any other shows `label`. While `busy` is `true`, the button shows a native spinner with
+`label` and `busyLabel` for VoiceOver and ignores taps. A blank `label` or duplicate `id` throws `IllegalArgumentException`.
+
+In the app's Swift file, add a one-line conformance for each Kotlin type and pass `page.toolbar` to `CobraStackPage`:
+
+```swift
+extension CobraToolbarAction: @retroactive CobraStackToolbarAction {}
+extension CobraToolbar: @retroactive CobraStackToolbar {}
+
+CobraStackPage(toolbar: page.toolbar, controller: page.controller, mayClose: page.mayClose, askToClose: page.askToClose)
+```
+
+What stays in Swift: Swift still draws the bar buttons and owns the navigation bar, the tabs, bar backgrounds, and the
+page stacks. Tabs, bar backgrounds, search bars, leading or menu bar buttons, and moves between pages are not described
+from `CobraToolbar`. The sample demonstrates the Save button's disabled, enabled, and busy states in `IosApp.kt` and
+`ShortSetup.swift` (launched with `--toolbar`).
+
+What `CobraTabStacks` does not do:
 
 - Holding Back never opens UIKit's list of earlier pages, on any page.
-- It has no native toolbar buttons. The page draws its own Save button.
+- Leading bar buttons, bar menus, and prominent or destructive bar button styles are not part of `CobraToolbar`.
 - Open pages do not return after iOS ended the app.
 - An item in a list beside its detail, as on an iPad, needs
   [`CobraListDetailHost`](#a-list-beside-its-detail-on-ios).

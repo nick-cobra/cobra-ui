@@ -528,6 +528,8 @@
 				584200000000000000000002,
 				584200000000000000000950,
 				584200000000000000000952,
+				584200000000000000000970,
+				584200000000000000000972,
 				584200000000000000000005,
 			);
 		};
@@ -703,6 +705,7 @@
 				58420000000000000000000B,
 				584200000000000000000693,
 				584200000000000000000073,
+				584200000000000000000971,
 				584200000000000000000083,
 				584200000000000000000077,
 				584200000000000000000691,
@@ -885,6 +888,26 @@
 			isa = PBXBuildFile;
 			fileRef = 584200000000000000000952;
 		};
+		584200000000000000000970 = {
+			path = "Tests/PackagingConsumerTests/ToolbarTests.swift";
+			isa = PBXFileReference;
+			lastKnownFileType = sourcecode.swift;
+			sourceTree = "<group>";
+		};
+		584200000000000000000971 = {
+			isa = PBXBuildFile;
+			fileRef = 584200000000000000000970;
+		};
+		584200000000000000000972 = {
+			path = "UITests/ShortSetupToolbarUITests.swift";
+			isa = PBXFileReference;
+			lastKnownFileType = sourcecode.swift;
+			sourceTree = "<group>";
+		};
+		584200000000000000000973 = {
+			isa = PBXBuildFile;
+			fileRef = 584200000000000000000972;
+		};
 		584200000000000000000954 = {
 			path = ShortSetup.app;
 			isa = PBXFileReference;
@@ -927,6 +950,7 @@
 			buildActionMask = 2147483647;
 			files = (
 				584200000000000000000953,
+				584200000000000000000973,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
