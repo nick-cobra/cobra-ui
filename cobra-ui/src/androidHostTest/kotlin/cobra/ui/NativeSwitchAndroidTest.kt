@@ -89,7 +89,7 @@ class NativeSwitchAndroidTest {
             val calls = mutableListOf<Boolean>()
             setContent {
                 CompositionLocalProvider(LocalLayoutDirection provides direction) {
-                    Box(Modifier.padding(200.dp)) {
+                    Box(Modifier.padding(100.dp)) {
                         NativeSwitch(checked, { checked = it; calls += it }, contentDescription = "Wi-Fi")
                     }
                 }
@@ -103,14 +103,32 @@ class NativeSwitchAndroidTest {
     }
 
     @Test
+    fun aDragThatComesBackToItsStartReportsNothing() = runComposeUiTest {
+        val calls = mutableListOf<Boolean>()
+        setContent { Box(Modifier.padding(100.dp)) { NativeSwitch(false, { calls += it }, contentDescription = "Wi-Fi") } }
+        for (side in listOf(1, -1)) {
+            wifi().performTouchInput { down(center) }
+            // One by one, because moves sent together arrive as one.
+            for (step in listOf(side, side, -side, -side)) {
+                wifi().performTouchInput { moveBy(Offset(step * width / 2f, 0f)) }
+                waitForIdle()
+            }
+            wifi().performTouchInput { up() }
+        }
+        waitForIdle()
+        assertEquals(emptyList(), calls)
+    }
+
+    @Test
     fun aCancelledDragReportsNothing() = runComposeUiTest {
         val calls = mutableListOf<Boolean>()
         setContent { NativeSwitch(false, { calls += it }, contentDescription = "Wi-Fi") }
-        wifi().performTouchInput {
-            down(center)
-            repeat(4) { moveBy(Offset(width / 4f, 0f)) }
-            cancel()
+        wifi().performTouchInput { down(center) }
+        repeat(2) {
+            wifi().performTouchInput { moveBy(Offset(width / 2f, 0f)) }
+            waitForIdle()
         }
+        wifi().performTouchInput { cancel() }
         waitForIdle()
         assertEquals(emptyList(), calls)
     }

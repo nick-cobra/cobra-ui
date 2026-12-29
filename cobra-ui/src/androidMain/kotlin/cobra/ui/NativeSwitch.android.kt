@@ -1,6 +1,9 @@
 package cobra.ui
 
-import androidx.compose.foundation.gestures.detectHorizontalDragGestures
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.gestures.awaitHorizontalTouchSlopOrCancellation
+import androidx.compose.foundation.gestures.horizontalDrag
 import androidx.compose.material3.LocalMinimumInteractiveComponentSize
 import androidx.compose.material3.Switch
 import androidx.compose.runtime.Composable
@@ -18,6 +21,7 @@ import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
+import kotlin.math.abs
 
 @Composable
 internal actual fun PlatformSwitch(
@@ -45,13 +49,16 @@ internal actual fun PlatformSwitch(
     }.pointerInput(enabled, on) {
         if (!enabled) return@pointerInput
         // Material's switch only takes taps, and drops one that ends outside it.
-        var dragged = 0f
-        detectHorizontalDragGestures(
-            onDragStart = { dragged = 0f },
-            onDragEnd = { if (dragged != 0f && (dragged > 0f) != current) action(!current) },
-        ) { change, amount ->
-            change.consume()
-            dragged += amount * on
+        awaitEachGesture {
+            val down = awaitFirstDown(requireUnconsumed = false)
+            val drag = awaitHorizontalTouchSlopOrCancellation(down.id) { change, _ -> change.consume() } ?: return@awaitEachGesture
+            var end = drag.position.x
+            val lifted = horizontalDrag(drag.id) { change ->
+                change.consume()
+                end = change.position.x
+            }
+            val moved = (end - down.position.x) * on
+            if (lifted && abs(moved) > viewConfiguration.touchSlop && (moved > 0f) != current) action(!current)
         }
     }
     // An app can turn off Material's minimum touch size for its own controls.
