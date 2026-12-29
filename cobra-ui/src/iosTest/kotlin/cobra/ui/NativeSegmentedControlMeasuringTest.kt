@@ -21,6 +21,9 @@ import kotlinx.cinterop.useContents
 import platform.CoreGraphics.CGSizeMake
 import platform.Foundation.NSString
 import platform.UIKit.NSFontAttributeName
+import platform.UIKit.UIControlStateNormal
+import platform.UIKit.UIControlStateSelected
+import platform.UIKit.UIFont
 import platform.UIKit.UILabel
 import platform.UIKit.UISegmentedControl
 import platform.UIKit.sizeWithAttributes
@@ -66,6 +69,26 @@ class NativeSegmentedControlMeasuringTest {
         val room = floor(width.toDouble() / labels.size) - 12
         assertTrue(widestLabel() <= room, case)
         assertTrue(widestLabel(extraSize = 0.5) > room, "$case: a larger size than $fontSize fits")
+        assertTrue(uikitCutsOffLabels(fontSize + 2), "$case: UIKit shows labels 2 points larger than $fontSize in full")
+    }
+
+    /**
+     * Whether UIKit itself has too little room for a label at [size], if that label is the selected one. The control
+     * has its own fonts again afterwards.
+     */
+    private fun UISegmentedControl.uikitCutsOffLabels(size: Double): Boolean {
+        val states = listOf(UIControlStateNormal, UIControlStateSelected)
+        val own = states.map { titleTextAttributesForState(it) }
+        val font = (own.last()!![NSFontAttributeName] as UIFont).fontWithSize(size)
+        for (state in states) setTitleTextAttributes(mapOf<Any?, Any?>(NSFontAttributeName to font), forState = state)
+        layoutIfNeeded()
+        assertEquals(size, fontSize)
+        val cutOff = uiLabels.any { label ->
+            label.widthInPoints < label.sizeThatFits(CGSizeMake(Double.MAX_VALUE, Double.MAX_VALUE)).useContents { width } - 0.5
+        }
+        for ((state, attributes) in states.zip(own)) setTitleTextAttributes(attributes, forState = state)
+        layoutIfNeeded()
+        return cutOff
     }
 
     @Test
@@ -154,10 +177,13 @@ class NativeSegmentedControlMeasuringTest {
     @Test
     fun labelsThatNeverFitKeepTheStandardSize() {
         for (textSize in TestTextSize.entries) {
-            buttonWindow({ TestControl(listOf("Training sessions", "Weekend matches"), Modifier.width(160.dp)) }, textSize) {
+            val labels = listOf("Training sessions", "Weekend matches")
+            buttonWindow({ TestControl(labels, Modifier.width(160.dp)) }, textSize) {
                 val control = segmentedControls.single()
                 assertEquals(13.0, control.fontSize, "$textSize")
-                assertEquals("Training sessions", control.titleForSegmentAtIndex(0u), "$textSize")
+                // UIKit makes the accessibility elements of the segments only in an app that a screen reader or a UI test
+                // reads. PackagingSegmentedControlTests checks their labels there.
+                assertEquals(labels, List(2) { control.titleForSegmentAtIndex(it.toULong()) }, "$textSize")
                 assertEquals(160.0, control.widthInPoints, 0.01, "$textSize")
             }
         }
