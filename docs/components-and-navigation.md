@@ -587,7 +587,7 @@ Your app owns the value. The switch reports the value the person asks for, once.
 - **Colours:** on iOS a switch that is on has the `accent` that your app passes to the nearest `CobraTheme`. Without one it has Apple's green, and not the tint of the page, as every `UISwitch`. On Android the switch has the colours of the `MaterialTheme` around the call. Light and dark follow the view controller on iOS, as for the other native controls.
 - **Disabled:** `enabled = false` shows the platform's disabled look and ignores touches.
 - **Screen readers** hear one switch with its `contentDescription` and its value. A switch with a callback needs one: a missing or blank one throws an `IllegalArgumentException`.
-- **Size:** the switch has the platform's own size, and takes at least 44 points of height on iOS and 48 dp on Android. A larger `modifier` gives it more room and leaves it in the centre.
+- **Size:** the switch has the platform's own size, and with a callback takes at least 44 points of height on iOS and 48 dp on Android. A larger `modifier` gives it more room and leaves it in the centre.
 
 A change that UIKit or Android delivers after the switch has been removed calls nothing.
 
