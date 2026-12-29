@@ -325,8 +325,13 @@ final class ToolbarBinding {
 
 @MainActor
 private final class StackPageToolbar {
+    private struct SlotKey: Hashable {
+        let utf16: [UInt16]
+        let occurrence: Int
+    }
+
     private final class ActionSlot {
-        let key: [UInt16]
+        let key: SlotKey
         var item: UIBarButtonItem!
         lazy var spinner: UIActivityIndicatorView = {
             let indicator = UIActivityIndicatorView(style: .medium)
@@ -335,7 +340,7 @@ private final class StackPageToolbar {
             return indicator
         }()
 
-        init(key: [UInt16], onTap: @escaping (ActionSlot) -> Void) {
+        init(key: SlotKey, onTap: @escaping (ActionSlot) -> Void) {
             self.key = key
             item = UIBarButtonItem(primaryAction: UIAction { [weak self] _ in
                 guard let self else { return }
@@ -348,7 +353,7 @@ private final class StackPageToolbar {
     private var binding: ToolbarBinding?
     private var stopObserving: (() -> Void)?
     private var isClosed = false
-    private var slots: [[UInt16]: ActionSlot] = [:]
+    private var slots: [SlotKey: ActionSlot] = [:]
 
     init(binding: ToolbarBinding) {
         self.binding = binding
@@ -387,16 +392,14 @@ private final class StackPageToolbar {
         if host.title != nextTitle {
             host.title = nextTitle
         }
-        let actions = binding.readActions()
-        // Key by UTF-16 code units to match Kotlin String equality (canonically equivalent IDs stay distinct).
-        let keptKeys = Set(actions.map { Array($0.id.utf16) })
+        let keyedActions = keyed(binding.readActions())
+        let keptKeys = Set(keyedActions.map(\.0))
         for removedKey in slots.keys where !keptKeys.contains(removedKey) {
             slots.removeValue(forKey: removedKey)?.spinner.stopAnimating()
         }
         var orderedItems: [UIBarButtonItem] = []
-        orderedItems.reserveCapacity(actions.count)
-        for action in actions {
-            let key = Array(action.id.utf16)
+        orderedItems.reserveCapacity(keyedActions.count)
+        for (key, action) in keyedActions {
             let slot = slots[key] ?? makeSlot(key: key)
             slots[key] = slot
             configure(slot, with: action)
@@ -411,12 +414,24 @@ private final class StackPageToolbar {
         }
     }
 
-    private func makeSlot(key: [UInt16]) -> ActionSlot {
+    /// Pairs each action with its UTF-16 code units and per-ID occurrence index so distinct actions never alias one bar button
+    /// even if two IDs collide after Swift String bridging (such as unpaired surrogates mapped to U+FFFD).
+    private func keyed(_ actions: [ToolbarActionSnapshot]) -> [(SlotKey, ToolbarActionSnapshot)] {
+        var counts: [[UInt16]: Int] = [:]
+        return actions.map { action in
+            let utf16 = Array(action.id.utf16)
+            let occurrence = counts[utf16, default: 0]
+            counts[utf16] = occurrence + 1
+            return (SlotKey(utf16: utf16, occurrence: occurrence), action)
+        }
+    }
+
+    private func makeSlot(key: SlotKey) -> ActionSlot {
         ActionSlot(key: key) { [weak self] slot in
             guard let self, !self.isClosed, self.slots[slot.key] === slot, let binding = self.binding,
                   let host = self.host, host.parent != nil,
                   host.navigationController?.viewControllers.contains(host) == true else { return }
-            guard let action = binding.readActions().first(where: { Array($0.id.utf16) == slot.key }) else { return }
+            guard let (_, action) = self.keyed(binding.readActions()).first(where: { $0.0 == slot.key }) else { return }
             guard action.enabled && !action.busy else { return }
             action.onClick()
         }

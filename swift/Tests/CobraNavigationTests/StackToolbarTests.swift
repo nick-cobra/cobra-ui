@@ -168,4 +168,30 @@ final class StackToolbarTests: XCTestCase {
         XCTAssertEqual(decomposedTaps, 1)
         stack.retire()
     }
+
+    func testCollidingBridgedIDsStillGetDistinctButtonsAndCallbacks() throws {
+        var firstTaps = 0, secondTaps = 0
+        let toolbar = StubToolbar(
+            title: "Colliding",
+            actions: [
+                StubAction(id: "\u{FFFD}", label: "First", onClick: { firstTaps += 1 }),
+                StubAction(id: "\u{FFFD}", label: "Second", onClick: { secondTaps += 1 }),
+            ]
+        )
+        let stack = TabPageStack(tab: "home") { _, _ in
+            CobraStackPage(toolbar: toolbar, controller: UIViewController())
+        }
+        let host = try XCTUnwrap(stack.controller.topViewController)
+        let items = try XCTUnwrap(host.navigationItem.rightBarButtonItems)
+        XCTAssertEqual(items.count, 2)
+        XCTAssertFalse(items[0] === items[1])
+        XCTAssertEqual(items[0].title, "Second")
+        XCTAssertEqual(items[1].title, "First")
+
+        UIControl().sendAction(try XCTUnwrap(items[1].primaryAction))
+        UIControl().sendAction(try XCTUnwrap(items[0].primaryAction))
+        XCTAssertEqual(firstTaps, 1)
+        XCTAssertEqual(secondTaps, 1)
+        stack.retire()
+    }
 }
