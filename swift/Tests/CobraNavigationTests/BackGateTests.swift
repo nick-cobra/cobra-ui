@@ -114,6 +114,24 @@ final class BackGateTests: XCTestCase {
         }
     }
 
+    func testAListMustHaveMoreThanHalfAPointOfSidewaysScrollWithAdjustedInsets() {
+        for rightToLeft in [false, true] {
+            let fixture = ListFixture(rightToLeft: rightToLeft)
+            fixture.list.contentInset = UIEdgeInsets(top: 0, left: 20, bottom: 0, right: 30)
+            fixture.list.systemInset = UIEdgeInsets(top: 0, left: 7, bottom: 0, right: 11)
+            let adjustedHorizontalInset = fixture.list.adjustedContentInset.left + fixture.list.adjustedContentInset.right
+            for (range, expected) in [(0.5, false), (0.75, true)] as [(CGFloat, Bool)] {
+                fixture.list.contentSize = CGSize(
+                    width: fixture.list.bounds.width - adjustedHorizontalInset + range,
+                    height: 200
+                )
+                // Deliberately past the far end (bounce) so remaining > 0.5 while testing the sideways-range limit.
+                fixture.scroll(fromStart: 1)
+                XCTAssertEqual(fixture.belongsToList(), expected, "range \(range), rtl \(rightToLeft)")
+            }
+        }
+    }
+
     /// UIKit ignores the state of a gate without a real touch, so the UI tests check that these drags do not leave.
     func testBothGatesAskOnlyWhenADragDoesNotBelongToAList() throws {
         guard #available(iOS 26.0, *) else { throw XCTSkip("The content gates do not exist on this runtime") }
@@ -188,7 +206,8 @@ final class BackGateTests: XCTestCase {
 
         func scroll(fromStart distance: CGFloat) {
             list.contentOffset.x = rightToLeft
-                ? 800 + list.adjustedContentInset.right - distance : distance - list.adjustedContentInset.left
+                ? list.contentSize.width - list.bounds.width + list.adjustedContentInset.right - distance
+                : distance - list.adjustedContentInset.left
         }
 
         func belongsToList(fromEdge distance: CGFloat = 200) -> Bool {

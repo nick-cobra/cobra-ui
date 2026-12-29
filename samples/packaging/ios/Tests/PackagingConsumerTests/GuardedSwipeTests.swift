@@ -19,8 +19,12 @@ final class GuardedSwipeTests: XCTestCase {
         scene.controller.popViewController(animated: true)
         XCTAssertNotNil(scene.controller.transitionCoordinator)
         scene.countTapOnceQuiet()
+        let deadline = Date(timeIntervalSinceNow: 8)
         while scene.controller.transitionCoordinator != nil {
             XCTAssertEqual(scene.state.taps, 0, "Counted during the page change")
+            guard Date() < deadline else {
+                return XCTFail("The page change did not end in 8 seconds")
+            }
             try await Task.sleep(nanoseconds: 5_000_000)
         }
         try await until { scene.state.taps == 1 }
