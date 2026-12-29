@@ -1,10 +1,36 @@
 import SwiftUI
 import UIKit
 
+/// One trailing button in a native iOS navigation bar described by `CobraStackToolbar`.
+///
+/// An app using Kotlin's `CobraToolbarAction` adds a one-line conformance:
+/// `extension CobraToolbarAction: CobraStackToolbarAction {}`
+public protocol CobraStackToolbarAction {
+    var id: String { get }
+    var label: String { get }
+    var systemImage: String? { get }
+    var enabled: Bool { get }
+    var busy: Bool { get }
+    var busyLabel: String? { get }
+    var onClick: () -> Void { get }
+}
+
+/// Mutable navigation bar title and trailing actions for a `CobraStackPage`.
+///
+/// An app using Kotlin's `CobraToolbar` adds a one-line conformance:
+/// `extension CobraToolbar: CobraStackToolbar {}`
+public protocol CobraStackToolbar: AnyObject {
+    associatedtype Action: CobraStackToolbarAction
+    var title: String { get }
+    var actions: [Action] { get }
+    func observe(onChange: @escaping () -> Void) -> () -> Void
+}
+
 /// One page of `CobraTabStacks`.
 @MainActor
 public struct CobraStackPage {
     let title: String
+    let toolbar: ToolbarBinding?
     let controller: UIViewController
     let mayClose: () -> Bool
     let askToClose: () -> Void
@@ -20,6 +46,24 @@ public struct CobraStackPage {
         mayClose: @escaping () -> Bool = { true }, askToClose: @escaping () -> Void = {}
     ) {
         self.title = title
+        self.toolbar = nil
+        self.controller = controller
+        self.mayClose = mayClose
+        self.askToClose = askToClose
+    }
+
+    /// - Parameters:
+    ///   - toolbar: mutable title and trailing bar buttons for this page.
+    ///   - controller: a new controller for each page.
+    ///   - mayClose: called before Back closes the page. `false` keeps it.
+    ///   - askToClose: called once after `mayClose` returned `false`, to show the app's question. After a swipe, this
+    ///     is when the finger has lifted.
+    public init<Toolbar: CobraStackToolbar>(
+        toolbar: Toolbar, controller: UIViewController,
+        mayClose: @escaping () -> Bool = { true }, askToClose: @escaping () -> Void = {}
+    ) {
+        self.title = toolbar.title
+        self.toolbar = ToolbarBinding(toolbar)
         self.controller = controller
         self.mayClose = mayClose
         self.askToClose = askToClose
@@ -105,6 +149,7 @@ final class TabPageStack {
     private let identity: CobraNavigationHostIdentity
     private let permit = CobraSystemPopPermit()
     private var hasFirstPage = false
+    private let livePages = NSHashTable<StackPageController>.weakObjects()
     private var refusedSwipe: (page: CobraNavigationEntryAddress, token: String, ask: () -> Void)?
     private lazy var gates = CobraSystemBackGateRegistry(
         onReleaseDeferredResponse: { [weak self] in self?.swipeEnded($0, token: $1, wouldGoBack: true) },
@@ -128,6 +173,8 @@ final class TabPageStack {
 
     func retire() {
         refusedSwipe = nil
+        for page in livePages.allObjects { page.retire() }
+        livePages.removeAllObjects()
         gates.retire()
         host.retire()
     }
@@ -143,7 +190,9 @@ final class TabPageStack {
             close: { [weak self] in self?.close(entry, at: address) }
         ))
         let bridge = entry.parentID == nil ? nil : makeBridge(for: page, entry: entry, at: address)
-        return StackPageController(page: page, bridge: bridge)
+        let pageController = StackPageController(page: page, bridge: bridge)
+        livePages.add(pageController)
+        return pageController
     }
 
     private func makeBridge(
@@ -193,16 +242,22 @@ final class TabPageStack {
     }
 }
 
-/// Holds the app's controller and the Back bridge of its page.
+/// Holds the app's controller, optional toolbar binding, and the Back bridge of its page.
 private final class StackPageController: UIViewController {
     private let content: UIViewController
     private let bridge: CobraSystemBackBridgeController?
+    private let toolbar: StackPageToolbar?
 
     init(page: CobraStackPage, bridge: CobraSystemBackBridgeController?) {
         content = page.controller
         self.bridge = bridge
+        toolbar = page.toolbar.map(StackPageToolbar.init(binding:))
         super.init(nibName: nil, bundle: nil)
-        title = page.title
+        if let toolbar {
+            toolbar.attach(to: self)
+        } else {
+            title = page.title
+        }
     }
 
     required init?(coder: NSCoder) { return nil }
@@ -221,10 +276,186 @@ private final class StackPageController: UIViewController {
 
     override func didMove(toParent parent: UIViewController?) {
         super.didMove(toParent: parent)
-        if parent == nil { bridge?.invalidate() }
+        if parent == nil { retire() }
+    }
+
+    func retire() {
+        bridge?.invalidate()
+        toolbar?.close()
     }
 
     override var childForStatusBarStyle: UIViewController? { content }
     override var childForStatusBarHidden: UIViewController? { content }
     override var childForHomeIndicatorAutoHidden: UIViewController? { content }
+}
+
+struct ToolbarActionSnapshot {
+    let id: String
+    let label: String
+    let systemImage: String?
+    let enabled: Bool
+    let busy: Bool
+    let busyLabel: String?
+    let onClick: () -> Void
+}
+
+final class ToolbarBinding {
+    let readTitle: () -> String
+    let readActions: () -> [ToolbarActionSnapshot]
+    let observe: (@escaping () -> Void) -> () -> Void
+
+    init<Toolbar: CobraStackToolbar>(_ toolbar: Toolbar) {
+        readTitle = { toolbar.title }
+        readActions = {
+            toolbar.actions.map {
+                ToolbarActionSnapshot(
+                    id: $0.id,
+                    label: $0.label,
+                    systemImage: $0.systemImage,
+                    enabled: $0.enabled,
+                    busy: $0.busy,
+                    busyLabel: $0.busyLabel,
+                    onClick: $0.onClick
+                )
+            }
+        }
+        observe = { onChange in toolbar.observe(onChange: onChange) }
+    }
+}
+
+@MainActor
+private final class StackPageToolbar {
+    private final class ActionSlot {
+        let id: String
+        var item: UIBarButtonItem!
+        lazy var spinner: UIActivityIndicatorView = {
+            let indicator = UIActivityIndicatorView(style: .medium)
+            indicator.isAccessibilityElement = true
+            indicator.sizeToFit()
+            return indicator
+        }()
+
+        init(id: String, onTap: @escaping (ActionSlot) -> Void) {
+            self.id = id
+            item = UIBarButtonItem(primaryAction: UIAction { [weak self] _ in
+                guard let self else { return }
+                onTap(self)
+            })
+        }
+    }
+
+    private weak var host: UIViewController?
+    private var binding: ToolbarBinding?
+    private var stopObserving: (() -> Void)?
+    private var isClosed = false
+    private var slots: [String: ActionSlot] = [:]
+
+    init(binding: ToolbarBinding) {
+        self.binding = binding
+    }
+
+    deinit {
+        stopObserving?()
+    }
+
+    func attach(to controller: UIViewController) {
+        host = controller
+        apply()
+        stopObserving = binding?.observe { [weak self] in
+            if Thread.isMainThread {
+                MainActor.assumeIsolated { self?.apply() }
+            } else {
+                DispatchQueue.main.async { self?.apply() }
+            }
+        }
+    }
+
+    func close() {
+        guard !isClosed else { return }
+        isClosed = true
+        let stop = stopObserving
+        stopObserving = nil
+        binding = nil
+        for slot in slots.values { slot.spinner.stopAnimating() }
+        slots.removeAll()
+        stop?()
+    }
+
+    private func apply() {
+        guard !isClosed, let host, let binding else { return }
+        let nextTitle = binding.readTitle()
+        if host.title != nextTitle {
+            host.title = nextTitle
+        }
+        let actions = binding.readActions()
+        let keptIDs = Set(actions.map(\.id))
+        for removedID in slots.keys where !keptIDs.contains(removedID) {
+            slots.removeValue(forKey: removedID)?.spinner.stopAnimating()
+        }
+        var orderedItems: [UIBarButtonItem] = []
+        orderedItems.reserveCapacity(actions.count)
+        for action in actions {
+            let slot = slots[action.id] ?? makeSlot(id: action.id)
+            slots[action.id] = slot
+            configure(slot, with: action)
+            orderedItems.append(slot.item)
+        }
+        // UIKit places rightBarButtonItems[0] at the trailing edge and later elements toward the leading edge.
+        // Reversing keeps the visual leading-to-trailing order identical to the actions list.
+        let barItems = Array(orderedItems.reversed())
+        let current = host.navigationItem.rightBarButtonItems ?? []
+        if current.count != barItems.count || zip(current, barItems).contains(where: { $0 !== $1 }) {
+            host.navigationItem.rightBarButtonItems = barItems.isEmpty ? nil : barItems
+        }
+    }
+
+    private func makeSlot(id: String) -> ActionSlot {
+        ActionSlot(id: id) { [weak self] slot in
+            guard let self, !self.isClosed, self.slots[slot.id] === slot, let binding = self.binding,
+                  let host = self.host, host.parent != nil,
+                  host.navigationController?.viewControllers.contains(host) == true else { return }
+            guard let action = binding.readActions().first(where: { $0.id == slot.id }) else { return }
+            guard action.enabled && !action.busy else { return }
+            action.onClick()
+        }
+    }
+
+    private func configure(_ slot: ActionSlot, with action: ToolbarActionSnapshot) {
+        let item = slot.item!
+        let symbol: UIImage? = action.systemImage.flatMap { name in
+            name.isEmpty ? nil : UIImage(systemName: name)
+        }
+        if let symbol {
+            item.image = symbol
+            item.title = nil
+        } else {
+            item.image = nil
+            item.title = action.label
+        }
+        item.isAccessibilityElement = true
+        item.accessibilityLabel = action.label
+        if action.busy {
+            item.isEnabled = false
+            item.accessibilityValue = action.busyLabel
+            item.accessibilityTraits = [.button, .notEnabled]
+            let spinner = slot.spinner
+            spinner.isAccessibilityElement = true
+            spinner.accessibilityLabel = action.label
+            spinner.accessibilityValue = action.busyLabel
+            spinner.accessibilityTraits = [.button, .notEnabled]
+            spinner.sizeToFit()
+            spinner.startAnimating()
+            if item.customView !== spinner {
+                item.customView = spinner
+            }
+        } else {
+            if item.customView != nil {
+                slot.spinner.stopAnimating()
+                item.customView = nil
+            }
+            item.isEnabled = action.enabled
+            item.accessibilityValue = nil
+            item.accessibilityTraits = action.enabled ? [.button] : [.button, .notEnabled]
+        }
+    }
 }

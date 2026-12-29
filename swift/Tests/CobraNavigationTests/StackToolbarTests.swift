@@ -1,0 +1,145 @@
+@testable import CobraNavigation
+import UIKit
+import XCTest
+
+@MainActor
+final class StackToolbarTests: XCTestCase {
+    private final class StubAction: CobraStackToolbarAction {
+        let id: String
+        let label: String
+        let systemImage: String?
+        let enabled: Bool
+        let busy: Bool
+        let busyLabel: String?
+        let onClick: () -> Void
+
+        init(
+            id: String,
+            label: String,
+            systemImage: String? = nil,
+            enabled: Bool = true,
+            busy: Bool = false,
+            busyLabel: String? = nil,
+            onClick: @escaping () -> Void = {}
+        ) {
+            self.id = id
+            self.label = label
+            self.systemImage = systemImage
+            self.enabled = enabled
+            self.busy = busy
+            self.busyLabel = busyLabel
+            self.onClick = onClick
+        }
+    }
+
+    private final class StubToolbar: CobraStackToolbar {
+        var title: String {
+            didSet { if oldValue != title { notify() } }
+        }
+        var actions: [StubAction] {
+            didSet { notify() }
+        }
+        private var observers: [(UUID, () -> Void)] = []
+        var observerCount: Int { observers.count }
+
+        init(title: String, actions: [StubAction] = []) {
+            self.title = title
+            self.actions = actions
+        }
+
+        func observe(onChange: @escaping () -> Void) -> () -> Void {
+            let token = UUID()
+            observers.append((token, onChange))
+            return { [weak self] in
+                self?.observers.removeAll { $0.0 == token }
+            }
+        }
+
+        private func notify() {
+            for (_, listener) in observers { listener() }
+        }
+    }
+
+    func testActionsKeepOrderSymbolsFallbackIdentityAndLifecycleGuards() throws {
+        var shareTaps = 0, saveTaps = 0, replacedSaveTaps = 0
+        let toolbar = StubToolbar(
+            title: "Recipe",
+            actions: [
+                StubAction(id: "share", label: "Share", systemImage: "square.and.arrow.up", onClick: { shareTaps += 1 }),
+                StubAction(id: "save", label: "Save", systemImage: "not.a.real.symbol.name", onClick: { saveTaps += 1 }),
+            ]
+        )
+        let content = UIViewController()
+        let stack = TabPageStack(tab: "home") { _, _ in
+            CobraStackPage(toolbar: toolbar, controller: content)
+        }
+        let host = try XCTUnwrap(stack.controller.topViewController)
+        XCTAssertEqual(host.title, "Recipe")
+        XCTAssertEqual(toolbar.observerCount, 1)
+
+        // rightBarButtonItems[0] is trailing-most; actions list order is [share, save], so reversed is [save, share].
+        let items = try XCTUnwrap(host.navigationItem.rightBarButtonItems)
+        XCTAssertEqual(items.count, 2)
+        let saveItem = items[0]
+        let shareItem = items[1]
+        XCTAssertNotNil(shareItem.image)
+        XCTAssertNil(shareItem.title)
+        XCTAssertEqual(shareItem.accessibilityLabel, "Share")
+        XCTAssertNil(saveItem.image, "unknown SF Symbol falls back to text label")
+        XCTAssertEqual(saveItem.title, "Save")
+        XCTAssertEqual(saveItem.accessibilityLabel, "Save")
+
+        let shareAction = try XCTUnwrap(shareItem.primaryAction)
+        let saveAction = try XCTUnwrap(saveItem.primaryAction)
+        UIControl().sendAction(shareAction)
+        UIControl().sendAction(saveAction)
+        XCTAssertEqual(shareTaps, 1)
+        XCTAssertEqual(saveTaps, 1)
+
+        // Updating keeps the same UIBarButtonItem for matching id and swaps callback.
+        toolbar.title = "Updated"
+        toolbar.actions = [
+            StubAction(id: "share", label: "Share", systemImage: "square.and.arrow.up", enabled: false, onClick: { shareTaps += 1 }),
+            StubAction(id: "save", label: "Publish", busy: false, onClick: { replacedSaveTaps += 1 }),
+        ]
+        XCTAssertEqual(host.title, "Updated")
+        let updatedItems = try XCTUnwrap(host.navigationItem.rightBarButtonItems)
+        XCTAssertTrue(updatedItems[0] === saveItem, "keeping id keeps the button")
+        XCTAssertTrue(updatedItems[1] === shareItem, "keeping id keeps the button")
+        XCTAssertEqual(saveItem.title, "Publish")
+        XCTAssertFalse(shareItem.isEnabled)
+        UIControl().sendAction(shareAction)
+        UIControl().sendAction(saveAction)
+        XCTAssertEqual(shareTaps, 1, "disabled action runs nothing")
+        XCTAssertEqual(saveTaps, 1, "old callback must not run")
+        XCTAssertEqual(replacedSaveTaps, 1, "new callback runs once")
+
+        // Busy shows spinner with label, busyLabel value, and notEnabled trait, and refuses taps.
+        toolbar.actions = [
+            StubAction(id: "save", label: "Publish", busy: true, busyLabel: "Publishing", onClick: { replacedSaveTaps += 1 }),
+        ]
+        let spinner = try XCTUnwrap(saveItem.customView as? UIActivityIndicatorView)
+        XCTAssertTrue(spinner.isAnimating)
+        XCTAssertTrue(spinner.isAccessibilityElement)
+        XCTAssertEqual(spinner.accessibilityLabel, "Publish")
+        XCTAssertEqual(spinner.accessibilityValue, "Publishing")
+        XCTAssertTrue(spinner.accessibilityTraits.contains(.notEnabled))
+        XCTAssertFalse(saveItem.isEnabled)
+        UIControl().sendAction(saveAction)
+        UIControl().sendAction(shareAction)
+        XCTAssertEqual(replacedSaveTaps, 1, "busy action runs nothing")
+        XCTAssertEqual(shareTaps, 1, "removed action runs nothing")
+
+        // Retiring the stack unsubscribes and stops kept actions from firing.
+        toolbar.actions = [
+            StubAction(id: "save", label: "Publish", enabled: true, busy: false, onClick: { replacedSaveTaps += 1 }),
+        ]
+        XCTAssertNil(saveItem.customView)
+        stack.retire()
+        XCTAssertEqual(toolbar.observerCount, 0)
+        UIControl().sendAction(saveAction)
+        XCTAssertEqual(replacedSaveTaps, 1, "closed page action runs nothing")
+        toolbar.title = "After retire"
+        XCTAssertEqual(host.title, "Updated")
+    }
+}
