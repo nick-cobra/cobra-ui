@@ -326,7 +326,7 @@ final class ToolbarBinding {
 @MainActor
 private final class StackPageToolbar {
     private final class ActionSlot {
-        let id: String
+        let key: [UInt16]
         var item: UIBarButtonItem!
         lazy var spinner: UIActivityIndicatorView = {
             let indicator = UIActivityIndicatorView(style: .medium)
@@ -335,8 +335,8 @@ private final class StackPageToolbar {
             return indicator
         }()
 
-        init(id: String, onTap: @escaping (ActionSlot) -> Void) {
-            self.id = id
+        init(key: [UInt16], onTap: @escaping (ActionSlot) -> Void) {
+            self.key = key
             item = UIBarButtonItem(primaryAction: UIAction { [weak self] _ in
                 guard let self else { return }
                 onTap(self)
@@ -348,7 +348,7 @@ private final class StackPageToolbar {
     private var binding: ToolbarBinding?
     private var stopObserving: (() -> Void)?
     private var isClosed = false
-    private var slots: [String: ActionSlot] = [:]
+    private var slots: [[UInt16]: ActionSlot] = [:]
 
     init(binding: ToolbarBinding) {
         self.binding = binding
@@ -388,15 +388,17 @@ private final class StackPageToolbar {
             host.title = nextTitle
         }
         let actions = binding.readActions()
-        let keptIDs = Set(actions.map(\.id))
-        for removedID in slots.keys where !keptIDs.contains(removedID) {
-            slots.removeValue(forKey: removedID)?.spinner.stopAnimating()
+        // Key by UTF-16 code units to match Kotlin String equality (canonically equivalent IDs stay distinct).
+        let keptKeys = Set(actions.map { Array($0.id.utf16) })
+        for removedKey in slots.keys where !keptKeys.contains(removedKey) {
+            slots.removeValue(forKey: removedKey)?.spinner.stopAnimating()
         }
         var orderedItems: [UIBarButtonItem] = []
         orderedItems.reserveCapacity(actions.count)
         for action in actions {
-            let slot = slots[action.id] ?? makeSlot(id: action.id)
-            slots[action.id] = slot
+            let key = Array(action.id.utf16)
+            let slot = slots[key] ?? makeSlot(key: key)
+            slots[key] = slot
             configure(slot, with: action)
             orderedItems.append(slot.item)
         }
@@ -409,12 +411,12 @@ private final class StackPageToolbar {
         }
     }
 
-    private func makeSlot(id: String) -> ActionSlot {
-        ActionSlot(id: id) { [weak self] slot in
-            guard let self, !self.isClosed, self.slots[slot.id] === slot, let binding = self.binding,
+    private func makeSlot(key: [UInt16]) -> ActionSlot {
+        ActionSlot(key: key) { [weak self] slot in
+            guard let self, !self.isClosed, self.slots[slot.key] === slot, let binding = self.binding,
                   let host = self.host, host.parent != nil,
                   host.navigationController?.viewControllers.contains(host) == true else { return }
-            guard let action = binding.readActions().first(where: { $0.id == slot.id }) else { return }
+            guard let action = binding.readActions().first(where: { Array($0.id.utf16) == slot.key }) else { return }
             guard action.enabled && !action.busy else { return }
             action.onClick()
         }
