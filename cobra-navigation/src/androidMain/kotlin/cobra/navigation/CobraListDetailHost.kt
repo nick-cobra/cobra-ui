@@ -1,5 +1,7 @@
 package cobra.navigation
 
+import android.os.Handler
+import android.os.Looper
 import androidx.lifecycle.LifecycleOwner
 import androidx.navigation3.runtime.NavBackStack
 import androidx.navigation3.runtime.NavKey
@@ -46,6 +48,9 @@ class CobraListDetailHost<K : NavKey>(
 
     private var question: Question? = null
     private var changes: Job? = null
+    private val layouts = mutableListOf<Pair<Any, Boolean>>()
+    private val mainHandler = Handler(Looper.getMainLooper())
+    private var pendingLayoutClear: Runnable? = null
 
     /** Opens and closes pages above the detail. */
     val navigation = AndroidNav3NavigationHost(identity, backStack, owner, scope, onOutcome, resolve, key)
@@ -65,6 +70,9 @@ class CobraListDetailHost<K : NavKey>(
         navigation.compose.onRetired = {
             question = null
             changes?.cancel()
+            cancelPendingLayoutClear()
+            layouts.clear()
+            showsListAndDetail = false
         }
         var last = selection
         // Another host can have taken the stack already, from a report of the one before.
@@ -101,6 +109,59 @@ class CobraListDetailHost<K : NavKey>(
 
     /** Ends the host. A later answer or call does nothing. */
     fun retire() = navigation.retire()
+
+    internal fun updateLayout(token: Any, wide: Boolean) {
+        if (!navigation.compose.isLive) {
+            cancelPendingLayoutClear()
+            layouts.clear()
+            showsListAndDetail = false
+            return
+        }
+        val index = layouts.indexOfFirst { it.first === token }
+        if (index >= 0 && layouts[index].second == wide) {
+            if (wide) {
+                cancelPendingLayoutClear()
+                showsListAndDetail = true
+            }
+            return
+        }
+        cancelPendingLayoutClear()
+        if (index >= 0) layouts.removeAt(index)
+        layouts.add(token to wide)
+        showsListAndDetail = wide
+    }
+
+    internal fun ensureLayout(token: Any, wide: Boolean) {
+        if (layouts.none { it.first === token }) updateLayout(token, wide)
+    }
+
+    internal fun clearLayout(token: Any) {
+        layouts.removeAll { it.first === token }
+        if (!navigation.compose.isLive) {
+            cancelPendingLayoutClear()
+            showsListAndDetail = false
+            return
+        }
+        if (layouts.lastOrNull()?.second == true) {
+            cancelPendingLayoutClear()
+            showsListAndDetail = true
+            return
+        }
+        if (!showsListAndDetail || pendingLayoutClear != null) return
+        // Wait until the current frame's measure and layout passes finish across all views before clearing,
+        // so moving CobraListDetail into a subcomposition (such as BoxWithConstraints) never dips to false.
+        val clear = Runnable {
+            pendingLayoutClear = null
+            showsListAndDetail = navigation.compose.isLive && layouts.lastOrNull()?.second == true
+        }
+        pendingLayoutClear = clear
+        mainHandler.post(clear)
+    }
+
+    private fun cancelPendingLayoutClear() {
+        pendingLayoutClear?.let(mainHandler::removeCallbacks)
+        pendingLayoutClear = null
+    }
 
     private fun openAllowed() {
         val allowed = question?.takeIf { it.isAllowed } ?: return

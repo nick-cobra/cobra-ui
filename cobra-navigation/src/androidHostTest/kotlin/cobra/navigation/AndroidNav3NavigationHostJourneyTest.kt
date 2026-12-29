@@ -1303,4 +1303,198 @@ class AndroidNav3NavigationHostJourneyTest {
         }
         compose.onNodeWithText("Exact task detail").assertIsDisplayed()
     }
+
+    @Test fun pushCancelsWithoutMutatingStackOrConsumingEntryIdWhenTargetStopsResolvingInAccepted() {
+        mount()
+        val push = request(root.id, NavigationOperation.Push(detail), "push-target-dropped-in-accepted")
+        receive = { outcome ->
+            outcomes += outcome
+            if (outcome is NavigationOutcome.Accepted) {
+                resolveKey = { key -> if (key.entry.id == detail.id) null else key.entry }
+            }
+        }
+        compose.runOnIdle { host.execute(push) }
+        compose.waitForIdle()
+        compose.runOnIdle {
+            assertEquals(
+                listOf(
+                    NavigationOutcome.Accepted(push.identity),
+                    NavigationOutcome.Cancelled(push.identity),
+                ),
+                outcomes,
+            )
+            assertEquals(listOf(root), stack.map { it.entry })
+            assertEquals(NavigationEntryAddress(identity, root.id), host.visibleEntry)
+            assertEquals(NavigationEntryAddress(identity, root.id), host.visibleEntries.value)
+        }
+        // The cancelled entry ID was not consumed and can be used again once resolve returns it.
+        resolveKey = { it.entry }
+        receive = outcomes::add
+        outcomes.clear()
+        val retry = request(root.id, NavigationOperation.Push(detail), "push-reuse-cancelled-id")
+        compose.runOnIdle { host.execute(retry) }
+        compose.onNodeWithText("Exact task detail").assertIsDisplayed()
+        compose.runOnIdle {
+            assertEquals(listOf(root, detail), stack.map { it.entry })
+            assertEquals(
+                listOf(
+                    NavigationOutcome.Accepted(retry.identity),
+                    NavigationOutcome.Committed(retry.identity, NavigationEntryAddress(identity, detail.id)),
+                ),
+                outcomes,
+            )
+        }
+    }
+
+    @Test fun replaceCancelsWithoutMutatingStackOrConsumingEntryIdWhenTargetChangesInAccepted() {
+        mount()
+        val firstPush = request(root.id, NavigationOperation.Push(detail), "push-before-replace")
+        compose.runOnIdle { host.execute(firstPush) }
+        compose.onNodeWithText("Exact task detail").assertIsDisplayed()
+        outcomes.clear()
+
+        val replacement = NavigationEntry(NavigationEntryId("task-b"), NavigationDestinationKey("detail-b"), root.id)
+        val replace = request(detail.id, NavigationOperation.Replace(replacement), "replace-target-changed-in-accepted")
+        receive = { outcome ->
+            outcomes += outcome
+            if (outcome is NavigationOutcome.Accepted) {
+                resolveKey = { key ->
+                    if (key.entry.id == replacement.id) replacement.copy(destination = NavigationDestinationKey("changed"))
+                    else key.entry
+                }
+            }
+        }
+        compose.runOnIdle { host.execute(replace) }
+        compose.waitForIdle()
+        compose.runOnIdle {
+            assertEquals(
+                listOf(
+                    NavigationOutcome.Accepted(replace.identity),
+                    NavigationOutcome.Cancelled(replace.identity),
+                ),
+                outcomes,
+            )
+            assertEquals(listOf(root, detail), stack.map { it.entry })
+            assertEquals(NavigationEntryAddress(identity, detail.id), host.visibleEntry)
+            assertEquals(NavigationEntryAddress(identity, detail.id), host.visibleEntries.value)
+        }
+        // The cancelled entry ID was not consumed and can be used again.
+        resolveKey = { it.entry }
+        receive = outcomes::add
+        outcomes.clear()
+        val retry = request(detail.id, NavigationOperation.Replace(replacement), "replace-reuse-cancelled-id")
+        compose.runOnIdle { host.execute(retry) }
+        compose.waitForIdle()
+        compose.runOnIdle {
+            assertEquals(listOf(root, replacement), stack.map { it.entry })
+            assertEquals(
+                listOf(
+                    NavigationOutcome.Accepted(retry.identity),
+                    NavigationOutcome.Committed(retry.identity, NavigationEntryAddress(identity, replacement.id)),
+                ),
+                outcomes,
+            )
+        }
+    }
+
+    @Test fun pushCancelsWithoutStackMutationWhenPostAcceptedTargetResolveRetiresHost() {
+        mount()
+        val push = request(root.id, NavigationOperation.Push(detail), "push-resolve-retires-after-accepted")
+        var retireNextResolve = false
+        receive = { outcome ->
+            outcomes += outcome
+            if (outcome is NavigationOutcome.Accepted) {
+                retireNextResolve = true
+                resolveKey = { key ->
+                    if (retireNextResolve && key.entry.id == detail.id) {
+                        retireNextResolve = false
+                        host.retire()
+                    }
+                    key.entry
+                }
+            }
+        }
+        compose.runOnIdle { host.execute(push) }
+        compose.waitForIdle()
+        compose.runOnIdle {
+            assertEquals(
+                listOf(
+                    NavigationOutcome.Accepted(push.identity),
+                    NavigationOutcome.Cancelled(push.identity),
+                ),
+                outcomes,
+            )
+            assertEquals(listOf(root), stack.map { it.entry })
+        }
+    }
+
+    @Test fun pushCancelsWithoutFurtherStackMutationWhenPostAcceptedTargetResolveMutatesStack() {
+        mount()
+        val push = request(root.id, NavigationOperation.Push(detail), "push-resolve-mutates-stack-after-accepted")
+        val external = NavigationEntry(NavigationEntryId("external"), NavigationDestinationKey("external"), root.id)
+        var mutateNextResolve = false
+        receive = { outcome ->
+            outcomes += outcome
+            if (outcome is NavigationOutcome.Accepted) {
+                mutateNextResolve = true
+                resolveKey = { key ->
+                    if (mutateNextResolve && key.entry.id == detail.id) {
+                        mutateNextResolve = false
+                        stack.add(Key(external))
+                    }
+                    key.entry
+                }
+            }
+        }
+        compose.runOnIdle { host.execute(push) }
+        compose.waitForIdle()
+        compose.runOnIdle {
+            assertEquals(
+                listOf(
+                    NavigationOutcome.Accepted(push.identity),
+                    NavigationOutcome.Cancelled(push.identity),
+                ),
+                outcomes,
+            )
+            assertEquals(listOf(root, external), stack.map { it.entry })
+        }
+    }
+
+    @Test fun postAcceptedTargetResolveDoesNotDispatchAppApplyObserversBeforeStackMutation() {
+        mount()
+        val counter = mutableStateOf(0)
+        val push = request(root.id, NavigationOperation.Push(detail), "push-no-teardown-apply-observer")
+        var writeOnNextResolve = false
+        var applyFiredWhileStackUnchanged = false
+        val appObserver = Snapshot.registerApplyObserver { _, _ ->
+            if (stack.size == 1 && counter.value == 1) {
+                applyFiredWhileStackUnchanged = true
+                resolveKey = { key -> if (key.entry.id == detail.id) null else key.entry }
+            }
+        }
+        try {
+            receive = { outcome ->
+                outcomes += outcome
+                if (outcome is NavigationOutcome.Accepted) {
+                    writeOnNextResolve = true
+                    resolveKey = { key ->
+                        if (writeOnNextResolve && key.entry.id == detail.id) {
+                            writeOnNextResolve = false
+                            counter.value = 1
+                        }
+                        key.entry
+                    }
+                }
+            }
+            compose.runOnIdle { host.execute(push) }
+            compose.waitForIdle()
+            compose.runOnIdle {
+                assertEquals(false, applyFiredWhileStackUnchanged, "Teardown must not dispatch app apply observers before stack mutation")
+                assertEquals(listOf(root, detail), stack.map { it.entry })
+                assertIs<NavigationOutcome.Committed>(outcomes.last())
+            }
+        } finally {
+            appObserver.dispose()
+        }
+    }
 }

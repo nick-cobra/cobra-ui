@@ -3,6 +3,8 @@ package cobra.navigation
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -13,6 +15,7 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.MonotonicFrameClock
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -20,6 +23,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.listSaver
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshots.Snapshot
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.test.DeviceConfigurationOverride
@@ -44,6 +48,10 @@ import androidx.window.testing.layout.FoldingFeature
 import androidx.window.testing.layout.TestWindowLayoutInfo
 import androidx.window.testing.layout.WindowLayoutInfoPublisherRule
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.awaitCancellation
+import kotlinx.coroutines.cancel
 import kotlinx.coroutines.runBlocking
 import org.junit.Rule
 import org.junit.Test
@@ -51,6 +59,8 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
+import kotlin.test.assertFalse
 import kotlin.test.assertIs
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
@@ -66,6 +76,10 @@ class CobraListDetailHostJourneyTest {
 
     private val root = NavigationEntry(NavigationEntryId("recipes"), NavigationDestinationKey("recipes"), null)
     private val width = mutableStateOf(1000.dp)
+    private val showListDetail = mutableStateOf(true)
+    private val layoutSlot = mutableStateOf(0)
+    private val observedBeforeSubcompose = mutableListOf<Boolean>()
+    private val observedDuringDetailComposition = mutableListOf<Boolean>()
     private val outcomes = mutableListOf<NavigationOutcome>()
     private val selections = mutableListOf<String?>()
     private val questions = mutableListOf<Pair<NavigationEntryAddress, (Boolean) -> Unit>>()
@@ -73,8 +87,11 @@ class CobraListDetailHostJourneyTest {
     private var mount = 0
     private val resolved = IntArray(1)
     private var shownRoot = root
+    private var resolveKey: (Key) -> NavigationEntry? = { if (it.entry == root) shownRoot else it.entry }
+    private var onSelection: (NavigationEntry?) -> Unit = {}
     private var onOutcome: (NavigationOutcome) -> Unit = {}
     private var ownOwner: LifecycleOwner? = null
+    private var ownScope: CoroutineScope? = null
     private lateinit var host: CobraListDetailHost<Key>
     private lateinit var stack: NavBackStack<Key>
     private lateinit var list: LazyListState
@@ -95,9 +112,11 @@ class CobraListDetailHostJourneyTest {
 
     private fun makeHost(stack: NavBackStack<Key>, counter: IntArray = resolved) = CobraListDetailHost(
         identity = NavigationHostId(NavigationContextId("recipes"), NavigationMountId("mount-${++mount}")),
-        backStack = stack, owner = owner, scope = scope, resolve = { counter[0]++; if (it.entry == root) shownRoot else it.entry }, key = ::Key,
+        backStack = stack, owner = owner, scope = scope,
+        resolve = { counter[0]++; resolveKey(it) },
+        key = ::Key,
         mayLeaveDetail = { visible, answer -> if (asks) questions += visible to answer else answer(true) },
-        onSelectionChange = { selections += it?.destination?.value },
+        onSelectionChange = { selections += it?.destination?.value; onSelection(it) },
         onOutcome = { outcomes += it; onOutcome(it) },
     )
 
@@ -106,27 +125,43 @@ class CobraListDetailHostJourneyTest {
         DeviceConfigurationOverride(DeviceConfigurationOverride.WindowSize(DpSize(width.value, 800.dp))) {
             stack = rememberSaveable(saver = saver) { NavBackStack(Key(root)) }
             owner = ownOwner ?: LocalLifecycleOwner.current
-            scope = rememberCoroutineScope()
+            scope = ownScope ?: rememberCoroutineScope()
             val mounted = remember { makeHost(stack) }
             host = mounted
             DisposableEffect(mounted) { onDispose { mounted.retire() } }
-            CobraListDetail(mounted, emptyDetail = { Text("Choose a recipe", Modifier.fillMaxSize()) }) { key ->
-                when {
-                    key.entry == root -> {
-                        list = rememberLazyListState()
-                        LazyColumn(Modifier.fillMaxSize().testTag("list"), list) {
-                            items(60) { Text("Recipe $it", Modifier.fillMaxWidth().clickable { host.select(recipe(it)) }) }
-                        }
+            if (showListDetail.value) {
+                when (layoutSlot.value) {
+                    0 -> Box { DrawListDetail(mounted) }
+                    1 -> Column { DrawListDetail(mounted) }
+                    else -> BoxWithConstraints {
+                        observedBeforeSubcompose += mounted.showsListAndDetail
+                        DrawListDetail(mounted)
                     }
-                    key.entry.parentId == root.id -> Column(Modifier.fillMaxSize().testTag("detail")) {
-                        var comment by rememberSaveable { mutableStateOf("") }
-                        steps = rememberLazyListState()
-                        Text("Page of ${key.entry.destination.value}, beside the list: ${host.showsListAndDetail}")
-                        OutlinedTextField(comment, { comment = it }, Modifier.testTag("comment"))
-                        LazyColumn(state = steps) { items(60) { Text("Step $it", Modifier.fillMaxWidth()) } }
-                    }
-                    else -> Text("Above: ${key.entry.destination.value}", Modifier.fillMaxSize())
                 }
+            }
+        }
+    }
+
+    @Composable
+    private fun DrawListDetail(mounted: CobraListDetailHost<Key>) {
+        CobraListDetail(mounted, emptyDetail = { Text("Choose a recipe", Modifier.fillMaxSize()) }) { key ->
+            when {
+                key.entry == root -> {
+                    list = rememberLazyListState()
+                    LazyColumn(Modifier.fillMaxSize().testTag("list"), list) {
+                        items(60) { Text("Recipe $it", Modifier.fillMaxWidth().clickable { host.select(recipe(it)) }) }
+                    }
+                }
+                key.entry.parentId == root.id -> Column(Modifier.fillMaxSize().testTag("detail")) {
+                    var comment by rememberSaveable { mutableStateOf("") }
+                    steps = rememberLazyListState()
+                    val besideList = host.showsListAndDetail
+                    observedDuringDetailComposition += besideList
+                    Text("Page of ${key.entry.destination.value}, beside the list: $besideList")
+                    OutlinedTextField(comment, { comment = it }, Modifier.testTag("comment"))
+                    LazyColumn(state = steps) { items(60) { Text("Step $it", Modifier.fillMaxWidth()) } }
+                }
+                else -> Text("Above: ${key.entry.destination.value}", Modifier.fillMaxSize())
             }
         }
     }
@@ -159,12 +194,16 @@ class CobraListDetailHostJourneyTest {
     @Test fun aWideWindowShowsBothPartsAndANarrowOneShowsOne() {
         mountAt(840)
         shows("Recipe 0"); shows("Choose a recipe")
+        assertNull(compose.runOnIdle { host.selection })
         select(3)
         shows("Recipe 0"); shows("Page of Recipe 3, beside the list: true"); isGone("Choose a recipe")
+        assertEquals("Recipe 3", compose.runOnIdle { host.selection?.destination?.value })
         resize(839)
         isGone("Recipe 0"); shows("Page of Recipe 3, beside the list: false")
+        assertEquals("Recipe 3", compose.runOnIdle { host.selection?.destination?.value })
         systemBack()
         shows("Recipe 0"); isGone("Choose a recipe")
+        assertNull(compose.runOnIdle { host.selection })
         assertEquals(listOf("Recipe 3", null), selections)
     }
 
@@ -181,6 +220,7 @@ class CobraListDetailHostJourneyTest {
             resize(dp)
             shows("Above: Versions")
             assertEquals(pages, compose.runOnIdle { stack.map { it.entry.id } })
+            assertEquals("Recipe 3", compose.runOnIdle { host.selection?.destination?.value })
         }
         checkOnTheWayBack()
     }
@@ -236,6 +276,7 @@ class CobraListDetailHostJourneyTest {
         systemBack()
         assertEquals(listOf("recipes", "Recipe 3"), open())
         assertEquals(1, outside)
+        assertEquals("Recipe 3", compose.runOnIdle { host.selection?.destination?.value })
         shows("Page of Recipe 3, beside the list: true")
     }
 
@@ -448,6 +489,7 @@ class CobraListDetailHostJourneyTest {
             return last
         }
         assertIs<NavigationOutcome.Committed>(replace(next("A", root.id)))
+        shows("Page of A, beside the list: false")
         push("One"); push("Two")
         assertIs<NavigationOutcome.Committed>(replace(next("B", root.id)))
         assertEquals(listOf("recipes", "B"), open())
@@ -470,5 +512,293 @@ class CobraListDetailHostJourneyTest {
         val left = compose.onNodeWithTag("list").getUnclippedBoundsInRoot()
         val right = compose.onNodeWithTag("detail").getUnclippedBoundsInRoot()
         assertTrue(left.right <= 660.dp && right.left >= 740.dp, "The list ends at ${left.right}, the detail starts at ${right.left}")
+    }
+
+    @Test fun replaceAboveRootCancelsWithoutMutatingStackOrConsumingEntryIdWhenTargetStopsResolvingInAccepted() {
+        mountAt(500)
+        select(3); push("One")
+        outcomes.clear()
+        val replacement = NavigationEntry(NavigationEntryId("A"), NavigationDestinationKey("A"), root.id)
+        val replace = compose.runOnIdle { request(NavigationOperation.ReplaceAboveRoot(replacement)) }
+        onOutcome = { outcome ->
+            if (outcome is NavigationOutcome.Accepted) {
+                resolveKey = { key -> if (key.entry.id == replacement.id) null else key.entry }
+            }
+        }
+        compose.runOnIdle { host.navigation.execute(replace) }
+        compose.waitForIdle()
+        compose.runOnIdle {
+            assertEquals(
+                listOf(
+                    NavigationOutcome.Accepted(replace.identity),
+                    NavigationOutcome.Cancelled(replace.identity),
+                ),
+                outcomes,
+            )
+            assertEquals(listOf("recipes", "Recipe 3", "One"), stack.map { it.entry.destination.value })
+            assertEquals(NavigationEntryAddress(host.navigation.identity, NavigationEntryId("One")), host.navigation.visibleEntries.value)
+        }
+        // The cancelled entry ID was not consumed and can be used again.
+        onOutcome = {}
+        resolveKey = { if (it.entry == root) shownRoot else it.entry }
+        outcomes.clear()
+        val retry = compose.runOnIdle {
+            NavigationRequest(
+                NavigationRequestIdentity(assertNotNull(host.navigation.visibleEntry), NavigationOperationId("retry-replace-above-root")),
+                NavigationOperation.ReplaceAboveRoot(replacement),
+            )
+        }
+        compose.runOnIdle { host.navigation.execute(retry) }
+        compose.waitForIdle()
+        compose.runOnIdle {
+            assertEquals(
+                listOf(
+                    NavigationOutcome.Accepted(retry.identity),
+                    NavigationOutcome.Committed(retry.identity, NavigationEntryAddress(host.navigation.identity, replacement.id)),
+                ),
+                outcomes,
+            )
+            assertEquals(listOf("recipes", "A"), stack.map { it.entry.destination.value })
+        }
+        shows("Page of A, beside the list: false")
+    }
+
+    @Test fun showsListAndDetailBecomesFalseWhenCobraListDetailLeavesComposition() {
+        mountAt(1000)
+        select(3)
+        compose.runOnIdle { assertTrue(host.showsListAndDetail) }
+        shows("Page of Recipe 3, beside the list: true")
+        compose.runOnIdle { showListDetail.value = false }
+        compose.waitForIdle()
+        compose.runOnIdle { assertFalse(host.showsListAndDetail) }
+    }
+
+    @Test fun showsListAndDetailBecomesFalseWhenLeavingCompositionEvenWithPausedHostClock() {
+        val pausedClock = object : MonotonicFrameClock {
+            override suspend fun <R> withFrameNanos(onFrame: (Long) -> R): R = awaitCancellation()
+        }
+        val pausedScope = CoroutineScope(Job() + Dispatchers.Main.immediate + pausedClock)
+        ownScope = pausedScope
+        try {
+            mountAt(1000)
+            select(3)
+            compose.runOnIdle { assertTrue(host.showsListAndDetail) }
+            compose.mainClock.autoAdvance = false
+            try {
+                compose.runOnUiThread {
+                    showListDetail.value = false
+                    Snapshot.sendApplyNotifications()
+                }
+                compose.mainClock.advanceTimeByFrame()
+                compose.waitForIdle()
+                isGone("Recipe 0")
+                compose.runOnUiThread { assertFalse(host.showsListAndDetail) }
+            } finally {
+                compose.mainClock.autoAdvance = true
+            }
+        } finally {
+            pausedScope.cancel()
+        }
+    }
+
+    @Test fun showsListAndDetailBecomesFalseAndStaysFalseAfterRetireWhileComposed() {
+        mountAt(1000)
+        select(3)
+        compose.runOnIdle { assertTrue(host.showsListAndDetail) }
+        compose.runOnIdle { host.retire() }
+        compose.waitForIdle()
+        compose.runOnIdle { assertFalse(host.showsListAndDetail) }
+        resize(1100)
+        compose.runOnIdle { assertFalse(host.showsListAndDetail) }
+    }
+
+    @Test fun showsListAndDetailBecomesFalseAndStaysFalseAfterOwnerDestroyWhileComposed() {
+        val registry = object : LifecycleOwner { override val lifecycle = LifecycleRegistry(this) }
+        compose.runOnUiThread { registry.lifecycle.currentState = Lifecycle.State.RESUMED }
+        ownOwner = registry
+        mountAt(1000)
+        select(3)
+        compose.runOnIdle { assertTrue(host.showsListAndDetail) }
+        compose.runOnIdle { registry.lifecycle.currentState = Lifecycle.State.DESTROYED }
+        compose.waitForIdle()
+        compose.runOnIdle { assertFalse(host.showsListAndDetail) }
+        resize(1100)
+        compose.runOnIdle { assertFalse(host.showsListAndDetail) }
+    }
+
+    @Test fun showsListAndDetailBecomesFalseAndStaysFalseAfterSuccessorTakesStackWhileComposed() {
+        mountAt(1000)
+        select(3)
+        val old = host
+        compose.runOnIdle { assertTrue(old.showsListAndDetail) }
+        val successor = compose.runOnIdle { makeHost(stack, IntArray(1)) }
+        compose.waitForIdle()
+        compose.runOnIdle { assertFalse(old.showsListAndDetail) }
+        resize(1100)
+        compose.runOnIdle { assertFalse(old.showsListAndDetail) }
+        compose.runOnIdle { successor.retire() }
+    }
+
+    @Test fun showsListAndDetailStaysTrueWhenCobraListDetailMovesCallSitesInOneRecompositionAtWideWidth() {
+        mountAt(1000)
+        select(3)
+        compose.runOnIdle { assertTrue(host.showsListAndDetail) }
+        shows("Page of Recipe 3, beside the list: true")
+        val observed = mutableListOf<Boolean>()
+        val observer = Snapshot.registerApplyObserver { _, _ -> observed += host.showsListAndDetail }
+        try {
+            compose.runOnIdle { layoutSlot.value = 1 }
+            compose.waitForIdle()
+            compose.runOnIdle { assertTrue(host.showsListAndDetail) }
+            shows("Page of Recipe 3, beside the list: true")
+
+            // Moving into a subcomposition (BoxWithConstraints) forgets the old call site during
+            // composition and composes the replacement during measurement in the same frame.
+            compose.runOnIdle { layoutSlot.value = 2 }
+            compose.waitForIdle()
+            compose.runOnIdle { assertTrue(host.showsListAndDetail) }
+            shows("Page of Recipe 3, beside the list: true")
+        } finally {
+            observer.dispose()
+        }
+        assertTrue(observed.none { !it }, "showsListAndDetail briefly became false during handoff: $observed")
+        assertTrue(
+            observedBeforeSubcompose.isNotEmpty() && observedBeforeSubcompose.all { it },
+            "showsListAndDetail was false before BoxWithConstraints subcomposed: $observedBeforeSubcompose",
+        )
+    }
+
+    @Test fun showsListAndDetailStaysTrueAcrossSubcompositionMoveWithUnconfinedHostScope() {
+        val unconfined = CoroutineScope(Job() + Dispatchers.Unconfined)
+        ownScope = unconfined
+        try {
+            mountAt(1000)
+            select(3)
+            compose.runOnIdle { assertTrue(host.showsListAndDetail) }
+            val observed = mutableListOf<Boolean>()
+            val observer = Snapshot.registerApplyObserver { _, _ -> observed += host.showsListAndDetail }
+            try {
+                compose.runOnIdle { layoutSlot.value = 2 }
+                compose.waitForIdle()
+                compose.runOnIdle { assertTrue(host.showsListAndDetail) }
+                shows("Page of Recipe 3, beside the list: true")
+            } finally {
+                observer.dispose()
+            }
+            assertTrue(observed.none { !it }, "showsListAndDetail briefly became false during unconfined handoff: $observed")
+            assertTrue(
+                observedBeforeSubcompose.isNotEmpty() && observedBeforeSubcompose.all { it },
+                "showsListAndDetail was false before BoxWithConstraints subcomposed with unconfined scope: $observedBeforeSubcompose",
+            )
+        } finally {
+            unconfined.cancel()
+        }
+    }
+
+    @Test fun showsListAndDetailBecomesFalseWhenCobraListDetailMovesCallSitesAcrossBreakpointInOneFrame() {
+        mountAt(1000)
+        select(3)
+        compose.runOnIdle { assertTrue(host.showsListAndDetail) }
+        shows("Page of Recipe 3, beside the list: true")
+        observedDuringDetailComposition.clear()
+        compose.runOnIdle {
+            width.value = 500.dp
+            layoutSlot.value = 1
+        }
+        compose.waitForIdle()
+        compose.runOnIdle { assertFalse(host.showsListAndDetail) }
+        assertTrue(
+            observedDuringDetailComposition.isNotEmpty() && observedDuringDetailComposition.all { !it },
+            "Expected showsListAndDetail == false on the very first narrow composition: $observedDuringDetailComposition",
+        )
+        shows("Page of Recipe 3, beside the list: false")
+    }
+
+    @Test fun backInANarrowWindowClosesPagesAboveTheDetailOneByOne() {
+        mountAt(500)
+        select(3)
+        push("One"); push("Two")
+        systemBack()
+        assertEquals(listOf("recipes", "Recipe 3", "One"), open())
+        assertEquals("Recipe 3", compose.runOnIdle { host.selection?.destination?.value })
+        shows("Above: One")
+        systemBack()
+        assertEquals(listOf("recipes", "Recipe 3"), open())
+        assertEquals("Recipe 3", compose.runOnIdle { host.selection?.destination?.value })
+        shows("Page of Recipe 3, beside the list: false")
+        systemBack()
+        assertEquals(listOf("recipes"), open())
+        assertNull(compose.runOnIdle { host.selection })
+    }
+
+    @Test fun onSelectionChangeFiresAfterAcceptedAndBeforeCommitted() {
+        mountAt(1000)
+        val events = mutableListOf<String>()
+        onOutcome = { outcome ->
+            when (outcome) {
+                is NavigationOutcome.Accepted -> events += "Accepted"
+                is NavigationOutcome.Committed -> events += "Committed"
+                else -> events += outcome::class.simpleName.orEmpty()
+            }
+        }
+        onSelection = { entry -> events += "selection:${entry?.destination?.value}" }
+        select(3)
+        assertEquals(listOf("Accepted", "selection:Recipe 3", "Committed"), events)
+        events.clear()
+        select(4)
+        assertEquals(listOf("Accepted", "selection:Recipe 4", "Committed"), events)
+    }
+
+    @Test fun mayLeaveDetailReceivesVisiblePageAboveDetailAndRefusalChangesNothing() {
+        asks = true
+        mountAt(1000)
+        select(3)
+        push("One")
+        val visibleAbove = compose.runOnIdle { assertNotNull(host.navigation.visibleEntry) }
+        assertEquals(NavigationEntryId("One"), visibleAbove.entryId)
+        select(4)
+        assertEquals(visibleAbove, questions.single().first)
+        answer(false)
+        assertEquals(listOf("recipes", "Recipe 3", "One"), open())
+        assertEquals("Recipe 3", compose.runOnIdle { host.selection?.destination?.value })
+        assertEquals(listOf<String?>("Recipe 3"), selections)
+        shows("Above: One")
+    }
+
+    @Test fun aFoldInANarrowWindowLetsTheSinglePageFillTheWindow() {
+        mountAt(700)
+        select(3)
+        compose.runOnUiThread {
+            fold.overrideWindowLayoutInfo(TestWindowLayoutInfo(listOf(FoldingFeature(
+                activity = compose.activity, center = 350, size = 40,
+                state = FoldingFeature.State.HALF_OPENED, orientation = FoldingFeature.Orientation.VERTICAL,
+            ))))
+        }
+        compose.waitForIdle()
+        isGone("Recipe 0")
+        val bounds = compose.onNodeWithTag("detail").getUnclippedBoundsInRoot()
+        assertEquals(0.dp, bounds.left)
+        assertEquals(700.dp, bounds.right)
+    }
+
+    @Test fun reusingTheLiveHostsMountIdIsRefusedWithoutChangingStackOrSelection() {
+        mountAt(1000)
+        select(3)
+        val liveIdentity = host.navigation.identity
+        compose.runOnIdle {
+            assertFailsWith<IllegalArgumentException> {
+                CobraListDetailHost(
+                    identity = liveIdentity,
+                    backStack = stack,
+                    owner = owner,
+                    scope = scope,
+                    resolve = { it.entry },
+                    key = ::Key,
+                )
+            }
+        }
+        assertEquals(listOf("recipes", "Recipe 3"), open())
+        assertEquals("Recipe 3", compose.runOnIdle { host.selection?.destination?.value })
+        shows("Page of Recipe 3, beside the list: true")
     }
 }

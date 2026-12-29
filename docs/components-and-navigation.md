@@ -724,6 +724,10 @@ Only `onBack` replaces a pending operation. `execute()` still answers `Rejected`
 the pending operation has ended, also for a pop. A Back button that calls `execute()`
 therefore does nothing while a page is opening, and the app sees the outcome.
 
+For a push or replacement, if `resolve` no longer returns the admitted entry for the new
+key when `onOutcome(Accepted)` returns, the operation ends as `Cancelled` before the stack
+changes, and its entry ID is not consumed.
+
 `ComposeNav3NavigationHost` is shared by Android and iOS Compose fallback hosts.
 Its Compose source set pins `org.jetbrains.androidx.navigation3:navigation3-ui:1.2.0`;
 Android resolves `androidx.navigation3:navigation3-runtime:1.2.0` as its platform runtime.
@@ -943,6 +947,9 @@ of `mayLeaveDetail` follows the same rules. These points are different:
 - **A new activity:** Android can start your activity again, for example after it was in the background. Save the
   stack, as below, and give the new host a new mount. Then the same pages are open again.
 - **Pages above the detail:** open and close them with `recipes.navigation`, an `AndroidNav3NavigationHost`.
+- **`onSelectionChange`:** runs after the stack has the new detail, while its page is still opening (after `Accepted`
+  and before `Committed`).
+- **`mayLeaveDetail`:** call its answer function on the main thread.
 - **The fold:** side by side, the list and the detail stay clear of a vertical fold that separates the screen. In a
   window narrower than 840 dp the one page fills the window, so it crosses such a fold. A dialog is a window of its own
   in the middle of the screen, so it can cross the fold too.

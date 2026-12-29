@@ -198,9 +198,16 @@ class ComposeNav3NavigationHost<K : NavKey>(
             }
             admitted.accepted = true
             onOutcome(NavigationOutcome.Accepted(request.identity))
-            if (!active() || pending !== admitted || !same(before, backStack) || resolve(source) != current ||
-                !keepsParent() || !same(before, backStack) || !active()
-            ) {
+            val validAfterAccepted =
+                active() && pending === admitted && same(before, backStack) &&
+                resolve(source) == current &&
+                active() && pending === admitted && same(before, backStack) &&
+                keepsParent() &&
+                active() && pending === admitted && same(before, backStack) &&
+                (request.operation is NavigationOperation.Pop || resolve(targetKey) == target) &&
+                active() && pending === admitted && same(before, backStack)
+            if (!validAfterAccepted) {
+                applying = false
                 if (pending === admitted) finish(NavigationOutcome.Cancelled(request.identity))
                 return
             }

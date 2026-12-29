@@ -4,8 +4,9 @@
 
 - Add icons to menu items and buttons. `NativeMenuItem` and `NativeButton` take an `icon`, and the new `NativeIconButton` shows only an icon and requires a spoken label. A `NativeIcon` holds the name of an SF Symbol for iOS and an image for Android; the app chooses both. Code without an icon does not change (#97).
 - Start an iOS app with native tabs, page stacks and a Back that can ask first from one short Swift file, with the new Swift `CobraTabStacks` and `CobraStackPage` and the Kotlin `CobraPage`. A new page then needs only Kotlin. The present navigation API does not change (#149).
-- Show a list beside its detail on an Android tablet and an open foldable with the new Kotlin `CobraListDetailHost` and `CobraListDetail`. The open pages, their saved state and their scroll position stay when the device folds, rotates or starts a new activity. `cobra-navigation` now depends on Material's `adaptive-navigation3` on Android (#159).
+- Show a list beside its detail on an Android tablet and an open foldable with the new Kotlin `CobraListDetailHost` and `CobraListDetail`. When the app saves its stack, the open pages, their saved state and their scroll position stay across folds, rotations and new activities. `cobra-navigation` now depends on Material's `adaptive-navigation3` on Android (#159).
 - Add `NavigationOperation.ReplaceAboveRoot`, which replaces every page above the first one with a new page. A `when` over `NavigationOperation` without an `else` needs a branch for it (#159).
+- Cancel a push or replacement in `AndroidNav3NavigationHost` and `ComposeNav3NavigationHost` before changing the stack if the new key no longer resolves to its admitted entry when `onOutcome(Accepted)` returns. The operation ends as `Cancelled` instead of mutating the stack and failing on `resolve`, and its entry ID is not consumed (#174).
 
 ## 0.3.0
 
