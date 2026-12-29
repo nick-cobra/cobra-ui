@@ -134,6 +134,33 @@ class IosNativeStepSheetCompositionTest {
         assertEquals(2, caller.backs)
     }
 
+    /** The caller removes the top of [steps] by itself while the finger is down, and the swipe then completes. */
+    private fun removedDuringASwipe(vararg steps: String) = runComposeUiTest {
+        val caller = Caller()
+        caller.steps.addAll(steps.drop(1))
+        setContent { Content(caller) }
+        waitForIdle()
+
+        caller.driver.interacting = true
+        runOnIdle { caller.steps.removeLast() }
+        waitForIdle()
+        runOnIdle {
+            caller.commitSwipe()
+            caller.driver.endInteraction()
+        }
+        waitForIdle()
+
+        assertEquals(steps.dropLast(1), caller.steps.toList())
+        assertEquals(steps.dropLast(1), caller.titles)
+        assertEquals(0, caller.backs)
+    }
+
+    @Test
+    fun aStepRemovedDuringItsSwipeTakesNoOtherWithIt() = removedDuringASwipe("lists", "items", "date")
+
+    @Test
+    fun theOnlyPushedStepRemovedDuringItsSwipeLeavesTheRoot() = removedDuringASwipe("lists", "items")
+
     @Test
     fun presentedFalseDismissesWhileTheCallerStaysComposed() = runComposeUiTest {
         val caller = Caller()

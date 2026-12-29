@@ -7,7 +7,7 @@ import platform.UIKit.UIBarButtonItem
 import platform.UIKit.UIBarButtonSystemItem.UIBarButtonSystemItemClose
 import platform.UIKit.UIColor
 import platform.UIKit.UIGestureRecognizer
-import platform.UIKit.UIModalPresentationFullScreen
+import platform.UIKit.UIModalPresentationOverFullScreen
 import platform.UIKit.UINavigationController
 import platform.UIKit.UINavigationControllerDelegateProtocol
 import platform.UIKit.UIPresentationController
@@ -18,6 +18,7 @@ import platform.UIKit.modalInPresentation
 import platform.UIKit.navigationItem
 import platform.UIKit.presentationController
 import platform.UIKit.sheetPresentationController
+import platform.UIKit.systemBackgroundColor
 import platform.UIKit.transitionCoordinator
 import platform.darwin.NSObject
 import platform.darwin.dispatch_async
@@ -47,23 +48,12 @@ internal object UIKitStepPresentationDriver : IosStepPresentationDriver {
     }
 
     override fun dismiss(controller: UIViewController, completion: () -> Unit) {
-        val presenting = controller.presentingViewController
-        if (presenting == null) {
-            completion()
-            return
+        if (presenterOf(controller) == null) {
+            // It can have left with one below it that UIKit has not finished with.
+            onceGone(controller, completion)
+        } else {
+            dismissWithAllOver(controller, animated = true, onDismissed = completion)
         }
-        val child = controller.presentedViewController
-        val childTransition = child?.takeIf { it.isBeingDismissed() }?.transitionCoordinator
-        if (childTransition != null) {
-            // UIKit drops a dismissal asked for while a child, such as an alert, is still leaving.
-            childTransition.animateAlongsideTransition(null) { _ ->
-                dispatch_async(dispatch_get_main_queue()) { dismiss(controller, completion) }
-            }
-            return
-        }
-        // Asked of a controller that presents another, a dismissal removes only that other one.
-        val owner = if (child != null) presenting else controller
-        owner.dismissViewControllerAnimated(true, completion = completion)
     }
 
     override fun afterTransition(navigation: UINavigationController, action: () -> Unit): Boolean {
@@ -113,7 +103,7 @@ internal class IosStepSheetCallbacks(
  */
 @OptIn(ExperimentalForeignApi::class, ExperimentalNativeApi::class)
 internal class IosStepSheetPresenter(
-    private val presentationHost: IosPresentationHost,
+    val presentationHost: IosPresentationHost,
     private val controllerFactory: (Any, Boolean) -> UIViewController,
     private val callbacks: IosStepSheetCallbacks,
     private val driver: IosStepPresentationDriver = UIKitStepPresentationDriver,
@@ -127,6 +117,8 @@ internal class IosStepSheetPresenter(
         val fullScreen: Boolean,
         val transparent: Boolean,
     ) {
+        private val historyList = IosBackHistoryList(navigation.navigationBar).apply { keepOff() }
+
         /** The stack as last mirrored onto [navigation]. */
         var stack: List<Step> = emptyList()
 
@@ -138,6 +130,9 @@ internal class IosStepSheetPresenter(
         var closeAccepted = false
         var awaitingPop = false
         var gone = false
+
+        /** It left the screen with a controller below it and returns as it was. The caller never closed it. */
+        var away = false
     }
 
     private var state: IosStepSheetState? = null
@@ -159,6 +154,10 @@ internal class IosStepSheetPresenter(
     private var spent = false
     private var disposed = false
 
+    init {
+        presentationHost.onNoReturn = { presentationGaveUp(isFinal = true) }
+    }
+
     fun update(next: IosStepSheetState) {
         require(next.steps.isNotEmpty()) { "A step flow needs at least its root step" }
         if (disposed) return
@@ -174,17 +173,23 @@ internal class IosStepSheetPresenter(
             next.usesTransparentSheet != sheet.transparent -> supersede(sheet)
             else -> {
                 if (sheet.awaitingPop && next.steps == sheet.stack.map { it.value }) endSwipe(sheet)
-                if (previous?.presentation != next.presentation) applyDetent(sheet, next.presentation)
+                // While it is away, UIKit would apply it to a sheet around the screen. It gets the detent as it returns.
+                if (!sheet.away && previous?.presentation != next.presentation) applyDetent(sheet, next.presentation)
                 reconcile(sheet, animated = true)
             }
         }
     }
 
-    /** False once the caller has withdrawn its request, which [present] then reports without the host. */
-    fun isWanted(): Boolean = state?.presented == true
+    /**
+     * True once [present] needs no turn: UIKit has taken the step sheet, or the caller has withdrawn its
+     * request, which [present] then reports without the host.
+     */
+    fun isSettled(): Boolean = state?.presented != true || pendingSheet?.let(::isTaken) == true
 
     /** False only while UIKit cannot accept or has not yet confirmed a wanted presentation. */
-    fun present(): Boolean {
+    fun present(): Boolean = attempt().also { if (it) presentationHost.endTurn() }
+
+    private fun attempt(): Boolean {
         val request = state
         if (disposed) return true
         if (departing != null) return false
@@ -204,7 +209,16 @@ internal class IosStepSheetPresenter(
                 return false
             }
         }
-        if (current != null) return true
+        current?.let { sheet ->
+            if (!sheet.away || sheet.dismissing || request == null) return true
+            val target = presentationHost.controllerOnMyTurn(returning = sheet.navigation) ?: return false
+            presentationHost.release(sheet.navigation)
+            sheet.away = false
+            sheet.appeared = false
+            return show(sheet, target, request).also { taken ->
+                if (!taken && !sheet.appeared) keepAway(sheet)
+            }
+        }
         if (!requested || request == null) return true
         if (!request.presented) {
             // Withdrawn before anything reached the screen; the caller still waits for its completion.
@@ -214,14 +228,23 @@ internal class IosStepSheetPresenter(
         }
         dropped.mapNotNull { it.get() }.firstOrNull { presentationHost.hasTaken(it.navigation) }?.let { late ->
             // UIKit took it after all. Its dismissal would also remove a sheet presented over it.
-            late.gone = false
-            departing = late
+            // One that has been up leaves with the one below it. No completion follows, so it is only waited for.
+            if (!late.appeared) {
+                late.gone = false
+                departing = late
+            }
             return false
         }
-        val target = presentationHost.topMostPresentableController() ?: return false
+        val target = presentationHost.controllerOnMyTurn() ?: return false
         requested = false
-        val sheet = createPresentation(request)
+        return show(createPresentation(request), target, request)
+    }
+
+    private fun show(sheet: Presentation, target: UIViewController, request: IosStepSheetState): Boolean {
         current = sheet
+        sheetPresenters.addObject(this)
+        applyDetent(sheet, request.presentation)
+        sheet.navigation.presentationController?.delegate = this
         pendingSheet = sheet
         pendingGraceFrames = STEP_PRESENT_ACCEPTANCE_GRACE_FRAMES
         refresh(sheet)
@@ -233,15 +256,61 @@ internal class IosStepSheetPresenter(
         return false
     }
 
-    /** The host never accepted the presentation, so the flow ends as a user dismissal would. */
-    fun presentationGaveUp() {
-        if (disposed || departing != null) return
-        val unaccepted = pendingSheet
+    /**
+     * UIKit is about to take [controllers] away. A step sheet whose own screen goes with them does not return.
+     * Gives what is to run once they have gone, or null when it does not return.
+     */
+    fun leftWith(controllers: List<UIViewController>): (() -> Unit)? {
+        // One that is away already waits for the dismissal that took it first.
+        val sheet = current?.takeUnless { it.dismissing || it.away } ?: return null
+        if (sheet.navigation !in controllers || presentationHost.isWithin(controllers)) return null
+        setAway(sheet)
+        leavingControllers.addObject(sheet.navigation)
+        // Its return is asked for only then, for the reason given in [IosSheetPresenter.leftWith].
+        return {
+            if (sheet === current && !sheet.dismissing) {
+                presentationHost.keep(sheet.navigation)
+                onceGone(sheet.navigation) {
+                    if (sheet === current && !sheet.dismissing) callbacks.onPresentationNeeded()
+                }
+            }
+        }
+    }
+
+    private fun setAway(sheet: Presentation) {
+        if (pendingSheet === sheet) pendingSheet = null
+        // It was on screen, even if its completion is still to come, so ending it needs no wait for that.
+        sheet.appeared = true
+        sheet.away = true
+    }
+
+    /** UIKit has refused a step sheet that was to return. The next attempt presents the same one. */
+    private fun keepAway(sheet: Presentation) {
+        setAway(sheet)
+        presentationHost.keep(sheet.navigation)
+    }
+
+    /** True when the changed step sheet is to take the place of [controller]. */
+    fun replaces(controller: UIViewController): Boolean =
+        requested && departing?.navigation == controller && presentationHost in waitingHosts
+
+    /**
+     * The host never accepted the presentation, so the flow ends as a user dismissal would. While the old one is still
+     * leaving, only if that [isFinal].
+     */
+    fun presentationGaveUp(isFinal: Boolean = false) {
+        // The old one is still leaving. This keeps its place, and [left] or [IosPresentationHost.onNoReturn] follows.
+        if (departing != null && presentationHost.isAwaitingDetachment()) return
+        presentationHost.endTurn()
+        if (disposed || departing != null && !isFinal) return
+        val unaccepted = pendingSheet ?: current?.takeIf { it.away && !it.dismissing }
         if (!requested && unaccepted == null) return
         requested = false
+        // The host lets go of one that it kept: it was on screen before, so [retire] ends it as well.
         if (unaccepted != null) drop(unaccepted)
-        spent = true
-        if (state?.presented == true) callbacks.onDismissRequest()
+        // One that the caller has closed meanwhile can open again at once.
+        spent = state?.presented == true
+        if (spent && unaccepted?.closeAccepted != true) callbacks.onDismissRequest()
         callbacks.onDismissed()
     }
 
@@ -256,6 +325,8 @@ internal class IosStepSheetPresenter(
     fun dispose() {
         if (disposed) return
         disposed = true
+        presentationHost.endTurn()
+        sheetPresenters.removeObject(this)
         requested = false
         pendingSheet = null
         current?.let { sheet ->
@@ -315,10 +386,16 @@ internal class IosStepSheetPresenter(
     }
 
     private fun createPresentation(request: IosStepSheetState): Presentation {
-        val navigation = UINavigationController(nibName = null, bundle = null)
+        val navigation = UINavigationController(navigationBarClass = stepNavigationBarClass, toolbarClass = null)
         val fullScreen = request.presentation == NativeStepPresentation.FullScreen
         val transparent = request.usesTransparentSheet
-        if (fullScreen) navigation.modalPresentationStyle = UIModalPresentationFullScreen
+        if (fullScreen) {
+            // UIModalPresentationFullScreen would take the caller's page out of the window. Its lifecycle, which the
+            // steps use, would go down, and it would no longer hear of light and dark.
+            navigation.modalPresentationStyle = UIModalPresentationOverFullScreen
+            navigation.modalPresentationCapturesStatusBarAppearance = true
+            navigation.view.backgroundColor = UIColor.systemBackgroundColor
+        }
         if (transparent) {
             navigation.view.backgroundColor = UIColor.clearColor
             navigation.view.opaque = false
@@ -332,8 +409,6 @@ internal class IosStepSheetPresenter(
         applyChrome(sheet, request)
         navigation.setViewControllers(sheet.stack.map { it.controller }, animated = false)
         navigation.delegate = this
-        applyDetent(sheet, request.presentation)
-        navigation.presentationController?.delegate = this
         return sheet
     }
 
@@ -362,6 +437,8 @@ internal class IosStepSheetPresenter(
         sheet.appeared || presentationHost.hasTaken(sheet.navigation)
 
     private fun beginDismissal(sheet: Presentation) {
+        // It could be waiting to return. No later attempt would give up its turn, and everything after it would wait.
+        presentationHost.endTurn()
         if (!isTaken(sheet)) {
             drop(sheet)
             callbacks.onDismissed()
@@ -370,7 +447,7 @@ internal class IosStepSheetPresenter(
         sheet.dismissing = true
         if (pendingSheet === sheet) pendingSheet = null
         refresh(sheet)
-        if (sheet.appeared) startDismissal(sheet)
+        leave(sheet)
     }
 
     private fun supersede(sheet: Presentation) {
@@ -380,6 +457,7 @@ internal class IosStepSheetPresenter(
             current = null
             if (pendingSheet === sheet) pendingSheet = null
             departing = sheet
+            presentationHost.awaitTurn()
             retire(sheet)
         } else {
             drop(sheet)
@@ -401,14 +479,28 @@ internal class IosStepSheetPresenter(
     private fun retire(sheet: Presentation) {
         sheet.close?.enabled = false
         sheet.navigation.modalInPresentation = false
-        if (sheet.appeared && !sheet.dismissing) startDismissal(sheet)
+        if (!sheet.dismissing) leave(sheet)
+    }
+
+    /** Dismisses [sheet] once it has appeared. Nothing may be presented over it meanwhile: it would leave too. */
+    private fun leave(sheet: Presentation) {
+        leavingControllers.addObject(sheet.navigation)
+        if (sheet.appeared) startDismissal(sheet)
     }
 
     private fun startDismissal(sheet: Presentation) {
-        driver.dismiss(sheet.navigation) { left(sheet) }
+        if (sheet.away) {
+            // It is off the screen already, or leaves it with the one below. Asked to dismiss it again, UIKit
+            // would also take away what is still attached to it and returns.
+            presentationHost.release(sheet.navigation)
+            onceGone(sheet.navigation) { left(sheet) }
+        } else {
+            driver.dismiss(sheet.navigation) { left(sheet) }
+        }
     }
 
     private fun left(sheet: Presentation) {
+        leavingControllers.removeObject(sheet.navigation)
         if (sheet.gone) return
         release(sheet)
         when {
@@ -480,10 +572,16 @@ internal class IosStepSheetPresenter(
         val shown = sheet.navigation.viewControllers
         if (shown.isEmpty() || shown.size >= sheet.stack.size) return
         if (shown != sheet.stack.take(shown.size).map { it.controller }) return
+        // Asked to go back, the caller removes its top step. If that is another one by now, it has already answered.
+        val stillOnTop = state?.steps?.let { it.size == sheet.stack.size && it.last() == sheet.stack.last().value } == true
         sheet.swipedAway = sheet.stack.drop(shown.size) + sheet.swipedAway
         sheet.stack = sheet.stack.take(shown.size)
         if (state?.let(::isGuarded) == true) {
             reconcile(sheet, animated = false)
+            return
+        }
+        if (!stillOnTop) {
+            reconcile(sheet, animated = true)
             return
         }
         sheet.awaitingPop = true

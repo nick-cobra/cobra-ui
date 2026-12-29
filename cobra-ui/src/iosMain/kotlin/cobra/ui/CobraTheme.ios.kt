@@ -6,6 +6,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.graphics.Color
@@ -22,6 +23,7 @@ import platform.CoreGraphics.CGRectZero
 import platform.Foundation.NSNotification
 import platform.Foundation.NSNotificationCenter
 import platform.Foundation.NSOperationQueue
+import platform.UIKit.UIAccessibilityBoldTextStatusDidChangeNotification
 import platform.UIKit.UIAccessibilityContrastHigh
 import platform.UIKit.UIAccessibilityDarkerSystemColorsEnabled
 import platform.UIKit.UIAccessibilityDarkerSystemColorsStatusDidChangeNotification
@@ -57,6 +59,7 @@ import platform.UIKit.tertiarySystemGroupedBackgroundColor
 @OptIn(ExperimentalForeignApi::class)
 private class CobraTraitObserverView(
     private var onChange: (() -> Unit)?,
+    private var onTint: ((UIColor?) -> Unit)?,
 ) : UIView(frame = CGRectZero.readValue()) {
     init {
         hidden = true
@@ -66,11 +69,20 @@ private class CobraTraitObserverView(
 
     override fun traitCollectionDidChange(previousTraitCollection: UITraitCollection?) {
         super.traitCollectionDidChange(previousTraitCollection)
+        // The grey of a dimmed page differs between light and dark, and UIKit reports no new tint for that.
+        onTint?.invoke(tintColor)
         onChange?.invoke()
+    }
+
+    /** For a new tint, and when UIKit starts or stops dimming the page behind an alert or a sheet. */
+    override fun tintColorDidChange() {
+        super.tintColorDidChange()
+        onTint?.invoke(tintColor)
     }
 
     fun detach() {
         onChange = null
+        onTint = null
         removeFromSuperview()
     }
 }
@@ -85,16 +97,21 @@ internal actual fun rememberPlatformCobraThemeState(
     val controller = LocalUIViewController.current
     val systemDark = isSystemInDarkTheme()
     val fontScale = LocalDensity.current.fontScale
+    val fonts = LocalIosFontSource.current
     var revision by remember { mutableIntStateOf(0) }
+    var tint by remember(controller) { mutableStateOf(controller.viewIfLoaded?.tintColor) }
 
     DisposableEffect(controller) {
-        val observerView = CobraTraitObserverView { revision++ }
-        controller.viewIfLoaded?.addSubview(observerView)
+        val observerView = CobraTraitObserverView(onChange = { revision++ }, onTint = { tint = it })
+        // Loads the view if it is not loaded yet, because UIKit does not report when that happens later.
+        controller.view.addSubview(observerView)
+        tint = observerView.tintColor
         val center = NSNotificationCenter.defaultCenter
         val names = listOf(
             UIAccessibilityDarkerSystemColorsStatusDidChangeNotification,
             UIAccessibilityReduceTransparencyStatusDidChangeNotification,
             UIContentSizeCategoryDidChangeNotification,
+            UIAccessibilityBoldTextStatusDidChangeNotification,
         )
         val tokens = names.map { name ->
             center.addObserverForName(
@@ -109,7 +126,7 @@ internal actual fun rememberPlatformCobraThemeState(
         }
     }
 
-    return remember(controller, darkTheme, accent, systemDark, fontScale, revision) {
+    return remember(controller, darkTheme, accent, systemDark, fontScale, fonts, revision, tint) {
         val baseTraits = controller.traitCollection
         val effectiveTraits = when (darkTheme) {
             null -> baseTraits
@@ -130,14 +147,14 @@ internal actual fun rememberPlatformCobraThemeState(
                 ),
             )
         }
-        val tintFallback = controller.viewIfLoaded?.tintColor
         resolveIosCobraThemeState(
             traits = effectiveTraits,
             accentOverride = accent,
-            tintColor = tintFallback,
+            tintColor = tint,
             darkerSystemColorsEnabled = UIAccessibilityDarkerSystemColorsEnabled(),
             reduceTransparencyEnabled = UIAccessibilityIsReduceTransparencyEnabled(),
             fontScale = fontScale,
+            fonts = fonts,
         )
     }
 }
@@ -150,6 +167,7 @@ internal fun resolveIosCobraThemeState(
     darkerSystemColorsEnabled: Boolean = false,
     reduceTransparencyEnabled: Boolean = false,
     fontScale: Float = 1f,
+    fonts: IosFontSource = UIKitFontSource,
 ): CobraThemeState {
     fun UIColor.resolve(): Color = toComposeColor(traits)
 
@@ -176,7 +194,7 @@ internal fun resolveIosCobraThemeState(
         tertiaryFill = UIColor.tertiarySystemFillColor.resolve(),
         quaternaryFill = UIColor.quaternarySystemFillColor.resolve(),
         accent = resolvedAccent,
-        onAccent = contrastingForeground(resolvedAccent),
+        onAccent = accentForeground(accentOverride, resolvedAccent),
         destructive = resolvedDestructive,
         onDestructive = contrastingForeground(resolvedDestructive),
     )
@@ -189,7 +207,11 @@ internal fun resolveIosCobraThemeState(
         isElevated = traits.userInterfaceLevel == UIUserInterfaceLevelElevated,
         fontScale = fontScale,
     )
-    return CobraThemeState(colors = colors, appearance = appearance)
+    return CobraThemeState(
+        colors = colors,
+        typography = resolveIosTypography(traits, fontScale, fonts),
+        appearance = appearance,
+    )
 }
 
 @OptIn(ExperimentalForeignApi::class)

@@ -13,9 +13,9 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 
 /**
- * The one owner of the account, tasks, navigation history, form values and any running sign-in or
- * save. The Android Application or the iOS scene holds it, so it outlives every screen that shows
- * it. Use it on the main thread.
+ * The one owner of the account, tasks, form values and any running sign-in or save. The Android
+ * Application or the iOS App holds it, so it outlives every screen that shows it. Use it on the main
+ * thread.
  */
 class ReferenceState(
     private val service: ReferenceService,
@@ -46,14 +46,14 @@ class ReferenceState(
         }
     }
 
-    /** Dropping the session drops its tasks, navigation history and form values with it. */
+    /** Dropping the session drops its tasks, form values and Android history with it. */
     fun signOut() {
         if (currentSession.value?.isSaving == true) return
         currentSession.value = null
     }
 
     /**
-     * Only a form in the current session's history can be saved. No screen, rebuilt or not, could show the
+     * Only a form that the current session holds can be saved. No screen, rebuilt or not, could show the
      * progress of another one.
      */
     fun save(session: Session, form: TaskForm) {
@@ -68,6 +68,7 @@ class ReferenceState(
             if (service.save(task)) {
                 session.replace(task)
                 form.progress = SaveProgress.Saved
+                session.discard(form)
             } else {
                 form.progress = SaveProgress.Failed("The task was not saved. Check the title and try again.")
             }

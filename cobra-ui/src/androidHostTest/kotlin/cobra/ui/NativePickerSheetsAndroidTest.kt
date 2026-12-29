@@ -6,7 +6,9 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.test.runComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.assertIsNotSelected
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import kotlinx.datetime.LocalDate
@@ -128,6 +130,33 @@ class NativePickerSheetsAndroidTest {
     }
 
     @Test
+    @Config(qualifiers = "w411dp-h891dp")
+    fun anInitialDateWithLimitsInTheWrongOrderOpensWithNoDayChosen() = runComposeUiTest {
+        val picked = mutableListOf<LocalDate>()
+        setContent {
+            MaterialTheme {
+                NativeDatePickerSheet(
+                    environment = rememberNativePresentationEnvironment { it() },
+                    labels = NativePickerLabels("Use selection", "Dismiss", "Done"),
+                    title = "Date",
+                    initial = LocalDate(2026, 12, 15),
+                    bounds = finiteNativeDateBounds(LocalDate(2026, 12, 20), LocalDate(2026, 12, 10)),
+                    onPicked = { picked += it },
+                    onDismissRequest = {},
+                )
+            }
+        }
+        waitForIdle()
+
+        onNodeWithText("Tuesday, December 15, 2026", substring = true)
+            .assertIsDisplayed().assertIsNotEnabled().assertIsNotSelected()
+        onNodeWithText("Use selection").assertIsNotEnabled().performClick()
+        waitForIdle()
+
+        assertEquals(emptyList(), picked)
+    }
+
+    @Test
     fun datePickerReseedsWhenTheOwnerChangesItsInitialValue() = runComposeUiTest {
         var initial by mutableStateOf(LocalDate(2026, 9, 18))
         var picked: LocalDate? = null
@@ -236,5 +265,29 @@ class NativePickerSheetsAndroidTest {
         assertEquals(LocalTime(18, 5), picked)
         assertEquals(1, pickCount)
         onNodeWithText("Use selection").assertIsNotEnabled()
+    }
+
+    @Test
+    fun timeOkEmitsWholeMinutes() = runComposeUiTest {
+        val picked = mutableListOf<LocalTime>()
+        setContent {
+            MaterialTheme {
+                NativeTimePickerSheet(
+                    environment = rememberNativePresentationEnvironment { it() },
+                    labels = NativePickerLabels("Use selection", "Dismiss", "Done"),
+                    title = "Start",
+                    initial = LocalTime(9, 41, 23, 482_000_000),
+                    androidUses24HourClock = true,
+                    onPicked = { picked += it },
+                    onDismissRequest = {},
+                )
+            }
+        }
+        waitForIdle()
+
+        onNodeWithText("Use selection").performClick()
+        waitForIdle()
+
+        assertEquals(listOf(LocalTime(9, 41)), picked)
     }
 }

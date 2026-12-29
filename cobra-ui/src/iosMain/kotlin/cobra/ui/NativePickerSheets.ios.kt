@@ -2,8 +2,8 @@ package cobra.ui
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
@@ -21,7 +21,9 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.UIKitInteropProperties
 import androidx.compose.ui.viewinterop.UIKitView
@@ -40,7 +42,9 @@ import platform.Foundation.NSCalendarUnitMonth
 import platform.Foundation.NSCalendarUnitYear
 import platform.Foundation.NSDate
 import platform.Foundation.NSDateComponents
+import platform.Foundation.NSOrderedAscending
 import platform.Foundation.NSTimeZone
+import platform.Foundation.compare
 import platform.Foundation.defaultTimeZone
 import platform.Foundation.localTimeZone
 import platform.Foundation.secondsFromGMT
@@ -136,7 +140,7 @@ private fun rememberNativeDateSession(
     val nearest = session.presentation.selection?.let { clampNativeDateCandidate(it, bounds) }
     // The effect applies the answer this composition read. If it asked again, an answer that changed and changed
     // back before the next composition would leave the two disagreeing, with no key to run the effect again.
-    val committable = nearest?.takeIf(selectable)
+    val committable = nearest?.let { reconcileNativeDateSelection(it, bounds, selectable) }
     LaunchedEffect(bounds, selectable, nearest, committable, session.presentation.pending) {
         val selection = session.presentation.selection?.let { clampNativeDateCandidate(it, bounds) }
         if (nearest != null && nearest == selection) session.presentation.update(nearest, committable, nearest)
@@ -188,8 +192,14 @@ private fun NativeDateControl(
         },
         update = { picker ->
             val zone = picker.nativePickerTimeZone()
-            picker.minimumDate = bounds?.start?.toNativePickerNSDate(zone)
-            picker.maximumDate = bounds?.endInclusive?.toNativePickerNSDate(zone)
+            // UIKit cannot show an empty range, so every day can then be tapped and Done stays disabled.
+            val limits = bounds?.takeUnless { it.isEmpty() }
+            val first = limits?.start?.toNativePickerNSDate(zone)
+            // UIKit ends the app when the first day is later than the last one, even between these assignments.
+            // So a last day that is earlier than the new first day goes before the new first day comes.
+            if (first != null && picker.maximumDate?.compare(first) == NSOrderedAscending) picker.maximumDate = null
+            picker.minimumDate = first
+            picker.maximumDate = limits?.endInclusive?.toNativePickerNSDate(zone)
             session.presentation.selection?.let { selection ->
                 if (picker.nativePickerLocalDate() != selection) {
                     picker.setDate(selection.toNativePickerNSDate(zone), animated = false)
@@ -231,10 +241,12 @@ private fun rememberNativeTimeSession(
     onPicked: (LocalTime) -> Unit,
     onDismissRequest: () -> Unit,
 ): NativePickerSession<LocalTime> {
+    // The wheels show no smaller unit than a minute, so Done must not return one.
+    val shown = LocalTime(initial.hour, initial.minute)
     val session = remember {
         NativePickerSession(
-            candidate = initial,
-            pending = initial,
+            candidate = shown,
+            pending = shown,
             candidateFromPicker = { picker -> picker.date.toNativePickerLocalTime() },
             reconcile = { candidate -> candidate },
             writePendingToPicker = { picker, pending ->
@@ -244,7 +256,7 @@ private fun rememberNativeTimeSession(
             onDismissRequest = onDismissRequest,
         )
     }
-    LaunchedEffect(initial) { session.reseed(initial, initial) }
+    LaunchedEffect(initial) { session.reseed(shown, shown) }
     SideEffect {
         session.updateCallbacks(
             candidateFromPicker = { picker -> picker.date.toNativePickerLocalTime() },
@@ -374,6 +386,22 @@ private fun NativePickerColumn(modifier: Modifier, content: @Composable () -> Un
     ) { content() }
 }
 
+/** Actions at both edges, and an action that has a line to itself at the end. */
+private object NativePickerActionsArrangement : Arrangement.Horizontal {
+    override val spacing = 8.dp
+
+    override fun Density.arrange(
+        totalSize: Int,
+        sizes: IntArray,
+        layoutDirection: LayoutDirection,
+        outPositions: IntArray,
+    ) {
+        val arrangement = if (sizes.size == 1) Arrangement.End else Arrangement.SpaceBetween
+        with(arrangement) { arrange(totalSize, sizes, layoutDirection, outPositions) }
+    }
+}
+
+/** The actions side by side, or below each other when they do not fit. */
 @Composable
 private fun NativePickerContentActions(
     doneLabel: String,
@@ -383,14 +411,10 @@ private fun NativePickerContentActions(
     onClear: (() -> Unit)? = null,
     clearEnabled: Boolean = false,
 ) {
-    Row(
-        modifier = Modifier.fillMaxWidth(),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
+    FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = NativePickerActionsArrangement) {
         if (clearActionLabel != null && onClear != null) {
             TextButton(onClick = onClear, enabled = clearEnabled) { Text(clearActionLabel) }
         }
-        Spacer(Modifier.weight(1f))
         NativePickerDoneButton(doneLabel, canCommit, onCommit)
     }
 }

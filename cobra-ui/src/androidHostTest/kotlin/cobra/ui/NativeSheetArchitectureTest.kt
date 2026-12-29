@@ -34,6 +34,25 @@ class NativeSheetArchitectureTest {
         assertTrue(common.contains("LocalLifecycleOwner.current"))
     }
 
+    /** `SheetKeyboardTest` covers what the setting does. This covers that both sheets use it. */
+    @Test
+    fun bothSheetsLeaveTheKeyboardToTheirHost() {
+        val sheet = source("iosMain", "NativeSheet.ios.kt")
+        assertTrue(sheet.contains("onFocusBehavior = OnFocusBehavior.DoNothing"))
+        assertTrue(sheet.contains("configure = { showSheetContent(transparent) }"))
+        assertTrue(source("iosMain", "NativeStepSheet.ios.kt").contains("configure = { showSheetContent(transparent) }"))
+    }
+
+    /** A sample UI test covers what the default does. This covers that the function keeps it and names both choices. */
+    @Test
+    fun thePublicControllerKeepsComposesFocusBehaviourAndNamesBothChoices() {
+        val file = File("src/iosMain/kotlin/cobra/ui/CobraUIContentController.kt").readText()
+        val (documentation, function) = file.substringAfter("/**").split("*/", limit = 2)
+        assertTrue(documentation.contains("OnFocusBehavior.FocusableAboveKeyboard"))
+        assertTrue(documentation.contains("OnFocusBehavior.DoNothing"))
+        assertTrue(function.trim().endsWith("ComposeUIViewController(content = content)"))
+    }
+
     @Test
     fun theSheetUsesItsOwnSceneAndReplacesBothEffectsWithThePresenter() {
         val code = source("iosMain", "NativeSheet.ios.kt")

@@ -4,13 +4,15 @@ import android.content.res.Configuration
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.enableEdgeToEdge
+import cobra.sample.createListDetailView
 import cobra.sample.createPackagingView
 
 class PackagingActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
-        setContentView(createPackagingView(this))
+        val showsListDetail = intent.getBooleanExtra("list-detail", false)
+        setContentView(if (showsListDetail) createListDetailView(this) else createPackagingView(this))
     }
     override fun onConfigurationChanged(newConfig: Configuration) {
         super.onConfigurationChanged(newConfig)

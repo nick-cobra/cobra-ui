@@ -14,8 +14,13 @@ same review gates as changes from its maintainers.
 
 - Reference the issue with `Closes #N` and explain how the change meets each
   acceptance criterion.
+- If you add a public component or parameter, mark it with the version that will bring it, as
+  [the release guide](docs/releasing.md#mark-what-the-current-release-does-not-have) describes.
 - Run `python3 -m unittest verify_packaging_test release_ref_test` locally. CI runs the same command on GitHub-hosted
   runners. It has read-only access and no secrets.
+- `python3 run_ios_tests.py` runs the iOS simulator tests, which CI also runs on every pull request. It needs a Mac
+  with Apple silicon and Xcode with an iOS simulator. After a change to that script, run
+  `python3 -m unittest run_ios_tests_test`.
 
 ## Review and merge
 

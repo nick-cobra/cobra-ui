@@ -5,6 +5,7 @@ import android.content.Context
 import android.os.Build
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.material3.ColorScheme
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.dynamicDarkColorScheme
 import androidx.compose.material3.dynamicLightColorScheme
@@ -24,39 +25,22 @@ internal actual fun rememberPlatformCobraThemeState(
     val context = LocalContext.current
     val isDark = darkTheme ?: isSystemInDarkTheme()
     val fontScale = LocalDensity.current.fontScale
+    val material = MaterialTheme.typography
 
-    return remember(context, androidColorScheme, isDark, accent, fontScale) {
+    return remember(context, androidColorScheme, isDark, accent, fontScale, material) {
         val scheme = androidColorScheme ?: if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
             if (isDark) dynamicDarkColorScheme(context) else dynamicLightColorScheme(context)
         } else {
             if (isDark) darkColorScheme() else lightColorScheme()
         }
-        val resolvedAccent = accent ?: scheme.primary
-        val colors = CobraColors(
-            background = scheme.background,
-            secondaryBackground = scheme.surfaceContainer,
-            tertiaryBackground = scheme.surfaceContainerHigh,
-            groupedBackground = scheme.surfaceContainerLow,
-            secondaryGroupedBackground = scheme.surface,
-            tertiaryGroupedBackground = scheme.surfaceContainerHighest,
-            label = scheme.onBackground,
-            secondaryLabel = scheme.onSurfaceVariant,
-            tertiaryLabel = scheme.onSurfaceVariant.copy(alpha = 0.65f),
-            placeholderLabel = scheme.onSurfaceVariant.copy(alpha = 0.55f),
-            separator = scheme.outlineVariant,
-            opaqueSeparator = scheme.outline,
-            fill = scheme.surfaceContainerHighest.copy(alpha = 0.72f),
-            secondaryFill = scheme.surfaceContainerHigh.copy(alpha = 0.64f),
-            tertiaryFill = scheme.surfaceContainer.copy(alpha = 0.56f),
-            quaternaryFill = scheme.surfaceContainerLow.copy(alpha = 0.48f),
-            accent = resolvedAccent,
-            onAccent = if (androidColorScheme != null && accent == null) {
-                scheme.onPrimary
-            } else {
-                contrastingForeground(resolvedAccent)
-            },
-            destructive = scheme.error,
-            onDestructive = scheme.onError,
+        val colors = androidCobraColors(scheme, accent, isAppScheme = androidColorScheme != null)
+        val typography = CobraTypography(
+            largeTitle = material.headlineLarge,
+            title = material.titleLarge,
+            headline = material.titleMedium,
+            body = material.bodyLarge,
+            secondary = material.bodyMedium,
+            caption = material.bodySmall,
         )
         val highContrast = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
             runCatching {
@@ -73,6 +57,35 @@ internal actual fun rememberPlatformCobraThemeState(
             isElevated = false,
             fontScale = fontScale,
         )
-        CobraThemeState(colors = colors, appearance = appearance)
+        CobraThemeState(colors = colors, typography = typography, appearance = appearance)
     }
 }
+
+/** The colours of [scheme], with [appAccent] in place of its primary colour when the app passes one. */
+internal fun androidCobraColors(scheme: ColorScheme, appAccent: Color?, isAppScheme: Boolean): CobraColors =
+    CobraColors(
+        background = scheme.background,
+        secondaryBackground = scheme.surfaceContainer,
+        tertiaryBackground = scheme.surfaceContainerHigh,
+        groupedBackground = scheme.surfaceContainerLow,
+        secondaryGroupedBackground = scheme.surface,
+        tertiaryGroupedBackground = scheme.surfaceContainerHighest,
+        label = scheme.onBackground,
+        secondaryLabel = scheme.onSurfaceVariant,
+        tertiaryLabel = scheme.onSurfaceVariant.copy(alpha = 0.65f),
+        placeholderLabel = scheme.onSurfaceVariant.copy(alpha = 0.55f),
+        separator = scheme.outlineVariant,
+        opaqueSeparator = scheme.outline,
+        fill = scheme.surfaceContainerHighest.copy(alpha = 0.72f),
+        secondaryFill = scheme.surfaceContainerHigh.copy(alpha = 0.64f),
+        tertiaryFill = scheme.surfaceContainer.copy(alpha = 0.56f),
+        quaternaryFill = scheme.surfaceContainerLow.copy(alpha = 0.48f),
+        accent = appAccent ?: scheme.primary,
+        onAccent = if (isAppScheme && appAccent == null) {
+            scheme.onPrimary
+        } else {
+            accentForeground(appAccent, scheme.primary)
+        },
+        destructive = scheme.error,
+        onDestructive = scheme.onError,
+    )

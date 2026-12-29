@@ -1,10 +1,10 @@
 import ReferenceShared
+import SwiftUI
 import UIKit
 import XCTest
 @testable import ReferenceApp
 
-/// Hosted in the app: a rebuilt root view shows a running operation, and its result is applied once.
-/// The history it is rebuilt from must also survive a tap that lands while a step is still opening.
+/// Hosted in the app: a running sign-in or save survives a rebuilt root view, and its result is applied once.
 @MainActor
 final class RemountTests: XCTestCase {
     private let service = HeldService()
@@ -49,280 +49,56 @@ final class RemountTests: XCTestCase {
         XCTAssertEqual(service.signIns.count, 1)
     }
 
-    func testRemountingDuringASaveKeepsTheFormAndCompletesItOnce() async throws {
-        try await activate("Sign in")
-        service.signIns[0](heldAccount, nil)
-        try await activate("Water the garden")
-        try await eventually("the detail to settle") { self.state.currentSession?.routes().count == 2 }
-        try await activate("Edit")
-        try await waitFor("Notes")
-        try await eventually("the form to settle") { self.state.currentSession?.routes().count == 3 }
-        let form = try XCTUnwrap(state.currentSession?.routes().last?.form)
-        form.title = "Water the balcony"
-        form.notes = "Kept notes"
-        try await activate("Save")
-        try await waitFor("Saving")
-
+    func testRemountingDuringASaveShowsTheNewTitleInTheListOnce() async throws {
+        let form = try await saveChangedTask()
         try await remount()
+        try await waitFor("Water the garden")
+        XCTAssertNil(element("Title"), "The tabs start again at their first pages")
+
+        service.saves[0](KotlinBoolean(bool: true), nil)
+        try await waitFor("Water the balcony")
+        XCTAssertNil(element("Water the garden"))
+        XCTAssertTrue(form.isSaved)
+        XCTAssertEqual(service.saves.count, 1)
+    }
+
+    func testRemountingBeforeAFailedSaveKeepsWhatWasTypedAndTheError() async throws {
+        try await saveChangedTask()
+        try await remount()
+        try await openEditor()
         let button = try await waitFor("Saving")
         XCTAssertTrue(button.accessibilityTraits.contains(.notEnabled))
+
+        service.saves[0](KotlinBoolean(bool: false), nil)
+        try await waitFor("The task was not saved.")
         let title = try await waitFor("Title")
         XCTAssertEqual(title.accessibilityValue, "Water the balcony")
         let notes = try await waitFor("Notes")
         XCTAssertEqual(notes.accessibilityValue, "Kept notes")
-        XCTAssertEqual(navigationController?.viewControllers.map(\.title), ["Tasks", "Task detail", "Edit task"])
 
-        service.saves[0](KotlinBoolean(bool: true), nil)
-        try await eventually("the detail to return") {
-            self.navigationController?.viewControllers.map(\.title) == ["Tasks", "Task detail"]
-        }
+        try await activate("Save")
+        try await waitFor("Saving")
+        service.saves[1](KotlinBoolean(bool: true), nil)
+        try await waitFor("Edit")
         try await waitFor("Water the balcony")
-        try await eventually("the form to be dropped") { self.state.currentSession?.routes().count == 2 }
-        // A result applied twice would go on to leave the detail too.
-        try await Task.sleep(for: .seconds(1))
-        XCTAssertEqual(navigationController?.viewControllers.map(\.title), ["Tasks", "Task detail"])
-        XCTAssertEqual(state.currentSession?.routes().count, 2)
-        XCTAssertNotNil(element("Edit"))
-        XCTAssertEqual(service.saves.count, 1)
+        XCTAssertEqual(service.saves.count, 2)
     }
 
-    func testASecondRowTappedWhileATaskOpensDoesNotLoseThatTask() async throws {
-        try await activate("Sign in")
-        service.signIns[0](heldAccount, nil)
-        let first = try await waitFor("Water the garden")
-        let second = try await waitFor("Book the hall")
-        XCTAssertTrue(first.accessibilityActivate())
-        XCTAssertEqual(state.currentSession?.routes().count, 1, "The second tap must land before the task has settled")
-        _ = second.accessibilityActivate()
-        try await eventually("the detail to settle") { self.state.currentSession?.routes().count == 2 }
-
-        try await activate("Edit")
-        try await eventually("the task and its form in the history") {
-            self.state.currentSession?.routes().map(\.taskId) == [nil, "one", "one"]
-        }
-        let form = try XCTUnwrap(state.currentSession?.routes().last?.form)
-        form.title = "Water the balcony"
-        try await activate("Save")
-        try await waitFor("Saving")
-        try await remount()
-        try await waitFor("Saving")
-        XCTAssertEqual(navigationController?.viewControllers.map(\.title), ["Tasks", "Task detail", "Edit task"])
-        service.saves[0](KotlinBoolean(bool: true), nil)
-        try await eventually("the detail to return") { self.state.currentSession?.routes().count == 2 }
-        try await eventually("the tabs to come back") { self.tabBar?.isHidden == false }
-    }
-
-    func testBackPressedWhileTheFormOpensDoesNotLoseTheForm() async throws {
-        try await activate("Sign in")
-        service.signIns[0](heldAccount, nil)
-        try await activate("Water the garden")
-        try await eventually("the detail to settle") { self.state.currentSession?.routes().count == 2 }
-        try await activate("Edit")
-        try await eventually("the form's Back button") {
-            self.navigationController?.topViewController?.title == "Edit task"
-                && self.navigationController?.topViewController?.navigationItem.backAction != nil
-        }
-        let back = try XCTUnwrap(navigationController?.topViewController?.navigationItem.backAction)
-        XCTAssertEqual(state.currentSession?.routes().count, 2, "Back must be pressed before the form has settled")
-        UIButton(type: .system, primaryAction: back).sendActions(for: .primaryActionTriggered)
-
-        try await eventually("the native push to finish") { self.navigationController?.transitionCoordinator == nil }
-        try await waitFor("Notes")
-        try await eventually("the form in the history") { self.state.currentSession?.routes().last?.form != nil }
-        XCTAssertEqual(tabBar?.isHidden, true)
-    }
-
-    func testSavePressedWhileTheFormOpensWaitsUntilTheFormIsInTheHistory() async throws {
-        try await activate("Sign in")
-        service.signIns[0](heldAccount, nil)
-        try await activate("Water the garden")
-        try await eventually("the detail to settle") { self.state.currentSession?.routes().count == 2 }
-        try await activate("Edit")
-        try await activate("Save")
-        XCTAssertEqual(state.currentSession?.routes().count, 2, "Save must be pressed before the form has settled")
-        XCTAssertEqual(service.saves.count, 0, "A root rebuilt now would lose the form of a running save")
-
-        try await remount()
-        try await waitFor("Edit")
-        XCTAssertEqual(navigationController?.viewControllers.map(\.title), ["Tasks", "Task detail"])
-        try await activate("Edit")
-        try await eventually("the form to settle") { self.state.currentSession?.routes().count == 3 }
-        try await activate("Save")
-        try await waitFor("Saving")
-        XCTAssertEqual(service.saves.count, 1)
-    }
-
-    func testSavePressedWhileTheFormLeavesStartsNothing() async throws {
-        try await activate("Sign in")
-        service.signIns[0](heldAccount, nil)
-        try await activate("Water the garden")
-        try await eventually("the detail to settle") { self.state.currentSession?.routes().count == 2 }
-        try await activate("Edit")
-        try await eventually("the form to settle") { self.state.currentSession?.routes().count == 3 }
-        try await eventually("the form's Back button") {
-            self.navigationController?.topViewController?.navigationItem.backAction != nil
-        }
-        let form = try XCTUnwrap(state.currentSession?.routes().last?.form)
-        let back = try XCTUnwrap(navigationController?.topViewController?.navigationItem.backAction)
-        let save = try await waitFor("Save")
-        UIButton(type: .system, primaryAction: back).sendActions(for: .primaryActionTriggered)
-        XCTAssertNotNil(navigationController?.transitionCoordinator, "The form must be on its way out")
-        XCTAssertEqual(state.currentSession?.routes().count, 3, "Save must be pressed before the form has left")
-        _ = save.accessibilityActivate()
-        XCTAssertEqual(service.saves.count, 0, "The form of this save is about to be dropped")
-        XCTAssertFalse(form.isSaving)
-
-        try await eventually("the detail to return") { self.state.currentSession?.routes().count == 2 }
-        try await remount()
-        try await waitFor("Edit")
-        XCTAssertEqual(navigationController?.viewControllers.map(\.title), ["Tasks", "Task detail"])
-    }
-
-    func testDueDatePressedWhileTheFormLeavesOpensNothing() async throws {
-        try await activate("Sign in")
-        service.signIns[0](heldAccount, nil)
-        try await activate("Water the garden")
-        try await eventually("the detail to settle") { self.state.currentSession?.routes().count == 2 }
-        try await activate("Edit")
-        try await eventually("the form to settle") { self.state.currentSession?.routes().count == 3 }
-        try await eventually("the form's Back button") {
-            self.navigationController?.topViewController?.navigationItem.backAction != nil
-        }
-        let form = try XCTUnwrap(state.currentSession?.routes().last?.form)
-        let back = try XCTUnwrap(navigationController?.topViewController?.navigationItem.backAction)
-        let dueDate = try await waitFor("Due date")
-        UIButton(type: .system, primaryAction: back).sendActions(for: .primaryActionTriggered)
-        XCTAssertNotNil(navigationController?.transitionCoordinator, "The form must be on its way out")
-        _ = dueDate.accessibilityActivate()
-        XCTAssertFalse(form.isChoosingDate, "The date picker of this form would open over the detail")
-
-        try await eventually("the detail to return") { self.state.currentSession?.routes().count == 2 }
-        try await waitFor("Edit")
-        XCTAssertNil(navigationController?.presentedViewController)
-    }
-
-    func testVoiceOversEscapeGestureOnTheBarAsksLikeATap() async throws {
-        let form = try await openChangedForm()
-        XCTAssertTrue(try escape(from: XCTUnwrap(navigationController?.navigationBar)))
-        try await eventually("the question") { form.isAskingToDiscard }
-        try await eventually("the question on screen") { self.navigationController?.transitionCoordinator == nil }
-        XCTAssertEqual(navigationController?.viewControllers.map(\.title), ["Tasks", "Task detail", "Edit task"])
-        XCTAssertEqual(form.title, "Water the balcony")
-    }
-
-    func testVoiceOversEscapeGestureInsideTheFormNeverLosesIt() async throws {
-        let form = try await openChangedForm()
-        var deepest = try XCTUnwrap(navigationController?.topViewController?.view)
-        while let child = deepest.subviews.last { deepest = child }
-        print("Escape from the content was answered: \(try escape(from: deepest))")
-        try await Task.sleep(for: .seconds(1))
-        XCTAssertEqual(navigationController?.viewControllers.map(\.title), ["Tasks", "Task detail", "Edit task"])
-        XCTAssertEqual(form.title, "Water the balcony")
-    }
-
-    func testVoiceOversEscapeGestureDuringASaveDoesNothing() async throws {
-        let form = try await openChangedForm()
-        try await activate("Save")
-        try await waitFor("Saving")
-        XCTAssertTrue(try escape(from: XCTUnwrap(navigationController?.navigationBar)))
-        try await Task.sleep(for: .seconds(1))
-        XCTAssertEqual(navigationController?.viewControllers.map(\.title), ["Tasks", "Task detail", "Edit task"])
-        XCTAssertFalse(form.isAskingToDiscard)
-        service.saves[0](KotlinBoolean(bool: true), nil)
-        try await eventually("the detail to return") { self.state.currentSession?.routes().count == 2 }
-        XCTAssertTrue(try escape(from: XCTUnwrap(navigationController?.navigationBar)))
-        try await eventually("the list to return") { self.state.currentSession?.routes().count == 1 }
-        XCTAssertFalse(try escape(from: XCTUnwrap(navigationController?.navigationBar)))
-    }
-
-    private func openChangedForm() async throws -> TaskForm {
-        try await activate("Sign in")
-        service.signIns[0](heldAccount, nil)
-        try await activate("Water the garden")
-        try await eventually("the detail to settle") { self.state.currentSession?.routes().count == 2 }
-        try await activate("Edit")
-        try await eventually("the form to settle") { self.state.currentSession?.routes().count == 3 }
-        let form = try XCTUnwrap(state.currentSession?.routes().last?.form)
-        form.title = "Water the balcony"
-        return form
-    }
-
-    /// The gesture goes to the focused element and then up its responders until one answers.
-    private func escape(from view: UIView) throws -> Bool {
-        var responder: UIResponder? = view
-        while let current = responder {
-            if current.accessibilityPerformEscape() { return true }
-            responder = current.next
-        }
-        return false
-    }
-
-    func testEditArrivingAfterItsFormHasOpenedOpensNoSecondForm() async throws {
-        try await activate("Sign in")
-        service.signIns[0](heldAccount, nil)
-        try await activate("Water the garden")
-        try await eventually("the detail to settle") { self.state.currentSession?.routes().count == 2 }
-        let edit = try await waitFor("Edit")
-        XCTAssertTrue(edit.accessibilityActivate())
-        try await eventually("the form to settle") { self.state.currentSession?.routes().count == 3 }
-        let form = state.currentSession?.routes().last?.form
-
-        XCTAssertTrue(edit.accessibilityActivate(), "The late tap must reach the detail screen")
-        try await Task.sleep(for: .seconds(1))
-        XCTAssertEqual(navigationController?.viewControllers.map(\.title), ["Tasks", "Task detail", "Edit task"])
-        XCTAssertTrue(state.currentSession?.routes().last?.form === form)
-    }
-
-    func testATabTappedRightAfterEditDoesNotHideTheForm() async throws { try await tapEditAndATab(editFirst: true) }
-
-    func testATabTappedRightBeforeEditDoesNotHideTheForm() async throws { try await tapEditAndATab(editFirst: false) }
-
-    func testEditArrivingAfterTheAccountTabIsShownOpensNoForm() async throws {
-        guard #available(iOS 18.0, *) else { throw XCTSkip("Selecting a tab from a test needs UITab") }
-        try await activate("Sign in")
-        service.signIns[0](heldAccount, nil)
-        try await activate("Water the garden")
-        try await eventually("the detail to settle") { self.state.currentSession?.routes().count == 2 }
-        let edit = try await waitFor("Edit")
-        let tabs = try XCTUnwrap(tabBarController)
-        select(tabs.tabs[1], in: tabs)
-        try await waitFor("Sign out")
-        try await eventually("the Account tab") { self.state.currentSession?.selectedTab == ReferenceTab.account }
-
-        XCTAssertTrue(edit.accessibilityActivate(), "The late tap must reach the detail screen")
-        try await Task.sleep(for: .seconds(1))
-        XCTAssertEqual(state.currentSession?.routes().count, 2, "A form behind the Account tab cannot be reached")
-        XCTAssertEqual(tabBar?.isHidden, false)
-        XCTAssertNotNil(element("Sign out"))
-
-        select(tabs.tabs[0], in: tabs)
-        try await eventually("the Tasks tab") { self.state.currentSession?.selectedTab == ReferenceTab.tasks }
-        try await activate("Edit")
-        try await eventually("the form to settle") { self.state.currentSession?.routes().last?.form != nil }
-    }
-
-    private func tapEditAndATab(editFirst: Bool) async throws {
-        guard #available(iOS 18.0, *) else { throw XCTSkip("Selecting a tab from a test needs UITab") }
+    /// Signs in, opens a changed form and starts its save.
+    @discardableResult
+    private func saveChangedTask() async throws -> TaskForm {
         try await activate("Sign in")
         service.signIns[0](heldAccount, nil)
         try await waitFor("Water the garden")
-        let tabs = try XCTUnwrap(tabBarController)
-        select(tabs.tabs[1], in: tabs)
-        try await waitFor("Sign out")
-        XCTAssertEqual(state.currentSession?.selectedTab, ReferenceTab.account)
-        select(tabs.tabs[0], in: tabs)
-        try await eventually("the Tasks tab") { self.state.currentSession?.selectedTab == ReferenceTab.tasks }
-        try await activate("Water the garden")
-        try await eventually("the detail to settle") { self.state.currentSession?.routes().count == 2 }
-        let edit = try await waitFor("Edit")
-        if !editFirst { select(tabs.tabs[1], in: tabs) }
-        XCTAssertTrue(edit.accessibilityActivate())
-        XCTAssertEqual(state.currentSession?.routes().count, 2, "The tab must be tapped before the form has settled")
-        if editFirst { select(tabs.tabs[1], in: tabs) }
-        try await eventually("the form to settle") { self.state.currentSession?.routes().last?.form != nil }
-        try await waitFor("Notes")
-        try await eventually("no way to sign out") { self.element("Sign out") == nil }
-        XCTAssertEqual(state.currentSession?.selectedTab, ReferenceTab.tasks)
+        // The session keeps a changed form, so the page that opens later shows this one.
+        let form = try XCTUnwrap(state.currentSession).edit(taskId: "one")
+        form.title = "Water the balcony"
+        form.notes = "Kept notes"
+        try await openEditor()
+        try await activate("Save")
+        try await waitFor("Saving")
+        XCTAssertTrue(form.isSaving)
+        return form
     }
 
     private let heldAccount = Account(email: "alex@example.com", tasks: [
@@ -332,46 +108,29 @@ final class RemountTests: XCTestCase {
                  dueDate: Kotlinx_datetimeLocalDate(year: 2027, month: 3, day: 18))
     ])
 
-    private func mount() { window.rootViewController = makeReferenceRootController(state: state) }
+    private func mount() { window.rootViewController = UIHostingController(rootView: ReferenceRootView(state: state)) }
 
     private func remount() async throws {
         let before = Weak(window.rootViewController)
-        let stack = Weak(navigationController)
         mount()
         XCTAssertFalse(window.rootViewController === before.value)
-        try await eventually("a new navigation stack") {
-            self.state.currentSession == nil || (self.navigationController != nil && self.navigationController !== stack.value)
+        // Until then the old screens could answer for the new ones.
+        try await eventually("the old screens to go") { before.value == nil }
+    }
+
+    /// `CobraTabStacks` opens nothing while a page moves, so Edit is pressed only when the detail has arrived.
+    private func openEditor() async throws {
+        try await activate("Water the garden")
+        try await eventually("the detail to settle") {
+            guard let stack = self.stack(in: self.window.rootViewController) else { return false }
+            return stack.topViewController?.title == "Task detail" && stack.transitionCoordinator == nil
         }
+        try await activate("Edit")
     }
 
-    private var navigationController: UINavigationController? {
-        func find(_ controller: UIViewController?) -> UINavigationController? {
-            guard let controller else { return nil }
-            if let found = controller as? UINavigationController, found.viewControllers.first?.title == "Tasks" { return found }
-            return controller.children.lazy.compactMap(find).first
-        }
-        return find(window.rootViewController)
-    }
-
-    private var tabBarController: UITabBarController? {
-        func find(_ controller: UIViewController?) -> UITabBarController? {
-            controller as? UITabBarController ?? controller?.children.lazy.compactMap(find).first
-        }
-        return find(window.rootViewController)
-    }
-
-    /// Selects a tab and tells its owner, as UIKit does for a tap.
-    @available(iOS 18.0, *)
-    private func select(_ tab: UITab, in tabs: UITabBarController) {
-        guard tabs.delegate?.tabBarController?(tabs, shouldSelectTab: tab) ?? true else { return }
-        let previous = tabs.selectedTab
-        tabs.selectedTab = tab
-        tabs.delegate?.tabBarController?(tabs, didSelectTab: tab, previousTab: previous)
-    }
-
-    private var tabBar: UITabBar? {
-        func find(_ view: UIView) -> UITabBar? { view as? UITabBar ?? view.subviews.lazy.compactMap(find).first }
-        return find(window)
+    private func stack(in controller: UIViewController?) -> UINavigationController? {
+        if let stack = controller as? UINavigationController, stack.viewControllers.first?.title == "Tasks" { return stack }
+        return controller?.children.lazy.compactMap(stack).first
     }
 
     private func firstResponder(in view: UIView) -> UIResponder? {

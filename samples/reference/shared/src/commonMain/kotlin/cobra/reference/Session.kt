@@ -1,6 +1,7 @@
 package cobra.reference
 
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.navigation3.runtime.NavBackStack
@@ -21,21 +22,38 @@ class Session internal constructor(account: Account) {
 
     var tasks by mutableStateOf(account.tasks)
         private set
+
+    /** Unfinished forms by task. They outlive the screens, so a rebuilt screen shows what was typed. */
+    private val forms = mutableStateMapOf<String, TaskForm>()
+
+    /** The form of a task that is changed, being saved or failed. Otherwise a new form. */
+    fun edit(taskId: String): TaskForm {
+        forms[taskId]?.takeIf(TaskForm::isUnfinished)?.let { return it.apply { closeQuestions() } }
+        return TaskForm(task(taskId)).also { forms[taskId] = it }
+    }
+
+    /** After "Discard". The form can no longer be saved, and the next edit starts again. */
+    fun discard(form: TaskForm) {
+        if (holds(form)) forms.remove(form.taskId)
+    }
+
+    internal fun holds(form: TaskForm): Boolean = forms[form.taskId] === form
+
+    internal val isSaving: Boolean get() = forms.values.any(TaskForm::isSaving)
+
     private var shownTab by mutableStateOf(ReferenceTab.Tasks)
 
-    /** A form hides the tabs. A tap that lands before they are gone must not hide the form. */
+    /** For Android, where a form hides the tabs. A tap that lands before they are gone must not hide the form. */
     var selectedTab: ReferenceTab
         get() = shownTab
         set(value) { if (history.last().form == null) shownTab = value }
 
-    /** The steps shown in the Tasks tab, list first. The Android host changes this stack directly. */
+    /** The steps in the Tasks tab on Android, list first. The Android host changes this stack directly. */
     internal val history = NavBackStack(TaskRoute(
         NavigationEntry(NavigationEntryId("list"), NavigationDestinationKey(LIST), null), null, null,
     ))
 
-    internal val isSaving: Boolean get() = history.any { it.form?.isSaving == true }
-
-    internal fun holds(form: TaskForm): Boolean = history.any { it.form === form }
+    internal fun shows(form: TaskForm): Boolean = history.any { it.form === form }
 
     fun task(id: String): TaskItem = tasks.first { it.id == id }
 
@@ -47,10 +65,10 @@ class Session internal constructor(account: Account) {
         NavigationEntryId("$destination-${Uuid.random()}"), NavigationDestinationKey("$destination/$taskId"), parent,
     )
 
-    /** The route for an entry the app asked a navigation host to open. An edit starts with a new form. */
+    /** The route for an entry the app asked a navigation host to open. */
     internal fun route(entry: NavigationEntry): TaskRoute {
         val (destination, taskId) = entry.destination.value.split('/', limit = 2)
-        return TaskRoute(entry, taskId, if (destination == EDIT) TaskForm(task(taskId)) else null)
+        return TaskRoute(entry, taskId, if (destination == EDIT) edit(taskId) else null)
     }
 
     companion object {
@@ -60,7 +78,7 @@ class Session internal constructor(account: Account) {
     }
 }
 
-/** One opened step. An edit route carries its form, so closing the route is what discards the form. */
+/** One opened step. An edit route carries its form. */
 class TaskRoute internal constructor(
     internal val entry: NavigationEntry,
     val taskId: String?,

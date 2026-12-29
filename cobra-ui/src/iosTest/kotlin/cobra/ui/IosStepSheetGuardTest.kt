@@ -1,7 +1,7 @@
 package cobra.ui
 
 import kotlinx.cinterop.ExperimentalForeignApi
-import platform.UIKit.UIModalPresentationFullScreen
+import platform.UIKit.UIModalPresentationOverFullScreen
 import platform.UIKit.modalInPresentation
 import platform.UIKit.navigationItem
 import platform.UIKit.sheetPresentationController
@@ -50,8 +50,10 @@ class IosStepSheetGuardTest {
         sheet.systemDidAttemptToDismiss()
         sheet.activate(sheet.closeAction)
         sheet.activate(sheet.backActionOf(sheet.top))
+        assertTrue(sheet.escape(), "answered, so it goes no further")
 
         assertEquals(emptyList(), sheet.events)
+        assertEquals(2, sheet.controllers.size)
     }
 
     @Test
@@ -99,7 +101,7 @@ class IosStepSheetGuardTest {
         sheet.show()
         sheet.answer = NativeDismissResult.Refused
 
-        assertEquals(UIModalPresentationFullScreen, sheet.navigation.modalPresentationStyle)
+        assertEquals(UIModalPresentationOverFullScreen, sheet.navigation.modalPresentationStyle)
         assertNull(sheet.navigation.sheetPresentationController)
         sheet.systemDidAttemptToDismiss()
         sheet.activate(sheet.closeAction)

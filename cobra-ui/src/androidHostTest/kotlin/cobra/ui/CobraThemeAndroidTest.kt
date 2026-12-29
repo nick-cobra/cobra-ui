@@ -4,9 +4,12 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.ColorScheme
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Shapes
+import androidx.compose.material3.Text
 import androidx.compose.material3.Typography
+import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.dynamicLightColorScheme
 import androidx.compose.material3.lightColorScheme
+import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -15,12 +18,16 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.runComposeUiTest
+import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -91,6 +98,58 @@ class CobraThemeAndroidTest {
 
         val expected = mappedColors(wallpaper!!)
         assertEquals(expected.copy(onAccent = contrastingForeground(expected.accent)), seenColors)
+    }
+
+    @Test
+    fun anAppsAccentGetsTheMoreReadableForeground() = runComposeUiTest {
+        val foregrounds = mapOf(
+            Color(0xFFFF9500) to Color.Black,
+            Color(0xFF34C759) to Color.Black,
+            Color(0xFF6CB2FF) to Color.Black,
+            Color(0xFFFFE066) to Color.Black,
+            Color(0xFF0052CC) to Color.White,
+        )
+        val seen = mutableMapOf<Color, Color>()
+
+        setContent {
+            for (accent in foregrounds.keys) CobraTheme(accent = accent) { seen[accent] = CobraTheme.colors.onAccent }
+        }
+        waitForIdle()
+
+        assertEquals(foregrounds, seen)
+    }
+
+    @Test
+    @Config(sdk = [30])
+    fun theStandardSchemesKeepTheirForegrounds() = runComposeUiTest {
+        val seen = mutableMapOf<Boolean, CobraColors>()
+
+        setContent {
+            for (dark in listOf(false, true)) CobraTheme(darkTheme = dark) { seen[dark] = CobraTheme.colors }
+        }
+        waitForIdle()
+
+        assertEquals(Color.White, seen.getValue(false).onAccent)
+        assertEquals(Color.Black, seen.getValue(true).onAccent)
+        assertEquals(lightColorScheme().onError, seen.getValue(false).onDestructive)
+        assertEquals(darkColorScheme().onError, seen.getValue(true).onDestructive)
+    }
+
+    @Test
+    fun aPlatformAccentOfMediumBrightnessKeepsItsForegroundInTheColors() {
+        val orange = Color(0xFFFF9500)
+        val onError = Color(0xFF123456)
+        val platformSchemes = listOf(
+            lightColorScheme(primary = orange, onError = onError),
+            darkColorScheme(primary = orange, onError = onError),
+        )
+
+        for (scheme in platformSchemes) {
+            val colors = androidCobraColors(scheme, appAccent = null, isAppScheme = false)
+            assertEquals(orange, colors.accent)
+            assertEquals(Color.White, colors.onAccent)
+            assertEquals(onError, colors.onDestructive)
+        }
     }
 
     @Test
@@ -195,6 +254,112 @@ class CobraThemeAndroidTest {
         assertSame(appShapes, seenShapes)
         assertEquals(appColors.primary, seenAccent)
     }
+
+    @Test
+    fun theTextStylesAreThoseOfTheMaterialThemeAroundTheCall() = runComposeUiTest {
+        val first = distinctTypography(FontFamily.Serif, firstSize = 11)
+        val second = distinctTypography(FontFamily.Monospace, firstSize = 31)
+        val scheme = lightColorScheme()
+        var appTypography by mutableStateOf(first)
+        val seen = mutableMapOf<String, CobraTypography>()
+        var created = 0
+
+        setContent {
+            MaterialTheme(typography = appTypography) {
+                for (applied in listOf(true, false)) {
+                    CobraTheme(applyMaterialTheme = applied) {
+                        remember { ++created }
+                        seen["platform colours, $applied"] = CobraTheme.typography
+                    }
+                    CobraTheme(androidColorScheme = scheme, applyMaterialTheme = applied) {
+                        remember { ++created }
+                        seen["app colours, $applied"] = CobraTheme.typography
+                    }
+                }
+            }
+        }
+        waitForIdle()
+        assertEquals(4, seen.size)
+        for ((case, typography) in seen) assertEquals(mappedTypography(first), typography, case)
+
+        appTypography = second
+        waitForIdle()
+
+        for ((case, typography) in seen) assertEquals(mappedTypography(second), typography, case)
+        assertEquals(4, created)
+    }
+
+    @Test
+    @Config(sdk = [36], fontScale = 2f)
+    @GraphicsMode(GraphicsMode.Mode.NATIVE)
+    fun largeTextHasTheSizeItHasWithoutTheTheme() = runComposeUiTest {
+        val typography = distinctTypography(FontFamily.Serif, firstSize = 11)
+        val expected = mutableMapOf<Int, TextLayoutResult>()
+        val seen = mutableMapOf<Int, TextLayoutResult>()
+
+        setContent {
+            MaterialTheme(typography = typography) {
+                Samples(mappedTypography(typography), expected)
+                CobraTheme { Samples(CobraTheme.typography, seen) }
+            }
+        }
+        waitForIdle()
+
+        assertEquals(6, seen.size)
+        assertEquals(expected.mapValues { it.value.drawnSize() }, seen.mapValues { it.value.drawnSize() })
+        for (layout in seen.values) assertEquals(2f, layout.layoutInput.density.fontScale)
+    }
+}
+
+@Composable
+private fun Samples(typography: CobraTypography, layouts: MutableMap<Int, TextLayoutResult>) {
+    val styles = typography.run { listOf(largeTitle, title, headline, body, secondary, caption) }
+    styles.forEachIndexed { index, style ->
+        Text("Sample", style = style, onTextLayout = { layouts[index] = it })
+    }
+}
+
+/** The font size in pixels, and the measured size of the text. */
+private fun TextLayoutResult.drawnSize() = with(layoutInput.density) { layoutInput.style.fontSize.toPx() } to size
+
+/** The Android role mapping, written out so that a wrong role in the library fails. */
+private fun mappedTypography(typography: Typography) = CobraTypography(
+    largeTitle = typography.headlineLarge,
+    title = typography.titleLarge,
+    headline = typography.titleMedium,
+    body = typography.bodyLarge,
+    secondary = typography.bodyMedium,
+    caption = typography.bodySmall,
+)
+
+/** Text styles in which no two roles are alike. */
+private fun distinctTypography(family: FontFamily, firstSize: Int): Typography {
+    var size = firstSize
+    fun next() = TextStyle(
+        color = Color(0xFF000000 + size),
+        fontSize = size.sp,
+        fontWeight = FontWeight.Medium,
+        fontFamily = family,
+        letterSpacing = (size / 100f).sp,
+        lineHeight = (size++ + 7).sp,
+    )
+    return Typography(
+        displayLarge = next(),
+        displayMedium = next(),
+        displaySmall = next(),
+        headlineLarge = next(),
+        headlineMedium = next(),
+        headlineSmall = next(),
+        titleLarge = next(),
+        titleMedium = next(),
+        titleSmall = next(),
+        bodyLarge = next(),
+        bodyMedium = next(),
+        bodySmall = next(),
+        labelLarge = next(),
+        labelMedium = next(),
+        labelSmall = next(),
+    )
 }
 
 /** The Android role mapping, written out so that a wrong role in the library fails. */

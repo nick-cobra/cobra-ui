@@ -8,9 +8,16 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.ProvidableCompositionLocal
+import androidx.compose.runtime.compositionLocalOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.luminance
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.LineHeightStyle
+import androidx.compose.ui.unit.TextUnit
+import androidx.compose.ui.unit.sp
 
 /**
  * Platform-adaptive semantic colors exposed to shared Compose UI.
@@ -42,6 +49,30 @@ public data class CobraColors(
     public val onAccent: Color,
     public val destructive: Color,
     public val onDestructive: Color,
+)
+
+/**
+ * Platform text styles exposed to shared Compose UI.
+ *
+ * On iOS each style has the size, line height and weight of the matching UIKit text style, and follows
+ * the text size and Bold Text settings. On Android they are styles of the [MaterialTheme] around the
+ * [CobraTheme] call, unchanged. The sizes already follow the system setting, so do not scale them again.
+ *
+ * - [largeTitle]: Large Title on iOS, `headlineLarge` on Android.
+ * - [title]: Title 2 on iOS, `titleLarge` on Android.
+ * - [headline]: Headline on iOS, `titleMedium` on Android.
+ * - [body]: Body on iOS, `bodyLarge` on Android.
+ * - [secondary]: Subheadline on iOS, `bodyMedium` on Android.
+ * - [caption]: Footnote on iOS, `bodySmall` on Android.
+ */
+@Immutable
+public data class CobraTypography(
+    public val largeTitle: TextStyle,
+    public val title: TextStyle,
+    public val headline: TextStyle,
+    public val body: TextStyle,
+    public val secondary: TextStyle,
+    public val caption: TextStyle,
 )
 
 /** Live platform appearance and accessibility traits observed in the current presentation root. */
@@ -78,6 +109,16 @@ private val DefaultCobraColors = CobraColors(
     onDestructive = Color(0xFFFFFFFF),
 )
 
+/** The iOS sizes at the default text size. */
+private val DefaultCobraTypography = CobraTypography(
+    largeTitle = systemTextStyle(34.sp, 40.57.sp, FontWeight.Normal),
+    title = systemTextStyle(22.sp, 26.25.sp, FontWeight.Normal),
+    headline = systemTextStyle(17.sp, 20.29.sp, FontWeight.SemiBold),
+    body = systemTextStyle(17.sp, 20.29.sp, FontWeight.Normal),
+    secondary = systemTextStyle(15.sp, 17.9.sp, FontWeight.Normal),
+    caption = systemTextStyle(13.sp, 15.51.sp, FontWeight.Normal),
+)
+
 private val DefaultCobraAppearance = CobraAppearance(
     isDark = false,
     isHighContrast = false,
@@ -89,13 +130,19 @@ private val DefaultCobraAppearance = CobraAppearance(
 public val LocalCobraColors: ProvidableCompositionLocal<CobraColors> =
     staticCompositionLocalOf { DefaultCobraColors }
 
+public val LocalCobraTypography: ProvidableCompositionLocal<CobraTypography> =
+    staticCompositionLocalOf { DefaultCobraTypography }
+
 public val LocalCobraAppearance: ProvidableCompositionLocal<CobraAppearance> =
     staticCompositionLocalOf { DefaultCobraAppearance }
 
-/** Accessor for the current platform-adaptive [CobraColors] and [CobraAppearance]. */
+/** Accessor for the current platform-adaptive [CobraColors], [CobraTypography] and [CobraAppearance]. */
 public object CobraTheme {
     public val colors: CobraColors
         @Composable get() = LocalCobraColors.current
+
+    public val typography: CobraTypography
+        @Composable get() = LocalCobraTypography.current
 
     public val appearance: CobraAppearance
         @Composable get() = LocalCobraAppearance.current
@@ -107,10 +154,12 @@ public object CobraTheme {
  * - [darkTheme]: `null` follows the hosting view controller / system appearance; `true`/`false`
  *   forces dark or light resolution at runtime.
  * - [accent]: overrides the platform accent tint while preserving native backgrounds, labels,
- *   separators, fills, dark mode, and contrast adaptations.
+ *   separators, fills, dark mode, and contrast adaptations. `onAccent` is then black or white,
+ *   whichever has more contrast with it.
  * - [applyMaterialTheme]: when `true` (default), bridges [CobraColors] into Material 3's
  *   [MaterialTheme]; set `false` to keep an existing custom [MaterialTheme] while still reading
- *   [CobraTheme.colors] and [CobraTheme.appearance].
+ *   [CobraTheme.colors] and [CobraTheme.appearance]. Neither value changes the typography of
+ *   Material components.
  */
 @Composable
 public fun CobraTheme(
@@ -119,11 +168,7 @@ public fun CobraTheme(
     applyMaterialTheme: Boolean = true,
     content: @Composable () -> Unit,
 ) {
-    ProvideCobraTheme(
-        state = rememberPlatformCobraThemeState(androidColorScheme = null, darkTheme = darkTheme, accent = accent),
-        applyMaterialTheme = applyMaterialTheme,
-        content = content,
-    )
+    ProvideCobraTheme(CobraThemeArguments(null, darkTheme, accent, applyMaterialTheme), content)
 }
 
 /**
@@ -146,36 +191,49 @@ public fun CobraTheme(
     applyMaterialTheme: Boolean = true,
     content: @Composable () -> Unit,
 ) {
-    ProvideCobraTheme(
-        state = rememberPlatformCobraThemeState(androidColorScheme, darkTheme = darkTheme, accent = accent),
-        applyMaterialTheme = applyMaterialTheme,
-        content = content,
-    )
+    ProvideCobraTheme(CobraThemeArguments(androidColorScheme, darkTheme, accent, applyMaterialTheme), content)
 }
 
+/** What the app passed to a [CobraTheme], to apply the same theme in another Compose root. */
+internal data class CobraThemeArguments(
+    val androidColorScheme: ColorScheme?,
+    val darkTheme: Boolean?,
+    val accent: Color?,
+    val applyMaterialTheme: Boolean,
+)
+
+/** Material colours that a [CobraTheme] with these [arguments] made. */
+internal data class CobraMaterialSource(val arguments: CobraThemeArguments, val colors: ColorScheme)
+
+/** The nearest [CobraTheme], and the nearest one that made Material colours. */
+internal data class CobraThemeSource(val arguments: CobraThemeArguments, val material: CobraMaterialSource?)
+
+internal val LocalCobraThemeSource: ProvidableCompositionLocal<CobraThemeSource?> = compositionLocalOf { null }
+
 @Composable
-private fun ProvideCobraTheme(
-    state: CobraThemeState,
-    applyMaterialTheme: Boolean,
-    content: @Composable () -> Unit,
-) {
+private fun ProvideCobraTheme(arguments: CobraThemeArguments, content: @Composable () -> Unit) {
+    val state = rememberPlatformCobraThemeState(arguments.androidColorScheme, arguments.darkTheme, arguments.accent)
     CompositionLocalProvider(
         LocalCobraColors provides state.colors,
+        LocalCobraTypography provides state.typography,
         LocalCobraAppearance provides state.appearance,
     ) {
-        if (applyMaterialTheme) {
-            MaterialTheme(
-                colorScheme = cobraMaterialColorScheme(state.colors, state.appearance.isDark),
-                content = content,
-            )
+        if (arguments.applyMaterialTheme) {
+            val colors = remember(state) { cobraMaterialColorScheme(state.colors, state.appearance.isDark) }
+            MaterialTheme(colorScheme = colors) {
+                val source = CobraThemeSource(arguments, CobraMaterialSource(arguments, MaterialTheme.colorScheme))
+                CompositionLocalProvider(LocalCobraThemeSource provides source, content = content)
+            }
         } else {
-            content()
+            val source = CobraThemeSource(arguments, LocalCobraThemeSource.current?.material)
+            CompositionLocalProvider(LocalCobraThemeSource provides source, content = content)
         }
     }
 }
 
 internal data class CobraThemeState(
     val colors: CobraColors,
+    val typography: CobraTypography,
     val appearance: CobraAppearance,
 )
 
@@ -186,6 +244,25 @@ internal expect fun rememberPlatformCobraThemeState(
     accent: Color?,
 ): CobraThemeState
 
+/** Compose cuts the line height of the first and last lines by default, so ask for all of it on every line. */
+internal fun systemTextStyle(size: TextUnit, lineHeight: TextUnit, weight: FontWeight): TextStyle = TextStyle(
+    fontSize = size,
+    fontWeight = weight,
+    lineHeight = lineHeight,
+    lineHeightStyle = LineHeightStyle(LineHeightStyle.Alignment.Proportional, LineHeightStyle.Trim.None),
+)
+
+/** Black and white are equally readable on a colour of this relative luminance. */
+private const val EQUAL_CONTRAST_LUMINANCE = 0.17912878f
+
+/** On an accent that the app chose: black or white, whichever is easier to read. The platform's accent keeps its look. */
+internal fun accentForeground(appAccent: Color?, platformAccent: Color): Color = when {
+    appAccent == null -> contrastingForeground(platformAccent)
+    appAccent.luminance() > EQUAL_CONTRAST_LUMINANCE -> Color.Black
+    else -> Color.White
+}
+
+/** For a colour that the platform supplies: white, as on Apple's own buttons, unless the colour is light. */
 internal fun contrastingForeground(color: Color): Color =
     if (color.luminance() > 0.5f) Color.Black else Color.White
 

@@ -1,2 +1,6 @@
 # Kotlin ABI snapshot generators emit a trailing blank line.
 *.api whitespace=-blank-at-eof
+gradlew text eol=lf
+*.sh text eol=lf
+*.bat text eol=crlf
+*.jar binary

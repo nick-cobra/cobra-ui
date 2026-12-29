@@ -1,8 +1,9 @@
 # Independent component and navigation gallery
 
-This sample uses the two Cobra UI Maven packages and the `CobraNavigation` Swift package. Its Tasks and Gallery data are in memory, and the sample works without a backend.
+This sample uses the two Cobra UI libraries and the `CobraNavigation` Swift package. Its Tasks and Gallery data are in memory, and the sample works without a backend.
 
-Gallery demonstrates a confirmation, shared-content sheet, date, time and menu.
+Gallery demonstrates a confirmation, shared-content sheet, date, time, menu, native buttons, text styles, action groups and segmented controls.
+On iOS 26 or later it also opens the [native glass button trial](../../docs/trials/ios-glass-button.md).
 Tasks has two independent synthetic records. Open a task, edit its title, Save,
 and return through its exact detail to the originating Tasks list. Changing tabs
 retains an editor and its draft. Dirty Cancel/Back asks for Save, Discard or Keep
@@ -26,35 +27,90 @@ container can remount them without rebuilding the stack or changing selection.
 The Swift host does not link another Kotlin framework: `PackagingSample` is the
 consumer's single static umbrella and exports both Kotlin modules.
 
-## Build from Maven artifacts
+## Run the sample
 
-Use an installed Gradle 9.7.0 distribution and Java 21. The producer can copy the
-library and sample to a fresh directory and publish its artifacts into a separate
-Maven repository with `verify_packaging.py --check-contracts` from the library root. For the public release, use the `mavenRepository` URL from the release manifest.
+You need Java 21 and the Android SDK with platform 37.1. For iOS you also need an Apple Silicon Mac with
+Xcode 26 or later. You do not have to install Gradle: the wrapper in this repository downloads the right version.
 
-From this consumer directory, set `COBRA_UI_MAVEN_URL` to the manifest URL or your isolated Maven repository and run the sample builds.
+The sample uses the library source in the same clone, so a change to the library is in the sample after the next build.
+
+### Android
+
+Set `ANDROID_HOME` to your Android SDK, which on a Mac is usually `~/Library/Android/sdk`. Then run this from the root
+of the clone:
 
 ```sh
-gradle -PpackagingRepository="$COBRA_UI_MAVEN_URL" \
-  :shared:testAndroidHostTest :androidApp:assembleDebug \
-  :shared:assemblePackagingSampleDebugXCFramework
+./gradlew -p samples/packaging :androidApp:assembleDebug
 ```
 
-Copy the resulting `PackagingSample.xcframework` into `ios/Artifacts/`, then use
-`ios/PackagingApp.xcodeproj` / scheme `PackagingApp`. Its relative Swift package
-reference resolves at the root of this checkout. Select a concrete
-leased simulator before native tests; generic iOS device builds need no signing:
+The app is in `samples/packaging/androidApp/build/outputs/apk/debug/`. To install it on a running emulator or a
+connected device, use `:androidApp:installDebug` instead.
+
+To see the [list beside its detail](../../docs/components-and-navigation.md#a-list-beside-its-detail-on-android), use a
+tablet or a foldable and start the installed app with:
 
 ```sh
-xcodebuild -project ios/PackagingApp.xcodeproj -scheme PackagingApp \
+adb shell am start -n cobra.sample/cobra.sample.app.PackagingActivity --ez list-detail true
+```
+
+### iOS
+
+Open `samples/packaging/ios/PackagingApp.xcodeproj`, select the scheme `PackagingApp` and an iPhone simulator, and press
+Run. Xcode builds the Kotlin code too, so the first Run takes some minutes.
+
+Xcode does not read the settings of your shell. The build therefore looks for Java 21 where macOS or Homebrew installs
+it, and for the Android SDK in `~/Library/Android/sdk`. If your SDK is in another place, put the line
+`sdk.dir=/path/to/sdk` in a file `local.properties` in the root of the clone, and in `samples/packaging`.
+
+The scheme `ShortSetup` runs a second, small app: `ShortSetup.swift` is all its Swift, and its pages are in `IosApp.kt`. The
+[README](../../README.md#a-new-app-with-native-ios-navigation-cobratabstacks) of the library explains both files.
+
+A generic device build needs no signing:
+
+```sh
+xcodebuild -project samples/packaging/ios/PackagingApp.xcodeproj -scheme PackagingApp \
   -destination 'generic/platform=iOS' build CODE_SIGNING_ALLOWED=NO
 ```
+
+## Build against a public release
+
+The sample on `main` can use parts of the library that are not released yet. To build it against a release, check out
+the tag of that release. For the current release that is `v0.3.0`:
+
+```sh
+git checkout v0.3.0
+```
+
+Then follow `samples/packaging/README.md` at that tag. The sample there uses the library source of that release. To use
+the packages from Maven Central instead, see the next section and give `https://repo1.maven.org/maven2/` as the repository.
+
+## Build from published packages
+
+`verify_packaging.py --check-contracts` in the root of the clone publishes the libraries into a separate Maven
+repository and builds a copy of the sample from it. It checks that both libraries really came from that repository.
+
+To do the same by hand, give the build a repository that has the libraries. It then never uses the library source, and
+fails when a package is missing:
+
+```sh
+./gradlew -p samples/packaging -PpackagingRepository="$COBRA_UI_MAVEN_URL" :androidApp:assembleDebug
+xcodebuild -project samples/packaging/ios/PackagingApp.xcodeproj -scheme PackagingApp \
+  -destination 'generic/platform=iOS Simulator' build PACKAGING_REPOSITORY="$COBRA_UI_MAVEN_URL"
+```
+
+## Versions
 
 The standalone build pins Kotlin 2.4.20, Compose 1.13.0, Material 3
 1.13.0, Navigation 3 1.2.0 and AGP 9.2.1. Its declared build minima are
 Android API 26 and iOS 16. The Android build uses compile SDK 37.1. Native verification
 records the actual device, OS, Xcode/Swift toolchain, source digests and results.
 These build minima do not substitute for that runtime evidence.
+
+## Narrow window
+
+Launch the iOS sample with `--narrow-window` to show it in a window that is 320
+points wide. The window keeps the size that it has at launch. `PackagingActionGroupTests` uses it to check that the actions of the
+Gallery's action group are stacked there.
 
 ## Kotlin shell trial
 
@@ -63,6 +119,13 @@ title, toolbar action and background are described in Kotlin. Add
 `--shell-trial-solid` for a solid background. These types are a trial and stay in
 the sample. The [trial record](../../docs/trials/kotlin-ios-shell.md) has the
 results and decisions.
+
+## Native text field trial
+
+Launch the iOS sample with `--text-field-trial` to open a form that shows the same
+four fields as Compose's own fields or as embedded UIKit fields. These types are a
+trial and stay in the sample. The [trial record](../../docs/trials/ios-text-field.md)
+has the conditions and results.
 
 ## Renderer and modifier boundaries
 

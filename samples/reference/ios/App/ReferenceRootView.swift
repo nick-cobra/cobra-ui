@@ -1,15 +1,9 @@
 import CobraNavigation
 import ReferenceShared
 import SwiftUI
-import UIKit
 
-/// Every call builds new screens and a new native stack from the same state.
-@MainActor
-func makeReferenceRootController(state: ReferenceState) -> UIViewController {
-    UIHostingController(rootView: ReferenceRootView(state: state))
-}
-
-private struct ReferenceRootView: View {
+/// The sign-in screen, or the tabs of the signed-in account. The screens are in Kotlin.
+struct ReferenceRootView: View {
     let state: ReferenceState
     @StateObject private var current: CurrentSession
 
@@ -20,10 +14,21 @@ private struct ReferenceRootView: View {
 
     var body: some View {
         if let session = current.session {
-            // A new session gets new tabs and a new native stack, so nothing of the last one is left.
-            SignedInTabs(state: state, session: session).id(session.id)
+            let pages = ReferencePages(state: state, session: session)
+            CobraTabStacks(tabs: [
+                CobraTabDescriptor(id: "tasks", title: "Tasks", systemImage: "checklist"),
+                CobraTabDescriptor(id: "account", title: "Account", systemImage: "person.crop.circle"),
+            ]) { destination, stack in
+                let page = pages.page(destination: destination, open: stack.open, close: stack.close)
+                return CobraStackPage(
+                    title: page.title, controller: page.controller,
+                    mayClose: page.mayClose, askToClose: page.askToClose
+                )
+            }
+            // A new session gets new tabs and pages, so nothing of the last one is left.
+            .id(session.id)
         } else {
-            CobraControllerHost(factory: { ReferenceControllersKt.createSignInController(state: state) })
+            CobraControllerHost(factory: { ReferencePagesKt.createSignInController(state: state) })
                 .ignoresSafeArea()
         }
     }
@@ -39,45 +44,4 @@ private final class CurrentSession: ObservableObject {
     }
 
     deinit { stop?() }
-}
-
-private struct SignedInTabs: View {
-    let state: ReferenceState
-    let session: Session
-    @StateObject private var navigator: TaskNavigator
-    @State private var selection: ReferenceTab
-
-    init(state: ReferenceState, session: Session) {
-        self.state = state
-        self.session = session
-        _navigator = StateObject(wrappedValue: TaskNavigator(state: state, session: session))
-        _selection = State(initialValue: session.selectedTab)
-    }
-
-    var body: some View {
-        CobraTabHost(selection: $selection, tabs: [
-            CobraTabDescriptor(id: ReferenceTab.tasks, title: "Tasks", systemImage: "checklist"),
-            CobraTabDescriptor(id: ReferenceTab.account, title: "Account", systemImage: "person.crop.circle")
-        ]) { tab in
-            CobraTabContent(
-                CobraControllerHost(
-                    factory: { [navigator] in
-                        tab == .tasks
-                            ? navigator.navigationController
-                            : ReferenceControllersKt.createAccountController(state: state, session: session)
-                    },
-                    onDismantle: { [navigator] _ in if tab == .tasks { navigator.retire() } }
-                ),
-                // The form covers the tabs, so a running save cannot be left by switching tab.
-                barVisible: !navigator.isEditing
-            )
-            // The shared forms make their own room for the keyboard.
-            .ignoresSafeArea(.keyboard)
-        }
-        .onChange(of: selection) { tab in
-            // A tap on a tab can land while a form is opening. The form then stays in front.
-            if !navigator.isEditing { session.selectedTab = tab }
-            if session.selectedTab != tab { selection = session.selectedTab }
-        }
-    }
 }

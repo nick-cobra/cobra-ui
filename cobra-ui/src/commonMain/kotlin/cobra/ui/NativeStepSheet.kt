@@ -37,7 +37,10 @@ public expect val nativeStepSheetHostsSteps: Boolean
  *
  * iOS hosts each step on a navigation stack, in its own Compose root:
  * - [onBackRequested] reports a system Back tap or a committed edge swipe on a pushed step, and the
- *   caller removes the top step. The edge swipe can begin only while [popGestureEnabled].
+ *   caller removes that step. The edge swipe can begin only while [popGestureEnabled].
+ * - A completed swipe is not reported if [steps] by then has another length or another last step. A
+ *   change in the frame in which the swipe ends can come too late for that, so remove the step by its
+ *   value, or check that it is still on top.
  * - [dismissButtonTitle] names the leading system Close on the root step; null leaves it out.
  * - Close calls [onDismissRequest], whose answer decides whether Close stays disabled.
  * - A swipe-down dismisses a sheet and then calls [onDismissRequest], ignoring its answer. With
@@ -50,9 +53,10 @@ public expect val nativeStepSheetHostsSteps: Boolean
  *
  * [dismissGuarded] refuses every user exit and wins over [confirmBeforeDismiss]. [dismissGuard] is
  * consulted live at swipe, close, and Back admission so a guard raised after the last composed frame
- * still vetoes dismissal. Setting [presented] to false dismisses with animation while the caller
+ * still vetoes dismissal. Android also calls it during composition, so keep it fast and free of side
+ * effects. Setting [presented] to false dismisses with animation while the caller
  * stays composed, and [onDismissed] runs once after a presentation has left the screen. Leaving
- * composition dismisses without it. [environment] supplies the live theme and feature owners;
+ * composition dismisses without it. [environment] supplies the live theme and feature owners, by default the ones around this call;
  * [modifier] applies to the Android surface. [background] selects opaque backing or transparent
  * system material for [NativeStepPresentation.Sheet]; [NativeStepPresentation.FullScreen] always
  * stays opaque.
@@ -65,7 +69,7 @@ public expect fun <S : Any> NativeStepSheet(
     stepTitle: (S) -> String? = { null },
     onDismissRequest: () -> NativeDismissResult,
     dismissButtonTitle: String?,
-    environment: NativePresentationEnvironment,
+    environment: NativePresentationEnvironment = rememberNativePresentationEnvironment(),
     presentation: NativeStepPresentation = NativeStepPresentation.Sheet(NativeSheetDetent.Large),
     dismissGuarded: Boolean = false,
     confirmBeforeDismiss: Boolean = false,

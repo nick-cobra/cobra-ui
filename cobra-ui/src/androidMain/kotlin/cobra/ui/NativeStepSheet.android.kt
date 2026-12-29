@@ -1,7 +1,9 @@
 package cobra.ui
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.ModalBottomSheetProperties
 import androidx.compose.material3.SheetState
 import androidx.compose.material3.SheetValue
 import androidx.compose.material3.rememberModalBottomSheetState
@@ -13,6 +15,7 @@ import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
@@ -22,6 +25,7 @@ import androidx.lifecycle.viewmodel.compose.LocalViewModelStoreOwner
 import kotlin.coroutines.cancellation.CancellationException
 import kotlin.coroutines.coroutineContext
 import kotlinx.coroutines.ensureActive
+import kotlinx.coroutines.launch
 
 public actual val nativeStepSheetHostsSteps: Boolean = false
 
@@ -32,6 +36,21 @@ private class StepSheetSurface {
 
     /** The caller asked for this dismissal, so it neither meets the guard nor counts as the user's. */
     var hiding = false
+
+    /**
+     * The guard has allowed a Back. That is final, like a dismissal by the caller: nothing asks the guard again, and
+     * no later touch or Back can stop it, so this is never reset.
+     */
+    var backAllowed = false
+
+    suspend fun hide() {
+        try {
+            state?.hide()
+        } catch (_: CancellationException) {
+            // A touch can take over the animation; only the caller ending stops the removal.
+            coroutineContext.ensureActive()
+        }
+    }
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -76,12 +95,7 @@ public actual fun <S : Any> NativeStepSheet(
             } else if (!want && shown) {
                 val leaving = currentSurface
                 leaving.hiding = true
-                try {
-                    leaving.state?.hide()
-                } catch (_: CancellationException) {
-                    // A touch can take over the animation; only this effect ending stops the removal.
-                    coroutineContext.ensureActive()
-                }
+                leaving.hide()
                 shown = false
                 currentOnDismissed()
             }
@@ -96,23 +110,41 @@ public actual fun <S : Any> NativeStepSheet(
                 NativeStepPresentation.FullScreen -> true
             },
             confirmValueChange = { target ->
-                target != SheetValue.Hidden || surface.hiding || (!guarded && !liveDismissGuard())
+                target != SheetValue.Hidden || surface.hiding || surface.backAllowed ||
+                    (!guarded && !liveDismissGuard())
             },
         )
         surface.state = sheetState
+        val scope = rememberCoroutineScope()
+        val userDismissed = {
+            if (shown && !surface.hiding) {
+                shown = false
+                // Material has already hidden the sheet, so the answer cannot change anything.
+                currentOnDismissRequest()
+                currentOnDismissed()
+            }
+        }
+        val refusedByLiveGuard = dismissGuard()
+        val refusesBack = (dismissGuarded || refusedByLiveGuard) && sheetState.backWouldDismiss
         environment.themedRoot {
             ModalBottomSheet(
-                onDismissRequest = {
-                    if (shown && !surface.hiding) {
-                        shown = false
-                        // Material has already hidden the sheet, so the answer cannot change anything.
-                        currentOnDismissRequest()
-                        currentOnDismissed()
-                    }
-                },
+                onDismissRequest = userDismissed,
                 sheetState = sheetState,
+                // Material shrinks the sheet with a Back gesture and does not undo that when a guard refuses.
+                properties = ModalBottomSheetProperties(shouldDismissOnBackPress = !refusesBack),
                 modifier = modifier,
             ) {
+                // The live guard can be released without a recomposition, so ask it again. A step's handler comes first.
+                BackHandler(enabled = refusesBack && refusedByLiveGuard) {
+                    scope.launch {
+                        // One answer decides. Material asks when hide() starts and again while it runs, and while the
+                        // sheet is still opening, a refused hide() looks like a finished one.
+                        if (surface.backAllowed || guarded || liveDismissGuard()) return@launch
+                        surface.backAllowed = true
+                        surface.hide()
+                        userDismissed()
+                    }
+                }
                 CompositionLocalProvider(
                     LocalViewModelStoreOwner provides environment.viewModelStoreOwner,
                     LocalLifecycleOwner provides environment.lifecycleOwner,

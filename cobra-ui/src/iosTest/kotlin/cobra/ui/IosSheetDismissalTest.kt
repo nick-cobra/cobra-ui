@@ -55,4 +55,34 @@ class IosSheetDismissalTest {
         assertEquals(1, dismissals, "An old bar action cannot close a replacement sheet")
         presenter.dispose()
     }
+
+    @Test
+    fun aSwipeAfterACloseThatTheCallerDidNotAcceptIsReported() {
+        val host = UIViewController(nibName = null, bundle = null)
+        val presented = mutableListOf<UIViewController>()
+        var dismissals = 0
+        val presenter = IosSheetPresenter(
+            host = host,
+            onDismissedByUser = { dismissals++ },
+            controllerFactory = { UIViewController(nibName = null, bundle = null) },
+            dismissButtonTitle = "Close",
+            presentationHost = IosPresentationHost(
+                root = host, presentedController = { null }, isDismissing = { false }, isAttachedToWindow = { true },
+            ),
+            presentController = { _, controller, onPresented -> presented += controller; onPresented() },
+        )
+        assertFalse(presenter.present(NativeSheetDetent.Large))
+        assertTrue(presenter.present(NativeSheetDetent.Large))
+        val navigation = presented.single() as UINavigationController
+        val action = assertNotNull(navigation.topViewController?.navigationItem?.leftBarButtonItem?.primaryAction)
+        UIButton.buttonWithType(UIButtonTypeSystem).apply {
+            addAction(action, forControlEvents = UIControlEventPrimaryActionTriggered)
+            sendActionsForControlEvents(UIControlEventPrimaryActionTriggered)
+        }
+        assertEquals(1, dismissals)
+
+        presenter.presentationControllerDidDismiss(UIPresentationController(navigation, host))
+        assertEquals(2, dismissals, "Close and the swipe are two actions of the person")
+        presenter.dispose()
+    }
 }

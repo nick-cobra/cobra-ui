@@ -27,6 +27,7 @@ import platform.UIKit.UIViewController
 import platform.UIKit.UIWindow
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 /** Picker step content renders in the current composition and presents nothing. */
@@ -145,6 +146,94 @@ class NativePickerContentTest {
     }
 
     @Test
+    fun anInitialDateWithLimitsInTheWrongOrderOpensWithNoDayChosen() = runComposeUiTest {
+        val picked = mutableListOf<LocalDate>()
+        setContent {
+            MaterialTheme {
+                DateContent(
+                    initial = LocalDate(2026, 12, 15), labels = labels,
+                    bounds = finiteNativeDateBounds(LocalDate(2026, 12, 20), LocalDate(2026, 12, 10)),
+                    onPicked = { picked += it },
+                )
+            }
+        }
+        onNodeWithText("Done").assertIsNotEnabled().performClick()
+        waitForIdle()
+
+        assertEquals(emptyList(), picked)
+    }
+
+    @Test
+    fun anInitialDateRefusedAtOpeningIsNotChosenOnceTheLimitsAreBackInOrder() {
+        var limits by mutableStateOf(LocalDate(2026, 9, 25)..LocalDate(2026, 9, 10))
+        aRefusedInitialDateWaitsForASelection(bounds = { limits }) {
+            limits = LocalDate(2026, 9, 10)..LocalDate(2026, 9, 25)
+        }
+    }
+
+    @Test
+    fun anInitialDateRefusedAtOpeningIsNotChosenOnceTheRuleAllowsIt() {
+        var refused by mutableStateOf<LocalDate?>(LocalDate(2026, 9, 18))
+        aRefusedInitialDateWaitsForASelection(selectable = { it != refused }) { refused = null }
+    }
+
+    /** [allow] lets September 18 be chosen. Confirming it at the end shows that the change reached the picker. */
+    private fun aRefusedInitialDateWaitsForASelection(
+        bounds: () -> ClosedRange<LocalDate>? = { null },
+        selectable: (LocalDate) -> Boolean = { true },
+        allow: () -> Unit,
+    ) = runComposeUiTest {
+        val initial = LocalDate(2026, 9, 18)
+        val picked = mutableListOf<LocalDate>()
+        lateinit var presentation: NativePickerPresentationState<LocalDate>
+        setContent {
+            MaterialTheme {
+                IosDatePickerContent(
+                    initial = initial, labels = labels, bounds = bounds(), selectable = selectable,
+                    onPicked = { picked += it },
+                ) { session, _ -> presentation = session.presentation }
+            }
+        }
+        waitForIdle()
+        assertNull(presentation.selection)
+
+        runOnIdle(allow)
+        waitForIdle()
+        assertNull(presentation.selection)
+        assertNull(presentation.pending)
+        onNodeWithText("Done").assertIsNotEnabled().performClick()
+        waitForIdle()
+        assertEquals(emptyList(), picked)
+
+        runOnIdle { presentation.update(initial, initial) }
+        waitForIdle()
+        onNodeWithText("Done").performClick()
+        waitForIdle()
+        assertEquals(listOf(initial), picked)
+    }
+
+    @Test
+    fun limitsInTheWrongOrderLeaveNoPendingDay() = runComposeUiTest {
+        val initial = LocalDate(2026, 9, 18)
+        var limits by mutableStateOf(LocalDate(2026, 9, 1)..LocalDate(2026, 9, 20))
+        lateinit var presentation: NativePickerPresentationState<LocalDate>
+        setContent {
+            MaterialTheme {
+                IosDatePickerContent(initial = initial, labels = labels, bounds = limits, onPicked = {}) { session, _ ->
+                    presentation = session.presentation
+                }
+            }
+        }
+        waitForIdle()
+        assertEquals(initial, presentation.pending)
+
+        runOnIdle { limits = LocalDate(2026, 9, 25)..LocalDate(2026, 9, 10) }
+        waitForIdle()
+        assertNull(presentation.pending)
+        assertEquals(initial, presentation.selection)
+    }
+
+    @Test
     fun aBlankDateCannotBeConfirmedAndClearRunsOnce() = runComposeUiTest {
         val picked = mutableListOf<LocalDate>()
         var cleared = 0
@@ -199,6 +288,36 @@ class NativePickerContentTest {
             assertEquals(listOf(LocalTime(18, 30)), picked)
             assertEquals(0, spy.presentations)
         }
+    }
+
+    @Test
+    fun theTimeContentReturnsWholeMinutes() = runComposeUiTest {
+        val picked = mutableListOf<LocalTime>()
+        setContent {
+            MaterialTheme {
+                TimeContent(initial = LocalTime(9, 41, 23, 482_000_000), labels = labels, onPicked = { picked += it })
+            }
+        }
+        onNodeWithText("Done").performClick()
+        waitForIdle()
+
+        assertEquals(listOf(LocalTime(9, 41)), picked)
+    }
+
+    @Test
+    fun aChangedInitialTimeReturnsWholeMinutes() = runComposeUiTest {
+        var initial by mutableStateOf(LocalTime(9, 41))
+        val picked = mutableListOf<LocalTime>()
+        setContent {
+            MaterialTheme { TimeContent(initial = initial, labels = labels, onPicked = { picked += it }) }
+        }
+        waitForIdle()
+        runOnIdle { initial = LocalTime(18, 5, 59, 900_000_000) }
+        waitForIdle()
+        onNodeWithText("Done").performClick()
+        waitForIdle()
+
+        assertEquals(listOf(LocalTime(18, 5)), picked)
     }
 
     @Test

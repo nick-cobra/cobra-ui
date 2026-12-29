@@ -1,5 +1,6 @@
 package cobra.reference
 
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
@@ -24,6 +25,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.liveRegion
@@ -33,8 +36,11 @@ import androidx.compose.ui.unit.dp
 /** Scrolls inside the space the bars and the keyboard leave, so every field and button is reachable. */
 @Composable
 internal fun FormColumn(content: @Composable ColumnScope.() -> Unit) {
+    val focus = LocalFocusManager.current
     Column(
-        Modifier.fillMaxSize().safeDrawingPadding().verticalScroll(rememberScrollState()).padding(24.dp),
+        // A tap beside the fields closes the keyboard, which covers the tabs on iOS.
+        Modifier.fillMaxSize().pointerInput(focus) { detectTapGestures { focus.clearFocus() } }
+            .safeDrawingPadding().verticalScroll(rememberScrollState()).padding(24.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp),
         content = content,
     )

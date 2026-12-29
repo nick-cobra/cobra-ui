@@ -1,16 +1,33 @@
 # Components and navigation
 
+This guide describes the `main` branch. The current release is 0.3.0. A mark with a later version, in the form
+**From X.Y.Z**, means that the component or parameter comes with that version. Everything without a mark is in the current
+release, but its behaviour can have changed since then. For the behaviour of the current release, read
+[its own guide](https://github.com/nick-cobra/cobra-ui/blob/v0.3.0/docs/components-and-navigation.md).
+
 ## Sheets and presentation environment
 
 `NativeSheet` remains composed for the lifetime of an open sheet. Its caller
 owns visibility, content state and commands; `onDismissRequest` reports a user
-dismissal or an exhausted presentation retry. `dismissGuarded` vetoes user
+dismissal, an exhausted presentation retry or, on iOS, that UIKit did not finish in
+time ([iOS: when one below closes](#ios-when-one-below-closes)). `dismissGuarded` vetoes user
 dismissal on the existing surface and can be changed while it is open. Medium
 and Large select a UIKit detent, or Android partial/full expansion. Android
 modifiers and semantics tags apply to its Material surface.
 An iOS dismissal callback is accepted only for the presenter's currently owned
 controller. Disposed, replaced, unrelated and repeated callbacks cannot notify
 the caller or release ownership of a newer presentation.
+
+On iOS, `dismissButtonTitle` adds the system Close to the sheet's bar. Each tap
+on Close is a request and calls `onDismissRequest` once. Close is then disabled
+for about two frames, and works again if the caller has kept the sheet. A caller
+that needs longer before it closes the sheet sets `dismissGuarded` meanwhile,
+because a second tap would otherwise be reported. Close is disabled for as long as
+`dismissGuarded` or `holdDetent` is set. A swipe that dismisses the sheet is always reported, also after a Close
+that the caller did not accept. The sheet has then gone, and the library does not
+present it again.
+The text of `dismissButtonTitle` can change while the sheet is open: only the name
+of Close changes. A change to or from null presents a new sheet.
 
 Pass `holdDetent = saving` to keep an open sheet at its current resting height
 and prevent user dismissal during a write. Android ignores drag, Back and scrim
@@ -20,11 +37,30 @@ Clearing the hold restores normal movement without remounting. If
 `dismissGuarded` remains true, movement is allowed but dismissal stays blocked.
 Callers still own their own buttons and whether the sheet stays composed.
 
-Supply `NativePresentationEnvironment` with the current feature
-`ViewModelStoreOwner`, `LifecycleOwner` and a composable themed-root function.
-`rememberNativePresentationEnvironment { body -> MyTheme { body() } }` reads the
-current ambient owners; a caller may also construct the explicit environment.
-Both platforms use those owners. On iOS, only these owners and the caller theme
+On Android, a Back gesture that a guard refuses does not move the sheet. Back
+still collapses an expanded Medium sheet to its partial height under a guard,
+and that gesture keeps Material's animation. **Known limit:** if the guard is
+raised after the finger has started the gesture, Back is refused but the sheet
+can stay slightly smaller while the guard is on, and after that until a later
+gesture is cancelled or the sheet opens again. Material offers no way to reset it.
+
+Sheets, step sheets and pickers use the `ViewModelStoreOwner`, `LifecycleOwner`
+and theme around the call, and follow changes to them while they are open. That
+is the nearest `CobraTheme`, and the colours, typography and shapes of your
+`MaterialTheme`. On iOS the sheet applies your `CobraTheme` again with the same
+arguments, so its colours fit the sheet and not the dimmed page behind it.
+
+You need to pass an `environment` only for something else:
+
+- composition locals of your app in a sheet on iOS, such as your own spacing or
+  colours: `rememberNativePresentationEnvironment { body -> MyTheme { body() } }`.
+  That theme function runs inside the sheet and can observe live settings itself.
+- Material colours that you make from `CobraTheme.colors`. Without it, they are
+  those of the page, with a grey accent while the page is dimmed.
+- another theme in the sheet, or other owners. Construct
+  `NativePresentationEnvironment` yourself for those.
+
+Earlier versions always need one. On iOS, only these owners and the theme
 cross into the new Compose controller. Focus, text input and window information
 belong to the presented root. The library never copies the complete host
 composition-local context. The open presentation reads updated environment and
@@ -40,7 +76,9 @@ The existing vertical grabber spacing is retained. The presented root consumes
 its keyboard inset so a longer scrolling form can still reach its actions.
 
 `IosPresentationHost` resolves from a supplied scene controller, including
-nested presentations and temporarily dismissing hosts. `SheetPresentationDriver`
+nested presentations and temporarily dismissing hosts. It gives none while alerts or
+sheets of this library in the same window wait for their turn or are being removed.
+`SheetPresentationDriver`
 and `presentWithRetry` bound frame retries; success on the last permitted frame
 is still success, and coroutine cancellation reports no user dismissal. These
 mechanisms serve both library sheets and alerts.
@@ -51,13 +89,17 @@ replay, navigation policy or process-death guarantee is introduced.
 
 ## Platform-adaptive theming
 
-`CobraTheme` resolves platform semantic colors (`CobraTheme.colors`: `background`, `secondaryBackground`, `tertiaryBackground`, grouped background variants, `label`, `secondaryLabel`, `tertiaryLabel`, `placeholderLabel`, `separator`, `opaqueSeparator`, system fills, `accent`/`onAccent`, and `destructive`/`onDestructive`) and live traits (`CobraTheme.appearance`: `isDark`, `isHighContrast`, `reduceTransparency`, `isElevated`, and `fontScale`).
+`CobraTheme` resolves platform semantic colors (`CobraTheme.colors`: `background`, `secondaryBackground`, `tertiaryBackground`, grouped background variants, `label`, `secondaryLabel`, `tertiaryLabel`, `placeholderLabel`, `separator`, `opaqueSeparator`, system fills, `accent`/`onAccent`, and `destructive`/`onDestructive`), [text styles](#typography) (`CobraTheme.typography`) and live traits (`CobraTheme.appearance`: `isDark`, `isHighContrast`, `reduceTransparency`, `isElevated`, and `fontScale`).
 
 On iOS, dynamic `UIColor` values resolve against the hosting `UIViewController`'s live `traitCollection` (including `overrideUserInterfaceStyle`, modal elevation, and high contrast) and recompose automatically when traits or accessibility notifications change. On Android, colors map from Material 3 dynamic colors (API 31+), standard Material 3 light/dark schemes or the scheme the app supplies, with API 34+ contrast detection. Pass `applyMaterialTheme = false` to coexist with an existing custom `MaterialTheme`.
 
+Pass an `accent` to use your app's own colour. `onAccent` is then black or white, whichever has more contrast with it. The platform's own accent keeps the platform's look, so text on the iOS system blue stays white.
+
+Without an `accent`, the accent on iOS is the page's tint colour. It follows the tint when your app changes it. Behind an alert or a sheet it turns grey, together with the native buttons, and gets its colour back when that closes. An `accent` that you pass does neither.
+
 ### Use your app's own Material theme
 
-By default, `CobraTheme.colors` on Android comes from the wallpaper or the standard Material schemes, even inside your own `MaterialTheme`. Pass your scheme as `androidColorScheme` to take the colours from it instead. Put both themes in one function, and give that same function to every presentation environment:
+By default, `CobraTheme.colors` on Android comes from the wallpaper or the standard Material schemes, even inside your own `MaterialTheme`. Pass your scheme as `androidColorScheme` to take the colours from it instead. A call with `androidColorScheme` compiles for Android only when your app has its own Material 3 dependency, such as `org.jetbrains.compose.material3:material3:1.13.0`. Put both themes in one function. A sheet or picker without an `environment` takes the theme around its call:
 
 ```kotlin
 import androidx.compose.foundation.isSystemInDarkTheme
@@ -84,7 +126,6 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import cobra.ui.CobraTheme
 import cobra.ui.NativeSheet
-import cobra.ui.rememberNativePresentationEnvironment
 
 private val AppLightColors = lightColorScheme(primary = Color(0xFF9A3F12), onPrimary = Color.White)
 private val AppDarkColors = darkColorScheme(primary = Color(0xFFFFB68F), onPrimary = Color(0xFF552000))
@@ -116,10 +157,7 @@ fun App() {
             }
         }
         if (showFilters) {
-            NativeSheet(
-                onDismissRequest = { showFilters = false },
-                environment = rememberNativePresentationEnvironment { body -> AppTheme(body) },
-            ) {
+            NativeSheet(onDismissRequest = { showFilters = false }) {
                 Text("Filters", Modifier.padding(24.dp), color = CobraTheme.colors.label)
             }
         }
@@ -128,7 +166,7 @@ fun App() {
 ```
 
 - `darkTheme` sets `CobraTheme.appearance.isDark` and does not change the supplied scheme. Pass the scheme that matches it.
-- Without an `accent`, `accent` and `onAccent` are the scheme's `primary` and `onPrimary`. With one, `accent` is that colour, `onAccent` is black or white for contrast, and the other colours still come from the scheme.
+- Without an `accent`, `accent` and `onAccent` are the scheme's `primary` and `onPrimary`. With one, `accent` is that colour, `onAccent` is black or white, whichever has more contrast with it, and the other colours still come from the scheme.
 - With `applyMaterialTheme = false`, the colours, typography and shapes of your `MaterialTheme` stay in place. With the default `true`, `CobraTheme` applies its own `MaterialTheme` built from `CobraTheme.colors`. That theme has no value for roles such as `secondary` and `primaryContainer`, so they return to the Material defaults.
 - iOS ignores the scheme. `CobraTheme.colors` stays with the UIKit colours, while Material components still use your `MaterialTheme`.
 
@@ -136,14 +174,43 @@ Android components take their colours, typography and shapes from a `MaterialThe
 
 | Component | Where its theme comes from on Android |
 | --- | --- |
-| `NativeSheet` | `themedRoot` in its `NativePresentationEnvironment`, for the sheet surface and its content. |
-| `NativeStepSheet` | `themedRoot` in its `NativePresentationEnvironment`, for the sheet surface and every step. |
+| `NativeSheet` | The theme in place around the call, or `themedRoot` if you pass an `environment`, for the sheet surface and its content. |
+| `NativeStepSheet` | The theme in place around the call, or `themedRoot` if you pass an `environment`, for the sheet surface and every step. |
 | `NativeAlertDialog` | The theme in place around the call. |
 | `NativeDatePickerSheet`, `NativeTimePickerSheet` | The theme in place around the call. They accept an environment, but Android does not use its `themedRoot`. |
 | `NativeDatePickerContent`, `NativeTimePickerContent` | The theme in place around the call. Inside a sheet or step, that is the sheet's theme. |
 | `NativeMenuAnchor`, `NativeOverflowMenu` | The theme in place around the call. |
+| `NativeButton`, `NativeIconButton`, `NativeSegmentedControl` | The theme in place around the call. |
 
-An alert, picker or menu called inside a sheet's content uses the sheet's theme. Call the others inside `AppTheme`. If `themedRoot` applies no theme, an Android sheet keeps the one around its call, but an iOS sheet has its own Compose root and gets none, so always apply your theme there.
+An alert, picker, menu, button or segmented control called inside a sheet's content uses the sheet's theme. Call the others inside `AppTheme`. If `themedRoot` applies no theme, an Android sheet keeps the one around its call, but an iOS sheet has its own Compose root and gets none, so always apply your theme there.
+
+### Typography
+
+`CobraTheme.typography` has six text styles for shared screens:
+
+```kotlin
+CobraTheme {
+    Text("Your tasks", style = CobraTheme.typography.largeTitle, color = CobraTheme.colors.label)
+    Text("Due on Friday", style = CobraTheme.typography.secondary, color = CobraTheme.colors.secondaryLabel)
+}
+```
+
+| Style | iOS text style | Android Material style |
+| --- | --- | --- |
+| `largeTitle` | Large Title | `headlineLarge` |
+| `title` | Title 2 | `titleLarge` |
+| `headline` | Headline | `titleMedium` |
+| `body` | Body | `bodyLarge` |
+| `secondary` | Subheadline | `bodyMedium` |
+| `caption` | Footnote | `bodySmall` |
+
+- **iOS:** each style has the size, line height and weight that UIKit gives its text style, in the system font. They change while the app is open when the person changes the text size or turns Bold Text on.
+- **Android:** the styles are those of the `MaterialTheme` around the `CobraTheme` call, unchanged. To keep your app's own fonts, set them in your `MaterialTheme` and call `CobraTheme` inside it, as `AppTheme` does above. This works for both values of `applyMaterialTheme`.
+- **Do not add a font scale of your own.** The styles already follow the system text size on both platforms. If you multiply their sizes by `CobraTheme.appearance.fontScale`, or by a scale you read from the system, the text grows twice.
+- **Colour:** the iOS styles set none, so pass one from `CobraTheme.colors`, or put the text in a `Surface` that sets it. On Android, a colour in your own style is kept unless you pass another.
+- **Material components:** they keep the typography of the `MaterialTheme` around them. `CobraTheme` does not change it, on either platform.
+
+Outside a `CobraTheme`, the styles have the iOS sizes at the default text size.
 
 ## Step sheets
 
@@ -156,23 +223,40 @@ same step. `stepTitle` supplies an optional plain bar title and
 it out. `NativePresentationEnvironment` works as for `NativeSheet`.
 `presentation` is `Sheet(detent)` or `FullScreen`.
 
+On iOS the page that opened a flow stays in the window under it, also under
+`FullScreen`. It is covered, but while the app is in the foreground it stays
+active: UIKit does not tell it that it disappears, and opening the flow does not
+lower its lifecycle. The steps use the lifecycle owner that you pass. A theme that
+follows the system changes with it between light and dark, in the steps too; one
+that you set to light or dark stays.
+
 | Callback or flag | Meaning |
 | --- | --- |
-| `onBackRequested` | A system Back tap or committed edge swipe on a pushed step. Remove the top step, or do something else first. |
+| `onBackRequested` | A system Back tap, VoiceOver's escape gesture or a committed edge swipe on a pushed step. Remove that step if it is still on top, or do something else first. |
 | `popGestureEnabled` | Set false while the caller must intercept Back, such as for an open overlay. The edge swipe cannot begin. |
-| `onDismissRequest` | A user dismissal of the whole flow. Answer `Accepted` if you will end the presentation, or `Refused`. |
+| `onDismissRequest` | A user dismissal of the whole flow, or one that [could not return](#ios-when-one-below-closes). Answer `Accepted` if you will end the presentation, or `Refused`. The answer has no effect when the flow could not return. |
 | `confirmBeforeDismiss` | Unsaved changes: a swipe-down keeps the sheet and calls `onDismissAttempt` every time. |
 | `dismissGuarded` | A write in flight: every user exit is refused without a callback. It wins over `confirmBeforeDismiss`. |
-| `dismissGuard` | A live `() -> Boolean` check consulted at swipe, close, and Back admission so a guard raised after the last composed frame still vetoes dismissal (#12). |
+| `dismissGuard` | A live `() -> Boolean` check consulted at swipe, close, and Back admission so a guard raised after the last composed frame still vetoes dismissal (#12). Android also calls it during composition, so keep it fast and free of side effects. |
 | `presented` | Set false to dismiss with animation while the call stays composed. |
-| `onDismissed` | Runs once after a presentation has left the screen. |
+| `onDismissed` | Runs once after a presentation has left the screen, or when UIKit [did not finish in time](#ios-when-one-below-closes). |
 
 On iOS each step is its own Compose root on a `UINavigationController`. A pushed
 step has no left item, so UIKit shows its system Back; the library sets no back
-image, title or tint. Back does not pop: the caller removes the top step. A
-committed edge swipe has already popped when it is reported, so a caller that
+image, title or tint. Back does not pop: the caller removes the step. Holding
+Back does what a tap does. It opens no list of earlier steps, because every row
+of that list would go back one step at most. VoiceOver's escape gesture (a
+two-finger scrub) also does what a tap does, and it does not move a guarded step.
+A committed edge swipe has already popped when it is reported, so a caller that
 keeps the step sees it restored without animation. Changing entries below the top
 reconciles without a pop callback.
+
+If the caller changes its steps during an edge swipe, a completed swipe calls
+`onBackRequested` only if the list still has the same length and the same last
+step. Otherwise the caller has already answered, and its list is shown. The library
+knows a new list only once the caller has recomposed with it. A step removed in the
+frame in which the swipe ends can still be asked for, so remove a step by its value,
+or check that it is still on top.
 
 The root Close disables itself and calls `onDismissRequest` once. `Refused`
 enables it again at once, with no limit on refusals; a caller that asks for
@@ -198,11 +282,19 @@ a step whose platform draws the bar.
 Android renders only the top step in one Material `ModalBottomSheet` and draws no
 bar: the step content supplies Back and Close, and intercepts the system Back for
 pushed steps. State that must survive a push or pop belongs to the caller. While
-`dismissGuarded`, Back, scrim and swipe are refused before any animation.
-Otherwise they hide the sheet, then call `onDismissRequest` once and
-`onDismissed`; the answer cannot restore the sheet. A caller that keeps editing
-after such a hide sets `presented` to false and then true. `confirmBeforeDismiss`
-has no effect on Android, and `FullScreen` shows an expanded sheet.
+`dismissGuarded`, Back, scrim and swipe do not dismiss the sheet, and a Back gesture
+that is refused does not move it. As with `NativeSheet`, Back still collapses an
+expanded Medium sheet to its partial height, with Material's animation. The same
+holds while `dismissGuard` answers true, and Back asks it again when it arrives. Let
+`dismissGuard` read Compose state: the known limit of `NativeSheet` above also
+applies when its answer becomes true through a value that Compose cannot observe and
+nothing recomposes.
+
+Without a guard, Back, scrim and swipe hide the sheet, then call
+`onDismissRequest` once and `onDismissed`; the answer cannot restore the sheet. A
+caller that keeps editing after such a hide sets `presented` to false and then
+true. `confirmBeforeDismiss` has no effect on Android, and `FullScreen` shows an
+expanded sheet.
 
 ## Plain confirmation alerts
 
@@ -214,15 +306,45 @@ once on iOS; the caller removes the composable after accepting a result.
 Callback-only recomposition retains the UIKit controller. Changed visual content
 replaces it, and removed/replaced controllers cannot dispatch obsolete actions.
 A failed bounded presentation attempt reports the current `onDismissRequest`.
+What happens to it when an alert or sheet below it closes is in
+[iOS: when one below closes](#ios-when-one-below-closes).
 
 Android retains Material 3's alert and action order/colour roles. The container
 and action modifiers apply only there; optional `android*Button` slots preserve
 caller-owned filled/outlined/custom actions verbatim. If a slot is supplied, that
-slot owns its callback and enabled state. iOS uses only the semantic metadata to
+slot owns its callback and enabled state. A message that does not fit scrolls on
+Android, while the title and the actions stay in place. A changed message starts at
+its top again. **Known limit:** a long
+title or three stacked actions, in a very low window at a large text size, can
+leave less than one line for the message. iOS uses only the semantic metadata to
 create a real `UIAlertController(.alert)` and at most three `UIAlertAction`s.
 Supply at most one Cancel role, as required by UIKit. A non-destructive confirm
 is preferred; destructive and cancel roles remain native. Outside taps do not
 dismiss the iOS alert. Arbitrary Compose content belongs in a different dialog.
+
+### iOS: when one below closes
+
+Closing an iOS alert or sheet, or changing it so that it is replaced, also removes
+every alert and sheet over it. Normally one that is still wanted is presented again
+and no callback runs. A sheet returns with its content, its remembered state and its
+steps, but without keyboard focus. An alert or sheet inside a closed sheet does not
+return.
+
+Several return one after another, in the order they had, and one that changes
+meanwhile keeps its place. Each waits until the one before it has arrived. What opens
+meanwhile goes over them, also over a full-screen step sheet that covers its screen.
+A sheet that gains or loses its Close or changes its background, or a step sheet that
+changes between `Sheet` and `FullScreen`, is a new one and loses what its content
+remembered.
+
+UIKit has a limit for each step, about 20 seconds or a little longer: to finish what
+it is already doing with them, then to remove them, and then for each to open. If it
+does not remove them in time, none returns, and each reports `onDismissRequest`. So
+does one that cannot return because the one before it does not finish opening in time,
+or because UIKit goes on refusing it. The exception is a step sheet whose Close was
+answered with `Accepted`: it does not ask again, unless it has changed meanwhile.
+`onDismissed` runs for each of these step sheets, and at the limit also for one closed
+with `presented = false`, although UIKit may still show it.
 
 ## Date and time pickers
 
@@ -235,8 +357,12 @@ The caller owns visibility and the committed value. Opening changes no caller
 value; `onPicked` reports a confirmed pending choice and `onDismissRequest`
 reports cancellation. Remove the presentation after either outcome.
 
-Android retains its Material calendar and time-input dialogs. `yearRange` is
-the Material calendar's navigation range. The optional
+Android retains its Material calendar and time-input dialogs. The date dialog
+shows its `title` in place of Material's own small heading, above the chosen
+date. Its calendar scrolls when the window is too short for it, as on a phone in
+landscape, and the actions stay on screen. The actions have the `primary` colour
+of the `MaterialTheme` around the call, which is the accent under `CobraTheme`.
+`yearRange` is the Material calendar's navigation range. The optional
 `androidUses24HourClock` preserves a consumer's live override; otherwise
 `rememberNativeUses24HourClock()` observes the OS preference on lifecycle resume.
 Changing that cycle dismisses an open Android time dialog without committing.
@@ -256,18 +382,29 @@ components at noon in that zone, and time uses wall-clock components on a refere
 organisation-timezone or instant conversion.
 
 Date selection accepts a nullable initial value, inclusive bounds, a predicate
-and an optional paired `clearActionLabel`/`onClear`. Blank initial values stay
+and an optional paired `clearActionLabel`/`onClear`; one without the other is
+ignored. Blank initial values stay
 uncommittable until selection. `finiteNativeDateBounds(earliest, latest)` retains
-one-sided limits using the supported ISO floor/ceiling. A candidate
+one-sided limits using the supported ISO floor/ceiling. Limits in the wrong
+order, such as a start after a deadline, allow no day, so tell the person why.
+Android greys every day out. On iOS a day can still be tapped, and Done stays
+disabled. An initial day then opens with no day chosen. A candidate
 outside the bounds moves to the nearest one. A candidate the predicate refuses
 is not replaced: nothing can be confirmed until it is allowed or an allowed day
 is selected. An initial day the predicate refuses opens with no day chosen. The
 iOS calendar then still highlights a day (today, or the nearest limit), as it
 does with no initial value, and Done stays disabled.
 
+When no day is chosen at opening, the Android calendar opens on the month of the
+initial day, or of today without one. If the bounds exclude that day, it opens on
+the month of the nearest limit. No day is selected for the person.
+
 The same rules apply while the picker is open and the bounds or predicate
 change. A selection they still allow is kept. A selection that moves to another
-month brings that month into view.
+month brings that month into view. Bounds that get into the wrong order leave the
+selected day where it is, and it cannot be confirmed until they are in order again.
+An initial day refused at opening is not chosen later, when the bounds or
+predicate come to allow it: the person selects it.
 
 The days on offer follow changed bounds at once on both platforms. A single day
 that the predicate refuses is greyed out on Android. UIKit cannot grey out a
@@ -287,23 +424,45 @@ instead. Either day then follows the same rules.
 UIKit uses explicit bounds rather than Android's year navigation
 range. Business restrictions and clear semantics stay with the consumer.
 
+Both time pickers return whole minutes. Seconds and smaller parts of `initial`
+are dropped, not rounded.
+
 `NativeDatePickerContent` and `NativeTimePickerContent` put the same control,
 confirm action and, for a date, optional clear action into the current
 composition, for a host that already owns a presentation such as a step. They
 present nothing and have no cancel action: the host dismisses or removes them.
 Confirm or clear runs at most once while the content stays composed, and leaving
 composition reports nothing. On Android a clock-cycle change rebuilds the time
-input instead of dismissing it.
+input instead of dismissing it. The clear and confirm actions are side by side when
+both fit with their labels on one line, and otherwise the clear action is above the
+other. The date content has no `title` parameter, so on Android it keeps Material's
+"Select date" heading.
+
+### What shows behind the pickers on iOS
+
+On iOS the calendar and the wheels are UIKit views beneath Compose's drawing, and they have no ground of their own.
+Behind them you see the background of the UIKit view that holds the Compose content. An opaque `NativeSheet` or
+`NativeStepSheet` gives that view the colour of the sheet, also when the theme changes. The same holds for a
+`UIKitView` of your own in a sheet or step.
+
+The library does not know the colour in two other places:
+
+- **A page of your own.** There you see the system background, white in light and black in dark. If the page has
+  another colour, set it as the `backgroundColor` of the `view` of the page's `UIViewController`.
+- **A ground that you draw inside a sheet or step**, such as a card. There you see the colour of the sheet, not
+  that of the card. Place a picker directly on the sheet.
 
 ## Anchored and overflow menus
 
 `NativeMenuItem` carries caller-supplied labels, stable unique IDs, current callbacks,
-selected/disabled/destructive roles, optional subtitles and section dividers.
+selected/disabled/destructive roles, optional subtitles and section dividers. An ID
+defaults to the label, so items with equal labels need their own IDs if their order can change.
 Permission filtering and localised copy stay with the consumer. `NativeMenuAnchor`
 accepts a caller-provided trigger; `NativeOverflowMenu` supplies the platform's
 button container and accepts an icon slot. Both require a caller-supplied
 `selectedIndicator`; Android renders it beside the selected item, while UIKit
 uses its system selected state. The library bundles no application icons or tokens.
+An item can show [an icon](#icons) that the app chooses.
 Keep the Android overflow icon's accessible label in its supplied slot.
 
 Android retains the Material dropdown and a passive anchor: caller content must
@@ -315,14 +474,234 @@ and wants the labelled UIKit button to own it.
 The Tasks sample opts into that native owner and clears its Compose button's
 semantics only on iOS. Android keeps the Compose button's clickable semantics.
 
+`NativeMenuAnchor` with an empty list shows its content without a menu, for example a
+status row for a person with no permitted action. `NativeOverflowMenu` shows nothing.
+An app that uses `nativeAccessibilityEnabled` and clears its content's semantics must
+clear them only while the menu has items; otherwise a screen reader finds nothing there.
+On Android a tap still reaches the content with no items. Do not set `expanded` to true
+then, and set it to false when the list becomes empty; otherwise the menu opens by itself
+when items arrive.
+
 The iOS menu opens when the user taps its native anchor. Setting `expanded=false` can dismiss it. UIKit chooses its display direction and preserves the supplied item and section order.
 
-The UIKit host resolves an action against the current enabled item ID and its
-menu generation at dispatch time. Callback-only replacement retains the menu
-and invokes the latest callback. Changed visual metadata, item order or `menuKey`
-rebuilds its generation; old/removed/disabled actions are rejected, and disposing
-the host retires its actions. Menu callbacks report a choice; application command,
+The UIKit host resolves an action against the current enabled item ID, its place among
+equal IDs and its menu generation at dispatch time. Callback-only replacement retains the
+menu and invokes the latest callback. Changed visual metadata, item order or `menuKey`
+rejects old actions at once and rebuilds the generation; removed/disabled actions are
+rejected too, and disposing the host retires its actions. If one anchor can show different
+rows with the same items, give each row its own `menuKey`; otherwise an action of the old
+row's menu runs the new row's callback. Menu callbacks report a choice; application command,
 permission, retry and durable-state ownership stay with the caller.
+
+## Buttons
+
+`NativeButton` is a text button that the platform draws: a `UIButton` on iOS and a Material 3 button on Android.
+
+```kotlin
+NativeButton(
+    label = "Save changes",
+    onClick = { save() },
+    style = NativeButtonStyle.Prominent,
+    enabled = changed,
+    busy = saving,
+    busyLabel = "Saving",
+)
+```
+
+| | Standard | Prominent |
+| --- | --- | --- |
+| iOS 26 or later | `UIButton.Configuration.glass()` | `UIButton.Configuration.prominentGlass()` |
+| iOS 16–25 | `UIButton.Configuration.gray()` | `UIButton.Configuration.filled()` |
+| Android | Material `FilledTonalButton` | Material `Button` |
+
+- **Colours:** a normal prominent button on iOS uses `CobraTheme.colors.accent`, with `onAccent` for its label. Android uses the `MaterialTheme` around the call. The theme that `CobraTheme` applies by default has no `secondaryContainer` or `errorContainer` of its own, so a standard button inside it gets the Material defaults. To give it your app's colours, keep your own `MaterialTheme` and pass `applyMaterialTheme = false`.
+- **Destructive:** set `role = NativeButtonRole.Destructive`. iOS uses the system red and tells UIKit the role. Android uses `error` and `onError` for a prominent button, and `errorContainer` and `onErrorContainer` for a standard one.
+- **Light and dark on iOS:** the button follows the view controller it is in, as the other native controls do. Passing `darkTheme` to `CobraTheme` changes only a normal prominent button, whose accent colour is then the light or dark one. If you pass your own `accent`, it changes nothing.
+
+Your app owns the action and the `enabled` and `busy` values. The button starts no work and never sets itself busy. If a second tap must not repeat the work, guard against it in your action, because a tap can arrive before your new `busy` value does.
+
+- **Disabled:** ignores taps and shows the platform's disabled look.
+- **Busy:** ignores taps, keeps the button's size and colours, and shows a progress indicator in place of the label. A button that is both disabled and busy shows as busy.
+- **Screen readers:** hear one button with its label, also while the label is hidden. A disabled or busy button is reported as unavailable. `busyLabel` is the state read while the button is busy. The library has no text of its own, so without a `busyLabel` a busy button has no spoken state.
+
+An action that UIKit or Android delivers after the button has been removed calls nothing.
+
+### Icons
+
+**From 0.4.0.** Menu items and buttons can show an icon. Your app chooses it for each platform: the name of an [SF Symbol](https://developer.apple.com/sf-symbols/) for iOS and an `ImageVector` for Android.
+
+```kotlin
+val Share = NativeIcon(symbol = "square.and.arrow.up", image = Icons.Default.Share)
+
+NativeButton("Share", onClick = { share() }, icon = Share)
+
+NativeIconButton(Share, contentDescription = "Share", onClick = { share() })
+
+NativeMenuItem("Share", onClick = { share() }, icon = Share)
+```
+
+`Icons.Default` comes from Compose's `material-icons-core`. The library has no icons of its own, so any `ImageVector` will do.
+
+- **`NativeButton`** draws the icon before its label.
+- **`NativeIconButton`** is round and has only the icon. A screen reader reads its `contentDescription`. A blank one throws an `IllegalArgumentException`.
+- **Menu items:** Android draws the icon before the label. On iOS the system decides: before the label from iOS 26, and after it on earlier versions.
+- **Looks:** an icon has the colour of the label, also when it is destructive or disabled, and grows with the system text size. While a button is busy, the progress indicator takes the place of the icon and the label.
+- **Screen readers** read the label once and not the icon.
+- **A symbol that iOS does not know** is left out, so a button or menu item shows only its label. A `NativeIconButton` then shows its `contentDescription` as text. Each symbol has a first iOS version: check it in Apple's SF Symbols app if your app supports earlier ones.
+
+### Size
+
+The button is as wide as its label unless the `modifier` sets a width. A label that does not fit wraps, and the button grows taller. It is at least 44 points high on iOS and 48 dp on Android, and a `NativeIconButton` is at least as wide. A `modifier` that sets a smaller height wins, and can cut off the label.
+
+A button of one line has fully round ends on Android and on iOS 26 or later. A taller button keeps corners of that size, so that they do not cut into a long label.
+
+A word that is wider than the button breaks across lines. At the largest text sizes that can happen in a narrow button, so give the button more width there if you can.
+
+A parent can ask for the size before it places the button, so `Modifier.height(IntrinsicSize.Min)` and `Modifier.width(IntrinsicSize.Max)` work. The largest width is that of the label on one line. The height for a width is the height the button has at that width. On iOS, the smallest width is also that of the label on one line. On Android it is that of the longest word.
+
+On iOS the label follows the system text size, not the `fontScale` in `LocalDensity`.
+
+### Limits on iOS
+
+On iOS the button is a UIKit view placed over the Compose content. The [glass button trial](trials/ios-glass-button.md) chose this because the glass can only show the content behind it from there. It is used on every iOS version.
+
+- **It draws above all Compose content on the page.** A Compose header, bar or floating button that shares its space is covered by it. A Compose scroll area does not cut it off at the edge either: in the sample's Gallery, a button that scrolls away passes behind the clock in the status bar. Keep Compose controls clear of the buttons that scroll past them, or put the bar outside the Compose view, as `CobraNavigation` does.
+- **A drag must start at once to scroll.** In the trial, a drag from the button that began after a hold of up to 0.1 seconds scrolled the list. After a hold of 0.3 seconds or more, the button kept the touch: the list did not move, and the button was not tapped.
+- **In a fast-scrolling list, the button can be out of place for a frame or two.** This happened in 6 of 22 simulator recordings on a busy Mac, by up to 42 points, and in none of 12 later ones on a less busy one. The button never disappeared. The likely cause is how Compose 1.13.0 hands its image to the system, so the button cannot prevent it. A button that stays in place is not affected by its own movement.
+- **Tested on simulators.** Performance, touch and fast scrolling have not been checked on a physical iPhone.
+
+## Switches
+
+**From 0.4.0.** `NativeSwitch` is an on/off switch that the platform draws: a `UISwitch` on iOS and a Material 3 switch on Android.
+
+```kotlin
+NativeSwitch(
+    checked = wifi,
+    onCheckedChange = { wifi = it },
+    contentDescription = "Wi-Fi",
+)
+```
+
+Each state, with a fixed value:
+
+```kotlin
+NativeSwitch(checked = true, onCheckedChange = {}, contentDescription = "On")
+NativeSwitch(checked = false, onCheckedChange = {}, contentDescription = "Off")
+NativeSwitch(checked = true, onCheckedChange = {}, enabled = false, contentDescription = "On and disabled")
+NativeSwitch(checked = false, onCheckedChange = {}, enabled = false, contentDescription = "Off and disabled")
+```
+
+Your app owns the value. The switch reports the value the person asks for, once. If your app does not take it, the switch goes back to `checked`. A new `checked` from your app is not reported.
+
+- **Colours:** on iOS a switch that is on has the `accent` that your app passes to the nearest `CobraTheme`. Without one it has Apple's green, and not the tint of the page, as every `UISwitch`. On Android the switch has the colours of the `MaterialTheme` around the call. Light and dark follow the view controller on iOS, as for the other native controls.
+- **Disabled:** `enabled = false` shows the platform's disabled look and ignores touches.
+- **Screen readers** hear one switch with its `contentDescription` and its value. A switch with a callback needs one: a missing or blank one throws an `IllegalArgumentException`.
+- **Size:** the switch has the platform's own size, and with a callback takes at least 44 points of height on iOS and 48 dp on Android. A larger `modifier` gives it more room and leaves it in the centre.
+
+A change that UIKit or Android delivers after the switch has been removed calls nothing.
+
+### A row with a switch
+
+In a list of settings, make the whole row the control. Pass `null` as `onCheckedChange`, so that the switch only shows the value:
+
+```kotlin
+Row(
+    Modifier.fillMaxWidth()
+        .toggleable(wifi, role = Role.Switch) { wifi = it }
+        .heightIn(min = 56.dp),
+    verticalAlignment = Alignment.CenterVertically,
+) {
+    Text("Wi-Fi", Modifier.weight(1f))
+    NativeSwitch(checked = wifi, onCheckedChange = null)
+}
+```
+
+A tap anywhere in the row changes the value, and a screen reader hears one switch with the text of the row. If the row is disabled, pass the same `enabled` to `toggleable` and to the switch.
+
+On iOS the switch is a UIKit view over the Compose content, so [the limits of the buttons](#limits-on-ios) apply to it too.
+
+## Action groups
+
+`NativeActionGroup` puts two or more actions side by side with equal sizes, or stacks them when they do not fit.
+
+```kotlin
+NativeActionGroup {
+    NativeButton("Report", onClick = { report() })
+    NativeButton("Complete job", onClick = { complete() }, style = NativeButtonStyle.Prominent)
+}
+```
+
+Each direct child is one action. Your app can use its own Android buttons and other composables. An action must meet two conditions:
+
+- It answers Compose's intrinsic size queries. The group asks for its size before it measures it.
+- It keeps to the size it is given. An action with `Modifier.requiredWidth` does not, so it can be wider or narrower than its place.
+
+Buttons, text, `Row`, `Column` and `Box` meet both, unless a modifier such as `requiredWidth` sets another size. `BoxWithConstraints`, lazy lists and other content built on `SubcomposeLayout` do not answer the queries, and fail with Compose's own error.
+
+- **Side by side:** every action gets the same width, and the largest height that one of them asks for. For buttons and text, that is the height of the tallest. Together with the spaces between them, they fill the group.
+- **Stacked:** each action is as wide as the group and has its own height, in the declared order. An action that takes less than the largest height it asks for leaves the rest free at the end of the group. Buttons and text do not.
+- **The decision:** the actions are side by side when an equal share of the width is enough for the widest of them. For a button, that is its label on one line. The group decides again when its width, a label or the text size changes. It never compares a font scale.
+- **State:** both arrangements keep the same actions, so nothing they remember is lost. On iOS the `UIButton`s stay the same objects.
+- **Order:** in a right-to-left layout, side by side actions run from right to left. Screen readers follow the declared order in both arrangements, if each action is itself the button or the text, or is a container that is set up as shown below. On Android, the Tab key follows the declared order too. On iOS, the group adds nothing of its own to keyboard focus, and promises nothing about it.
+
+An action that is a container, such as `Box`, `Row` or `Column`, needs `isTraversalGroup`, even with one button inside. Without it, screen readers read what is inside by its place on the screen, not in the order of the actions:
+
+```kotlin
+Column(Modifier.semantics { isTraversalGroup = true }) {
+    Text("Not finished")
+    NativeButton("Complete job", onClick = { complete() })
+}
+```
+
+The group fills the width it is offered. With no limit on the width, as in a horizontal scroll area, the actions are side by side, each as wide as the widest. One action fills the group. No action takes no space. `spacing` sets the space between the actions in both arrangements, and is `12.dp` unless you change it.
+
+A height that you set on the group, for example with `Modifier.height`, applies to side by side actions and to a single action. Stacked actions keep their own heights, so they can end before the group does or go past it. Leave the height free if the group can stack.
+
+A parent can ask for the size before it places the group. `Modifier.width(IntrinsicSize.Max)` gives the width that fits the actions side by side. `Modifier.height(IntrinsicSize.Min)` gives the height the group has at that width.
+
+The group has one row or one column. It does not choose a primary action, move actions into a menu or stay at the bottom of the screen.
+
+## Segmented controls
+
+**From 0.4.0.** `NativeSegmentedControl` is a choice of one from two to five options that the platform draws: a `UISegmentedControl` on iOS and Material 3 single-choice segmented buttons on Android.
+
+```kotlin
+NativeSegmentedControl(
+    segments = listOf(
+        NativeSegment(id = "system", label = "System"),
+        NativeSegment(id = "light", label = "Light"),
+        NativeSegment(id = "dark", label = "Dark"),
+    ),
+    selectedId = appearance,
+    onSelected = { appearance = it },
+)
+```
+
+Your app owns the selection:
+
+- **A tap on another segment** calls `onSelected` once with its ID. A tap on the selected segment calls nothing.
+- **The control shows `selectedId`.** If your app does not pass the new ID, the iOS control moves its selection back. If your app must first save the choice, pass the new ID at once and the old one again if the save fails.
+- **IDs stay, labels change.** You can change labels and add, remove or reorder segments. The selection stays on its ID.
+- **Invalid input throws `IllegalArgumentException`:** fewer than two or more than five segments, a repeated ID, or a `selectedId` that no segment has. When you remove the selected segment, pass another `selectedId` in the same update.
+
+`enabled = false` applies to the whole control. It shows the platform's disabled look and ignores taps. A tap that UIKit or Android delivers after the control has been removed calls nothing.
+
+A screen reader hears each segment once, with its label and whether it is selected. The segments of a disabled control are reported as unavailable. UIKit leaves that out for the selected one.
+
+- **Colours:** iOS uses the system's own, and follows the view controller the control is in. It does not use `CobraTheme`. Android uses the `MaterialTheme` around the call: `secondaryContainer` for the selected segment and `surface` for the others. The theme that `CobraTheme` applies by default has no `secondaryContainer`, so pass `applyMaterialTheme = false` to keep your own.
+- **Android shows no check mark.** The selected segment has its own fill. The mark would take the room of about three letters from every label.
+
+### Size and long labels
+
+Every segment has the same width. The control is as wide as its labels need unless the `modifier` sets a width, and at least 44 points high on iOS and 48 dp on Android. A parent can ask for its size before it places the control, as with `NativeButton`.
+
+- **iOS:** labels follow the system text size, which UIKit's own do not. If they do not all fit on one line, every label gets the largest size that fits with 6 points free at each side, but never less than UIKit's standard 13 points. UIKit alone would leave 4, and large letters would touch the round ends of the selected segment. A label that is too long even at that size is cut off with an ellipsis. Its accessibility label is still the full label, and VoiceOver reads all of it.
+- **Long press on iOS:** at the largest accessibility text size, a long press shows the full label of the pressed segment in UIKit's large content viewer. It selects nothing, and works on a disabled control too. Without this, UIKit would show a list of all the labels, in which a tap selects.
+- **Android:** labels wrap and the whole control grows taller. A word that is wider than its segment is hyphenated where Android can. Otherwise it breaks at any letter without a hyphen. In a very narrow segment, that can happen in a language that Android knows too.
+
+Keep labels to one short word, and use fewer segments or the full width in a narrow window.
+
+On iOS the control is a UIKit view over the Compose content, so the [limits of `NativeButton` on iOS](#limits-on-ios) apply to it too.
 
 ## Navigation contract
 
@@ -339,6 +718,7 @@ pop names the exact returning parent. The caller supplies those entry IDs from
 the owning platform host. `Accepted` reports admission, while `Committed`
 reports the actual visible entry after completion. `Cancelled` and `Rejected`
 are terminal refusals for that request and report no successful transition.
+`Cancelled` does not say that the stack change of the request was undone.
 `committedEntry` returns a recipient only for an exact request identity and
 expected committed entry, including its host. This is correlation, not a live
 ownership check, event-ordering engine or deduplication mechanism. The actual
@@ -355,7 +735,7 @@ Keep destination resolution stable throughout an execution, including inside out
 
 Both modules' compiler-generated `api/` snapshots contain Android
 and both iOS ABIs. On an Apple Silicon Mac, use
-`gradle :cobra-ui:checkKotlinAbi :cobra-navigation:checkKotlinAbi` to check
+`./gradlew :cobra-ui:checkKotlinAbi :cobra-navigation:checkKotlinAbi` to check
 them. After intentionally reviewing an API change, run the affected module's
 `updateKotlinAbi` separately, then run `checkKotlinAbi` in a new invocation.
 Updating and checking the same snapshot in one Gradle invocation is not supported.
@@ -397,6 +777,48 @@ and lifecycle binding when a successor adopts a retained stack. Nav3's
 `backStack`/`entryProvider` overload caches the provider by keys and is unsuitable
 for that handover. `onBack` calls `host.onBack()` only after caller policy permits
 the completed exit; guarded/dirty/inner exits remain consumer responsibilities.
+
+A user can press Back while a page is still opening or closing, so `onBack` can be
+called at that time too. That Back replaces the pending operation and does not wait
+for its transition. The pending operation ends as `Cancelled`. In the same call, a pop
+with its own operation ID is `Accepted`. It is `Committed` when the parent has settled.
+The entry of a push that ends in this way counts as used. The stack change of a pop or
+replacement that ends in this way stays: the page that it removed does not come back.
+Read the stack, or wait for the next `Committed`, to know which page is open.
+
+If your outcome callback changes the stack or retires the host when it receives this
+`Cancelled`, the Back stops there. It also stops when the callback calls `host.onBack()`
+and that call starts a pop of its own. For a page that has not been drawn yet, that call is
+`Rejected` and the first Back goes on. `execute()` is always `Rejected` inside this
+callback, because no page has settled, and the Back goes on.
+
+If another page can open above a guarded page, run the exit policy of the guarded page in
+the `onBack` that you give to `NavDisplay`, before you call `host.onBack()`. Use the last
+key of the stack to find the page that the Back would remove, because `visibleEntry` is
+null during a transition. A Back handler inside the guarded page is not enough in this
+case. While the other page covers it, the guarded page is not composed and has no handler.
+If two Backs arrive before Compose draws again, the second one removes the guarded page
+before its handler can ask.
+
+For a page that is always on top, a Back handler inside the page is enough from the moment
+that the page is composed. The task editor of the sample does this, because no page opens
+above it. A Back that arrives earlier removes the page before its handler exists. The user
+has not seen the page then and cannot have changed anything in it. If that Back must be
+refused too, run the exit policy in `onBack`, as above.
+
+A Back does nothing when no parent is left, such as during a pop to the root. The
+pending operation then continues. During a transition, a Back also does nothing when the
+stack or its entries are not the ones that the host expects. If you change the stack
+yourself during a transition, do not wait for `Committed`: the host ends the pending
+operation as `Cancelled` when it sees the change, with or without a Back.
+
+Only `onBack` replaces a pending operation. `execute()` still answers `Rejected` until
+the pending operation has ended, also for a pop. A Back button that calls `execute()`
+therefore does nothing while a page is opening, and the app sees the outcome.
+
+For a push or replacement, if `resolve` no longer returns the admitted entry for the new
+key when `onOutcome(Accepted)` returns, the operation ends as `Cancelled` before the stack
+changes, and its entry ID is not consumed.
 
 `ComposeNav3NavigationHost` is shared by Android and iOS Compose fallback hosts.
 Its Compose source set pins `org.jetbrains.androidx.navigation3:navigation3-ui:1.2.0`;
@@ -452,11 +874,58 @@ needed by the caller's teardown; they do not execute navigation.
 `CobraSystemBackBridge` receives an opaque entry, current exit callback,
 one-shot permit and a registry owned by that host. Reconfiguration within the
 same host uses current callbacks; replacing the registry permanently retires its
-old handlers before binding the new scope. `CobraChildSystemBackBridge`
+old handlers before binding the new scope. Give the new registry to the bridge of
+every page that had the old one. Until the bridge of a page below the top one has it,
+the Back button on that page does nothing, whether or not the top page has a bridge.
+A Back swipe is not guarded there in that time. A guarded page on top gives Back to
+UIKit until its own bridge has the new registry. Retiring a registry without a
+replacement gives Back to UIKit again on every page that the registry guarded, also on
+pages below the top one. A handler that something else installed later stays.
+`CobraChildSystemBackBridge`
 preflights an enclosing child without interpreting the child's command.
 Dismantling permanently retires its native bridge controller and queued work.
 It removes only its own installed Back action, preserving a newer handler.
 A replacement handler also retires the old bridge before any delayed SwiftUI update can reclaim Back.
+
+Both bridges cover these ways back: a tap on Back, holding Back, a swipe, and
+VoiceOver's escape gesture (a two-finger scrub). Each of them asks the bridge.
+UIKit answers the escape gesture by going back without running the Back action, so the
+bridge gives the navigation bar an answer that runs it, also while `hidesBackButton`
+is set. That includes the gesture made inside the screen, which UIKit passes to the bar
+when nothing there answers it. An open search closes first, as without a bridge. Screens
+without a bridge keep UIKit's answer, and so do the root of a stack and a screen whose
+bridge was removed or retired.
+
+The first page of a stack has nothing to go back to. A bridge on it shows no Back button and asks
+nobody, until another page comes below it.
+
+A screen with either bridge has no history menu, and neither has any screen above it in
+the same stack. UIKit's list of earlier screens, which opens when Back is held, leaves
+without asking the bridge, and from a screen above it also removes the guarded screen.
+Holding Back and lifting the finger therefore does what a tap does. On the guarded screen
+the bridge asks once. On a screen above it, Back goes back one screen, and that screen
+needs no bridge of its own for this. This also holds while leaving is allowed, so Back
+behaves the same before and after the first change. The button keeps its look, title and
+label, and a `backBarButtonItem` of the app is not touched. The menu is there on screens
+below the guarded one and in a stack without a bridge. It is back on every screen after
+the bridge is removed or retired. The menu is turned off as each touch starts, so an
+input that opens it without a touch is not covered.
+
+From iOS 26, a Back swipe can start anywhere on the page. On a page with either
+bridge, a drag that scrolls a horizontal `UIScrollView` back towards its start belongs to
+the row, if it starts more than 24 points from the leading edge: the row scrolls and the
+bridge does not ask. A swipe that starts within those 24 points still asks, and so does a
+swipe over a row that is already at its start. On the simulators tested (iOS 26.5 and 27.0)
+UIKit's own edge area is narrower than that, and over a scrolled row a finger that moves
+at once does not start its edge swipe. The row can therefore still scroll after the
+bridge has allowed the exit, as it does without a bridge. The bridge cannot recognise a
+horizontal list drawn by Compose, because it is not a `UIScrollView`. A drag that scrolls
+such a list back still asks.
+
+For this, the drags of the content in the page wait for UIKit's edge swipe from iOS 26. UIKit
+has no way to take that back, so it stays for as long as the page does, also after its bridge
+is removed. A drag at the very edge can then go Back instead of moving the content.
+
 `CobraDeferredExitResponse` releases or cancels the exact entry/token pair
 after gesture settlement. Supply release/cancel callbacks and, when necessary,
 a content-gesture integration predicate; the package contains no application
@@ -469,6 +938,132 @@ Back before its native leaf, and a dirty exit presents the extracted platform
 confirmation after settlement. Real UIKit interactive tests require an active
 `UIWindowScene` and therefore live in the hosted consumer test target; hostless
 Swift-package tests cover nonanimated mechanics and callback/identity lifetimes.
+
+### A list beside its detail
+
+Available **from 0.4.0** on Android; the current release has it for iOS. `CobraListDetailHost` shows a list beside the detail of its
+selected item on an iPad, an open iPhone Duo, an Android tablet and an open Android foldable. Where there is room for
+only one part, it shows the list or the detail. There is one host in the Swift package and one
+[in Kotlin for Android](#a-list-beside-its-detail-on-android).
+
+#### A list beside its detail on iOS
+
+It needs iOS 16.
+
+```swift
+let recipes = CobraListDetailHost(
+    identity: CobraNavigationHostIdentity(context: "recipes", mount: UUID().uuidString),
+    list: makeRecipeList(),
+    listEntry: CobraNavigationEntry(id: "recipes", destination: "Recipes", parentID: nil),
+    emptyDetail: makeChooseARecipePage(),
+    makeController: { entry in makeRecipePage(entry) },
+    mayLeaveDetail: { visible, answer in askAboutUnsavedChanges(visible, then: answer) },
+    onSelectionChange: { entry in markInList(entry?.destination) }
+)
+window.rootViewController = recipes.splitViewController
+```
+
+Call `recipes.select("Bean soup")` when someone taps an item. The text becomes the `destination` of the
+entry that `makeController` gets. Open and close pages above the detail with `recipes.navigation`,
+a `CobraNavigationHost`: `push` and `pop` work as in any other stack. Do not push or pop on the
+navigation controllers yourself, and keep the host as the delegate of `splitViewController`.
+
+Call `recipes.retire()` when you remove the split view from your app. The host does not notice the removal
+itself. Without `retire()`, an open question of `mayLeaveDetail` still counts if you show the same split view
+again. A tab that is not in front and a page below a full-screen one are not removed, so do not retire them.
+
+UIKit decides whether there is room for both parts, also when someone rotates an iPad, resizes a window
+or folds an iPhone Duo. The pages move, and are not made again, so text, scroll position and the pages above the
+detail stay. An open detail stays in front when the window becomes narrow. The keyboard may close.
+
+- The host holds the selection. In a wide window with nothing selected, it shows `emptyDetail`.
+- Back goes from the detail to the list only while one part is shown, and it clears the selection.
+  In a wide window the list cannot be hidden, and the detail has no Back button. Pages above the detail go back one by one in both layouts.
+  A page stays when the layout changes before its Back swipe ends, or within a few milliseconds after it. UIKit
+  reports both in the same way. Nothing is lost, and the person can swipe again.
+- `mayLeaveDetail` is asked when another item is selected. Call the closure once, now or later. With `false`
+  the old item stays open and selected. Until the answer, and while a page is made, opens or closes, `select` does nothing. An answer that comes after the detail
+  has closed does nothing. Folding the device does not end the question.
+- Back does not call `mayLeaveDetail`. Guard it with a Back bridge on the page, as in any other stack.
+
+On a half-open iPhone Duo, UIKit puts the fold between the two parts. The safe area keeps the content of
+the detail away from it, so let your page respect the safe area.
+
+UIKit gives the list's column a colour of its own in dark mode. Give your list a background that also
+covers the area under the bars.
+
+#### A list beside its detail on Android
+
+**From 0.4.0.** The Kotlin host works on a Navigation 3 stack that your app owns. The first entry is the list, the second is the
+detail, and later ones are pages above the detail.
+
+```kotlin
+data class RecipeKey(val entry: NavigationEntry) : NavKey
+val root = NavigationEntry(NavigationEntryId("recipes"), NavigationDestinationKey("Recipes"), parentId = null)
+
+@Composable
+fun Recipes() {
+    val stack = rememberSaveable(saver = recipeStackSaver) { NavBackStack(RecipeKey(root)) }
+    val owner = LocalLifecycleOwner.current
+    val scope = rememberCoroutineScope()
+    val recipes = remember(stack) {
+        CobraListDetailHost(
+            identity = NavigationHostId(NavigationContextId("recipes"), NavigationMountId(UUID.randomUUID().toString())),
+            backStack = stack, owner = owner, scope = scope,
+            resolve = { it.entry }, key = ::RecipeKey,
+            mayLeaveDetail = { visible, answer -> askAboutUnsavedChanges(visible, answer) },
+        )
+    }
+    DisposableEffect(recipes) { onDispose { recipes.retire() } }
+
+    CobraListDetail(recipes, emptyDetail = { ChooseARecipe() }) { key ->
+        when (key.entry.parentId) {
+            null -> RecipeList(marked = recipes.selection?.destination, onTap = recipes::select)
+            root.id -> RecipePage(key.entry, showsBack = !recipes.showsListAndDetail)
+            else -> PageAboveTheRecipe(key.entry)
+        }
+    }
+}
+```
+
+`select`, `selection`, `mayLeaveDetail`, `onSelectionChange` and `retire` do the same as on iOS, and the question
+of `mayLeaveDetail` follows the same rules. These points are different:
+
+- **Room for both parts:** a window of 840 dp or wider, which is Material's rule. Many foldables are narrower than
+  that when they are held upright. Give `CobraListDetail` the full width of the window.
+- **Back:** in a wide window, Back on the detail goes to whatever is outside the host. Pages above the detail go back
+  one by one in both layouts. Draw your own Back button on the detail while the host's `showsListAndDetail`
+  is false.
+- **Folding, rotating and resizing:** the pages are drawn again in the new layout. State in `rememberSaveable` stays,
+  also the scroll position of `rememberLazyListState`. State in `remember` does not. The keyboard may close.
+- **A new activity:** Android can start your activity again, for example after it was in the background. Save the
+  stack, as below, and give the new host a new mount. Then the same pages are open again.
+- **Pages above the detail:** open and close them with `recipes.navigation`, an `AndroidNav3NavigationHost`.
+- **`onSelectionChange`:** runs after the stack has the new detail, while its page is still opening (after `Accepted`
+  and before `Committed`).
+- **`mayLeaveDetail`:** call its answer function on the main thread.
+- **The fold:** side by side, the list and the detail stay clear of a vertical fold that separates the screen. In a
+  window narrower than 840 dp the one page fills the window, so it crosses such a fold. A dialog is a window of its own
+  in the middle of the screen, so it can cross the fold too.
+
+A saver for the stack above:
+
+```kotlin
+val recipeStackSaver = listSaver<NavBackStack<RecipeKey>, String>(
+    save = { stack ->
+        stack.flatMap { listOf(it.entry.id.value, it.entry.destination.value, it.entry.parentId?.value.orEmpty()) }
+    },
+    restore = { saved ->
+        NavBackStack(*saved.chunked(3).map { (id, destination, parent) ->
+            RecipeKey(NavigationEntry(NavigationEntryId(id), NavigationDestinationKey(destination),
+                parent.ifEmpty { null }?.let(::NavigationEntryId)))
+        }.toTypedArray())
+    },
+)
+```
+
+`CobraListDetail` keeps the saved state of each page. If you pass your own `entryDecorators`, for example for view
+models, include `rememberSaveableStateHolderNavEntryDecorator()`.
 
 ## Native tabs and container canvas
 
@@ -486,6 +1081,41 @@ material using a caller-resolved tint in all three item layouts. Install it
 before the first legacy tab render; `CobraTabBarRenderingMode.resolve`
 distinguishes that path from the system's iOS 26+ floating glass. The package
 does not read application preferences or recreate content to change a colour.
+
+### Tabs with page stacks in one Swift file
+
+**From 0.4.0.** `CobraTabStacks` shows native tabs with a native page stack in each. The app gives it the tabs and a
+function that makes the page of a destination. It makes the hosts, the identities and the Back bridges itself. The
+[README](../README.md#a-new-app-with-native-ios-navigation-cobratabstacks) has the steps for a new app, and the sample
+has them in `ShortSetup.swift` and `IosApp.kt`.
+
+- **Destinations** are strings that you choose, such as `recipes` or `edit/42`. The `id` of a tab is the destination of
+  its first page.
+- **`stack.open(destination)`** opens a page above the page that got this `stack`. **`stack.close()`** closes that page
+  without asking, for "Discard" and after "Save". Both do nothing while the page is not the visible one of its tab, and
+  while a page moves, so a second fast tap opens nothing. Call them on the main thread. The first page of a tab does not
+  close. A page also closes while another tab is shown, for example when a slow save ends.
+- **`mayClose`** is called before Back closes a page: a tap on Back, holding it, a swipe, or VoiceOver's escape gesture.
+  When it returns `false`, the page stays and **`askToClose`** is called once, so that the app shows its question. After
+  a swipe that is when the finger has lifted. A swipe that the person takes back asks nothing. Do not ask in `mayClose`
+  itself: it also runs for a swipe that is not finished. The first page of a tab has no Back, so nothing asks there.
+- **Tabs:** the pages of a tab stay open while another tab is shown. Changing the tab does not ask. Give all tabs at the
+  start, and keep their ids. Their titles, symbols and badges can change.
+- **Keyboard and bars:** a page fills the screen behind the bars, and nothing makes room for the keyboard. In Compose,
+  use `safeDrawingPadding()` or the window insets.
+
+`CobraPage` in Kotlin has the same four values as the Swift `CobraStackPage`, so that the Swift file only passes them on.
+A page written in SwiftUI or UIKit can be a `CobraStackPage` without Kotlin.
+
+What it does not do:
+
+- Holding Back never opens UIKit's list of earlier pages, on any page.
+- It has no native toolbar buttons. The page draws its own Save button.
+- Open pages do not return after iOS ended the app.
+- An item in a list beside its detail, as on an iPad, needs
+  [`CobraListDetailHost`](#a-list-beside-its-detail-on-ios).
+
+For these, use `CobraTabHost` and `CobraNavigationHost` directly, as `PackagingScene.swift` in the sample does.
 
 ## Integration notes
 

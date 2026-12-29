@@ -12,7 +12,9 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertNotNull
+import kotlin.test.assertNotSame
 import kotlin.test.assertNull
+import kotlin.test.assertSame
 import kotlin.test.assertTrue
 
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -151,15 +153,41 @@ class ReferenceStateTest {
         assertFalse(form.canLeave, "A saved form is left by its result, not by Back")
     }
 
-    @Test fun aFormOutsideTheHistoryCannotStartASave() {
+    @Test fun aDiscardedFormCannotStartASaveAndTheNextEditStartsAgain() {
         val (session, form) = edit()
-        val route = session.history.removeAt(session.history.lastIndex)
+        form.title = "Changed"
+        session.discard(form)
         state.save(session, form)
         assertTrue(service.saves.isEmpty())
         assertFalse(form.isSaving)
-        session.history.add(route)
-        state.save(session, form)
-        assertEquals(1, service.saves.size)
+        assertEquals("First", session.edit("one").title)
+    }
+
+    @Test fun anUnfinishedFormIsKeptForItsTaskUntilItIsSaved() {
+        val session = signIn(account)
+        val form = session.edit("one")
+        assertNotSame(form, session.edit("one"), "Nothing was typed, so there is nothing to keep")
+
+        val changed = session.edit("one")
+        changed.title = "Refused title"
+        changed.askToDiscard()
+        assertSame(changed, session.edit("one"))
+        assertFalse(changed.isAskingToDiscard, "A question from an earlier screen is not asked again")
+        assertEquals("Second", session.edit("two").title)
+
+        state.save(session, changed)
+        assertSame(changed, session.edit("one"))
+        assertTrue(session.isSaving)
+        service.saves.last().complete(false)
+        assertSame(changed, session.edit("one"))
+        assertNotNull(changed.error)
+        assertFalse(session.isSaving)
+
+        changed.title = "Accepted title"
+        state.save(session, changed)
+        service.saves.last().complete(true)
+        assertNotSame(changed, session.edit("one"))
+        assertEquals("Accepted title", session.edit("one").title)
     }
 
     /** Two taps can land before the screen is redrawn, so the form itself keeps these apart. */

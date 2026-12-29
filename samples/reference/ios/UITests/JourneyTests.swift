@@ -88,22 +88,6 @@ final class JourneyTests: ReferenceTestCase {
         XCTAssertFalse(app.alerts.firstMatch.exists)
     }
 
-    func testHoldingBackDuringASaveDoesNothing() {
-        launch(serviceDelayMilliseconds: 8_000)
-        signIn()
-        openEditor()
-        replaceText(in: field("Title"), with: "Water the balcony")
-        tapRevealed(app.buttons["Save"])
-        let saving = app.buttons["Saving"]
-        assertShown(saving)
-        backButton.press(forDuration: 1.5)
-        XCTAssertTrue(saving.exists, "The form left while its save was running")
-        XCTAssertFalse(saving.isEnabled)
-        XCTAssertFalse(app.alerts.firstMatch.exists)
-        assertShown(app.navigationBars["Task detail"])
-        assertShown(text("Water the balcony"))
-    }
-
     func testBackDuringASaveDoesNothing() {
         launch(serviceDelayMilliseconds: 8_000)
         signIn()
@@ -117,8 +101,34 @@ final class JourneyTests: ReferenceTestCase {
         XCTAssertTrue(saving.exists, "The save must still be running for this check to mean anything")
         XCTAssertFalse(saving.isEnabled)
         XCTAssertFalse(app.alerts.firstMatch.exists)
-        XCTAssertFalse(app.tabBars.firstMatch.isHittable)
         XCTAssertEqual(field("Title").value as? String, "Water the balcony")
+        assertShown(app.navigationBars["Task detail"])
+        assertShown(text("Water the balcony"))
+    }
+
+    func testAnotherTabKeepsTheFormAndASaveThatEndsThereClosesIt() {
+        launch(serviceDelayMilliseconds: 8_000)
+        signIn()
+        openEditor()
+        replaceText(in: field("Title"), with: "Water the balcony")
+        closeKeyboard()
+        app.tabBars.buttons["Account"].tap()
+        let signOut = app.buttons["Sign out"]
+        assertShown(signOut)
+        XCTAssertTrue(signOut.isEnabled)
+        app.tabBars.buttons["Tasks"].tap()
+        assertShown(app.navigationBars["Edit task"])
+        XCTAssertFalse(app.alerts.firstMatch.exists)
+        XCTAssertEqual(field("Title").value as? String, "Water the balcony")
+
+        tapRevealed(app.buttons["Save"])
+        assertShown(app.buttons["Saving"])
+        app.tabBars.buttons["Account"].tap()
+        assertShown(signOut)
+        XCTAssertFalse(signOut.isEnabled, "Signing out would lose the running save")
+        XCTAssertTrue(XCTWaiter().wait(for: [XCTNSPredicateExpectation(
+            predicate: NSPredicate(format: "isEnabled == true"), object: signOut)], timeout: 15) == .completed)
+        app.tabBars.buttons["Tasks"].tap()
         assertShown(app.navigationBars["Task detail"])
         assertShown(text("Water the balcony"))
     }

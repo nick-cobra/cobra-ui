@@ -32,6 +32,9 @@ sealed interface NavigationOperation {
     data class Push(val entry: NavigationEntry) : NavigationOperation
     data class Pop(val parentId: NavigationEntryId) : NavigationOperation
     data class Replace(val entry: NavigationEntry) : NavigationOperation
+
+    /** Closes every page above the root and opens [entry], which names the root as its parent. */
+    data class ReplaceAboveRoot(val entry: NavigationEntry) : NavigationOperation
 }
 
 data class NavigationRequest(val identity: NavigationRequestIdentity, val operation: NavigationOperation) {
@@ -42,6 +45,7 @@ data class NavigationRequest(val identity: NavigationRequestIdentity, val operat
             is NavigationOperation.Push -> operation.entry.id
             is NavigationOperation.Pop -> operation.parentId
             is NavigationOperation.Replace -> operation.entry.id
+            is NavigationOperation.ReplaceAboveRoot -> operation.entry.id
         }
         val expected = NavigationEntryAddress(identity.source.host, expectedId)
         return outcome.visibleEntry.takeIf { it == expected }

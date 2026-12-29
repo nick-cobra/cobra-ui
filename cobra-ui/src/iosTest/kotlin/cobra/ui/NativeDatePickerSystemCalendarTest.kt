@@ -28,6 +28,7 @@ import platform.Foundation.setDefaultTimeZone
 import platform.Foundation.timeIntervalSince1970
 import platform.Foundation.timeZoneForSecondsFromGMT
 import platform.Foundation.timeZoneWithName
+import platform.UIKit.UIAccessibilityTraitNotEnabled
 import platform.UIKit.UIApplicationSignificantTimeChangeNotification
 import platform.UIKit.UIControlEventValueChanged
 import platform.UIKit.UIDatePicker
@@ -36,12 +37,14 @@ import platform.UIKit.UIWindow
 import platform.UIKit.accessibilityActivate
 import platform.UIKit.accessibilityElements
 import platform.UIKit.accessibilityLabel
+import platform.UIKit.accessibilityTraits
 import platform.darwin.NSObject
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 import kotlin.test.assertNotEquals
 import kotlin.test.assertNotNull
+import kotlin.test.assertTrue
 
 private const val MONDAY = 2uL
 private const val HOUR = 3600L
@@ -298,6 +301,8 @@ class NativeDatePickerSystemCalendarTest {
         return children.firstNotNullOfOrNull { (it as? NSObject)?.element(label) }
     }
 
+    private fun NSObject.isEnabled() = accessibilityTraits and UIAccessibilityTraitNotEnabled == 0uL
+
     /** Runs [inspect] on the production picker, then presses Done when [confirmed] is given to collect the result. */
     private fun hosted(
         initial: LocalDate?,
@@ -326,7 +331,11 @@ class NativeDatePickerSystemCalendarTest {
             inspect(controller.view.datePickers().single())
             if (confirmed != null) {
                 repeat(2) { settle() }
-                assertNotNull(controller.view.element(labels.done), "Done is not reachable").accessibilityActivate()
+                // A choice enables Done in a later frame, which a busy host can draw after those steps.
+                repeat(40) { if (controller.view.element(labels.done)?.isEnabled() != true) settle() }
+                val done = assertNotNull(controller.view.element(labels.done), "Done is not reachable")
+                assertTrue(done.isEnabled(), "Done is not enabled")
+                done.accessibilityActivate()
                 repeat(2) { settle() }
             }
         } finally {

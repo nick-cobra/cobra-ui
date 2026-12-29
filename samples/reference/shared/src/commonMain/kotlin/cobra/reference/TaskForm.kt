@@ -25,6 +25,8 @@ class TaskForm internal constructor(private val original: TaskItem) {
         internal set
     internal var progress by mutableStateOf<SaveProgress>(SaveProgress.Editing)
 
+    internal val taskId: String get() = original.id
+
     val isSaving: Boolean get() = progress == SaveProgress.Saving
     val isSaved: Boolean get() = progress == SaveProgress.Saved
     val error: String? get() = (progress as? SaveProgress.Failed)?.message
@@ -32,6 +34,8 @@ class TaskForm internal constructor(private val original: TaskItem) {
 
     val isChanged: Boolean
         get() = title != original.title || notes != original.notes || dueDate != original.dueDate
+
+    internal val isUnfinished: Boolean get() = !isSaved && (isChanged || isSaving || error != null)
 
     /** An unchanged form can be left without a question, but not while a save runs or the date picker opens. */
     val canLeave: Boolean get() = !isLocked && !isChoosingDate && !isChanged
@@ -46,6 +50,12 @@ class TaskForm internal constructor(private val original: TaskItem) {
 
     fun chooseDate() {
         if (isFree) isChoosingDate = true
+    }
+
+    /** A rebuilt screen shows the form, not a question that was open over the old one. */
+    internal fun closeQuestions() {
+        isAskingToDiscard = false
+        isChoosingDate = false
     }
 
     /** Keeps its value while a save runs, because typing can arrive before the field is redrawn as disabled. */

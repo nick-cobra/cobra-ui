@@ -84,7 +84,7 @@ private fun SignedInScreens(state: ReferenceState, session: Session) {
                     val form = session.history.last().form
                     if (form == null || form.canLeave) host.onBack() else form.askToDiscard()
                 })
-                ReferenceTab.Account -> AccountScreen(state, session)
+                ReferenceTab.Account -> TitledStep("Account", onBack = null) { AccountScreen(state, session) }
             }
         }
     }
@@ -135,7 +135,7 @@ private fun TaskStep(
         else -> {
             // A form that was left stays on the screen until its transition ends. Its buttons do nothing then.
             fun back() {
-                if (!session.holds(form)) return
+                if (!session.shows(form)) return
                 if (form.canLeave) close() else form.askToDiscard()
             }
             BackHandler(enabled = session.history.last() === route && !form.canLeave, onBack = ::back)
@@ -146,8 +146,9 @@ private fun TaskStep(
             }
             TitledStep("Edit task", ::back) {
                 EditTaskScreen(
-                    form, onSave = { state.save(session, form) }, onDiscard = ::close,
-                    onChooseDate = { if (session.holds(form)) form.chooseDate() },
+                    form, onSave = { if (session.shows(form)) state.save(session, form) },
+                    onDiscard = { session.discard(form); close() },
+                    onChooseDate = { if (session.shows(form)) form.chooseDate() },
                 )
             }
         }

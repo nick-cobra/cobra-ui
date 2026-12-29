@@ -50,6 +50,172 @@ final class BackGateTests: XCTestCase {
         XCTAssertEqual(motion.velocity(at: 0.17), 0)
     }
 
+    func testADragBelongsToAListOnlyWhileItCanScrollBack() {
+        for rightToLeft in [false, true] {
+            let fixture = ListFixture(rightToLeft: rightToLeft)
+            for (distance, expected) in [(0, false), (0.5, false), (1, true), (600, true)] as [(CGFloat, Bool)] {
+                fixture.scroll(fromStart: distance)
+                XCTAssertEqual(fixture.belongsToList(), expected, "\(distance) from the start, rtl \(rightToLeft)")
+            }
+            fixture.list.contentInset = UIEdgeInsets(top: 0, left: 20, bottom: 0, right: 30)
+            fixture.list.systemInset = UIEdgeInsets(top: 0, left: 7, bottom: 0, right: 11)
+            for (distance, expected) in [(0, false), (0.5, false), (1, true)] as [(CGFloat, Bool)] {
+                fixture.scroll(fromStart: distance)
+                XCTAssertEqual(fixture.belongsToList(), expected, "\(distance) from the inset, rtl \(rightToLeft)")
+            }
+        }
+    }
+
+    func testADragNearTheLeadingEdgeNeverBelongsToAList() {
+        for rightToLeft in [false, true] {
+            let fixture = ListFixture(rightToLeft: rightToLeft)
+            fixture.scroll(fromStart: 600)
+            XCTAssertFalse(fixture.belongsToList(fromEdge: 24), "rtl \(rightToLeft)")
+            XCTAssertTrue(fixture.belongsToList(fromEdge: 25), "rtl \(rightToLeft)")
+        }
+    }
+
+    func testADragDoesNotBelongToAListThatCannotTakeIt() {
+        let fixture = ListFixture(rightToLeft: false)
+        fixture.scroll(fromStart: 600)
+        fixture.list.isScrollEnabled = false
+        XCTAssertFalse(fixture.belongsToList())
+        fixture.list.isScrollEnabled = true
+        XCTAssertTrue(fixture.belongsToList())
+        fixture.list.panGestureRecognizer.isEnabled = false
+        XCTAssertFalse(fixture.belongsToList())
+    }
+
+    func testAListIsFoundInsideAVerticalListWhichAloneNeverTakesTheDrag() {
+        let fixture = ListFixture(rightToLeft: false)
+        let column = UIScrollView(frame: fixture.container.bounds)
+        column.contentSize = CGSize(width: 400, height: 3000)
+        column.contentOffset.y = 500
+        column.addSubview(fixture.list)
+        fixture.container.addSubview(column)
+        XCTAssertFalse(fixture.belongsToList())
+        fixture.scroll(fromStart: 600)
+        XCTAssertTrue(fixture.belongsToList())
+        XCTAssertFalse(CobraBackGestureIntent.belongsToList(
+            at: CGPoint(x: 200, y: 100), touching: column, in: fixture.container))
+    }
+
+    func testADragNeverBelongsToAVerticalListThatBouncesSideways() {
+        for rightToLeft in [false, true] {
+            let fixture = ListFixture(rightToLeft: rightToLeft)
+            fixture.list.alwaysBounceHorizontal = true
+            for width in [1, 400] as [CGFloat] {
+                fixture.list.contentSize = CGSize(width: width, height: 3000)
+                for bounce in [-60, -1, 1, 60] as [CGFloat] {
+                    fixture.list.contentOffset.x = bounce
+                    XCTAssertFalse(fixture.belongsToList(), "\(width) wide, \(bounce) from rest, rtl \(rightToLeft)")
+                }
+            }
+        }
+    }
+
+    func testAListMustHaveMoreThanHalfAPointOfSidewaysScrollWithAdjustedInsets() {
+        for rightToLeft in [false, true] {
+            let fixture = ListFixture(rightToLeft: rightToLeft)
+            fixture.list.contentInset = UIEdgeInsets(top: 0, left: 20, bottom: 0, right: 30)
+            fixture.list.systemInset = UIEdgeInsets(top: 0, left: 7, bottom: 0, right: 11)
+            let adjustedHorizontalInset = fixture.list.adjustedContentInset.left + fixture.list.adjustedContentInset.right
+            for (range, expected) in [(0.5, false), (0.75, true)] as [(CGFloat, Bool)] {
+                fixture.list.contentSize = CGSize(
+                    width: fixture.list.bounds.width - adjustedHorizontalInset + range,
+                    height: 200
+                )
+                // Deliberately past the far end (bounce) so remaining > 0.5 while testing the sideways-range limit.
+                fixture.scroll(fromStart: 1)
+                XCTAssertEqual(fixture.belongsToList(), expected, "range \(range), rtl \(rightToLeft)")
+            }
+        }
+    }
+
+    /// UIKit ignores the state of a gate without a real touch, so the UI tests check that these drags do not leave.
+    func testBothGatesAskOnlyWhenADragDoesNotBelongToAList() throws {
+        guard #available(iOS 26.0, *) else { throw XCTSkip("The content gates do not exist on this runtime") }
+        var requests = 0
+        let root = UIViewController(), owner = UIViewController()
+        let navigation = makeCobraNavigationController(root: root)
+        navigation.setViewControllers([root, owner], animated: false)
+        let systemBackGate = makeGate(navigation)
+        defer { systemBackGate.retire() }
+        systemBackGate.configure(route: entry(), bridgeLifetime: UUID(), navigationOwner: owner,
+                                 requestOuterPop: { _ in requests += 1; return true },
+                                 systemPopPermit: CobraSystemPopPermit(), onAuthorisedBackButtonPop: {})
+        let systemGate = try XCTUnwrap(navigation.view.gestureRecognizers?.first { $0.delegate === systemBackGate })
+        let childGate = CobraChildContentPopGate(prepare: {}, allowsPop: { requests += 1; return true })
+        navigation.view.addGestureRecognizer(childGate)
+        let fixture = ListFixture(rightToLeft: false)
+        owner.view.addSubview(fixture.container)
+
+        for gate in [systemGate, childGate] {
+            for (distance, asked) in [(600, 0), (0, 1)] as [(CGFloat, Int)] {
+                fixture.scroll(fromStart: distance)
+                requests = 0
+                gate.reset()
+                let touch = MovedTouch(fixture.list)
+                gate.touchesBegan([touch], with: UIEvent())
+                touch.point.x += 10
+                gate.touchesMoved([touch], with: UIEvent())
+                XCTAssertEqual(requests, asked, "\(type(of: gate)), \(distance) from the start")
+            }
+        }
+    }
+
+    private final class MovedTouch: UITouch {
+        var point = CGPoint(x: 200, y: 100)
+        private let touched: UIView
+        init(_ touched: UIView) { self.touched = touched }
+        override var view: UIView? { touched }
+        override func location(in view: UIView?) -> CGPoint { point }
+    }
+
+    /// UIKit rounds an offset to whole pixels, so half a point would not be tested on every screen.
+    private final class ExactOffsetScrollView: UIScrollView {
+        private var exactOffset = CGPoint.zero
+        /// What a safe area adds, so that the adjusted insets differ from the list's own.
+        var systemInset = UIEdgeInsets.zero
+        override var adjustedContentInset: UIEdgeInsets {
+            UIEdgeInsets(top: contentInset.top + systemInset.top, left: contentInset.left + systemInset.left,
+                         bottom: contentInset.bottom + systemInset.bottom, right: contentInset.right + systemInset.right)
+        }
+        override var contentOffset: CGPoint {
+            get { exactOffset }
+            set { exactOffset = newValue; super.contentOffset = newValue }
+        }
+    }
+
+    /// A row of 1,200 points on a page of 400 points, touched on a view inside the row.
+    @MainActor
+    private final class ListFixture {
+        let container = UIView(frame: CGRect(x: 0, y: 0, width: 400, height: 800))
+        let list = ExactOffsetScrollView(frame: CGRect(x: 0, y: 0, width: 400, height: 200))
+        private let tile = UIView(frame: CGRect(x: 0, y: 0, width: 1200, height: 200))
+        private let rightToLeft: Bool
+
+        init(rightToLeft: Bool) {
+            self.rightToLeft = rightToLeft
+            container.semanticContentAttribute = rightToLeft ? .forceRightToLeft : .forceLeftToRight
+            list.contentSize = tile.bounds.size
+            list.addSubview(tile)
+            container.addSubview(list)
+            scroll(fromStart: 0)
+        }
+
+        func scroll(fromStart distance: CGFloat) {
+            list.contentOffset.x = rightToLeft
+                ? list.contentSize.width - list.bounds.width + list.adjustedContentInset.right - distance
+                : distance - list.adjustedContentInset.left
+        }
+
+        func belongsToList(fromEdge distance: CGFloat = 200) -> Bool {
+            CobraBackGestureIntent.belongsToList(
+                at: CGPoint(x: rightToLeft ? 400 - distance : distance, y: 100), touching: tile, in: container)
+        }
+    }
+
     private struct Entry: Hashable {
         let context: String
         let mount: String
@@ -168,6 +334,174 @@ final class BackGateTests: XCTestCase {
         XCTAssertEqual(requests, 1)
         XCTAssertEqual(pops, 1)
         XCTAssertTrue(navigation.topViewController === current)
+    }
+
+    func testRetiringRemovesTheActionFromEveryPage() {
+        let (gate, _, pages) = guardPages(2)
+        XCTAssertTrue(pages.allSatisfy { $0.navigationItem.backAction != nil })
+        gate.retire()
+        for (index, page) in pages.enumerated() {
+            XCTAssertNil(page.navigationItem.backAction, "page \(index + 1)")
+        }
+    }
+
+    func testRetiringKeepsANewerActionAndRemovesTheOthers() throws {
+        let (gate, _, pages) = guardPages(3)
+        pages[0].navigationItem.backAction = UIAction { _ in }
+        let newer = try XCTUnwrap(pages[0].navigationItem.backAction)
+        gate.retire()
+        XCTAssertTrue(pages[0].navigationItem.backAction === newer)
+        XCTAssertNil(pages[1].navigationItem.backAction)
+        XCTAssertNil(pages[2].navigationItem.backAction)
+    }
+
+    func testAReplacementKeepsBackFromUIKitOnLowerPagesUntilItIsRetired() throws {
+        let navigation = makeCobraNavigationController(root: UIViewController())
+        let first = makeRegistry(), second = makeRegistry(), third = makeRegistry()
+        let pages = guardPages(4, of: navigation, with: try XCTUnwrap(first.gate(for: navigation)))
+        pages[0].navigationItem.backAction = UIAction { _ in }
+        let newer = try XCTUnwrap(pages[0].navigationItem.backAction)
+
+        first.retire(replacedBy: second)
+        second.retire(replacedBy: third)
+        XCTAssertTrue(pages[0].navigationItem.backAction === newer)
+        XCTAssertNotNil(pages[1].navigationItem.backAction)
+        XCTAssertNotNil(pages[2].navigationItem.backAction)
+        XCTAssertNil(pages[3].navigationItem.backAction, "its own bridge installs the next action")
+
+        third.retire()
+        XCTAssertTrue(pages[0].navigationItem.backAction === newer)
+        XCTAssertNil(pages[1].navigationItem.backAction)
+        XCTAssertNil(pages[2].navigationItem.backAction)
+    }
+
+    func testReplacementsKeepBackFromUIKitBelowAPageWithoutABridge() throws {
+        for replacements in 1...2 {
+            let navigation = makeCobraNavigationController(root: UIViewController())
+            var registry = makeRegistry()
+            let page = guardPages(1, of: navigation, with: try XCTUnwrap(registry.gate(for: navigation)))[0]
+            navigation.pushViewController(UIViewController(), animated: false)
+
+            for _ in 1...replacements {
+                let next = makeRegistry()
+                registry.retire(replacedBy: next)
+                registry = next
+            }
+            XCTAssertNotNil(page.navigationItem.backAction, "\(replacements) replacements")
+
+            navigation.popViewController(animated: false)
+            XCTAssertNotNil(page.navigationItem.backAction, "\(replacements) replacements, the page is on top")
+            let gate = try XCTUnwrap(registry.gate(for: navigation))
+            XCTAssertFalse(gate.gestureRecognizerShouldBegin(UIPanGestureRecognizer()), "a swipe is UIKit's own")
+
+            registry.retire()
+            XCTAssertNil(page.navigationItem.backAction, "\(replacements) replacements, then retired")
+        }
+    }
+
+    /// The page that was configured last can have left while the registry is replaced, also when a swipe may still bring it back.
+    func testAReplacementKeepsBackFromUIKitAfterTheConfiguredPageLeft() throws {
+        let navigation = makeCobraNavigationController(root: UIViewController())
+        let first = makeRegistry(), second = makeRegistry()
+        let pages = guardPages(2, of: navigation, with: try XCTUnwrap(first.gate(for: navigation)))
+        navigation.popViewController(animated: false)
+        first.retire(replacedBy: second)
+        XCTAssertNotNil(pages[0].navigationItem.backAction, "the page now on top")
+        XCTAssertNotNil(pages[1].navigationItem.backAction, "the page that left")
+        second.retire()
+        XCTAssertTrue(pages.allSatisfy { $0.navigationItem.backAction == nil })
+    }
+
+    func testAReplacementHandsNothingOnWithoutANavigationController() throws {
+        let first = makeRegistry(), second = makeRegistry()
+        var gate: CobraSystemBackGate?
+        var pages: [UIViewController] = []
+        weak var former: UINavigationController?
+        try autoreleasepool {
+            let navigation = makeCobraNavigationController(root: UIViewController())
+            former = navigation
+            gate = try XCTUnwrap(first.gate(for: navigation))
+            pages = guardPages(2, of: navigation, with: gate!)
+            navigation.setViewControllers([], animated: false)
+        }
+        XCTAssertNil(former)
+        gate?.retire(replacedBy: second)
+        XCTAssertTrue(pages.allSatisfy { $0.navigationItem.backAction == nil })
+    }
+
+    /// A registry lets go of a gate together with its navigation controller, and the action of that gate stays on the page.
+    func testAPageThatOutlivesItsNavigationControllerIsGuardedAndReturnedInTheNextOne() throws {
+        let first = makeRegistry(), second = makeRegistry()
+        var page: UIViewController?
+        try autoreleasepool {
+            let navigation = makeCobraNavigationController(root: UIViewController())
+            page = guardPages(1, of: navigation, with: try XCTUnwrap(first.gate(for: navigation)))[0]
+            navigation.setViewControllers([], animated: false)
+        }
+        let item = try XCTUnwrap(page).navigationItem
+        first.retire(replacedBy: second)
+        let old = item.backAction
+
+        let next = makeCobraNavigationController(root: UIViewController())
+        next.pushViewController(try XCTUnwrap(page), animated: false)
+        configure(try XCTUnwrap(second.gate(for: next)), for: try XCTUnwrap(page), id: 1)
+        XCTAssertNotNil(item.backAction)
+        XCTAssertFalse(item.backAction === old)
+        second.retire()
+        XCTAssertNil(item.backAction)
+    }
+
+    func testARetiredReplacementReturnsBackOnEveryPage() throws {
+        let navigation = makeCobraNavigationController(root: UIViewController())
+        let first = makeRegistry(), second = makeRegistry()
+        let pages = guardPages(2, of: navigation, with: try XCTUnwrap(first.gate(for: navigation)))
+        second.retire()
+        first.retire(replacedBy: second)
+        XCTAssertTrue(pages.allSatisfy { $0.navigationItem.backAction == nil })
+    }
+
+    func testAGateDoesNotKeepAPageAlive() async throws {
+        var (gate, navigation, pages) = guardPages(2)
+        weak var lower = pages[0]
+        weak var upper = pages[1]
+        pages = []
+        navigation.setViewControllers([navigation.viewControllers[0]], animated: false)
+        // UIKit lets go of a page that left in a later turn of the run loop.
+        let deadline = Date().addingTimeInterval(5)
+        while autoreleasepool(invoking: { lower != nil || upper != nil }), Date() < deadline {
+            try await Task.sleep(nanoseconds: 20_000_000)
+        }
+        XCTAssertNil(lower)
+        XCTAssertNil(upper)
+        gate.retire()
+    }
+
+    /// Opens pages one above the other and configures one gate for each page while it is on top.
+    private func guardPages(_ count: Int) -> (CobraSystemBackGate, UINavigationController, [UIViewController]) {
+        let navigation = makeCobraNavigationController(root: UIViewController())
+        let gate = makeGate(navigation)
+        return (gate, navigation, guardPages(count, of: navigation, with: gate))
+    }
+
+    private func guardPages(
+        _ count: Int, of navigation: UINavigationController, with gate: CobraSystemBackGate
+    ) -> [UIViewController] {
+        (1...count).map { id in
+            let page = UIViewController()
+            navigation.pushViewController(page, animated: false)
+            configure(gate, for: page, id: id)
+            return page
+        }
+    }
+
+    private func configure(_ gate: CobraSystemBackGate, for page: UIViewController, id: Int) {
+        gate.configure(route: entry(id), bridgeLifetime: UUID(), navigationOwner: page,
+                       requestOuterPop: { _ in true }, systemPopPermit: CobraSystemPopPermit(),
+                       onAuthorisedBackButtonPop: {})
+    }
+
+    private func makeRegistry() -> CobraSystemBackGateRegistry {
+        CobraSystemBackGateRegistry(onReleaseDeferredResponse: { _, _ in }, onCancelDeferredResponse: { _, _ in })
     }
 
     func testSystemReplacedActionIsReboundOnce() throws {

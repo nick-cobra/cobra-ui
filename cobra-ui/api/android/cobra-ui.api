@@ -73,6 +73,7 @@ public final class cobra/ui/CobraTheme {
 	public static final field INSTANCE Lcobra/ui/CobraTheme;
 	public final fun getAppearance (Landroidx/compose/runtime/Composer;I)Lcobra/ui/CobraAppearance;
 	public final fun getColors (Landroidx/compose/runtime/Composer;I)Lcobra/ui/CobraColors;
+	public final fun getTypography (Landroidx/compose/runtime/Composer;I)Lcobra/ui/CobraTypography;
 }
 
 public final class cobra/ui/CobraThemeKt {
@@ -80,14 +81,66 @@ public final class cobra/ui/CobraThemeKt {
 	public static final fun CobraTheme-et4H-rQ (Landroidx/compose/material3/ColorScheme;Ljava/lang/Boolean;Landroidx/compose/ui/graphics/Color;ZLkotlin/jvm/functions/Function2;Landroidx/compose/runtime/Composer;II)V
 	public static final fun getLocalCobraAppearance ()Landroidx/compose/runtime/ProvidableCompositionLocal;
 	public static final fun getLocalCobraColors ()Landroidx/compose/runtime/ProvidableCompositionLocal;
+	public static final fun getLocalCobraTypography ()Landroidx/compose/runtime/ProvidableCompositionLocal;
+}
+
+public final class cobra/ui/CobraTypography {
+	public static final field $stable I
+	public fun <init> (Landroidx/compose/ui/text/TextStyle;Landroidx/compose/ui/text/TextStyle;Landroidx/compose/ui/text/TextStyle;Landroidx/compose/ui/text/TextStyle;Landroidx/compose/ui/text/TextStyle;Landroidx/compose/ui/text/TextStyle;)V
+	public final fun component1 ()Landroidx/compose/ui/text/TextStyle;
+	public final fun component2 ()Landroidx/compose/ui/text/TextStyle;
+	public final fun component3 ()Landroidx/compose/ui/text/TextStyle;
+	public final fun component4 ()Landroidx/compose/ui/text/TextStyle;
+	public final fun component5 ()Landroidx/compose/ui/text/TextStyle;
+	public final fun component6 ()Landroidx/compose/ui/text/TextStyle;
+	public final fun copy (Landroidx/compose/ui/text/TextStyle;Landroidx/compose/ui/text/TextStyle;Landroidx/compose/ui/text/TextStyle;Landroidx/compose/ui/text/TextStyle;Landroidx/compose/ui/text/TextStyle;Landroidx/compose/ui/text/TextStyle;)Lcobra/ui/CobraTypography;
+	public static synthetic fun copy$default (Lcobra/ui/CobraTypography;Landroidx/compose/ui/text/TextStyle;Landroidx/compose/ui/text/TextStyle;Landroidx/compose/ui/text/TextStyle;Landroidx/compose/ui/text/TextStyle;Landroidx/compose/ui/text/TextStyle;Landroidx/compose/ui/text/TextStyle;ILjava/lang/Object;)Lcobra/ui/CobraTypography;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getBody ()Landroidx/compose/ui/text/TextStyle;
+	public final fun getCaption ()Landroidx/compose/ui/text/TextStyle;
+	public final fun getHeadline ()Landroidx/compose/ui/text/TextStyle;
+	public final fun getLargeTitle ()Landroidx/compose/ui/text/TextStyle;
+	public final fun getSecondary ()Landroidx/compose/ui/text/TextStyle;
+	public final fun getTitle ()Landroidx/compose/ui/text/TextStyle;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
 }
 
 public final class cobra/ui/CobraUIContentViewKt {
 	public static final fun createCobraUIContentView (Landroid/content/Context;Lkotlin/jvm/functions/Function2;)Landroidx/compose/ui/platform/ComposeView;
 }
 
+public final class cobra/ui/NativeActionGroupKt {
+	public static final fun NativeActionGroup-uFdPcIQ (Landroidx/compose/ui/Modifier;FLkotlin/jvm/functions/Function2;Landroidx/compose/runtime/Composer;II)V
+}
+
 public final class cobra/ui/NativeAlertDialog_androidKt {
 	public static final fun NativeAlertDialog (Ljava/lang/String;Ljava/lang/String;Lcobra/ui/NativeDialogAction;Lcobra/ui/NativeDialogAction;Lcobra/ui/NativeDialogAction;Lkotlin/jvm/functions/Function0;Landroidx/compose/ui/Modifier;Lkotlin/jvm/functions/Function2;Lkotlin/jvm/functions/Function2;Lkotlin/jvm/functions/Function2;Landroidx/compose/runtime/Composer;II)V
+}
+
+public final class cobra/ui/NativeButtonKt {
+	public static final fun NativeIconButton (Lcobra/ui/NativeIcon;Ljava/lang/String;Lkotlin/jvm/functions/Function0;Landroidx/compose/ui/Modifier;Lcobra/ui/NativeButtonStyle;Lcobra/ui/NativeButtonRole;ZZLjava/lang/String;Landroidx/compose/runtime/Composer;II)V
+}
+
+public final class cobra/ui/NativeButtonRole : java/lang/Enum {
+	public static final field Destructive Lcobra/ui/NativeButtonRole;
+	public static final field Normal Lcobra/ui/NativeButtonRole;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public static fun valueOf (Ljava/lang/String;)Lcobra/ui/NativeButtonRole;
+	public static fun values ()[Lcobra/ui/NativeButtonRole;
+}
+
+public final class cobra/ui/NativeButtonStyle : java/lang/Enum {
+	public static final field Prominent Lcobra/ui/NativeButtonStyle;
+	public static final field Standard Lcobra/ui/NativeButtonStyle;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public static fun valueOf (Ljava/lang/String;)Lcobra/ui/NativeButtonStyle;
+	public static fun values ()[Lcobra/ui/NativeButtonStyle;
+}
+
+public final class cobra/ui/NativeButton_androidKt {
+	public static final synthetic fun NativeButton (Ljava/lang/String;Lkotlin/jvm/functions/Function0;Landroidx/compose/ui/Modifier;Lcobra/ui/NativeButtonStyle;Lcobra/ui/NativeButtonRole;ZZLjava/lang/String;Landroidx/compose/runtime/Composer;II)V
+	public static final fun NativeButton (Ljava/lang/String;Lkotlin/jvm/functions/Function0;Landroidx/compose/ui/Modifier;Lcobra/ui/NativeButtonStyle;Lcobra/ui/NativeButtonRole;ZZLjava/lang/String;Lcobra/ui/NativeIcon;Landroidx/compose/runtime/Composer;II)V
 }
 
 public final class cobra/ui/NativeClockFormatKt {
@@ -122,11 +175,24 @@ public final class cobra/ui/NativeDismissResult : java/lang/Enum {
 	public static fun values ()[Lcobra/ui/NativeDismissResult;
 }
 
+public final class cobra/ui/NativeIcon {
+	public static final field $stable I
+	public fun <init> (Ljava/lang/String;Landroidx/compose/ui/graphics/vector/ImageVector;)V
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getImage ()Landroidx/compose/ui/graphics/vector/ImageVector;
+	public final fun getSymbol ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
 public final class cobra/ui/NativeMenuItem {
 	public static final field $stable I
-	public fun <init> (Ljava/lang/String;Lkotlin/jvm/functions/Function0;Ljava/lang/String;ZZZZLjava/lang/String;Ljava/lang/String;)V
+	public synthetic fun <init> (Ljava/lang/String;Lkotlin/jvm/functions/Function0;Ljava/lang/String;ZZZZLjava/lang/String;Ljava/lang/String;)V
 	public synthetic fun <init> (Ljava/lang/String;Lkotlin/jvm/functions/Function0;Ljava/lang/String;ZZZZLjava/lang/String;Ljava/lang/String;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public fun <init> (Ljava/lang/String;Lkotlin/jvm/functions/Function0;Ljava/lang/String;ZZZZLjava/lang/String;Ljava/lang/String;Lcobra/ui/NativeIcon;)V
+	public synthetic fun <init> (Ljava/lang/String;Lkotlin/jvm/functions/Function0;Ljava/lang/String;ZZZZLjava/lang/String;Ljava/lang/String;Lcobra/ui/NativeIcon;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public final fun component1 ()Ljava/lang/String;
+	public final fun component10 ()Lcobra/ui/NativeIcon;
 	public final fun component2 ()Lkotlin/jvm/functions/Function0;
 	public final fun component3 ()Ljava/lang/String;
 	public final fun component4 ()Z
@@ -135,12 +201,15 @@ public final class cobra/ui/NativeMenuItem {
 	public final fun component7 ()Z
 	public final fun component8 ()Ljava/lang/String;
 	public final fun component9 ()Ljava/lang/String;
-	public final fun copy (Ljava/lang/String;Lkotlin/jvm/functions/Function0;Ljava/lang/String;ZZZZLjava/lang/String;Ljava/lang/String;)Lcobra/ui/NativeMenuItem;
+	public final synthetic fun copy (Ljava/lang/String;Lkotlin/jvm/functions/Function0;Ljava/lang/String;ZZZZLjava/lang/String;Ljava/lang/String;)Lcobra/ui/NativeMenuItem;
+	public final fun copy (Ljava/lang/String;Lkotlin/jvm/functions/Function0;Ljava/lang/String;ZZZZLjava/lang/String;Ljava/lang/String;Lcobra/ui/NativeIcon;)Lcobra/ui/NativeMenuItem;
 	public static synthetic fun copy$default (Lcobra/ui/NativeMenuItem;Ljava/lang/String;Lkotlin/jvm/functions/Function0;Ljava/lang/String;ZZZZLjava/lang/String;Ljava/lang/String;ILjava/lang/Object;)Lcobra/ui/NativeMenuItem;
+	public static synthetic fun copy$default (Lcobra/ui/NativeMenuItem;Ljava/lang/String;Lkotlin/jvm/functions/Function0;Ljava/lang/String;ZZZZLjava/lang/String;Ljava/lang/String;Lcobra/ui/NativeIcon;ILjava/lang/Object;)Lcobra/ui/NativeMenuItem;
 	public fun equals (Ljava/lang/Object;)Z
 	public final fun getDestructive ()Z
 	public final fun getDividerBefore ()Z
 	public final fun getEnabled ()Z
+	public final fun getIcon ()Lcobra/ui/NativeIcon;
 	public final fun getId ()Ljava/lang/String;
 	public final fun getLabel ()Ljava/lang/String;
 	public final fun getOnClick ()Lkotlin/jvm/functions/Function0;
@@ -210,7 +279,26 @@ public final class cobra/ui/NativePresentationEnvironment {
 }
 
 public final class cobra/ui/NativePresentationEnvironmentKt {
+	public static final fun rememberNativePresentationEnvironment (Landroidx/compose/runtime/Composer;I)Lcobra/ui/NativePresentationEnvironment;
 	public static final fun rememberNativePresentationEnvironment (Lkotlin/jvm/functions/Function3;Landroidx/compose/runtime/Composer;I)Lcobra/ui/NativePresentationEnvironment;
+}
+
+public final class cobra/ui/NativeSegment {
+	public static final field $stable I
+	public fun <init> (Ljava/lang/String;Ljava/lang/String;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun component2 ()Ljava/lang/String;
+	public final fun copy (Ljava/lang/String;Ljava/lang/String;)Lcobra/ui/NativeSegment;
+	public static synthetic fun copy$default (Lcobra/ui/NativeSegment;Ljava/lang/String;Ljava/lang/String;ILjava/lang/Object;)Lcobra/ui/NativeSegment;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getId ()Ljava/lang/String;
+	public final fun getLabel ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class cobra/ui/NativeSegmentedControl_androidKt {
+	public static final fun NativeSegmentedControl (Ljava/util/List;Ljava/lang/String;Lkotlin/jvm/functions/Function1;Landroidx/compose/ui/Modifier;ZLandroidx/compose/runtime/Composer;II)V
 }
 
 public final class cobra/ui/NativeSheetBackground : java/lang/Enum {
@@ -269,6 +357,10 @@ public final class cobra/ui/NativeStepSheetKt {
 public final class cobra/ui/NativeStepSheet_androidKt {
 	public static final fun NativeStepSheet (Ljava/util/List;Lkotlin/jvm/functions/Function0;ZLkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function0;Ljava/lang/String;Lcobra/ui/NativePresentationEnvironment;Lcobra/ui/NativeStepPresentation;ZZLkotlin/jvm/functions/Function0;ZLkotlin/jvm/functions/Function0;Landroidx/compose/ui/Modifier;Lcobra/ui/NativeSheetBackground;Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function3;Landroidx/compose/runtime/Composer;III)V
 	public static final fun getNativeStepSheetHostsSteps ()Z
+}
+
+public final class cobra/ui/NativeSwitchKt {
+	public static final fun NativeSwitch (ZLkotlin/jvm/functions/Function1;Landroidx/compose/ui/Modifier;ZLjava/lang/String;Landroidx/compose/runtime/Composer;II)V
 }
 
 public final class cobra/ui/SheetPresentationDriver {

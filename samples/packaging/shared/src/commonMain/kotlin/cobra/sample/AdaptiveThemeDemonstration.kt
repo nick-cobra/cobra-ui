@@ -7,9 +7,9 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Button
 import androidx.compose.material3.HorizontalDivider
@@ -162,6 +162,8 @@ internal fun AdaptiveThemeDemonstration(
                     state.steps.add("Glass Overview")
                     state.glassSheetOpen = true
                 },
+                // Half the height of a button with one line. More lines would reach into rounder corners.
+                shape = RoundedCornerShape(20.dp),
             ) {
                 Text("Open glass step sheet")
             }
@@ -251,13 +253,18 @@ private fun ColorSwatchRow(
 ) {
     Row(
         modifier = Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.SpaceBetween,
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Text(name, style = MaterialTheme.typography.bodySmall, color = CobraTheme.colors.secondaryLabel)
+        Text(
+            name,
+            Modifier.weight(1f),
+            style = MaterialTheme.typography.bodySmall,
+            color = CobraTheme.colors.secondaryLabel,
+        )
         Box(
             modifier = swatchModifier
-                .size(width = 72.dp, height = 22.dp)
+                .defaultMinSize(minWidth = 72.dp, minHeight = 22.dp)
                 .clip(RoundedCornerShape(6.dp))
                 .background(swatch)
                 .border(0.5.dp, borderColor, RoundedCornerShape(6.dp)),

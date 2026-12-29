@@ -1,33 +1,24 @@
 import ReferenceShared
-import UIKit
+import SwiftUI
 
 @main
-final class ReferenceApp: UIResponder, UIApplicationDelegate {}
-
-final class ReferenceWindowScene: UIResponder, UIWindowSceneDelegate {
-    var window: UIWindow?
-
-    /// The scene holds the state, so a rebuilt root view shows the same step, values and progress.
-    let state = ReferenceObservationKt.createReferenceState(
+struct ReferenceApp: App {
+    /// The app holds the state, so a rebuilt root view shows the same tasks, typed values and progress.
+    private let state = ReferenceObservationKt.createReferenceState(
         service: BackgroundSaves(FakeReferenceService(delayMilliseconds: serviceDelayMilliseconds()))
     )
 
-    func scene(_ scene: UIScene, willConnectTo session: UISceneSession, options: UIScene.ConnectionOptions) {
-        guard let windowScene = scene as? UIWindowScene else { return }
-        let window = UIWindow(windowScene: windowScene)
-        window.overrideUserInterfaceStyle = appearance()
-        window.rootViewController = makeReferenceRootController(state: state)
-        window.makeKeyAndVisible()
-        self.window = window
+    var body: some Scene {
+        WindowGroup { ReferenceRootView(state: state).preferredColorScheme(appearance()) }
     }
 }
 
 /// Launch with `-Appearance dark` or `-Appearance light` to keep that appearance. Otherwise the app follows the system.
-private func appearance() -> UIUserInterfaceStyle {
+private func appearance() -> ColorScheme? {
     switch UserDefaults.standard.string(forKey: "Appearance") {
     case "dark": .dark
     case "light": .light
-    default: .unspecified
+    default: nil
     }
 }
 

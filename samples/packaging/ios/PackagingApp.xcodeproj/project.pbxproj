@@ -5,6 +5,186 @@
 	objectVersion = 56;
 	archiveVersion = 1;
 	objects = {
+		584200000000000000000310 = {
+			path = "App/ListDetail.swift";
+			isa = PBXFileReference;
+			lastKnownFileType = sourcecode.swift;
+			sourceTree = "<group>";
+		};
+		584200000000000000000311 = {
+			isa = PBXBuildFile;
+			fileRef = 584200000000000000000310;
+		};
+		584200000000000000000312 = {
+			path = "UITests/ListDetailUITests.swift";
+			isa = PBXFileReference;
+			lastKnownFileType = sourcecode.swift;
+			sourceTree = "<group>";
+		};
+		584200000000000000000313 = {
+			isa = PBXBuildFile;
+			fileRef = 584200000000000000000312;
+		};
+		584200000000000000000250 = {
+			path = "App/QuickBack.swift";
+			isa = PBXFileReference;
+			lastKnownFileType = sourcecode.swift;
+			sourceTree = "<group>";
+		};
+		584200000000000000000251 = {
+			isa = PBXBuildFile;
+			fileRef = 584200000000000000000250;
+		};
+		584200000000000000000252 = {
+			path = "UITests/QuickBackUITests.swift";
+			isa = PBXFileReference;
+			lastKnownFileType = sourcecode.swift;
+			sourceTree = "<group>";
+		};
+		584200000000000000000253 = {
+			isa = PBXBuildFile;
+			fileRef = 584200000000000000000252;
+		};
+		584200000000000000000254 = {
+			path = "Tests/PackagingConsumerTests/QuickBackTests.swift";
+			isa = PBXFileReference;
+			lastKnownFileType = sourcecode.swift;
+			sourceTree = "<group>";
+		};
+		584200000000000000000255 = {
+			isa = PBXBuildFile;
+			fileRef = 584200000000000000000254;
+		};
+		584200000000000000000240 = {
+			path = "App/GuardedSwipe.swift";
+			isa = PBXFileReference;
+			lastKnownFileType = sourcecode.swift;
+			sourceTree = "<group>";
+		};
+		584200000000000000000241 = {
+			isa = PBXBuildFile;
+			fileRef = 584200000000000000000240;
+		};
+		584200000000000000000904 = {
+			path = "App/FullScreenFlow.swift";
+			isa = PBXFileReference;
+			lastKnownFileType = sourcecode.swift;
+			sourceTree = "<group>";
+		};
+		584200000000000000000905 = {
+			isa = PBXBuildFile;
+			fileRef = 584200000000000000000904;
+		};
+		584200000000000000000242 = {
+			path = "UITests/GuardedSwipeUITests.swift";
+			isa = PBXFileReference;
+			lastKnownFileType = sourcecode.swift;
+			sourceTree = "<group>";
+		};
+		584200000000000000000243 = {
+			isa = PBXBuildFile;
+			fileRef = 584200000000000000000242;
+		};
+		584200000000000000000902 = {
+			path = "UITests/FullScreenFlowUITests.swift";
+			isa = PBXFileReference;
+			lastKnownFileType = sourcecode.swift;
+			sourceTree = "<group>";
+		};
+		584200000000000000000906 = {
+			path = "UITests/ThemedSheetUITests.swift";
+			isa = PBXFileReference;
+			lastKnownFileType = sourcecode.swift;
+			sourceTree = "<group>";
+		};
+		584200000000000000000903 = {
+			isa = PBXBuildFile;
+			fileRef = 584200000000000000000902;
+		};
+		584200000000000000000907 = {
+			isa = PBXBuildFile;
+			fileRef = 584200000000000000000906;
+		};
+		584200000000000000000692 = {
+			path = "Tests/PackagingConsumerTests/BackEscapeTests.swift";
+			isa = PBXFileReference;
+			lastKnownFileType = sourcecode.swift;
+			sourceTree = "<group>";
+		};
+		584200000000000000000693 = {
+			isa = PBXBuildFile;
+			fileRef = 584200000000000000000692;
+		};
+		584200000000000000000206 = {
+			path = "UITests/KeyboardFormUITests.swift";
+			isa = PBXFileReference;
+			lastKnownFileType = sourcecode.swift;
+			sourceTree = "<group>";
+		};
+		584200000000000000000207 = {
+			isa = PBXBuildFile;
+			fileRef = 584200000000000000000206;
+		};
+		584200000000000000000440 = {
+			isa = PBXBuildFile;
+			fileRef = 584200000000000000000441;
+		};
+		584200000000000000000441 = {
+			path = "UITests/PackagingSegmentedControlTests.swift";
+			isa = PBXFileReference;
+			lastKnownFileType = sourcecode.swift;
+			sourceTree = "<group>";
+		};
+		584200000000000000000202 = {
+			path = "App/GuardedBack.swift";
+			isa = PBXFileReference;
+			lastKnownFileType = sourcecode.swift;
+			sourceTree = "<group>";
+		};
+		584200000000000000000203 = {
+			isa = PBXBuildFile;
+			fileRef = 584200000000000000000202;
+		};
+		584200000000000000000204 = {
+			path = "UITests/GuardedBackUITests.swift";
+			isa = PBXFileReference;
+			lastKnownFileType = sourcecode.swift;
+			sourceTree = "<group>";
+		};
+		584200000000000000000205 = {
+			isa = PBXBuildFile;
+			fileRef = 584200000000000000000204;
+		};
+		990000000000000000000200 = {
+			isa = PBXBuildFile;
+			fileRef = 990000000000000000000201;
+		};
+		990000000000000000000201 = {
+			path = "UITests/PackagingSwitchTests.swift";
+			isa = PBXFileReference;
+			lastKnownFileType = sourcecode.swift;
+			sourceTree = "<group>";
+		};
+		970000000000000000000200 = {
+			isa = PBXBuildFile;
+			fileRef = 970000000000000000000201;
+		};
+		970000000000000000000201 = {
+			path = "UITests/PackagingIconTests.swift";
+			isa = PBXFileReference;
+			lastKnownFileType = sourcecode.swift;
+			sourceTree = "<group>";
+		};
+		584200000000000000000200 = {
+			isa = PBXBuildFile;
+			fileRef = 584200000000000000000201;
+		};
+		584200000000000000000201 = {
+			path = "UITests/PackagingTypographyTests.swift";
+			isa = PBXFileReference;
+			lastKnownFileType = sourcecode.swift;
+			sourceTree = "<group>";
+		};
 		584200000000000000000032 = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
@@ -43,6 +223,17 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		584200000000000000000700 = {
+			isa = PBXShellScriptBuildPhase;
+			alwaysOutOfDate = 1;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			name = "Build the Kotlin framework";
+			runOnlyForDeploymentPostprocessing = 0;
+			shellPath = /bin/sh;
+			shellScript = "exec \"$SRCROOT/build-kotlin.sh\"\n";
+		};
 		58420000000000000000000E = {
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
@@ -50,6 +241,12 @@
 				58420000000000000000000A,
 				58420000000000000000003D,
 				584200000000000000000071,
+				584200000000000000000081,
+				584200000000000000000203,
+				584200000000000000000241,
+				584200000000000000000905,
+				584200000000000000000251,
+				584200000000000000000311,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -77,13 +274,14 @@
 		584200000000000000000016 = {
 			buildConfigurationList = 584200000000000000000020;
 			packageReferences = (
-				584200000000000000000007,
 				58420000000000000000003E,
 			);
 			targets = (
 				584200000000000000000014,
 				584200000000000000000015,
 				58420000000000000000004C,
+				584200000000000000000966,
+				584200000000000000000967,
 			);
 			developmentRegion = en;
 			knownRegions = (
@@ -103,6 +301,9 @@
 					58420000000000000000004C = {
 						TestTargetID = 584200000000000000000014;
 					};
+					584200000000000000000967 = {
+						TestTargetID = 584200000000000000000966;
+					};
 				};
 			};
 			hasScannedForEncodings = 0;
@@ -113,7 +314,6 @@
 			isa = PBXFrameworksBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
-				58420000000000000000000C,
 				584200000000000000000040,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
@@ -122,17 +322,17 @@
 			isa = XCBuildConfiguration;
 			buildSettings = {
 				INFOPLIST_FILE = "App/Info.plist";
+				OTHER_LDFLAGS = (
+					"$(inherited)",
+					"-framework",
+					PackagingSample,
+				);
 				CODE_SIGN_STYLE = Automatic;
 				SWIFT_OPTIMIZATION_LEVEL = "-O";
 				PRODUCT_BUNDLE_IDENTIFIER = cobra.sample;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 			};
 			name = Release;
-		};
-		584200000000000000000008 = {
-			isa = XCSwiftPackageProductDependency;
-			package = 584200000000000000000007;
-			productName = PackagingSample;
 		};
 		584200000000000000000002 = {
 			path = "Tests/PackagingConsumerTests/PackagingJourneyTests.swift";
@@ -175,7 +375,23 @@
 			files = (
 				584200000000000000000047,
 				584200000000000000000060,
+				584200000000000000000200,
+				970000000000000000000200,
+				990000000000000000000200,
+				584200000000000000000062,
+				584200000000000000000064,
+				584200000000000000000440,
+				584200000000000000000086,
 				584200000000000000000075,
+				584200000000000000000085,
+				584200000000000000000079,
+				584200000000000000000207,
+				584200000000000000000205,
+				584200000000000000000243,
+				584200000000000000000903,
+				584200000000000000000907,
+				584200000000000000000253,
+				584200000000000000000313,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -183,6 +399,11 @@
 			isa = XCBuildConfiguration;
 			buildSettings = {
 				INFOPLIST_FILE = "App/Info.plist";
+				OTHER_LDFLAGS = (
+					"$(inherited)",
+					"-framework",
+					PackagingSample,
+				);
 				CODE_SIGN_STYLE = Automatic;
 				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
 				PRODUCT_BUNDLE_IDENTIFIER = cobra.sample;
@@ -190,14 +411,6 @@
 				PRODUCT_NAME = "$(TARGET_NAME)";
 			};
 			name = Debug;
-		};
-		58420000000000000000000C = {
-			isa = PBXBuildFile;
-			productRef = 584200000000000000000008;
-		};
-		584200000000000000000007 = {
-			isa = XCLocalSwiftPackageReference;
-			relativePath = .;
 		};
 		584200000000000000000001 = {
 			path = "App/PackagingApp.swift";
@@ -208,7 +421,11 @@
 		58420000000000000000001F = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
-				ENABLE_USER_SCRIPT_SANDBOXING = YES;
+				ENABLE_USER_SCRIPT_SANDBOXING = NO;
+				FRAMEWORK_SEARCH_PATHS = (
+					"$(inherited)",
+					"$(SRCROOT)/../shared/build/xcode-frameworks/$(CONFIGURATION)/$(SDK_NAME)",
+				);
 				CLANG_ENABLE_MODULES = YES;
 				IPHONEOS_DEPLOYMENT_TARGET = 16.0;
 				SWIFT_OPTIMIZATION_LEVEL = "-O";
@@ -235,12 +452,12 @@
 			productReference = 584200000000000000000003;
 			buildConfigurationList = 58420000000000000000002A;
 			packageProductDependencies = (
-				584200000000000000000008,
 				58420000000000000000003F,
 			);
 			productName = PackagingApp;
 			isa = PBXNativeTarget;
 			buildPhases = (
+				584200000000000000000700,
 				58420000000000000000000E,
 				584200000000000000000010,
 			);
@@ -273,17 +490,55 @@
 				58420000000000000000003C,
 				584200000000000000000046,
 				584200000000000000000061,
+				584200000000000000000201,
+				970000000000000000000201,
+				990000000000000000000201,
+				584200000000000000000063,
+				584200000000000000000065,
+				584200000000000000000441,
+				584200000000000000000087,
 				584200000000000000000074,
+				584200000000000000000084,
+				584200000000000000000078,
+				584200000000000000000076,
+				584200000000000000000692,
+				584200000000000000000206,
+				584200000000000000000204,
+				584200000000000000000242,
+				584200000000000000000902,
+				584200000000000000000906,
 				584200000000000000000072,
+				584200000000000000000082,
+				584200000000000000000690,
+				584200000000000000000670,
+				584200000000000000000900,
+				584200000000000000000910,
+				584200000000000000000912,
+				584200000000000000000268,
+				584200000000000000000252,
+				584200000000000000000312,
+				584200000000000000000254,
 				584200000000000000000070,
+				584200000000000000000080,
+				584200000000000000000202,
+				584200000000000000000240,
+				584200000000000000000904,
+				584200000000000000000250,
+				584200000000000000000310,
 				584200000000000000000002,
+				584200000000000000000950,
+				584200000000000000000952,
 				584200000000000000000005,
 			);
 		};
 		58420000000000000000001E = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
-				ENABLE_USER_SCRIPT_SANDBOXING = YES;
+				ENABLE_USER_SCRIPT_SANDBOXING = NO;
+				FRAMEWORK_SEARCH_PATHS = (
+					"$(inherited)",
+					"$(SRCROOT)/../shared/build/xcode-frameworks/$(CONFIGURATION)/$(SDK_NAME)",
+				);
 				CLANG_ENABLE_MODULES = YES;
 				IPHONEOS_DEPLOYMENT_TARGET = 16.0;
 				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
@@ -337,6 +592,36 @@
 			lastKnownFileType = sourcecode.swift;
 			sourceTree = "<group>";
 		};
+		584200000000000000000062 = {
+			isa = PBXBuildFile;
+			fileRef = 584200000000000000000063;
+		};
+		584200000000000000000063 = {
+			path = "UITests/PackagingGlassTrialTests.swift";
+			isa = PBXFileReference;
+			lastKnownFileType = sourcecode.swift;
+			sourceTree = "<group>";
+		};
+		584200000000000000000064 = {
+			isa = PBXBuildFile;
+			fileRef = 584200000000000000000065;
+		};
+		584200000000000000000065 = {
+			path = "UITests/PackagingNativeButtonTests.swift";
+			isa = PBXFileReference;
+			lastKnownFileType = sourcecode.swift;
+			sourceTree = "<group>";
+		};
+		584200000000000000000086 = {
+			isa = PBXBuildFile;
+			fileRef = 584200000000000000000087;
+		};
+		584200000000000000000087 = {
+			path = "UITests/PackagingActionGroupTests.swift";
+			isa = PBXFileReference;
+			lastKnownFileType = sourcecode.swift;
+			sourceTree = "<group>";
+		};
 		58420000000000000000000A = {
 			isa = PBXBuildFile;
 			fileRef = 584200000000000000000001;
@@ -357,6 +642,8 @@
 				584200000000000000000003,
 				584200000000000000000004,
 				584200000000000000000048,
+				584200000000000000000954,
+				584200000000000000000955,
 			);
 			sourceTree = "<group>";
 		};
@@ -414,7 +701,17 @@
 			buildActionMask = 2147483647;
 			files = (
 				58420000000000000000000B,
+				584200000000000000000693,
 				584200000000000000000073,
+				584200000000000000000083,
+				584200000000000000000077,
+				584200000000000000000691,
+				584200000000000000000671,
+				584200000000000000000901,
+				584200000000000000000911,
+				584200000000000000000913,
+				584200000000000000000269,
+				584200000000000000000255,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -457,6 +754,325 @@
 		584200000000000000000075 = {
 			isa = PBXBuildFile;
 			fileRef = 584200000000000000000074;
+		};
+		584200000000000000000080 = {
+			path = "App/StackedAlerts.swift";
+			isa = PBXFileReference;
+			lastKnownFileType = sourcecode.swift;
+			sourceTree = "<group>";
+		};
+		584200000000000000000081 = {
+			isa = PBXBuildFile;
+			fileRef = 584200000000000000000080;
+		};
+		584200000000000000000268 = {
+			path = "Tests/PackagingConsumerTests/ClosedWhileArrivingTests.swift";
+			isa = PBXFileReference;
+			lastKnownFileType = sourcecode.swift;
+			sourceTree = "<group>";
+		};
+		584200000000000000000269 = {
+			isa = PBXBuildFile;
+			fileRef = 584200000000000000000268;
+		};
+		584200000000000000000082 = {
+			path = "Tests/PackagingConsumerTests/StackedDismissalTests.swift";
+			isa = PBXFileReference;
+			lastKnownFileType = sourcecode.swift;
+			sourceTree = "<group>";
+		};
+		584200000000000000000083 = {
+			isa = PBXBuildFile;
+			fileRef = 584200000000000000000082;
+		};
+		584200000000000000000690 = {
+			path = "Tests/PackagingConsumerTests/AccentTests.swift";
+			isa = PBXFileReference;
+			lastKnownFileType = sourcecode.swift;
+			sourceTree = "<group>";
+		};
+		584200000000000000000691 = {
+			isa = PBXBuildFile;
+			fileRef = 584200000000000000000690;
+		};
+		584200000000000000000076 = {
+			path = "Tests/PackagingConsumerTests/TextFieldTrialTests.swift";
+			isa = PBXFileReference;
+			lastKnownFileType = sourcecode.swift;
+			sourceTree = "<group>";
+		};
+		584200000000000000000077 = {
+			isa = PBXBuildFile;
+			fileRef = 584200000000000000000076;
+		};
+		584200000000000000000078 = {
+			path = "UITests/TextFieldTrialUITests.swift";
+			isa = PBXFileReference;
+			lastKnownFileType = sourcecode.swift;
+			sourceTree = "<group>";
+		};
+		584200000000000000000079 = {
+			isa = PBXBuildFile;
+			fileRef = 584200000000000000000078;
+		};
+		584200000000000000000084 = {
+			path = "UITests/StackedAlertsUITests.swift";
+			isa = PBXFileReference;
+			lastKnownFileType = sourcecode.swift;
+			sourceTree = "<group>";
+		};
+		584200000000000000000085 = {
+			isa = PBXBuildFile;
+			fileRef = 584200000000000000000084;
+		};
+		584200000000000000000670 = {
+			path = "Tests/PackagingConsumerTests/SheetCloseTests.swift";
+			isa = PBXFileReference;
+			lastKnownFileType = sourcecode.swift;
+			sourceTree = "<group>";
+		};
+		584200000000000000000671 = {
+			isa = PBXBuildFile;
+			fileRef = 584200000000000000000670;
+		};
+		584200000000000000000900 = {
+			path = "Tests/PackagingConsumerTests/FullScreenFlowTests.swift";
+			isa = PBXFileReference;
+			lastKnownFileType = sourcecode.swift;
+			sourceTree = "<group>";
+		};
+		584200000000000000000901 = {
+			isa = PBXBuildFile;
+			fileRef = 584200000000000000000900;
+		};
+		584200000000000000000910 = {
+			path = "Tests/PackagingConsumerTests/PickerGroundTests.swift";
+			isa = PBXFileReference;
+			lastKnownFileType = sourcecode.swift;
+			sourceTree = "<group>";
+		};
+		584200000000000000000912 = {
+			path = "Tests/PackagingConsumerTests/GuardedSwipeTests.swift";
+			isa = PBXFileReference;
+			lastKnownFileType = sourcecode.swift;
+			sourceTree = "<group>";
+		};
+		584200000000000000000911 = {
+			isa = PBXBuildFile;
+			fileRef = 584200000000000000000910;
+		};
+		584200000000000000000913 = {
+			isa = PBXBuildFile;
+			fileRef = 584200000000000000000912;
+		};
+		584200000000000000000950 = {
+			path = "App/ShortSetup.swift";
+			isa = PBXFileReference;
+			lastKnownFileType = sourcecode.swift;
+			sourceTree = "<group>";
+		};
+		584200000000000000000951 = {
+			isa = PBXBuildFile;
+			fileRef = 584200000000000000000950;
+		};
+		584200000000000000000952 = {
+			path = "UITests/ShortSetupUITests.swift";
+			isa = PBXFileReference;
+			lastKnownFileType = sourcecode.swift;
+			sourceTree = "<group>";
+		};
+		584200000000000000000953 = {
+			isa = PBXBuildFile;
+			fileRef = 584200000000000000000952;
+		};
+		584200000000000000000954 = {
+			path = ShortSetup.app;
+			isa = PBXFileReference;
+			explicitFileType = wrapper.application;
+			sourceTree = BUILT_PRODUCTS_DIR;
+		};
+		584200000000000000000955 = {
+			path = ShortSetupUITests.xctest;
+			isa = PBXFileReference;
+			explicitFileType = wrapper.cfbundle;
+			sourceTree = BUILT_PRODUCTS_DIR;
+		};
+		584200000000000000000956 = {
+			isa = PBXBuildFile;
+			productRef = 584200000000000000000957;
+		};
+		584200000000000000000957 = {
+			isa = XCSwiftPackageProductDependency;
+			package = 58420000000000000000003E;
+			productName = CobraNavigation;
+		};
+		584200000000000000000958 = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				584200000000000000000951,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		584200000000000000000959 = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				584200000000000000000956,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		58420000000000000000095A = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				584200000000000000000953,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		58420000000000000000095B = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		58420000000000000000095C = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
+				INFOPLIST_FILE = "App/ShortSetup-Info.plist";
+				OTHER_LDFLAGS = (
+					"$(inherited)",
+					"-framework",
+					PackagingSample,
+				);
+				CODE_SIGN_STYLE = Automatic;
+				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
+				PRODUCT_BUNDLE_IDENTIFIER = cobra.sample.short;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+			};
+			name = Debug;
+		};
+		58420000000000000000095D = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
+				INFOPLIST_FILE = "App/ShortSetup-Info.plist";
+				OTHER_LDFLAGS = (
+					"$(inherited)",
+					"-framework",
+					PackagingSample,
+				);
+				CODE_SIGN_STYLE = Automatic;
+				SWIFT_OPTIMIZATION_LEVEL = "-O";
+				PRODUCT_BUNDLE_IDENTIFIER = cobra.sample.short;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+			};
+			name = Release;
+		};
+		58420000000000000000095E = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				GENERATE_INFOPLIST_FILE = YES;
+				TEST_TARGET_NAME = ShortSetup;
+				PRODUCT_BUNDLE_IDENTIFIER = cobra.sample.short.uitests;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+			};
+			name = Debug;
+		};
+		58420000000000000000095F = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				GENERATE_INFOPLIST_FILE = YES;
+				TEST_TARGET_NAME = ShortSetup;
+				PRODUCT_BUNDLE_IDENTIFIER = cobra.sample.short.uitests;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+			};
+			name = Release;
+		};
+		584200000000000000000960 = {
+			isa = XCConfigurationList;
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+			buildConfigurations = (
+				58420000000000000000095C,
+				58420000000000000000095D,
+			);
+		};
+		584200000000000000000961 = {
+			isa = XCConfigurationList;
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+			buildConfigurations = (
+				58420000000000000000095E,
+				58420000000000000000095F,
+			);
+		};
+		584200000000000000000962 = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 584200000000000000000016;
+			remoteGlobalIDString = 584200000000000000000014;
+			remoteInfo = PackagingApp;
+			proxyType = 1;
+		};
+		584200000000000000000963 = {
+			isa = PBXTargetDependency;
+			target = 584200000000000000000014;
+			targetProxy = 584200000000000000000962;
+		};
+		584200000000000000000964 = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 584200000000000000000016;
+			remoteGlobalIDString = 584200000000000000000966;
+			remoteInfo = ShortSetup;
+			proxyType = 1;
+		};
+		584200000000000000000965 = {
+			isa = PBXTargetDependency;
+			target = 584200000000000000000966;
+			targetProxy = 584200000000000000000964;
+		};
+		584200000000000000000966 = {
+			productType = "com.apple.product-type.application";
+			productReference = 584200000000000000000954;
+			buildConfigurationList = 584200000000000000000960;
+			packageProductDependencies = (
+				584200000000000000000957,
+			);
+			productName = ShortSetup;
+			isa = PBXNativeTarget;
+			buildPhases = (
+				584200000000000000000958,
+				584200000000000000000959,
+			);
+			dependencies = (
+				584200000000000000000963,
+			);
+			name = ShortSetup;
+			buildRules = (
+			);
+		};
+		584200000000000000000967 = {
+			productType = "com.apple.product-type.bundle.ui-testing";
+			productReference = 584200000000000000000955;
+			buildConfigurationList = 584200000000000000000961;
+			packageProductDependencies = (
+			);
+			productName = ShortSetupUITests;
+			isa = PBXNativeTarget;
+			buildPhases = (
+				58420000000000000000095A,
+				58420000000000000000095B,
+			);
+			dependencies = (
+				584200000000000000000965,
+			);
+			name = ShortSetupUITests;
+			buildRules = (
+			);
 		};
 	};
 	rootObject = 584200000000000000000016;

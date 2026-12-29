@@ -71,7 +71,8 @@ class ReferenceTestCase: XCTestCase {
     }
 
     func reveal(_ element: XCUIElement, file: StaticString = #filePath, line: UInt = #line) {
-        assertShown(element, file: file, line: line)
+        // A control that is wholly under the keyboard is not found until the form is scrolled.
+        _ = element.waitForExistence(timeout: 2)
         for _ in 0..<6 where !isClearOfKeyboard(element) {
             let start = app.coordinate(withNormalizedOffset: CGVector(dx: 0.02, dy: 0.45))
             start.press(forDuration: 0.05, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.02, dy: 0.2)))
@@ -79,10 +80,18 @@ class ReferenceTestCase: XCTestCase {
         XCTAssertTrue(isClearOfKeyboard(element), "\(element) stays under the keyboard", file: file, line: line)
     }
 
+    /// Taps the margin beside the fields.
+    func closeKeyboard() {
+        app.coordinate(withNormalizedOffset: CGVector(dx: 0.02, dy: 0.3)).tap()
+        assertGone(app.keyboards.firstMatch)
+    }
+
     func isClearOfKeyboard(_ element: XCUIElement) -> Bool {
-        let keyboard = app.keyboards.firstMatch
-        let limit = keyboard.exists ? keyboard.frame.minY : app.frame.maxY
-        return element.isHittable && element.frame.maxY <= limit && element.frame.minY >= app.navigationBars.firstMatch.frameOrZero.maxY
+        // The control can leave the screen between two questions, so ask once.
+        guard element.exists, let frame = try? element.snapshot().frame, !frame.isEmpty else { return false }
+        let keyboard = app.keyboards.firstMatch.frameOrZero
+        let limit = keyboard.isEmpty ? app.frame.maxY : keyboard.minY
+        return frame.maxY <= limit && frame.minY >= app.navigationBars.firstMatch.frameOrZero.maxY
     }
 
     func assertShown(_ element: XCUIElement, timeout: TimeInterval = 10, file: StaticString = #filePath, line: UInt = #line) {

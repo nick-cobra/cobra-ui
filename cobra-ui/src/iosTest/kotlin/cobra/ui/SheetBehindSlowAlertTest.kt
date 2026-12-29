@@ -17,12 +17,16 @@ import androidx.lifecycle.ViewModelStoreOwner
 import kotlinx.cinterop.ExperimentalForeignApi
 import platform.CoreGraphics.CGRectMake
 import platform.UIKit.UIAlertController
+import platform.UIKit.UINavigationController
 import platform.UIKit.UIViewController
 import platform.UIKit.UIWindow
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertSame
+import kotlin.test.assertTrue
 
-/** A sheet asked for while an alert that has lost its caller is still being shown. */
+/** A sheet asked for while an alert or step sheet that has lost its caller is still being shown. */
 @OptIn(ExperimentalTestApi::class, ExperimentalForeignApi::class)
 class SheetBehindSlowAlertTest {
     private class TestOwner : ViewModelStoreOwner, LifecycleOwner {
@@ -53,6 +57,12 @@ class SheetBehindSlowAlertTest {
         fun show() {
             completion?.invoke()
             taken = null
+        }
+
+        fun finishShowing() {
+            val callback = completion
+            completion = null
+            callback?.invoke()
         }
     }
 
@@ -85,6 +95,94 @@ class SheetBehindSlowAlertTest {
         host.show()
         advance(3)
         assertEquals(listOf(true, false), host.requests.map { it is UIAlertController })
+        assertEquals(emptyList(), received)
+        window.hidden = true
+    }
+
+    @Test
+    fun aSheetOutlastsAClosedStepSheetThatIsStillArriving() = runComposeUiTest {
+        val host = SlowHost()
+        val window = UIWindow(frame = CGRectMake(0.0, 0.0, 402.0, 874.0))
+        window.rootViewController = host
+        window.hidden = false
+        var showsSheet by mutableStateOf(false)
+        val received = mutableListOf<String>()
+        mainClock.autoAdvance = false
+        setContent {
+            CompositionLocalProvider(LocalUIViewController provides host) {
+                NativeStepSheet(
+                    steps = listOf("lists"),
+                    onBackRequested = {},
+                    onDismissRequest = { received += "request"; NativeDismissResult.Refused },
+                    dismissButtonTitle = null,
+                    environment = environment,
+                    presented = !showsSheet,
+                    onDismissed = { received += "steps dismissed" },
+                ) {}
+                if (showsSheet) NativeSheet({ received += "sheet dismissed" }, environment) {}
+            }
+        }
+        advance(3)
+        assertEquals(listOf(true), host.requests.map { it is UINavigationController })
+        showsSheet = true
+        advance(SLOW_FRAMES)
+        assertEquals(emptyList(), received, "A sheet that is waiting its turn is not a dismissed one")
+        assertEquals(listOf(true), host.requests.map { it is UINavigationController })
+
+        host.show()
+        advance(3)
+        assertEquals(listOf(true, false), host.requests.map { it is UINavigationController })
+        val waitingSheet = host.requests.last()
+        host.finishShowing()
+        advance(SLOW_FRAMES)
+        assertFalse(leavingControllers.containsObject(waitingSheet))
+        assertTrue(detachments.none { waitingSheet in it.leaving })
+        assertSame(waitingSheet, host.presentedViewController())
+        assertEquals(listOf(true, false), host.requests.map { it is UINavigationController })
+        assertEquals(listOf("steps dismissed"), received)
+        window.hidden = true
+    }
+
+    @Test
+    fun aStepSheetThatChangesWhileItArrivesKeepsItsPlace() = runComposeUiTest {
+        val host = SlowHost()
+        val window = UIWindow(frame = CGRectMake(0.0, 0.0, 402.0, 874.0))
+        window.rootViewController = host
+        window.hidden = false
+        var hasChanged by mutableStateOf(false)
+        var showsSheet by mutableStateOf(false)
+        val received = mutableListOf<String>()
+        mainClock.autoAdvance = false
+        setContent {
+            CompositionLocalProvider(LocalUIViewController provides host) {
+                NativeStepSheet(
+                    steps = listOf("lists"),
+                    onBackRequested = {},
+                    onDismissRequest = { received += "request"; NativeDismissResult.Refused },
+                    dismissButtonTitle = null,
+                    environment = environment,
+                    presentation = if (hasChanged) {
+                        NativeStepPresentation.FullScreen
+                    } else {
+                        NativeStepPresentation.Sheet(NativeSheetDetent.Large)
+                    },
+                    onDismissed = { received += "steps dismissed" },
+                ) {}
+                if (showsSheet) NativeSheet({ received += "sheet dismissed" }, environment) {}
+            }
+        }
+        advance(3)
+        hasChanged = true
+        advance(3)
+        showsSheet = true
+        advance(SLOW_FRAMES)
+        assertEquals(listOf(true), host.requests.map { it is UINavigationController })
+
+        host.show()
+        advance(3)
+        host.show()
+        advance(3)
+        assertEquals(listOf(true, true, false), host.requests.map { it is UINavigationController })
         assertEquals(emptyList(), received)
         window.hidden = true
     }

@@ -202,6 +202,31 @@ final class ChildBackPassCostJourneyTests: XCTestCase {
         }
     }
 
+    func testPansInThePageWaitForTheSystemEdgeSwipeAndLayoutPassesAddNothing() async throws {
+        guard #available(iOS 26.0, *) else {
+            throw XCTSkip("The iOS 26 content gate does not exist on this runtime")
+        }
+        let fixture = Fixture()
+        defer { fixture.close() }
+        fixture.present()
+        try await drainQueuedRefresh(fixture)
+        let pan = RecordingEdgeRecogniser()
+        fixture.owner.view.addGestureRecognizer(pan)
+        let contentGate = try XCTUnwrap(fixture.navigation.view.gestureRecognizers?
+            .compactMap { $0 as? CobraChildContentPopGate }.first)
+        contentGate.prepare()
+        let systemEdgePop = try XCTUnwrap(fixture.navigation.interactivePopGestureRecognizer)
+        XCTAssertTrue(pan.recordedRequirements.contains { $0 === systemEdgePop })
+
+        try await drainQueuedRefresh(fixture)
+        let requirementsAtRest = pan.recordedRequirements.count
+        let bridge = try XCTUnwrap(bridge(in: fixture.owner))
+        bridge.viewDidLayoutSubviews()
+        bridge.viewDidLayoutSubviews()
+        try await drainQueuedRefresh(fixture)
+        XCTAssertEqual(pan.recordedRequirements.count, requirementsAtRest)
+    }
+
     private func drainQueuedRefresh(_ fixture: Fixture) async throws {
         var settled = -1
         for _ in 0..<20 where settled != fixture.counters.classifications {
