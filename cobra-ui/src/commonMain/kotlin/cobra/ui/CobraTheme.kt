@@ -9,6 +9,7 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.ProvidableCompositionLocal
 import androidx.compose.runtime.compositionLocalOf
+import androidx.compose.runtime.compositionLocalWithComputedDefaultOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.Color
@@ -174,7 +175,7 @@ public val LocalCobraColors: ProvidableCompositionLocal<CobraColors> =
     staticCompositionLocalOf { DefaultCobraColors }
 
 public val LocalCobraTypography: ProvidableCompositionLocal<CobraTypography> =
-    staticCompositionLocalOf { defaultCobraTypography() }
+    compositionLocalWithComputedDefaultOf { defaultCobraTypography() }
 
 public val LocalCobraAppearance: ProvidableCompositionLocal<CobraAppearance> =
     staticCompositionLocalOf { DefaultCobraAppearance }

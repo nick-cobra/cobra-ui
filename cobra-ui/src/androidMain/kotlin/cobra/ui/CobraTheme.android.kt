@@ -25,7 +25,7 @@ import androidx.compose.ui.unit.sp
 
 private val AndroidMediumWindowWidth = 600.dp
 
-internal actual fun defaultCobraTypography(): CobraTypography = CobraTypography(
+private val DefaultAndroidCobraTypography: CobraTypography = CobraTypography(
     largeTitle = systemTextStyle(34.sp, 40.57.sp, FontWeight.Normal),
     title = systemTextStyle(22.sp, 26.25.sp, FontWeight.Normal),
     headline = systemTextStyle(17.sp, 20.29.sp, FontWeight.SemiBold),
@@ -33,6 +33,8 @@ internal actual fun defaultCobraTypography(): CobraTypography = CobraTypography(
     secondary = systemTextStyle(15.sp, 17.9.sp, FontWeight.Normal),
     caption = systemTextStyle(13.sp, 15.51.sp, FontWeight.Normal),
 )
+
+internal actual fun defaultCobraTypography(): CobraTypography = DefaultAndroidCobraTypography
 
 @Composable
 internal actual fun PlatformCobraThemeFromMaterial(

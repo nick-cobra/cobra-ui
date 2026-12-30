@@ -764,4 +764,80 @@ class CobraTypographyIosTest {
         val recovered = buildOpticalFamily(34f, { regularBytes }, { italicBytes }, useSystemFont = false)
         assertTrue(recovered.second, "complete regular and italic bytes must be cacheable")
     }
+
+    @Test
+    fun outsideThemeRecoversOpticalSizingAfterTransientFontByteLoadFailure() {
+        val originalLoader = iosOpticalFontBytesLoader
+        val originalOverride = iosSystemFontSupportsOpszOverride
+        val traits = UITraitCollection.traitCollectionWithPreferredContentSizeCategory(default)
+        val largeTitleFont = UIFont.preferredFontForTextStyle(UIFontTextStyleLargeTitle, compatibleWithTraitCollection = traits)
+        val titleFont = UIFont.preferredFontForTextStyle(UIFontTextStyleTitle2, compatibleWithTraitCollection = traits)
+        try {
+            iosSystemFontSupportsOpszOverride = false
+            resetIosTypographyCachesForTest()
+            iosOpticalFontBytesLoader = { null }
+
+            var failedTypography: CobraTypography? = null
+            composeWindow({
+                failedTypography = CobraTheme.typography
+            }) {
+                setTextSize(default)
+            }
+            assertNotNull(failedTypography, "outside-theme typography during failure")
+
+            // Restore working in-memory SFNT bytes and verify LocalCobraTypography recomputes outside CobraTheme.
+            iosOpticalFontBytesLoader = { font -> serializeCTFontToSfnt(font) }
+
+            var recoveredTypography: CobraTypography? = null
+            val layouts = mutableMapOf<String, TextLayoutResult>()
+            composeWindow({
+                val typography = CobraTheme.typography
+                recoveredTypography = typography
+                Column(Modifier.horizontalScroll(rememberScrollState())) {
+                    BasicText(
+                        PROSE,
+                        style = typography.largeTitle,
+                        softWrap = false,
+                        maxLines = 1,
+                        onTextLayout = { layouts["largeTitle"] = it },
+                    )
+                    BasicText(
+                        PROSE,
+                        style = typography.title,
+                        softWrap = false,
+                        maxLines = 1,
+                        onTextLayout = { layouts["title"] = it },
+                    )
+                }
+            }) {
+                setTextSize(default)
+                val uiLargeTitle = uikitLineWidthPoints(PROSE, largeTitleFont)
+                val uiTitle = uikitLineWidthPoints(PROSE, titleFont)
+                assertEquals(uiLargeTitle, layouts.getValue("largeTitle").lineWidthPoints(), 1.0, "recovered largeTitle width")
+                assertEquals(uiTitle, layouts.getValue("title").lineWidthPoints(), 1.0, "recovered title width")
+            }
+
+            var thirdTypography: CobraTypography? = null
+            composeWindow({
+                thirdTypography = CobraTheme.typography
+            }) {
+                setTextSize(default)
+            }
+
+            assertNotSame(
+                failedTypography,
+                recoveredTypography,
+                "outside-theme default must not retain partial fallback after bytes become available",
+            )
+            assertSame(
+                recoveredTypography,
+                thirdTypography,
+                "recovered outside-theme default must be cached",
+            )
+        } finally {
+            iosOpticalFontBytesLoader = originalLoader
+            iosSystemFontSupportsOpszOverride = originalOverride
+            resetIosTypographyCachesForTest()
+        }
+    }
 }

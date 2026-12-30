@@ -119,6 +119,15 @@ private class LruCache<K, V>(private val maxEntries: Int) {
             lock.unlock()
         }
     }
+
+    fun clear() {
+        lock.lock()
+        try {
+            map.clear()
+        } finally {
+            lock.unlock()
+        }
+    }
 }
 
 private data class IosTypographyCacheKey(
@@ -519,12 +528,26 @@ private fun loadFontBytes(font: UIFont): ByteArray? =
 private val fontBytesLock = NSLock()
 private var cachedSfProRegularBytes: ByteArray? = null
 private var cachedSfProItalicBytes: ByteArray? = null
+internal var iosOpticalFontBytesLoader: (UIFont) -> ByteArray? = ::loadFontBytes
+internal var iosSystemFontSupportsOpszOverride: Boolean? = null
+
+internal fun resetIosTypographyCachesForTest() {
+    typographyCache.clear()
+    opticalFamilyCache.clear()
+    fontBytesLock.lock()
+    try {
+        cachedSfProRegularBytes = null
+        cachedSfProItalicBytes = null
+    } finally {
+        fontBytesLock.unlock()
+    }
+}
 
 private fun loadSfProRegularBytes(): ByteArray? {
     fontBytesLock.lock()
     try {
         cachedSfProRegularBytes?.let { return it }
-        return loadFontBytes(UIFont.systemFontOfSize(17.0))?.also { cachedSfProRegularBytes = it }
+        return iosOpticalFontBytesLoader(UIFont.systemFontOfSize(17.0))?.also { cachedSfProRegularBytes = it }
     } finally {
         fontBytesLock.unlock()
     }
@@ -534,7 +557,7 @@ private fun loadSfProItalicBytes(): ByteArray? {
     fontBytesLock.lock()
     try {
         cachedSfProItalicBytes?.let { return it }
-        return loadFontBytes(UIFont.italicSystemFontOfSize(17.0))?.also { cachedSfProItalicBytes = it }
+        return iosOpticalFontBytesLoader(UIFont.italicSystemFontOfSize(17.0))?.also { cachedSfProItalicBytes = it }
     } finally {
         fontBytesLock.unlock()
     }
@@ -570,7 +593,7 @@ internal fun buildOpticalFamily(
     opsz: Float,
     loadRegular: () -> ByteArray?,
     loadItalic: () -> ByteArray?,
-    useSystemFont: Boolean = systemFontSupportsOpsz,
+    useSystemFont: Boolean = iosSystemFontSupportsOpszOverride ?: systemFontSupportsOpsz,
 ): Pair<FontFamily, Boolean> {
     val systemVariations = FontVariation.Settings(FontVariation.Setting("opsz", opsz))
     if (useSystemFont) {
