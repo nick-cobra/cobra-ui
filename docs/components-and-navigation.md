@@ -1,9 +1,9 @@
 # Components and navigation
 
-This guide describes the `main` branch. The current release is 0.3.0. A mark with a later version, in the form
+This guide describes the `main` branch. The current release is 0.4.0. A mark with a later version, in the form
 **From X.Y.Z**, means that the component or parameter comes with that version. Everything without a mark is in the current
 release, but its behaviour can have changed since then. For the behaviour of the current release, read
-[its own guide](https://github.com/nick-cobra/cobra-ui/blob/v0.3.0/docs/components-and-navigation.md).
+[its own guide](https://github.com/nick-cobra/cobra-ui/blob/v0.4.0/docs/components-and-navigation.md).
 
 ## Sheets and presentation environment
 
@@ -137,7 +137,7 @@ Without an `accent`, the accent on iOS is the page's tint colour. It follows the
 
 ### Use your app's own Material theme
 
-**From 0.4.0.** By default, `CobraTheme.colors` on Android comes from the wallpaper or the standard Material schemes, even inside your own `MaterialTheme`. Call `CobraThemeFromMaterial` inside your `MaterialTheme` to take `CobraTheme.colors` from it in one step while keeping your colours, typography and shapes in place. Put both themes in one function. A sheet or picker without an `environment` takes the theme around its call:
+By default, `CobraTheme.colors` on Android comes from the wallpaper or the standard Material schemes, even inside your own `MaterialTheme`. Call `CobraThemeFromMaterial` inside your `MaterialTheme` to take `CobraTheme.colors` from it in one step while keeping your colours, typography and shapes in place. Put both themes in one function. A sheet or picker without an `environment` takes the theme around its call:
 
 ```kotlin
 import androidx.compose.foundation.isSystemInDarkTheme
@@ -251,7 +251,7 @@ Outside a `CobraTheme`, the styles have the iOS sizes at the default text size (
 
 ### Spacing
 
-**From 0.4.0.** `CobraTheme.spacing` exposes three platform-adaptive spacing values (`Dp`) for shared screens:
+`CobraTheme.spacing` exposes three platform-adaptive spacing values (`Dp`) for shared screens:
 
 ```kotlin
 CobraTheme {
@@ -609,7 +609,7 @@ An action that UIKit or Android delivers after the button has been removed calls
 
 ### Icons
 
-**From 0.4.0.** Menu items and buttons can show an icon. Your app chooses it for each platform: the name of an [SF Symbol](https://developer.apple.com/sf-symbols/) for iOS and an `ImageVector` for Android.
+Menu items and buttons can show an icon. Your app chooses it for each platform: the name of an [SF Symbol](https://developer.apple.com/sf-symbols/) for iOS and an `ImageVector` for Android.
 
 ```kotlin
 val Share = NativeIcon(symbol = "square.and.arrow.up", image = Icons.Default.Share)
@@ -653,7 +653,7 @@ On iOS the button is a UIKit view placed over the Compose content. The [glass bu
 
 ## Switches
 
-**From 0.4.0.** `NativeSwitch` is an on/off switch that the platform draws: a `UISwitch` on iOS and a Material 3 switch on Android.
+`NativeSwitch` is an on/off switch that the platform draws: a `UISwitch` on iOS and a Material 3 switch on Android.
 
 ```kotlin
 NativeSwitch(
@@ -744,7 +744,7 @@ The group has one row or one column. It does not choose a primary action, move a
 
 ## Segmented controls
 
-**From 0.4.0.** `NativeSegmentedControl` is a choice of one from two to five options that the platform draws: a `UISegmentedControl` on iOS and Material 3 single-choice segmented buttons on Android.
+`NativeSegmentedControl` is a choice of one from two to five options that the platform draws: a `UISegmentedControl` on iOS and Material 3 single-choice segmented buttons on Android.
 
 ```kotlin
 NativeSegmentedControl(
@@ -1074,7 +1074,7 @@ let root = SearchablePageController(title: "Tasks", content: taskListController)
 
 ### A list beside its detail
 
-Available **from 0.4.0** on Android; the current release has it for iOS. `CobraListDetailHost` shows a list beside the detail of its
+Available on Android and iOS. `CobraListDetailHost` shows a list beside the detail of its
 selected item on an iPad, an open iPhone Duo, an Android tablet and an open Android foldable. Where there is room for
 only one part, it shows the list or the detail. There is one host in the Swift package and one
 [in Kotlin for Android](#a-list-beside-its-detail-on-android).
@@ -1127,7 +1127,7 @@ covers the area under the bars.
 
 #### A list beside its detail on Android
 
-**From 0.4.0.** The Kotlin host works on a Navigation 3 stack that your app owns. The first entry is the list, the second is the
+The Kotlin host works on a Navigation 3 stack that your app owns. The first entry is the list, the second is the
 detail, and later ones are pages above the detail.
 
 ```kotlin
@@ -1217,7 +1217,7 @@ does not read application preferences or recreate content to change a colour.
 
 ### Tabs with page stacks in one Swift file
 
-**From 0.4.0.** `CobraTabStacks` shows native tabs with a native page stack in each. The app gives it the tabs and a
+`CobraTabStacks` shows native tabs with a native page stack in each. The app gives it the tabs and a
 function that makes the page of a destination. It makes the hosts, the identities and the Back bridges itself. The
 [README](../README.md#a-new-app-with-native-ios-navigation-cobratabstacks) has the steps for a new app, and the sample
 has them in `ShortSetup.swift` and `IosApp.kt`.
@@ -1242,7 +1242,7 @@ A page written in SwiftUI or UIKit can be a `CobraStackPage` without Kotlin.
 
 #### Page title and trailing toolbar buttons
 
-**From 0.4.0.** A shared Kotlin page can describe its navigation bar title and trailing buttons with `CobraToolbar` and
+A shared Kotlin page can describe its navigation bar title and trailing buttons with `CobraToolbar` and
 `CobraToolbarAction`, and pass `CobraPage(toolbar = toolbar, controller = controller)` to Swift:
 
 ```kotlin

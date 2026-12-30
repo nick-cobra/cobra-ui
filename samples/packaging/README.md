@@ -75,10 +75,10 @@ xcodebuild -project samples/packaging/ios/PackagingApp.xcodeproj -scheme Packagi
 ## Build against a public release
 
 The sample on `main` can use parts of the library that are not released yet. To build it against a release, check out
-the tag of that release. For the current release that is `v0.3.0`:
+the tag of that release. For the current release that is `v0.4.0`:
 
 ```sh
-git checkout v0.3.0
+git checkout v0.4.0
 ```
 
 Then follow `samples/packaging/README.md` at that tag. The sample there uses the library source of that release. To use
