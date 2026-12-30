@@ -8,24 +8,36 @@ import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontVariation
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.platform.Font
 import androidx.compose.ui.text.platform.SystemFont
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.sp
 import kotlinx.cinterop.ExperimentalForeignApi
+import kotlinx.cinterop.addressOf
 import kotlinx.cinterop.get
 import kotlinx.cinterop.reinterpret
+import kotlinx.cinterop.usePinned
+import org.jetbrains.skia.FontMgr
+import org.jetbrains.skia.FontStyle as SkFontStyle
+import org.jetbrains.skia.FontVariation as SkFontVariation
 import platform.CoreFoundation.CFDataGetBytePtr
 import platform.CoreFoundation.CFDataGetLength
 import platform.CoreFoundation.CFRelease
+import platform.CoreText.CTFontCopyAttribute
 import platform.CoreText.CTFontCopyFamilyName
 import platform.CoreText.CTFontCopyTable
 import platform.CoreText.CTFontCopyVariation
 import platform.CoreText.CTFontGetUnitsPerEm
 import platform.CoreText.CTFontRef
 import platform.CoreText.kCTFontTableTrak
+import platform.CoreText.kCTFontURLAttribute
 import platform.Foundation.CFBridgingRelease
 import platform.Foundation.CFBridgingRetain
+import platform.Foundation.NSData
 import platform.Foundation.NSNumber
+import platform.Foundation.NSURL
+import platform.Foundation.dataWithContentsOfURL
+import platform.posix.memcpy
 import platform.UIKit.UIAccessibilityIsBoldTextEnabled
 import platform.UIKit.UIContentSizeCategoryLarge
 import platform.UIKit.UIFont
@@ -51,6 +63,7 @@ import platform.UIKit.UITraitCollection
 import kotlin.math.abs
 
 private const val AXIS_OPSZ = 0x6F70737A // 'opsz'
+private const val AXIS_WGHT = 0x77676874 // 'wght'
 private const val MIN_SF_OPSZ = 17f
 private const val MAX_SF_OPSZ = 96f
 private const val TYPOGRAPHY_CACHE_LIMIT = 32
@@ -180,15 +193,16 @@ private fun isAppleSystemFont(font: UIFont): Boolean = withCTFont(font) { ctFont
 }
 
 @OptIn(ExperimentalForeignApi::class)
-private fun resolveOpticalSize(font: UIFont): Float {
-    val ctOpsz = withCTFont(font) { ctFont ->
-        val raw = CTFontCopyVariation(ctFont) ?: return@withCTFont null
-        val map = CFBridgingRelease(raw) as? Map<*, *> ?: return@withCTFont null
-        map.entries.firstOrNull { (k, _) -> (k as? NSNumber)?.intValue == AXIS_OPSZ }
-            ?.let { (_, v) -> (v as? NSNumber)?.doubleValue?.toFloat() }
-    }
-    return (ctOpsz ?: font.pointSize.toFloat()).coerceIn(MIN_SF_OPSZ, MAX_SF_OPSZ)
+private fun resolveVariationAxis(font: UIFont, axisTag: Int): Float? = withCTFont(font) { ctFont ->
+    val raw = CTFontCopyVariation(ctFont) ?: return@withCTFont null
+    val map = CFBridgingRelease(raw) as? Map<*, *> ?: return@withCTFont null
+    map.entries.firstOrNull { (k, _) -> (k as? NSNumber)?.intValue == axisTag }
+        ?.let { (_, v) -> (v as? NSNumber)?.doubleValue?.toFloat() }
 }
+
+private fun resolveOpticalSize(font: UIFont): Float =
+    (resolveVariationAxis(font, AXIS_OPSZ) ?: font.pointSize.toFloat())
+        .coerceIn(MIN_SF_OPSZ, MAX_SF_OPSZ)
 
 /**
  * Parses the AAT `trak` table's normal track (`0.0`) at [font]'s point size.
@@ -269,29 +283,77 @@ private val AllWeights = listOf(
     FontWeight.W900,
 )
 
+// CoreText prior to iOS 27 ignores `opsz` when cloning `.AppleSystemUIFont`; probe once at runtime
+// and fall back to loading the system SF Pro font files via `kCTFontURLAttribute` when needed.
+private val systemFontSupportsOpsz: Boolean by lazy {
+    val base = FontMgr.default.legacyMakeTypeface(".AppleSystemUIFont", SkFontStyle.NORMAL)
+        ?: return@lazy false
+    val cloned = base.makeClone(arrayOf(SkFontVariation("opsz", 34f)))
+    cloned.variations?.any { it.tag == "opsz" && abs(it.value - 34f) < 0.5f } == true
+}
+
+@OptIn(ExperimentalForeignApi::class)
+private fun readFontBytes(font: UIFont): ByteArray? = withCTFont(font) { ctFont ->
+    val rawUrl = CTFontCopyAttribute(ctFont, kCTFontURLAttribute) ?: return@withCTFont null
+    val url = CFBridgingRelease(rawUrl) as? NSURL ?: return@withCTFont null
+    val data = NSData.dataWithContentsOfURL(url) ?: return@withCTFont null
+    val len = data.length.toInt()
+    if (len <= 0) return@withCTFont null
+    val src = data.bytes ?: return@withCTFont null
+    ByteArray(len).also { out ->
+        out.usePinned { pinned -> memcpy(pinned.addressOf(0), src, data.length) }
+    }
+}
+
+private val sfProRegularBytes: ByteArray? by lazy {
+    readFontBytes(UIFont.systemFontOfSize(17.0))
+}
+
+private val sfProItalicBytes: ByteArray? by lazy {
+    readFontBytes(UIFont.italicSystemFontOfSize(17.0))
+}
+
+private val sfProSlotWeights: FloatArray by lazy {
+    FloatArray(AllWeights.size) { index ->
+        val sample = UIFont.systemFontOfSize(17.0, weight = UIKitWeights[index])
+        resolveVariationAxis(sample, AXIS_WGHT) ?: AllWeights[index].weight.toFloat()
+    }
+}
+
 @OptIn(ExperimentalTextApi::class)
 private fun sfProOpticalFamily(opsz: Float): FontFamily =
     opticalFamilyCache.getOrPut(opsz.toRawBits()) {
-        val variations = FontVariation.Settings(FontVariation.Setting("opsz", opsz))
+        val systemVariations = FontVariation.Settings(FontVariation.Setting("opsz", opsz))
+        if (systemFontSupportsOpsz) {
+            return@getOrPut FontFamily(
+                buildList(AllWeights.size * 2) {
+                    for (weight in AllWeights) {
+                        add(SystemFont(".AppleSystemUIFont", weight, FontStyle.Normal, systemVariations))
+                        add(SystemFont(".AppleSystemUIFont", weight, FontStyle.Italic, systemVariations))
+                    }
+                },
+            )
+        }
+        val regular = sfProRegularBytes
+        val italic = sfProItalicBytes
         FontFamily(
             buildList(AllWeights.size * 2) {
-                for (weight in AllWeights) {
-                    add(
-                        SystemFont(
-                            identity = ".AppleSystemUIFont",
-                            weight = weight,
-                            style = FontStyle.Normal,
-                            variationSettings = variations,
-                        ),
+                for ((index, weight) in AllWeights.withIndex()) {
+                    val wght = sfProSlotWeights[index]
+                    val loadedVars = FontVariation.Settings(
+                        FontVariation.Setting("wght", wght),
+                        FontVariation.Setting("opsz", opsz),
                     )
-                    add(
-                        SystemFont(
-                            identity = ".AppleSystemUIFont",
-                            weight = weight,
-                            style = FontStyle.Italic,
-                            variationSettings = variations,
-                        ),
-                    )
+                    if (regular != null) {
+                        add(Font("cobra-sf-ui-$opsz-${weight.weight}-n", regular, weight, FontStyle.Normal, loadedVars))
+                    } else {
+                        add(SystemFont(".AppleSystemUIFont", weight, FontStyle.Normal, systemVariations))
+                    }
+                    if (italic != null) {
+                        add(Font("cobra-sf-ui-$opsz-${weight.weight}-i", italic, weight, FontStyle.Italic, loadedVars))
+                    } else {
+                        add(SystemFont(".AppleSystemUIFont", weight, FontStyle.Italic, systemVariations))
+                    }
                 }
             },
         )
