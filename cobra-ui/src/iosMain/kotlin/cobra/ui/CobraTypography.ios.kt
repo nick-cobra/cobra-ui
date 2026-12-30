@@ -282,52 +282,66 @@ internal fun parseTrakDeltaPoints(bytes: ByteArray, pointSize: Double, unitsPerE
     if (i32(0) != 0x00010000 || u16(4) != 0 || u16(10) != 0) return null
     val horizOffset = u16(6).toLong()
     val vertOffset = u16(8).toLong()
-    if (horizOffset < 12L || !hasRange(horizOffset, 8L)) return null
-    if (vertOffset != 0L && (vertOffset < 12L || !hasRange(vertOffset, 8L))) return null
 
-    val nTracks = u16(horizOffset.toInt())
-    val nSizes = u16(horizOffset.toInt() + 2)
-    val sizeTableOffset = u32(horizOffset.toInt() + 4)
-    if (nTracks <= 0 || nSizes <= 0) return null
+    class ValidTrackData(
+        val nSizes: Int,
+        val sizes: DoubleArray,
+        val zeroTrackValOffset: Int,
+    )
 
-    val entriesEnd = horizOffset + 8L + nTracks.toLong() * 8L
-    if (entriesEnd > len) return null
+    fun validateTrackData(tableOffset: Long): ValidTrackData? {
+        if (tableOffset < 12L || !hasRange(tableOffset, 8L)) return null
+        val nTracks = u16(tableOffset.toInt())
+        val nSizes = u16(tableOffset.toInt() + 2)
+        val sizeTableOffset = u32(tableOffset.toInt() + 4)
+        if (nTracks <= 0 || nSizes <= 0) return null
 
-    val sizeTableBytes = nSizes.toLong() * 4L
-    val sizeTableEnd = sizeTableOffset + sizeTableBytes
-    if (sizeTableOffset < 12L || !hasRange(sizeTableOffset, sizeTableBytes)) return null
-    if (overlaps(sizeTableOffset, sizeTableEnd, horizOffset, entriesEnd)) return null
+        val entriesEnd = tableOffset + 8L + nTracks.toLong() * 8L
+        if (entriesEnd > len) return null
 
-    val sizes = DoubleArray(nSizes) { i -> fixed(sizeTableOffset.toInt() + i * 4) }
-    if (sizes.first() <= 0.0) return null
-    for (i in 0 until nSizes - 1) {
-        if (sizes[i + 1] <= sizes[i]) return null
-    }
+        val sizeTableBytes = nSizes.toLong() * 4L
+        val sizeTableEnd = sizeTableOffset + sizeTableBytes
+        if (sizeTableOffset < 12L || !hasRange(sizeTableOffset, sizeTableBytes)) return null
+        if (overlaps(sizeTableOffset, sizeTableEnd, tableOffset, entriesEnd)) return null
 
-    for (t in 0 until nTracks) {
-        val entryOff = (horizOffset + 8L + t.toLong() * 8L).toInt()
-        if (i32(entryOff) != 0) continue
-        val valOff = u16(entryOff + 6).toLong()
+        val sizes = DoubleArray(nSizes) { i -> fixed(sizeTableOffset.toInt() + i * 4) }
+        if (sizes.first() <= 0.0) return null
+        for (i in 0 until nSizes - 1) {
+            if (sizes[i + 1] <= sizes[i]) return null
+        }
+
         val valBytes = nSizes.toLong() * 2L
-        val valEnd = valOff + valBytes
-        if (valOff < 12L || !hasRange(valOff, valBytes)) return null
-        if (overlaps(valOff, valEnd, horizOffset, entriesEnd)) return null
-        if (overlaps(valOff, valEnd, sizeTableOffset, sizeTableEnd)) return null
-
-        val vals = DoubleArray(nSizes) { s -> i16(valOff.toInt() + s * 2).toDouble() }
-        val fUnits = when {
-            pointSize <= sizes.first() -> vals.first()
-            pointSize >= sizes.last() -> vals.last()
-            else -> {
-                var i = 0
-                while (i + 1 < nSizes && sizes[i + 1] < pointSize) i++
-                val frac = (pointSize - sizes[i]) / (sizes[i + 1] - sizes[i])
-                vals[i] + frac * (vals[i + 1] - vals[i])
+        var zeroTrackValOffset = -1
+        for (t in 0 until nTracks) {
+            val entryOff = (tableOffset + 8L + t.toLong() * 8L).toInt()
+            val valOff = u16(entryOff + 6).toLong()
+            val valEnd = valOff + valBytes
+            if (valOff < 12L || !hasRange(valOff, valBytes)) return null
+            if (overlaps(valOff, valEnd, tableOffset, entriesEnd)) return null
+            if (overlaps(valOff, valEnd, sizeTableOffset, sizeTableEnd)) return null
+            if (zeroTrackValOffset < 0 && i32(entryOff) == 0) {
+                zeroTrackValOffset = valOff.toInt()
             }
         }
-        return fUnits.toInt().toDouble() * pointSize / unitsPerEm
+        return ValidTrackData(nSizes, sizes, zeroTrackValOffset)
     }
-    return null
+
+    val horiz = validateTrackData(horizOffset) ?: return null
+    if (vertOffset != 0L && validateTrackData(vertOffset) == null) return null
+    if (horiz.zeroTrackValOffset < 0) return null
+
+    val vals = DoubleArray(horiz.nSizes) { s -> i16(horiz.zeroTrackValOffset + s * 2).toDouble() }
+    val fUnits = when {
+        pointSize <= horiz.sizes.first() -> vals.first()
+        pointSize >= horiz.sizes.last() -> vals.last()
+        else -> {
+            var i = 0
+            while (i + 1 < horiz.nSizes && horiz.sizes[i + 1] < pointSize) i++
+            val frac = (pointSize - horiz.sizes[i]) / (horiz.sizes[i + 1] - horiz.sizes[i])
+            vals[i] + frac * (vals[i + 1] - vals[i])
+        }
+    }
+    return fUnits.toInt().toDouble() * pointSize / unitsPerEm
 }
 
 private val AllWeights = listOf(

@@ -617,6 +617,40 @@ class CobraTypographyIosTest {
         )
         val exactDelta = assertNotNull(parseTrakDeltaPoints(nearZero, pointSize = 15.0, unitsPerEm = 2048.0))
         assertEquals(-40.0 * 15.0 / 2048.0, exactDelta, 1e-9, "must select exact track 0 instead of -1/65536")
+
+        // A valid track 0 followed by a later horizontal track with an out-of-bounds value offset must fail.
+        val badLaterTrack = buildTrakBytes(
+            tracks = listOf(
+                0 to shortArrayOf(-40, -40),
+                1 to shortArrayOf(10, 10),
+            ),
+        ).also { bytes ->
+            val secondEntryOff = 12 + 8 + 8
+            val badValOff = bytes.size + 4
+            bytes[secondEntryOff + 6] = ((badValOff ushr 8) and 0xFF).toByte()
+            bytes[secondEntryOff + 7] = (badValOff and 0xFF).toByte()
+        }
+        assertNull(
+            parseTrakDeltaPoints(badLaterTrack, pointSize = 15.0, unitsPerEm = 2048.0),
+            "later horizontal track with out-of-bounds value offset",
+        )
+
+        // A vertical TrackData header that fits in the table but whose declared entries extend past EOF must fail.
+        val truncatedVert = buildTrakBytes(vertOffset = 56).also { bytes ->
+            // At offset 56, an 8-byte header fits in 64 bytes, but nTracks=1 needs 8 more bytes (to offset 72).
+            bytes[56] = 0
+            bytes[57] = 1
+            bytes[58] = 0
+            bytes[59] = 1
+            bytes[60] = 0
+            bytes[61] = 0
+            bytes[62] = 0
+            bytes[63] = 56
+        }
+        assertNull(
+            parseTrakDeltaPoints(truncatedVert, pointSize = 15.0, unitsPerEm = 2048.0),
+            "vertical TrackData whose declared entries extend past EOF",
+        )
     }
 
     @Test
