@@ -29,6 +29,22 @@ final class PackagingTypographyTests: XCTestCase {
         }
     }
 
+    func testEveryStyleShowsAtXXXL() {
+        launch(textSize: "UICTContentSizeCategoryXXXL")
+        let top = Array(samples.prefix(3))
+        let bottom = Array(samples.suffix(3))
+        for (current, next) in [("System", "Light"), ("Light", "Dark")] {
+            changeAppearance(from: current, to: next)
+            for sample in top { reveal(sample) }
+            for sample in top { XCTAssertTrue(shows(sample), "the capture does not show all of \(sample)") }
+            keepScreen("typography at XXXL top in \(next)")
+            for sample in bottom { reveal(sample) }
+            for sample in bottom { XCTAssertTrue(shows(sample), "the capture does not show all of \(sample)") }
+            keepScreen("typography at XXXL bottom in \(next)")
+            returnToTop()
+        }
+    }
+
     func testEveryStyleWrapsAtTheLargestTextSize() {
         launch(textSize: "UICTContentSizeCategoryAccessibilityXXXL")
         for (current, next) in [("System", "Light"), ("Light", "Dark")] {

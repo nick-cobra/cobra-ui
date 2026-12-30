@@ -18,10 +18,23 @@ import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalWindowInfo
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.isSpecified
+import androidx.compose.ui.unit.sp
 
 private val AndroidMediumWindowWidth = 600.dp
+
+private val DefaultAndroidCobraTypography: CobraTypography = CobraTypography(
+    largeTitle = systemTextStyle(34.sp, 40.57.sp, FontWeight.Normal),
+    title = systemTextStyle(22.sp, 26.25.sp, FontWeight.Normal),
+    headline = systemTextStyle(17.sp, 20.29.sp, FontWeight.SemiBold),
+    body = systemTextStyle(17.sp, 20.29.sp, FontWeight.Normal),
+    secondary = systemTextStyle(15.sp, 17.9.sp, FontWeight.Normal),
+    caption = systemTextStyle(13.sp, 15.51.sp, FontWeight.Normal),
+)
+
+internal actual fun defaultCobraTypography(fontScale: Float): CobraTypography = DefaultAndroidCobraTypography
 
 @Composable
 internal actual fun PlatformCobraThemeFromMaterial(
