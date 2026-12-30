@@ -14,6 +14,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.luminance
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
@@ -155,7 +156,7 @@ private val DefaultCobraColors = CobraColors(
 )
 
 /** Platform fallback typography when [CobraTheme] has not been installed higher in the tree. */
-internal expect fun defaultCobraTypography(): CobraTypography
+internal expect fun defaultCobraTypography(fontScale: Float = 1f): CobraTypography
 
 private val DefaultCobraAppearance = CobraAppearance(
     isDark = false,
@@ -175,7 +176,10 @@ public val LocalCobraColors: ProvidableCompositionLocal<CobraColors> =
     staticCompositionLocalOf { DefaultCobraColors }
 
 public val LocalCobraTypography: ProvidableCompositionLocal<CobraTypography> =
-    compositionLocalWithComputedDefaultOf { defaultCobraTypography() }
+    compositionLocalWithComputedDefaultOf {
+        val fontScale = runCatching { LocalDensity.currentValue.fontScale }.getOrDefault(1f)
+        defaultCobraTypography(fontScale)
+    }
 
 public val LocalCobraAppearance: ProvidableCompositionLocal<CobraAppearance> =
     staticCompositionLocalOf { DefaultCobraAppearance }

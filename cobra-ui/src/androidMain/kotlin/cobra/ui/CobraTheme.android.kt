@@ -34,7 +34,7 @@ private val DefaultAndroidCobraTypography: CobraTypography = CobraTypography(
     caption = systemTextStyle(13.sp, 15.51.sp, FontWeight.Normal),
 )
 
-internal actual fun defaultCobraTypography(): CobraTypography = DefaultAndroidCobraTypography
+internal actual fun defaultCobraTypography(fontScale: Float): CobraTypography = DefaultAndroidCobraTypography
 
 @Composable
 internal actual fun PlatformCobraThemeFromMaterial(

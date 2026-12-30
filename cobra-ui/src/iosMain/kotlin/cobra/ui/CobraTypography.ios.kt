@@ -141,9 +141,9 @@ private data class IosTypographyCacheKey(
 private val typographyCache = LruCache<IosTypographyCacheKey, CobraTypography>(TYPOGRAPHY_CACHE_LIMIT)
 private val opticalFamilyCache = LruCache<Int, FontFamily>(OPTICAL_FAMILY_CACHE_LIMIT)
 
-internal actual fun defaultCobraTypography(): CobraTypography = resolveIosTypography(
+internal actual fun defaultCobraTypography(fontScale: Float): CobraTypography = resolveIosTypography(
     traits = UITraitCollection.traitCollectionWithPreferredContentSizeCategory(UIContentSizeCategoryLarge!!),
-    fontScale = 1f,
+    fontScale = fontScale,
 )
 
 /**
@@ -155,17 +155,18 @@ internal fun resolveIosTypography(
     fontScale: Float,
     fonts: IosFontSource = UIKitFontSource,
 ): CobraTypography {
+    val safeFontScale = if (fontScale.isFinite() && fontScale > 0f) fontScale else 1f
     if (fonts === UIKitFontSource) {
         val key = IosTypographyCacheKey(
             contentSizeCategory = traits.preferredContentSizeCategory,
             legibilityWeight = traits.legibilityWeight,
             userInterfaceIdiom = traits.userInterfaceIdiom,
             isBoldTextEnabled = UIAccessibilityIsBoldTextEnabled(),
-            fontScaleBits = fontScale.toRawBits(),
+            fontScaleBits = safeFontScale.toRawBits(),
         )
-        return typographyCache.getOrPutIf(key) { buildIosTypography(traits, fontScale, fonts) }
+        return typographyCache.getOrPutIf(key) { buildIosTypography(traits, safeFontScale, fonts) }
     }
-    return buildIosTypography(traits, fontScale, fonts).first
+    return buildIosTypography(traits, safeFontScale, fonts).first
 }
 
 private fun buildIosTypography(

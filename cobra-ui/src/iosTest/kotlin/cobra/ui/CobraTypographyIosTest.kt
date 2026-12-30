@@ -447,37 +447,51 @@ class CobraTypographyIosTest {
 
     @Test
     fun outsideAThemeTheStylesMatchUIKitAtTheDefaultTextSize() {
-        val layouts = mutableMapOf<Role, TextLayoutResult>()
         val traits = UITraitCollection.traitCollectionWithPreferredContentSizeCategory(default)
-        composeWindow({
-            Column(Modifier.horizontalScroll(rememberScrollState())) {
-                for (role in Role.entries) {
-                    BasicText(
-                        PROSE,
-                        style = role.of(CobraTheme.typography),
-                        softWrap = false,
-                        maxLines = 1,
-                        onTextLayout = { layouts[role] = it },
-                    )
+        for (overrideFontScale in listOf(null, 1.7f)) {
+            val layouts = mutableMapOf<Role, TextLayoutResult>()
+            val label = if (overrideFontScale == null) "default fontScale" else "fontScale=$overrideFontScale"
+            composeWindow({
+                val content = @Composable {
+                    Column(Modifier.horizontalScroll(rememberScrollState())) {
+                        for (role in Role.entries) {
+                            BasicText(
+                                PROSE,
+                                style = role.of(CobraTheme.typography),
+                                softWrap = false,
+                                maxLines = 1,
+                                onTextLayout = { layouts[role] = it },
+                            )
+                        }
+                    }
                 }
-            }
-        }) {
-            setTextSize(default)
-            for (role in Role.entries) {
-                val font = UIFont.preferredFontForTextStyle(role.textStyle, compatibleWithTraitCollection = traits)
-                val layout = layouts.getValue(role)
-                val density = layout.layoutInput.density
-                val points = with(density) { layout.layoutInput.style.fontSize.toPx() } / density.density
-                val height = (layout.getLineBottom(0) - layout.getLineTop(0)) / density.density
-                val uiWidth = uikitLineWidthPoints(PROSE, font)
-                assertEquals(font.pointSize, points.toDouble(), 0.5, "$role size outside theme")
-                assertEquals(font.lineHeight, height.toDouble(), 0.5, "$role line height outside theme")
-                assertEquals(
-                    uikitDescriptorWeight(font),
-                    layout.layoutInput.style.fontWeight,
-                    "$role weight outside theme",
-                )
-                assertEquals(uiWidth, layout.lineWidthPoints(), 1.0, "$role width outside theme")
+                if (overrideFontScale == null) {
+                    content()
+                } else {
+                    CompositionLocalProvider(
+                        LocalDensity provides Density(LocalDensity.current.density, fontScale = overrideFontScale),
+                    ) {
+                        content()
+                    }
+                }
+            }) {
+                setTextSize(default)
+                for (role in Role.entries) {
+                    val font = UIFont.preferredFontForTextStyle(role.textStyle, compatibleWithTraitCollection = traits)
+                    val layout = layouts.getValue(role)
+                    val density = layout.layoutInput.density
+                    val points = with(density) { layout.layoutInput.style.fontSize.toPx() } / density.density
+                    val height = (layout.getLineBottom(0) - layout.getLineTop(0)) / density.density
+                    val uiWidth = uikitLineWidthPoints(PROSE, font)
+                    assertEquals(font.pointSize, points.toDouble(), 0.5, "$role size outside theme ($label)")
+                    assertEquals(font.lineHeight, height.toDouble(), 0.5, "$role line height outside theme ($label)")
+                    assertEquals(
+                        uikitDescriptorWeight(font),
+                        layout.layoutInput.style.fontWeight,
+                        "$role weight outside theme ($label)",
+                    )
+                    assertEquals(uiWidth, layout.lineWidthPoints(), 1.0, "$role width outside theme ($label)")
+                }
             }
         }
     }
