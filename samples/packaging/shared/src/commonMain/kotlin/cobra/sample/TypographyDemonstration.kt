@@ -23,11 +23,15 @@ internal fun TypographyDemonstration() {
             // Not "Typography": in this style that one long word breaks at the largest iOS text size.
             Text("Text styles", style = MaterialTheme.typography.titleMedium)
             Text("Large title for club news", style = typography.largeTitle)
+            Text("Title 1 for match day", style = typography.title1)
             Text("Title for the week ahead", style = typography.title)
+            Text("Title 3 for team news", style = typography.title3)
             Text("Headline for the next session", style = typography.headline)
             Text("Body text for the session notes", style = typography.body)
+            Text("Callout for the next match", style = typography.callout)
             Text("Secondary text for the details", style = typography.secondary)
             Text("Caption text for the time and place", style = typography.caption)
+            Text("Caption 2 for the pitch number", style = typography.caption2)
         }
     }
 }

@@ -43,11 +43,15 @@ import platform.UIKit.UIContentSizeCategoryLarge
 import platform.UIKit.UIFont
 import platform.UIKit.UIFontDescriptorTraitsAttribute
 import platform.UIKit.UIFontTextStyleBody
+import platform.UIKit.UIFontTextStyleCallout
+import platform.UIKit.UIFontTextStyleCaption2
 import platform.UIKit.UIFontTextStyleFootnote
 import platform.UIKit.UIFontTextStyleHeadline
 import platform.UIKit.UIFontTextStyleLargeTitle
 import platform.UIKit.UIFontTextStyleSubheadline
+import platform.UIKit.UIFontTextStyleTitle1
 import platform.UIKit.UIFontTextStyleTitle2
+import platform.UIKit.UIFontTextStyleTitle3
 import platform.UIKit.UIFontWeightBlack
 import platform.UIKit.UIFontWeightBold
 import platform.UIKit.UIFontWeightHeavy
@@ -77,11 +81,15 @@ private const val CAPS_NUMS = "JIRA-1428 Q4 SUMMARY"
 /** The role mapping, written out so that a wrong role in the library fails. */
 private enum class Role(val textStyle: String?, val of: (CobraTypography) -> TextStyle) {
     LargeTitle(UIFontTextStyleLargeTitle, { it.largeTitle }),
+    Title1(UIFontTextStyleTitle1, { it.title1 }),
     Title(UIFontTextStyleTitle2, { it.title }),
+    Title3(UIFontTextStyleTitle3, { it.title3 }),
     Headline(UIFontTextStyleHeadline, { it.headline }),
     Body(UIFontTextStyleBody, { it.body }),
+    Callout(UIFontTextStyleCallout, { it.callout }),
     Secondary(UIFontTextStyleSubheadline, { it.secondary }),
     Caption(UIFontTextStyleFootnote, { it.caption }),
+    Caption2(UIFontTextStyleCaption2, { it.caption2 }),
 }
 
 @OptIn(ExperimentalForeignApi::class)
@@ -132,7 +140,7 @@ private class DrawnText {
     @Composable
     fun Content() {
         remember { ++created }
-        Column(Modifier.width(200.dp).verticalScroll(rememberScrollState())) {
+        Column(Modifier.width(160.dp).verticalScroll(rememberScrollState())) {
             for (role in Role.entries) {
                 BasicText(
                     PROSE,
@@ -326,7 +334,7 @@ class CobraTypographyIosTest {
             val expectedTracking = assertNotNull(resolveTrakDeltaPoints(font), "$role trak")
             val style = role.of(typography)
             assertEquals(Color.Unspecified, style.color, "$role color")
-            if (role == Role.LargeTitle || role == Role.Title) {
+            if (role == Role.LargeTitle || role == Role.Title1 || role == Role.Title || role == Role.Title3) {
                 assertNotNull(style.fontFamily, "$role fontFamily")
             } else {
                 assertNull(style.fontFamily, "$role fontFamily")

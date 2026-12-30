@@ -32,6 +32,10 @@ private val DefaultAndroidCobraTypography: CobraTypography = CobraTypography(
     body = systemTextStyle(17.sp, 20.29.sp, FontWeight.Normal),
     secondary = systemTextStyle(15.sp, 17.9.sp, FontWeight.Normal),
     caption = systemTextStyle(13.sp, 15.51.sp, FontWeight.Normal),
+    title1 = systemTextStyle(28.sp, 33.41.sp, FontWeight.Normal),
+    title3 = systemTextStyle(20.sp, 23.87.sp, FontWeight.Normal),
+    callout = systemTextStyle(16.sp, 19.09.sp, FontWeight.Normal),
+    caption2 = systemTextStyle(11.sp, 13.13.sp, FontWeight.Normal),
 )
 
 internal actual fun defaultCobraTypography(fontScale: Float): CobraTypography = DefaultAndroidCobraTypography
@@ -84,6 +88,10 @@ internal actual fun rememberPlatformCobraThemeState(
             body = material.bodyLarge,
             secondary = material.bodyMedium,
             caption = material.bodySmall,
+            title1 = material.headlineMedium,
+            title3 = material.titleLarge,
+            callout = material.bodyLarge,
+            caption2 = material.labelSmall,
         )
         val highContrast = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
             runCatching {

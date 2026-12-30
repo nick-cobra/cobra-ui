@@ -286,17 +286,104 @@ class CobraThemeAndroidTest {
                         seen["app colours, $applied"] = CobraTheme.typography
                     }
                 }
+                CobraThemeFromMaterial {
+                    remember { ++created }
+                    seen["from material"] = CobraTheme.typography
+                }
             }
         }
         waitForIdle()
-        assertEquals(4, seen.size)
+        assertEquals(5, seen.size)
         for ((case, typography) in seen) assertEquals(mappedTypography(first), typography, case)
 
         appTypography = second
         waitForIdle()
 
         for ((case, typography) in seen) assertEquals(mappedTypography(second), typography, case)
-        assertEquals(4, created)
+        assertEquals(5, created)
+    }
+
+    @Test
+    fun outsideThemeTypographyHasTheExpectedDefaultValues() = runComposeUiTest {
+        var outside: CobraTypography? = null
+        setContent { outside = CobraTheme.typography }
+        waitForIdle()
+
+        val typography = outside!!
+        val expected = CobraTypography(
+            largeTitle = systemTextStyle(34.sp, 40.57.sp, FontWeight.Normal),
+            title = systemTextStyle(22.sp, 26.25.sp, FontWeight.Normal),
+            headline = systemTextStyle(17.sp, 20.29.sp, FontWeight.SemiBold),
+            body = systemTextStyle(17.sp, 20.29.sp, FontWeight.Normal),
+            secondary = systemTextStyle(15.sp, 17.9.sp, FontWeight.Normal),
+            caption = systemTextStyle(13.sp, 15.51.sp, FontWeight.Normal),
+            title1 = systemTextStyle(28.sp, 33.41.sp, FontWeight.Normal),
+            title3 = systemTextStyle(20.sp, 23.87.sp, FontWeight.Normal),
+            callout = systemTextStyle(16.sp, 19.09.sp, FontWeight.Normal),
+            caption2 = systemTextStyle(11.sp, 13.13.sp, FontWeight.Normal),
+        )
+        assertEquals(expected, typography)
+    }
+
+    @Test
+    fun compiled040SixArgConstructorAndCopyRemainBinaryCompatible() {
+        val styleClass = TextStyle::class.java
+        val sixArgCtor = CobraTypography::class.java.getConstructor(
+            styleClass, styleClass, styleClass, styleClass, styleClass, styleClass,
+        )
+        val sixArgCopy = CobraTypography::class.java.getMethod(
+            "copy",
+            styleClass, styleClass, styleClass, styleClass, styleClass, styleClass,
+        )
+        val sixArgCopyDefault = CobraTypography::class.java.getMethod(
+            "copy\$default",
+            CobraTypography::class.java,
+            styleClass, styleClass, styleClass, styleClass, styleClass, styleClass,
+            Int::class.javaPrimitiveType,
+            Any::class.java,
+        )
+
+        val largeTitle = TextStyle(fontSize = 34.sp)
+        val title = TextStyle(fontSize = 22.sp)
+        val headline = TextStyle(fontSize = 17.sp)
+        val body = TextStyle(fontSize = 16.sp)
+        val secondary = TextStyle(fontSize = 15.sp)
+        val caption = TextStyle(fontSize = 13.sp)
+        val legacyCreated = sixArgCtor.newInstance(largeTitle, title, headline, body, secondary, caption)
+        assertEquals(title, legacyCreated.title1)
+        assertEquals(title, legacyCreated.title3)
+        assertEquals(body, legacyCreated.callout)
+        assertEquals(caption, legacyCreated.caption2)
+
+        val distinctTitle1 = TextStyle(fontSize = 28.sp)
+        val distinctTitle3 = TextStyle(fontSize = 20.sp)
+        val distinctCallout = TextStyle(fontSize = 16.5.sp)
+        val distinctCaption2 = TextStyle(fontSize = 11.sp)
+        val full = legacyCreated.copy(
+            title1 = distinctTitle1,
+            title3 = distinctTitle3,
+            callout = distinctCallout,
+            caption2 = distinctCaption2,
+        )
+
+        val newBody = TextStyle(fontSize = 18.sp)
+        val copiedFull = sixArgCopy.invoke(full, largeTitle, title, headline, newBody, secondary, caption) as CobraTypography
+        assertEquals(newBody, copiedFull.body)
+        assertEquals(distinctTitle1, copiedFull.title1)
+        assertEquals(distinctTitle3, copiedFull.title3)
+        assertEquals(distinctCallout, copiedFull.callout)
+        assertEquals(distinctCaption2, copiedFull.caption2)
+
+        // Mask bits 0b110111 = keep all args except index 3 (body).
+        val copiedDefault = sixArgCopyDefault.invoke(
+            null, full, null, null, null, newBody, null, null, 0b110111, null,
+        ) as CobraTypography
+        assertEquals(largeTitle, copiedDefault.largeTitle)
+        assertEquals(newBody, copiedDefault.body)
+        assertEquals(distinctTitle1, copiedDefault.title1)
+        assertEquals(distinctTitle3, copiedDefault.title3)
+        assertEquals(distinctCallout, copiedDefault.callout)
+        assertEquals(distinctCaption2, copiedDefault.caption2)
     }
 
     @Test
@@ -315,7 +402,7 @@ class CobraThemeAndroidTest {
         }
         waitForIdle()
 
-        assertEquals(6, seen.size)
+        assertEquals(10, seen.size)
         assertEquals(expected.mapValues { it.value.drawnSize() }, seen.mapValues { it.value.drawnSize() })
         for (layout in seen.values) assertEquals(2f, layout.layoutInput.density.fontScale)
     }
@@ -550,7 +637,9 @@ class CobraThemeAndroidTest {
 
 @Composable
 private fun Samples(typography: CobraTypography, layouts: MutableMap<Int, TextLayoutResult>) {
-    val styles = typography.run { listOf(largeTitle, title, headline, body, secondary, caption) }
+    val styles = typography.run {
+        listOf(largeTitle, title1, title, title3, headline, body, callout, secondary, caption, caption2)
+    }
     styles.forEachIndexed { index, style ->
         Text("Sample", style = style, onTextLayout = { layouts[index] = it })
     }
@@ -567,6 +656,10 @@ private fun mappedTypography(typography: Typography) = CobraTypography(
     body = typography.bodyLarge,
     secondary = typography.bodyMedium,
     caption = typography.bodySmall,
+    title1 = typography.headlineMedium,
+    title3 = typography.titleLarge,
+    callout = typography.bodyLarge,
+    caption2 = typography.labelSmall,
 )
 
 /** Text styles in which no two roles are alike. */

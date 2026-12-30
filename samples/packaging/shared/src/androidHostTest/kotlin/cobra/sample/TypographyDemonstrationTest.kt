@@ -20,11 +20,15 @@ import kotlin.test.assertTrue
 
 private val Samples = listOf(
     "Large title for club news",
+    "Title 1 for match day",
     "Title for the week ahead",
+    "Title 3 for team news",
     "Headline for the next session",
     "Body text for the session notes",
+    "Callout for the next match",
     "Secondary text for the details",
     "Caption text for the time and place",
+    "Caption 2 for the pitch number",
 )
 
 @RunWith(RobolectricTestRunner::class)
@@ -34,7 +38,10 @@ class TypographyDemonstrationTest {
     @get:Rule val compose = createAndroidComposeRule<ComponentActivity>()
 
     @Test fun galleryShowsEveryStyle() {
-        assertEquals(listOf(32f, 22f, 16f, 16f, 14f, 12f), shownLayouts().map { it.layoutInput.style.fontSize.value })
+        assertEquals(
+            listOf(32f, 28f, 22f, 22f, 16f, 16f, 16f, 14f, 12f, 11f),
+            shownLayouts().map { it.layoutInput.style.fontSize.value },
+        )
     }
 
     @Test

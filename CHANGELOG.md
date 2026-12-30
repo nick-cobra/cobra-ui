@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+### New
+
+- Add four text styles to `CobraTypography`: `title1` (Title 1 / `headlineMedium`), `title3` (Title 3 / `titleLarge`), `callout` (Callout / `bodyLarge`) and `caption2` (Caption 2 / `labelSmall`). On iOS they resolve UIKit size, line height, weight, native CoreText `trak` tracking and SF Pro optical sizing (`opsz`) and follow Dynamic Type and Bold Text; on Android they read the surrounding `MaterialTheme.typography` unchanged. New constructor parameters default to `title`, `title`, `body` and `caption`, and Android retains synthetic 6-argument `CobraTypography` constructor and `copy` overloads for apps compiled against `0.4.0` (#218).
+
 ## 0.4.0
 
 ### New
