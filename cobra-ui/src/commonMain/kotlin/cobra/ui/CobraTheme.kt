@@ -14,6 +14,7 @@ import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.LineHeightStyle
 import androidx.compose.ui.unit.Dp
@@ -56,9 +57,11 @@ public data class CobraColors(
 /**
  * Platform text styles exposed to shared Compose UI.
  *
- * On iOS each style has the size, line height and weight of the matching UIKit text style, and follows
- * the text size and Bold Text settings. On Android they are styles of the [MaterialTheme] around the
- * [CobraTheme] call, unchanged. The sizes already follow the system setting, so do not scale them again.
+ * On iOS each style has the size, line height, weight, native tracking and SF Pro optical sizing of
+ * the matching UIKit text style, and follows the text size and Bold Text settings. Resolved iOS
+ * typography is cached per trait and font-scale key. On Android they are styles of the
+ * [MaterialTheme] around the [CobraTheme] call, unchanged. The sizes and tracking already follow the
+ * system setting, so do not scale them again.
  *
  * - [largeTitle]: Large Title on iOS, `headlineLarge` on Android.
  * - [title]: Title 2 on iOS, `titleLarge` on Android.
@@ -150,15 +153,8 @@ private val DefaultCobraColors = CobraColors(
     onDestructive = Color(0xFFFFFFFF),
 )
 
-/** The iOS sizes at the default text size. */
-private val DefaultCobraTypography = CobraTypography(
-    largeTitle = systemTextStyle(34.sp, 40.57.sp, FontWeight.Normal),
-    title = systemTextStyle(22.sp, 26.25.sp, FontWeight.Normal),
-    headline = systemTextStyle(17.sp, 20.29.sp, FontWeight.SemiBold),
-    body = systemTextStyle(17.sp, 20.29.sp, FontWeight.Normal),
-    secondary = systemTextStyle(15.sp, 17.9.sp, FontWeight.Normal),
-    caption = systemTextStyle(13.sp, 15.51.sp, FontWeight.Normal),
-)
+/** Platform fallback typography when [CobraTheme] has not been installed higher in the tree. */
+internal expect fun defaultCobraTypography(): CobraTypography
 
 private val DefaultCobraAppearance = CobraAppearance(
     isDark = false,
@@ -178,7 +174,7 @@ public val LocalCobraColors: ProvidableCompositionLocal<CobraColors> =
     staticCompositionLocalOf { DefaultCobraColors }
 
 public val LocalCobraTypography: ProvidableCompositionLocal<CobraTypography> =
-    staticCompositionLocalOf { DefaultCobraTypography }
+    staticCompositionLocalOf { defaultCobraTypography() }
 
 public val LocalCobraAppearance: ProvidableCompositionLocal<CobraAppearance> =
     staticCompositionLocalOf { DefaultCobraAppearance }
@@ -328,9 +324,17 @@ internal expect fun rememberPlatformCobraThemeState(
 ): CobraThemeState
 
 /** Compose cuts the line height of the first and last lines by default, so ask for all of it on every line. */
-internal fun systemTextStyle(size: TextUnit, lineHeight: TextUnit, weight: FontWeight): TextStyle = TextStyle(
+internal fun systemTextStyle(
+    size: TextUnit,
+    lineHeight: TextUnit,
+    weight: FontWeight,
+    fontFamily: FontFamily? = null,
+    letterSpacing: TextUnit = TextUnit.Unspecified,
+): TextStyle = TextStyle(
+    fontFamily = fontFamily,
     fontSize = size,
     fontWeight = weight,
+    letterSpacing = letterSpacing,
     lineHeight = lineHeight,
     lineHeightStyle = LineHeightStyle(LineHeightStyle.Alignment.Proportional, LineHeightStyle.Trim.None),
 )

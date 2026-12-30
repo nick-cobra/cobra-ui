@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Match UIKit's native tracking (CoreText AAT `trak` table) and SF Pro optical sizing (`opsz`) in `CobraTheme.typography` on iOS, with LRU caching and a platform-specific fallback outside `CobraTheme` so Android typography stays unchanged. Roles with `opsz <= 17 pt` keep `FontFamily.Default` and UIKit's native `.SF*` fallback cascade; display-sized roles (`opsz > 17 pt`) attach `.AppleSystemUIFont` with explicit `opsz`, where Skia uses standard Apple fallback typefaces such as `Geeza Pro` instead of `.SF Arabic` for Arabic (verified with Emoji, CJK, Arabic, Thai, and Hebrew) (#211).
 - Add a reference app, `samples/reference`: a small complete Kotlin Multiplatform app for Android and iOS with sign-in, a task list, an edit form with unsaved changes and a failed save, and sign-out. It shows which parts belong to the app and which to the library. No library code changes (#36).
 - Add `NativeSwitch`, an on/off switch that the platform draws: a `UISwitch` on iOS and a Material 3 switch on Android. The app owns the value. On iOS a switch that is on has the accent that the app passes to `CobraTheme`, or else Apple's green. Without a callback it is display only, for a row that is one control with its text (#99).
 - Add `NativeSegmentedControl`, a choice of one from two to five options that the platform draws: a `UISegmentedControl` on iOS and Material 3 segmented buttons on Android. The app owns the selection. On iOS the labels follow the text size as far as they fit, and a long press at a large text size shows the full label (#44).

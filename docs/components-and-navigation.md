@@ -238,13 +238,16 @@ CobraTheme {
 | `caption` | Footnote | `bodySmall` |
 
 - **Roles:** use `largeTitle` for a screen title and `headline` for a section title.
-- **iOS:** each style has the size, line height and weight that UIKit gives its text style, in the system font. They change while the app is open when the person changes the text size or turns Bold Text on.
+- **iOS:** each style resolves the UIKit size, line height, weight, CoreText `trak` tracking, and SF Pro optical size (`opsz`). They change while the app is open when the person changes the text size or turns Bold Text on. Resolved styles are cached per trait and font-scale key. Roles with `opsz <= 17 pt` keep `FontFamily.Default` (preserving UIKit's native `.SF*` fallback cascade); display-sized roles (`opsz > 17 pt`) attach `.AppleSystemUIFont` with explicit `opsz`. Note:
+  - For display-sized roles (`opsz > 17 pt`), Skia's fallback resolver selects standard Apple fallback typefaces (such as `Geeza Pro` instead of `.SF Arabic` for Arabic) rather than UIKit's `.SF*` system cascade. Verified scripts: Emoji, CJK, Arabic, Thai, and Hebrew.
+  - Calling `.copy(fontFamily = AppFont)` keeps SF Pro's `letterSpacing`; reset or supply your own `letterSpacing` when switching font families.
+  - Calling `.copy(fontSize = ...)` keeps the original role's `opsz` and `letterSpacing`.
 - **Android:** the styles are those of the `MaterialTheme` around the `CobraTheme` call, unchanged. To keep your app's own fonts, set them in your `MaterialTheme` and call `CobraTheme` inside it, as `AppTheme` does above. This works for both values of `applyMaterialTheme`.
 - **Do not add a font scale of your own.** The styles already follow the system text size on both platforms. If you multiply their sizes by `CobraTheme.appearance.fontScale`, or by a scale you read from the system, the text grows twice.
 - **Colour:** the iOS styles set none, so pass one from `CobraTheme.colors`, or put the text in a `Surface` that sets it. On Android, a colour in your own style is kept unless you pass another.
 - **Material components:** they keep the typography of the `MaterialTheme` around them. `CobraTheme` does not change it, on either platform.
 
-Outside a `CobraTheme`, the styles have the iOS sizes at the default text size.
+Outside a `CobraTheme`, the styles have the iOS sizes at the default text size (with native `trak` tracking and SF Pro optical sizing at the default text size on iOS, and unchanged untyped defaults on Android).
 
 ### Spacing
 
