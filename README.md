@@ -36,7 +36,7 @@ Write your screens once in Kotlin while sheets, pickers, alerts, menus, navigati
 | Package | Distribution | Namespace / Import | Purpose |
 | --- | --- | --- | --- |
 | `cobra-ui` | Kotlin Multiplatform | `cobra.ui` | Native sheets, step sheets, alerts, date/time pickers, menus, theming, buttons, segmented controls, typography, and action groups |
-| `cobra-navigation` | Kotlin Multiplatform | `cobra.navigation` | Shared navigation contracts, Android Navigation 3 host adapter, and (**From 0.4.0**) list-detail for Android |
+| `cobra-navigation` | Kotlin Multiplatform | `cobra.navigation` | Shared navigation contracts, Android Navigation 3 host adapter, and list-detail for Android |
 | `CobraNavigation` | Swift Package Manager | `import CobraNavigation` | SwiftUI tabs, UIKit navigation stacks, guarded Back, and split list-detail for iOS |
 
 ## Components & Navigation
@@ -47,16 +47,16 @@ Write your screens once in Kotlin while sheets, pickers, alerts, menus, navigati
 | [Confirmation alerts](docs/components-and-navigation.md#plain-confirmation-alerts) | Material 3 Compose alert | UIKit `UIAlertController` with text actions |
 | [Date & time pickers](docs/components-and-navigation.md#date-and-time-pickers) | Material calendar and time inputs | UIKit calendar and time wheels |
 | [Anchored & overflow menus](docs/components-and-navigation.md#anchored-and-overflow-menus) | Compose Material menu | UIKit `UIMenu` attached to a native anchor |
-| [Buttons](docs/components-and-navigation.md#buttons) | Material 3 button, also with an icon (**From 0.4.0**) | `UIButton` (Liquid Glass on iOS 26+, filled/tinted earlier), also with an SF Symbol (**From 0.4.0**) |
-| [Switches](docs/components-and-navigation.md#switches) (**From 0.4.0**) | Material 3 switch | `UISwitch`, green or in the app's accent |
-| [Segmented controls](docs/components-and-navigation.md#segmented-controls) (**From 0.4.0**) | Material 3 single-choice segmented buttons | `UISegmentedControl` with labels that follow the text size |
+| [Buttons](docs/components-and-navigation.md#buttons) | Material 3 button, also with an icon | `UIButton` (Liquid Glass on iOS 26+, filled/tinted earlier), also with an SF Symbol |
+| [Switches](docs/components-and-navigation.md#switches) | Material 3 switch | `UISwitch`, green or in the app's accent |
+| [Segmented controls](docs/components-and-navigation.md#segmented-controls) | Material 3 single-choice segmented buttons | `UISegmentedControl` with labels that follow the text size |
 | [Typography](docs/components-and-navigation.md#typography) | Text styles from the app's `MaterialTheme` | UIKit Dynamic Type styles following text size and Bold Text |
 | [Action groups](docs/components-and-navigation.md#action-groups) | Actions side by side, or stacked when space is tight | Shared adaptive layout |
 | [Navigation](docs/components-and-navigation.md#navigation-contract) | Adapter for the app's Navigation 3 stack | Swift package for SwiftUI tabs, UIKit stacks, toolbars, and guarded Back (plus a Kotlin Navigation 3 adapter for Compose-hosted screens) |
-| [Tabs with page stacks](docs/components-and-navigation.md#tabs-with-page-stacks-in-one-swift-file) (**From 0.4.0**) | Not included: use Navigation 3 | `CobraTabStacks`: native tabs, stacks, and guarded Back from one short Swift file |
-| [List and detail](docs/components-and-navigation.md#a-list-beside-its-detail) | (**From 0.4.0**) [`CobraListDetailHost`](docs/components-and-navigation.md#a-list-beside-its-detail-on-android) on tablets and open foldables | [`CobraListDetailHost`](docs/components-and-navigation.md#a-list-beside-its-detail-on-ios) on iPad and open iPhone Duo |
+| [Tabs with page stacks](docs/components-and-navigation.md#tabs-with-page-stacks-in-one-swift-file) | Not included: use Navigation 3 | `CobraTabStacks`: native tabs, stacks, and guarded Back from one short Swift file |
+| [List and detail](docs/components-and-navigation.md#a-list-beside-its-detail) | [`CobraListDetailHost`](docs/components-and-navigation.md#a-list-beside-its-detail-on-android) on tablets and open foldables | [`CobraListDetailHost`](docs/components-and-navigation.md#a-list-beside-its-detail-on-ios) on iPad and open iPhone Duo |
 
-This page describes `main`; features marked **From X.Y.Z** are not in the current release, 0.3.0.
+This page describes `main`; features marked **From X.Y.Z** are not in the current release, 0.4.0.
 
 ## Installation
 
@@ -66,33 +66,16 @@ Requires Android API 26+, iOS 16+, and Xcode 26+ (Swift 5 language mode). Built 
 
 The packages are on Maven Central, so `google()` and `mavenCentral()` are all you need. Add either or both dependencies to `commonMain.dependencies`:
 
-**Current release (`0.3.0`):**
-
-```kotlin
-implementation("io.github.nick-cobra:cobra-ui:0.3.0")
-implementation("io.github.nick-cobra:cobra-navigation:0.3.0")
-```
-
-**From 0.4.0**, once that version is published:
-
 ```kotlin
 implementation("io.github.nick-cobra:cobra-ui:0.4.0")
 implementation("io.github.nick-cobra:cobra-navigation:0.4.0")
 ```
 
-If you come from `0.2.2` or earlier, remove the `exclusiveContent` block for `io.github.nick-cobra` from `settings.gradle.kts`. With it, Gradle looks for Cobra UI only in the old repository and does not find `0.3.0`. The older versions stay available at the address in their [release manifests](https://github.com/nick-cobra/cobra-ui/releases).
+If you come from `0.2.2` or earlier, remove the `exclusiveContent` block for `io.github.nick-cobra` from `settings.gradle.kts`. With it, Gradle looks for Cobra UI only in the old repository and does not find `0.4.0`. The older versions stay available at the address in their [release manifests](https://github.com/nick-cobra/cobra-ui/releases).
 
 ### Swift (`CobraNavigation`)
 
 Add `https://github.com/nick-cobra/cobra-ui` in Xcode using the **Exact Version** rule (or via `Package.swift`), link the `CobraNavigation` product to your iOS target, and `import CobraNavigation`. Use the version that matches your Kotlin packages.
-
-**Current release (`0.3.0`):**
-
-```swift
-.package(url: "https://github.com/nick-cobra/cobra-ui", exact: "0.3.0")
-```
-
-**From 0.4.0**, once that version is published:
 
 ```swift
 .package(url: "https://github.com/nick-cobra/cobra-ui", exact: "0.4.0")
@@ -131,7 +114,7 @@ Pass `background = NativeSheetBackground.SystemMaterial` to `NativeSheet` or `Na
 
 ### A new app with native iOS navigation (`CobraTabStacks`)
 
-**From 0.4.0.** One Swift file gives an iOS app native tabs, a native page stack in each tab, and a Back that can ask first. After that you work in Kotlin.
+One Swift file gives an iOS app native tabs, a native page stack in each tab, and a Back that can ask first. After that you work in Kotlin.
 
 1. Create a Compose Multiplatform project with Android and iOS and shared UI, for example at [kmp.jetbrains.com](https://kmp.jetbrains.com).
 2. Add both Cobra UI packages to `commonMain.dependencies` in the shared module, as in [Installation](#installation), with version `0.4.0` or later. Set the Android minimum SDK to 26 or higher; a new project can have 24 (`android-minSdk` in `gradle/libs.versions.toml`).
