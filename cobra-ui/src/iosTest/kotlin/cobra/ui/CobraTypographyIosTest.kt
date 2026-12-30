@@ -22,6 +22,11 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import kotlinx.cinterop.ExperimentalForeignApi
 import kotlinx.cinterop.reinterpret
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.runBlocking
 import platform.CoreFoundation.CFRelease
 import platform.CoreText.CTLineCreateWithAttributedString
 import platform.CoreText.CTLineGetTypographicBounds
@@ -58,6 +63,7 @@ import platform.UIKit.UITraitCollection
 import kotlin.math.abs
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertNotNull
 import kotlin.test.assertNotSame
 import kotlin.test.assertNull
@@ -375,6 +381,7 @@ class CobraTypographyIosTest {
                 }
             }
         }) {
+            setTextSize(default)
             val uiBodyBold = uikitLineWidthPoints(PROSE, UIFont.systemFontOfSize(bodyPt, weight = UIFontWeightBold))
             val uiBodyItalic = uikitLineWidthPoints(PROSE, UIFont.italicSystemFontOfSize(bodyPt))
             assertEquals(uiBodyBold, layouts.getValue("body:bold").lineWidthPoints(), 1.0, "body bold copy width")
@@ -473,5 +480,199 @@ class CobraTypographyIosTest {
                 assertEquals(uiWidth, layout.lineWidthPoints(), 1.0, "$role width outside theme")
             }
         }
+    }
+
+    @Test
+    fun concurrentTypographyAndOpticalFamilyResolutionsReturnSameInstance() = runBlocking {
+        val traits = UITraitCollection.traitCollectionWithPreferredContentSizeCategory(default)
+        val typographyGate = CompletableDeferred<Unit>()
+        val typographyTasks = List(8) {
+            async(Dispatchers.Default) {
+                typographyGate.await()
+                resolveIosTypography(traits, fontScale = 1.37f)
+            }
+        }
+        typographyGate.complete(Unit)
+        val typographyResults = typographyTasks.awaitAll()
+        for (result in typographyResults) {
+            assertSame(typographyResults.first(), result, "concurrent typography lookups must return the same instance")
+        }
+
+        val familyGate = CompletableDeferred<Unit>()
+        val familyTasks = List(8) {
+            async(Dispatchers.Default) {
+                familyGate.await()
+                resolveSfProOpticalFamily(37.25f).first
+            }
+        }
+        familyGate.complete(Unit)
+        val familyResults = familyTasks.awaitAll()
+        for (result in familyResults) {
+            assertSame(familyResults.first(), result, "concurrent optical family lookups must return the same instance")
+        }
+    }
+
+    @Test
+    fun parseTrakDeltaPointsRejectsMalformedTablesAndSelectsExactTrackZero() {
+        fun buildTrakBytes(
+            version: Int = 0x00010000,
+            format: Int = 0,
+            horizOffset: Int = 12,
+            vertOffset: Int = 0,
+            reserved: Int = 0,
+            tracks: List<Pair<Int, ShortArray>> = listOf(0 to shortArrayOf(-40, 20)),
+            sizes: List<Double> = listOf(10.0, 20.0),
+            sizeTableOffsetOverride: Int? = null,
+            valOffsetOverride: Int? = null,
+        ): ByteArray {
+            val nTracks = tracks.size
+            val nSizes = sizes.size
+            val entriesEnd = 12 + 8 + nTracks * 8
+            val sizeTableOffset = sizeTableOffsetOverride ?: entriesEnd
+            val firstValOffset = valOffsetOverride ?: (entriesEnd + nSizes * 4)
+            val totalSize = maxOf(
+                entriesEnd,
+                sizeTableOffset + nSizes * 4,
+                firstValOffset + nTracks * nSizes * 2,
+                64,
+            )
+            val out = ByteArray(totalSize)
+            fun putU16(o: Int, v: Int) {
+                out[o] = ((v ushr 8) and 0xFF).toByte()
+                out[o + 1] = (v and 0xFF).toByte()
+            }
+            fun putI32(o: Int, v: Int) {
+                out[o] = ((v ushr 24) and 0xFF).toByte()
+                out[o + 1] = ((v ushr 16) and 0xFF).toByte()
+                out[o + 2] = ((v ushr 8) and 0xFF).toByte()
+                out[o + 3] = (v and 0xFF).toByte()
+            }
+            putI32(0, version)
+            putU16(4, format)
+            putU16(6, horizOffset)
+            putU16(8, vertOffset)
+            putU16(10, reserved)
+            if (horizOffset in 12..(totalSize - 8)) {
+                putU16(horizOffset, nTracks)
+                putU16(horizOffset + 2, nSizes)
+                putI32(horizOffset + 4, sizeTableOffset)
+                if (sizeTableOffsetOverride == null || sizeTableOffset >= entriesEnd) {
+                    for ((i, size) in sizes.withIndex()) {
+                        val off = sizeTableOffset + i * 4
+                        if (off in 0..(totalSize - 4)) {
+                            putI32(off, (size * 65536.0).toInt())
+                        }
+                    }
+                }
+                for ((t, entry) in tracks.withIndex()) {
+                    val (trackRaw, vals) = entry
+                    val entryOff = horizOffset + 8 + t * 8
+                    val valOff = valOffsetOverride ?: (firstValOffset + t * nSizes * 2)
+                    if (entryOff in 0..(totalSize - 8)) {
+                        putI32(entryOff, trackRaw)
+                        putU16(entryOff + 4, 0)
+                        putU16(entryOff + 6, valOff)
+                    }
+                    if (valOffsetOverride == null || valOff >= entriesEnd) {
+                        for ((s, v) in vals.withIndex()) {
+                            val vo = valOff + s * 2
+                            if (vo in 0..(totalSize - 2)) {
+                                putU16(vo, v.toInt())
+                            }
+                        }
+                    }
+                }
+            }
+            return out
+        }
+
+        val valid = buildTrakBytes()
+        val delta = assertNotNull(parseTrakDeltaPoints(valid, pointSize = 15.0, unitsPerEm = 2048.0))
+        // Linear interpolation between -40 and +20 at 15 pt gives -10 FUnits.
+        assertEquals(-10.0 * 15.0 / 2048.0, delta, 1e-9, "valid interpolated delta")
+
+        assertNull(parseTrakDeltaPoints(buildTrakBytes(version = 0x00020000), 15.0, 2048.0), "wrong version")
+        assertNull(parseTrakDeltaPoints(buildTrakBytes(format = 1), 15.0, 2048.0), "wrong format")
+        assertNull(parseTrakDeltaPoints(buildTrakBytes(reserved = 1), 15.0, 2048.0), "nonzero reserved")
+        assertNull(parseTrakDeltaPoints(buildTrakBytes(horizOffset = 0), 15.0, 2048.0), "zero horizOffset")
+        assertNull(parseTrakDeltaPoints(buildTrakBytes(horizOffset = 8), 15.0, 2048.0), "horizOffset inside header")
+        assertNull(parseTrakDeltaPoints(buildTrakBytes(vertOffset = 4), 15.0, 2048.0), "vertOffset inside header")
+        assertNull(parseTrakDeltaPoints(buildTrakBytes(sizeTableOffsetOverride = 0), 15.0, 2048.0), "zero sizeTableOffset")
+        assertNull(parseTrakDeltaPoints(buildTrakBytes(sizeTableOffsetOverride = 12), 15.0, 2048.0), "sizeTable overlaps TrackData")
+        assertNull(parseTrakDeltaPoints(buildTrakBytes(valOffsetOverride = 0), 15.0, 2048.0), "zero value offset")
+        assertNull(parseTrakDeltaPoints(buildTrakBytes(valOffsetOverride = 12), 15.0, 2048.0), "value offset overlaps TrackData")
+        assertNull(
+            parseTrakDeltaPoints(buildTrakBytes(valOffsetOverride = 12 + 8 + 8), 15.0, 2048.0),
+            "value offset overlaps sizeTable",
+        )
+        assertNull(parseTrakDeltaPoints(buildTrakBytes(sizes = listOf(12.0, 12.0)), 15.0, 2048.0), "duplicate sizes")
+        assertNull(parseTrakDeltaPoints(buildTrakBytes(sizes = listOf(17.0, 12.0)), 15.0, 2048.0), "decreasing sizes")
+
+        // Tiny nonzero negative track (-1/65536 = -0.00001526) before exact track 0 must be skipped.
+        val nearZero = buildTrakBytes(
+            tracks = listOf(
+                -1 to shortArrayOf(-500, -500),
+                0 to shortArrayOf(-40, -40),
+            ),
+        )
+        val exactDelta = assertNotNull(parseTrakDeltaPoints(nearZero, pointSize = 15.0, unitsPerEm = 2048.0))
+        assertEquals(-40.0 * 15.0 / 2048.0, exactDelta, 1e-9, "must select exact track 0 instead of -1/65536")
+    }
+
+    @Test
+    fun inMemorySfntFallbackMatchesUIKitWidthsForRegularBoldAndItalic() {
+        val regularBytes = assertNotNull(serializeCTFontToSfnt(UIFont.systemFontOfSize(17.0)), "regular SFNT")
+        val italicBytes = assertNotNull(serializeCTFontToSfnt(UIFont.italicSystemFontOfSize(17.0)), "italic SFNT")
+        assertTrue(regularBytes.isNotEmpty(), "regular SFNT bytes empty")
+        assertTrue(italicBytes.isNotEmpty(), "italic SFNT bytes empty")
+
+        val largeTitleFamily = buildLoadedSfProOpticalFamily(34f, regularBytes, italicBytes)
+        val titleFamily = buildLoadedSfProOpticalFamily(22f, regularBytes, italicBytes)
+        val cases = listOf(
+            Triple("largeTitle:regular", UIFont.systemFontOfSize(34.0), TextStyle(fontSize = 34.sp, fontWeight = FontWeight.Normal, fontStyle = FontStyle.Normal, fontFamily = largeTitleFamily)),
+            Triple("largeTitle:bold", UIFont.systemFontOfSize(34.0, weight = UIFontWeightBold), TextStyle(fontSize = 34.sp, fontWeight = FontWeight.Bold, fontStyle = FontStyle.Normal, fontFamily = largeTitleFamily)),
+            Triple("largeTitle:italic", UIFont.italicSystemFontOfSize(34.0), TextStyle(fontSize = 34.sp, fontWeight = FontWeight.Normal, fontStyle = FontStyle.Italic, fontFamily = largeTitleFamily)),
+            Triple("title:regular", UIFont.systemFontOfSize(22.0), TextStyle(fontSize = 22.sp, fontWeight = FontWeight.Normal, fontStyle = FontStyle.Normal, fontFamily = titleFamily)),
+            Triple("title:bold", UIFont.systemFontOfSize(22.0, weight = UIFontWeightBold), TextStyle(fontSize = 22.sp, fontWeight = FontWeight.Bold, fontStyle = FontStyle.Normal, fontFamily = titleFamily)),
+            Triple("title:italic", UIFont.italicSystemFontOfSize(22.0), TextStyle(fontSize = 22.sp, fontWeight = FontWeight.Normal, fontStyle = FontStyle.Italic, fontFamily = titleFamily)),
+        )
+
+        val layouts = mutableMapOf<String, TextLayoutResult>()
+        composeWindow({
+            Column(Modifier.horizontalScroll(rememberScrollState())) {
+                for ((key, uikitFont, baseStyle) in cases) {
+                    val tracking = assertNotNull(resolveTrakDeltaPoints(uikitFont), "$key trak")
+                    BasicText(
+                        PROSE,
+                        style = baseStyle.copy(letterSpacing = tracking.sp),
+                        softWrap = false,
+                        maxLines = 1,
+                        onTextLayout = { layouts[key] = it },
+                    )
+                }
+            }
+        }) {
+            setTextSize(default)
+            for ((key, uikitFont, _) in cases) {
+                val uiWidth = uikitLineWidthPoints(PROSE, uikitFont)
+                val composeWidth = layouts.getValue(key).lineWidthPoints()
+                assertEquals(uiWidth, composeWidth, 1.0, "$key SFNT width (ui=$uiWidth, compose=$composeWidth)")
+            }
+        }
+    }
+
+    @Test
+    fun opticalFamilyFailureIsNotCachedAndRecoversWhenBytesBecomeAvailable() {
+        val regularBytes = assertNotNull(serializeCTFontToSfnt(UIFont.systemFontOfSize(17.0)), "regular SFNT")
+        val italicBytes = assertNotNull(serializeCTFontToSfnt(UIFont.italicSystemFontOfSize(17.0)), "italic SFNT")
+
+        val missingRegular = buildOpticalFamily(34f, { null }, { italicBytes }, useSystemFont = false)
+        assertFalse(missingRegular.second, "missing regular bytes must not be marked cacheable")
+
+        val missingItalic = buildOpticalFamily(34f, { regularBytes }, { null }, useSystemFont = false)
+        assertFalse(missingItalic.second, "missing italic bytes must not be marked cacheable")
+
+        val recovered = buildOpticalFamily(34f, { regularBytes }, { italicBytes }, useSystemFont = false)
+        assertTrue(recovered.second, "complete regular and italic bytes must be cacheable")
     }
 }

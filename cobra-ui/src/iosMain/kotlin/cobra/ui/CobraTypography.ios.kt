@@ -16,14 +16,18 @@ import kotlinx.cinterop.ExperimentalForeignApi
 import kotlinx.cinterop.addressOf
 import kotlinx.cinterop.get
 import kotlinx.cinterop.reinterpret
+import kotlinx.cinterop.toLong
 import kotlinx.cinterop.usePinned
 import org.jetbrains.skia.FontMgr
 import org.jetbrains.skia.FontStyle as SkFontStyle
 import org.jetbrains.skia.FontVariation as SkFontVariation
+import platform.CoreFoundation.CFArrayGetCount
+import platform.CoreFoundation.CFArrayGetValueAtIndex
 import platform.CoreFoundation.CFDataGetBytePtr
 import platform.CoreFoundation.CFDataGetLength
 import platform.CoreFoundation.CFRelease
 import platform.CoreText.CTFontCopyAttribute
+import platform.CoreText.CTFontCopyAvailableTables
 import platform.CoreText.CTFontCopyFamilyName
 import platform.CoreText.CTFontCopyTable
 import platform.CoreText.CTFontCopyVariation
@@ -34,6 +38,7 @@ import platform.CoreText.kCTFontURLAttribute
 import platform.Foundation.CFBridgingRelease
 import platform.Foundation.CFBridgingRetain
 import platform.Foundation.NSData
+import platform.Foundation.NSLock
 import platform.Foundation.NSNumber
 import platform.Foundation.NSURL
 import platform.Foundation.dataWithContentsOfURL
@@ -64,6 +69,12 @@ import kotlin.math.abs
 
 private const val AXIS_OPSZ = 0x6F70737A // 'opsz'
 private const val AXIS_WGHT = 0x77676874 // 'wght'
+private const val SFNT_VERSION_TRUE_TYPE = 0x00010000u
+private const val SFNT_VERSION_CFF = 0x4F54544Fu // 'OTTO'
+private const val TABLE_TAG_CFF = 0x43464620u // 'CFF '
+private const val TABLE_TAG_CFF2 = 0x43464632u // 'CFF2'
+private const val TABLE_TAG_HEAD = 0x68656164u // 'head'
+private const val HEAD_CHECKSUM_ADJUSTMENT = 0xB1B0AFBAu
 private const val MIN_SF_OPSZ = 17f
 private const val MAX_SF_OPSZ = 96f
 private const val TYPOGRAPHY_CACHE_LIMIT = 32
@@ -82,21 +93,31 @@ internal val LocalIosFontSource: ProvidableCompositionLocal<IosFontSource> =
     staticCompositionLocalOf { UIKitFontSource }
 
 private class LruCache<K, V>(private val maxEntries: Int) {
+    private val lock = NSLock()
     private val map = LinkedHashMap<K, V>()
 
-    fun getOrPut(key: K, compute: () -> V): V {
-        val existing = map.remove(key)
-        if (existing != null) {
-            map[key] = existing
-            return existing
+    fun getOrPut(key: K, compute: () -> V): V = getOrPutIf(key) { compute() to true }
+
+    fun getOrPutIf(key: K, compute: () -> Pair<V, Boolean>): V {
+        lock.lock()
+        try {
+            val existing = map.remove(key)
+            if (existing != null) {
+                map[key] = existing
+                return existing
+            }
+            val (created, shouldCache) = compute()
+            if (shouldCache) {
+                map[key] = created
+                while (map.size > maxEntries) {
+                    val eldest = map.keys.first()
+                    map.remove(eldest)
+                }
+            }
+            return created
+        } finally {
+            lock.unlock()
         }
-        val created = compute()
-        map[key] = created
-        while (map.size > maxEntries) {
-            val eldest = map.keys.first()
-            map.remove(eldest)
-        }
-        return created
     }
 }
 
@@ -133,16 +154,17 @@ internal fun resolveIosTypography(
             isBoldTextEnabled = UIAccessibilityIsBoldTextEnabled(),
             fontScaleBits = fontScale.toRawBits(),
         )
-        return typographyCache.getOrPut(key) { buildIosTypography(traits, fontScale, fonts) }
+        return typographyCache.getOrPutIf(key) { buildIosTypography(traits, fontScale, fonts) }
     }
-    return buildIosTypography(traits, fontScale, fonts)
+    return buildIosTypography(traits, fontScale, fonts).first
 }
 
 private fun buildIosTypography(
     traits: UITraitCollection,
     fontScale: Float,
     fonts: IosFontSource,
-): CobraTypography {
+): Pair<CobraTypography, Boolean> {
+    var allOpticalFamiliesCacheable = true
     fun style(textStyle: String?): TextStyle {
         val font = fonts.font(textStyle, traits)
         val trackingPoints = resolveTrakDeltaPoints(font)
@@ -153,7 +175,13 @@ private fun buildIosTypography(
         }
         val fontFamily = if (isAppleSystemFont(font)) {
             val opsz = resolveOpticalSize(font)
-            if (opsz > MIN_SF_OPSZ) sfProOpticalFamily(opsz) else null
+            if (opsz > MIN_SF_OPSZ) {
+                val (family, cacheable) = resolveSfProOpticalFamily(opsz)
+                if (!cacheable) allOpticalFamiliesCacheable = false
+                family
+            } else {
+                null
+            }
         } else {
             null
         }
@@ -165,7 +193,7 @@ private fun buildIosTypography(
             letterSpacing = letterSpacing,
         )
     }
-    return CobraTypography(
+    val typography = CobraTypography(
         largeTitle = style(UIFontTextStyleLargeTitle),
         title = style(UIFontTextStyleTitle2),
         headline = style(UIFontTextStyleHeadline),
@@ -173,6 +201,7 @@ private fun buildIosTypography(
         secondary = style(UIFontTextStyleSubheadline),
         caption = style(UIFontTextStyleFootnote),
     )
+    return typography to allOpticalFamiliesCacheable
 }
 
 @OptIn(ExperimentalForeignApi::class)
@@ -218,57 +247,87 @@ internal fun resolveTrakDeltaPoints(font: UIFont): Double? = withCTFont(font) { 
         if (rawLen < 12L || rawLen > Int.MAX_VALUE.toLong()) return@withCTFont null
         val len = rawLen.toInt()
         val ptr = CFDataGetBytePtr(table) ?: return@withCTFont null
-        fun hasRange(offset: Int, byteCount: Long): Boolean =
-            offset >= 0 && byteCount >= 0L && offset <= len && byteCount <= (len - offset).toLong()
-        fun u16(o: Int): Int = ((ptr[o].toInt() and 0xFF) shl 8) or (ptr[o + 1].toInt() and 0xFF)
-        fun i16(o: Int): Int {
-            val v = u16(o)
-            return if (v >= 0x8000) v - 0x10000 else v
-        }
-        fun i32(o: Int): Int =
-            ((ptr[o].toInt() and 0xFF) shl 24) or
-                ((ptr[o + 1].toInt() and 0xFF) shl 16) or
-                ((ptr[o + 2].toInt() and 0xFF) shl 8) or
-                (ptr[o + 3].toInt() and 0xFF)
-        fun fixed(o: Int): Double = i32(o).toDouble() / 65536.0
-
-        val horizOffset = u16(6)
-        if (horizOffset == 0 || !hasRange(horizOffset, 8L)) return@withCTFont null
-        val nTracks = u16(horizOffset)
-        val nSizes = u16(horizOffset + 2)
-        val sizeTableOffset = i32(horizOffset + 4)
-        if (nSizes <= 0 || !hasRange(sizeTableOffset, nSizes.toLong() * 4L)) return@withCTFont null
-
-        val sizes = DoubleArray(nSizes) { i -> fixed(sizeTableOffset + i * 4) }
-        val pointSize = font.pointSize
+        val bytes = ByteArray(len)
+        bytes.usePinned { pinned -> memcpy(pinned.addressOf(0), ptr, rawLen.toULong()) }
         val upm = CTFontGetUnitsPerEm(ctFont).toDouble()
-        if (upm <= 0.0) return@withCTFont null
-
-        for (t in 0 until nTracks) {
-            val entryOffLong = horizOffset.toLong() + 8L + t.toLong() * 8L
-            if (entryOffLong > len.toLong() - 8L) break
-            val entryOff = entryOffLong.toInt()
-            if (abs(fixed(entryOff)) < 0.0001) {
-                val valOff = u16(entryOff + 6)
-                if (!hasRange(valOff, nSizes.toLong() * 2L)) return@withCTFont null
-                val vals = DoubleArray(nSizes) { s -> i16(valOff + s * 2).toDouble() }
-                val fUnits = when {
-                    pointSize <= sizes.first() -> vals.first()
-                    pointSize >= sizes.last() -> vals.last()
-                    else -> {
-                        var i = 0
-                        while (i + 1 < nSizes && sizes[i + 1] < pointSize) i++
-                        val frac = (pointSize - sizes[i]) / (sizes[i + 1] - sizes[i])
-                        vals[i] + frac * (vals[i + 1] - vals[i])
-                    }
-                }
-                return@withCTFont fUnits.toInt().toDouble() * pointSize / upm
-            }
-        }
-        null
+        parseTrakDeltaPoints(bytes, font.pointSize, upm)
     } finally {
         CFRelease(table)
     }
+}
+
+internal fun parseTrakDeltaPoints(bytes: ByteArray, pointSize: Double, unitsPerEm: Double): Double? {
+    val len = bytes.size.toLong()
+    if (len < 12L || !pointSize.isFinite() || pointSize <= 0.0 || !unitsPerEm.isFinite() || unitsPerEm <= 0.0) {
+        return null
+    }
+    fun hasRange(offset: Long, byteCount: Long): Boolean =
+        offset >= 0L && byteCount >= 0L && offset <= len && byteCount <= len - offset
+    fun overlaps(aStart: Long, aEnd: Long, bStart: Long, bEnd: Long): Boolean =
+        aStart < bEnd && bStart < aEnd
+    fun u16(o: Int): Int = ((bytes[o].toInt() and 0xFF) shl 8) or (bytes[o + 1].toInt() and 0xFF)
+    fun i16(o: Int): Int {
+        val v = u16(o)
+        return if (v >= 0x8000) v - 0x10000 else v
+    }
+    fun i32(o: Int): Int =
+        ((bytes[o].toInt() and 0xFF) shl 24) or
+            ((bytes[o + 1].toInt() and 0xFF) shl 16) or
+            ((bytes[o + 2].toInt() and 0xFF) shl 8) or
+            (bytes[o + 3].toInt() and 0xFF)
+    fun u32(o: Int): Long = i32(o).toLong() and 0xFFFFFFFFL
+    fun fixed(o: Int): Double = i32(o).toDouble() / 65536.0
+
+    // AAT trak header: version 1.0 (0x00010000), format 0, horizOffset, vertOffset, reserved 0.
+    if (i32(0) != 0x00010000 || u16(4) != 0 || u16(10) != 0) return null
+    val horizOffset = u16(6).toLong()
+    val vertOffset = u16(8).toLong()
+    if (horizOffset < 12L || !hasRange(horizOffset, 8L)) return null
+    if (vertOffset != 0L && (vertOffset < 12L || !hasRange(vertOffset, 8L))) return null
+
+    val nTracks = u16(horizOffset.toInt())
+    val nSizes = u16(horizOffset.toInt() + 2)
+    val sizeTableOffset = u32(horizOffset.toInt() + 4)
+    if (nTracks <= 0 || nSizes <= 0) return null
+
+    val entriesEnd = horizOffset + 8L + nTracks.toLong() * 8L
+    if (entriesEnd > len) return null
+
+    val sizeTableBytes = nSizes.toLong() * 4L
+    val sizeTableEnd = sizeTableOffset + sizeTableBytes
+    if (sizeTableOffset < 12L || !hasRange(sizeTableOffset, sizeTableBytes)) return null
+    if (overlaps(sizeTableOffset, sizeTableEnd, horizOffset, entriesEnd)) return null
+
+    val sizes = DoubleArray(nSizes) { i -> fixed(sizeTableOffset.toInt() + i * 4) }
+    if (sizes.first() <= 0.0) return null
+    for (i in 0 until nSizes - 1) {
+        if (sizes[i + 1] <= sizes[i]) return null
+    }
+
+    for (t in 0 until nTracks) {
+        val entryOff = (horizOffset + 8L + t.toLong() * 8L).toInt()
+        if (i32(entryOff) != 0) continue
+        val valOff = u16(entryOff + 6).toLong()
+        val valBytes = nSizes.toLong() * 2L
+        val valEnd = valOff + valBytes
+        if (valOff < 12L || !hasRange(valOff, valBytes)) return null
+        if (overlaps(valOff, valEnd, horizOffset, entriesEnd)) return null
+        if (overlaps(valOff, valEnd, sizeTableOffset, sizeTableEnd)) return null
+
+        val vals = DoubleArray(nSizes) { s -> i16(valOff.toInt() + s * 2).toDouble() }
+        val fUnits = when {
+            pointSize <= sizes.first() -> vals.first()
+            pointSize >= sizes.last() -> vals.last()
+            else -> {
+                var i = 0
+                while (i + 1 < nSizes && sizes[i + 1] < pointSize) i++
+                val frac = (pointSize - sizes[i]) / (sizes[i + 1] - sizes[i])
+                vals[i] + frac * (vals[i + 1] - vals[i])
+            }
+        }
+        return fUnits.toInt().toDouble() * pointSize / unitsPerEm
+    }
+    return null
 }
 
 private val AllWeights = listOf(
@@ -284,7 +343,8 @@ private val AllWeights = listOf(
 )
 
 // CoreText prior to iOS 27 ignores `opsz` when cloning `.AppleSystemUIFont`; probe once at runtime
-// and fall back to loading the system SF Pro font files via `kCTFontURLAttribute` when needed.
+// and fall back to loading the system SF Pro font bytes (URL read, then in-memory SFNT serialization)
+// when needed.
 private val systemFontSupportsOpsz: Boolean by lazy {
     val base = FontMgr.default.legacyMakeTypeface(".AppleSystemUIFont", SkFontStyle.NORMAL)
         ?: return@lazy false
@@ -293,24 +353,167 @@ private val systemFontSupportsOpsz: Boolean by lazy {
 }
 
 @OptIn(ExperimentalForeignApi::class)
-private fun readFontBytes(font: UIFont): ByteArray? = withCTFont(font) { ctFont ->
+private fun readFontBytesFromUrl(font: UIFont): ByteArray? = withCTFont(font) { ctFont ->
     val rawUrl = CTFontCopyAttribute(ctFont, kCTFontURLAttribute) ?: return@withCTFont null
     val url = CFBridgingRelease(rawUrl) as? NSURL ?: return@withCTFont null
     val data = NSData.dataWithContentsOfURL(url) ?: return@withCTFont null
-    val len = data.length.toInt()
-    if (len <= 0) return@withCTFont null
+    val rawLen = data.length
+    if (rawLen == 0uL || rawLen > Int.MAX_VALUE.toULong()) return@withCTFont null
+    val len = rawLen.toInt()
     val src = data.bytes ?: return@withCTFont null
     ByteArray(len).also { out ->
-        out.usePinned { pinned -> memcpy(pinned.addressOf(0), src, data.length) }
+        out.usePinned { pinned -> memcpy(pinned.addressOf(0), src, rawLen) }
     }
 }
 
-private val sfProRegularBytes: ByteArray? by lazy {
-    readFontBytes(UIFont.systemFontOfSize(17.0))
+private fun writeU16(out: ByteArray, offset: Int, value: Int) {
+    out[offset] = ((value ushr 8) and 0xFF).toByte()
+    out[offset + 1] = (value and 0xFF).toByte()
 }
 
-private val sfProItalicBytes: ByteArray? by lazy {
-    readFontBytes(UIFont.italicSystemFontOfSize(17.0))
+private fun writeU32(out: ByteArray, offset: Int, value: UInt) {
+    out[offset] = ((value shr 24) and 0xFFu).toByte()
+    out[offset + 1] = ((value shr 16) and 0xFFu).toByte()
+    out[offset + 2] = ((value shr 8) and 0xFFu).toByte()
+    out[offset + 3] = (value and 0xFFu).toByte()
+}
+
+private fun sfntChecksum(bytes: ByteArray, offset: Int = 0, length: Int = bytes.size - offset): UInt {
+    var sum = 0u
+    var i = 0
+    val end = length
+    while (i < end) {
+        val b0 = if (i < end) (bytes[offset + i].toUInt() and 0xFFu) else 0u
+        val b1 = if (i + 1 < end) (bytes[offset + i + 1].toUInt() and 0xFFu) else 0u
+        val b2 = if (i + 2 < end) (bytes[offset + i + 2].toUInt() and 0xFFu) else 0u
+        val b3 = if (i + 3 < end) (bytes[offset + i + 3].toUInt() and 0xFFu) else 0u
+        sum += (b0 shl 24) or (b1 shl 16) or (b2 shl 8) or b3
+        i += 4
+    }
+    return sum
+}
+
+@OptIn(ExperimentalForeignApi::class)
+internal fun serializeCTFontToSfnt(font: UIFont): ByteArray? = withCTFont(font) { ctFont ->
+    val rawTables = CTFontCopyAvailableTables(ctFont, 0u) ?: return@withCTFont null
+    val tables = try {
+        val count = CFArrayGetCount(rawTables)
+        if (count <= 0L || count > 0xFFFFL) return@withCTFont null
+        buildList(count.toInt()) {
+            for (i in 0L until count) {
+                val rawTag = CFArrayGetValueAtIndex(rawTables, i) ?: continue
+                val tag = rawTag.toLong().toUInt()
+                val cfData = CTFontCopyTable(ctFont, tag, 0u) ?: continue
+                try {
+                    val rawLen = CFDataGetLength(cfData)
+                    if (rawLen < 0L || rawLen > Int.MAX_VALUE.toLong()) return@withCTFont null
+                    val len = rawLen.toInt()
+                    val body = ByteArray(len)
+                    if (len > 0) {
+                        val ptr = CFDataGetBytePtr(cfData) ?: return@withCTFont null
+                        body.usePinned { pinned -> memcpy(pinned.addressOf(0), ptr, rawLen.toULong()) }
+                    }
+                    if (tag == TABLE_TAG_HEAD && body.size >= 12) {
+                        body[8] = 0
+                        body[9] = 0
+                        body[10] = 0
+                        body[11] = 0
+                    }
+                    add(tag to body)
+                } finally {
+                    CFRelease(cfData)
+                }
+            }
+        }.sortedBy { (tag, _) -> tag }
+    } finally {
+        CFRelease(rawTables)
+    }
+
+    if (tables.isEmpty() || tables.size > 0xFFFF) return@withCTFont null
+    val numTables = tables.size
+    val sfntVersion = if (tables.any { (tag, _) -> tag == TABLE_TAG_CFF || tag == TABLE_TAG_CFF2 }) {
+        SFNT_VERSION_CFF
+    } else {
+        SFNT_VERSION_TRUE_TYPE
+    }
+
+    val headerSize = 12L + numTables.toLong() * 16L
+    var totalSize = headerSize
+    for ((_, body) in tables) {
+        val padded = (body.size.toLong() + 3L) and 3L.inv()
+        totalSize += padded
+        if (totalSize > Int.MAX_VALUE.toLong()) return@withCTFont null
+    }
+
+    var maxPow2 = 1
+    var entrySelector = 0
+    while (maxPow2 * 2 <= numTables) {
+        maxPow2 *= 2
+        entrySelector++
+    }
+    val searchRange = maxPow2 * 16
+    val rangeShift = numTables * 16 - searchRange
+
+    val out = ByteArray(totalSize.toInt())
+    writeU32(out, 0, sfntVersion)
+    writeU16(out, 4, numTables)
+    writeU16(out, 6, searchRange)
+    writeU16(out, 8, entrySelector)
+    writeU16(out, 10, rangeShift)
+
+    var dataOffset = headerSize.toInt()
+    var headOffset = -1
+    var headLength = 0
+    for ((index, entry) in tables.withIndex()) {
+        val (tag, body) = entry
+        val dirOffset = 12 + index * 16
+        val checkSum = sfntChecksum(body)
+        writeU32(out, dirOffset, tag)
+        writeU32(out, dirOffset + 4, checkSum)
+        writeU32(out, dirOffset + 8, dataOffset.toUInt())
+        writeU32(out, dirOffset + 12, body.size.toUInt())
+        if (body.isNotEmpty()) {
+            body.copyInto(out, destinationOffset = dataOffset)
+        }
+        if (tag == TABLE_TAG_HEAD) {
+            headOffset = dataOffset
+            headLength = body.size
+        }
+        dataOffset += (body.size + 3) and 3.inv()
+    }
+
+    if (headOffset >= 0 && headLength >= 12) {
+        val adjustment = HEAD_CHECKSUM_ADJUSTMENT - sfntChecksum(out)
+        writeU32(out, headOffset + 8, adjustment)
+    }
+    out
+}
+
+private fun loadFontBytes(font: UIFont): ByteArray? =
+    readFontBytesFromUrl(font) ?: serializeCTFontToSfnt(font)
+
+private val fontBytesLock = NSLock()
+private var cachedSfProRegularBytes: ByteArray? = null
+private var cachedSfProItalicBytes: ByteArray? = null
+
+private fun loadSfProRegularBytes(): ByteArray? {
+    fontBytesLock.lock()
+    try {
+        cachedSfProRegularBytes?.let { return it }
+        return loadFontBytes(UIFont.systemFontOfSize(17.0))?.also { cachedSfProRegularBytes = it }
+    } finally {
+        fontBytesLock.unlock()
+    }
+}
+
+private fun loadSfProItalicBytes(): ByteArray? {
+    fontBytesLock.lock()
+    try {
+        cachedSfProItalicBytes?.let { return it }
+        return loadFontBytes(UIFont.italicSystemFontOfSize(17.0))?.also { cachedSfProItalicBytes = it }
+    } finally {
+        fontBytesLock.unlock()
+    }
 }
 
 private val sfProSlotWeights: FloatArray by lazy {
@@ -321,43 +524,78 @@ private val sfProSlotWeights: FloatArray by lazy {
 }
 
 @OptIn(ExperimentalTextApi::class)
-private fun sfProOpticalFamily(opsz: Float): FontFamily =
-    opticalFamilyCache.getOrPut(opsz.toRawBits()) {
-        val systemVariations = FontVariation.Settings(FontVariation.Setting("opsz", opsz))
-        if (systemFontSupportsOpsz) {
-            return@getOrPut FontFamily(
-                buildList(AllWeights.size * 2) {
-                    for (weight in AllWeights) {
-                        add(SystemFont(".AppleSystemUIFont", weight, FontStyle.Normal, systemVariations))
-                        add(SystemFont(".AppleSystemUIFont", weight, FontStyle.Italic, systemVariations))
-                    }
-                },
+internal fun buildLoadedSfProOpticalFamily(
+    opsz: Float,
+    regular: ByteArray,
+    italic: ByteArray,
+): FontFamily = FontFamily(
+    buildList(AllWeights.size * 2) {
+        for ((index, weight) in AllWeights.withIndex()) {
+            val loadedVars = FontVariation.Settings(
+                FontVariation.Setting("wght", sfProSlotWeights[index]),
+                FontVariation.Setting("opsz", opsz),
             )
+            add(Font("cobra-sf-ui-$opsz-${weight.weight}-n", regular, weight, FontStyle.Normal, loadedVars))
+            add(Font("cobra-sf-ui-$opsz-${weight.weight}-i", italic, weight, FontStyle.Italic, loadedVars))
         }
-        val regular = sfProRegularBytes
-        val italic = sfProItalicBytes
-        FontFamily(
+    },
+)
+
+@OptIn(ExperimentalTextApi::class)
+internal fun buildOpticalFamily(
+    opsz: Float,
+    loadRegular: () -> ByteArray?,
+    loadItalic: () -> ByteArray?,
+    useSystemFont: Boolean = systemFontSupportsOpsz,
+): Pair<FontFamily, Boolean> {
+    val systemVariations = FontVariation.Settings(FontVariation.Setting("opsz", opsz))
+    if (useSystemFont) {
+        return FontFamily(
             buildList(AllWeights.size * 2) {
-                for ((index, weight) in AllWeights.withIndex()) {
-                    val wght = sfProSlotWeights[index]
-                    val loadedVars = FontVariation.Settings(
-                        FontVariation.Setting("wght", wght),
-                        FontVariation.Setting("opsz", opsz),
-                    )
-                    if (regular != null) {
-                        add(Font("cobra-sf-ui-$opsz-${weight.weight}-n", regular, weight, FontStyle.Normal, loadedVars))
-                    } else {
-                        add(SystemFont(".AppleSystemUIFont", weight, FontStyle.Normal, systemVariations))
-                    }
-                    if (italic != null) {
-                        add(Font("cobra-sf-ui-$opsz-${weight.weight}-i", italic, weight, FontStyle.Italic, loadedVars))
-                    } else {
-                        add(SystemFont(".AppleSystemUIFont", weight, FontStyle.Italic, systemVariations))
-                    }
+                for (weight in AllWeights) {
+                    add(SystemFont(".AppleSystemUIFont", weight, FontStyle.Normal, systemVariations))
+                    add(SystemFont(".AppleSystemUIFont", weight, FontStyle.Italic, systemVariations))
                 }
             },
-        )
+        ) to true
     }
+    val regular = loadRegular()
+    val italic = loadItalic()
+    if (regular != null && italic != null) {
+        return buildLoadedSfProOpticalFamily(opsz, regular, italic) to true
+    }
+    val partial = FontFamily(
+        buildList(AllWeights.size * 2) {
+            for ((index, weight) in AllWeights.withIndex()) {
+                val loadedVars = FontVariation.Settings(
+                    FontVariation.Setting("wght", sfProSlotWeights[index]),
+                    FontVariation.Setting("opsz", opsz),
+                )
+                if (regular != null) {
+                    add(Font("cobra-sf-ui-$opsz-${weight.weight}-n", regular, weight, FontStyle.Normal, loadedVars))
+                } else {
+                    add(SystemFont(".AppleSystemUIFont", weight, FontStyle.Normal, systemVariations))
+                }
+                if (italic != null) {
+                    add(Font("cobra-sf-ui-$opsz-${weight.weight}-i", italic, weight, FontStyle.Italic, loadedVars))
+                } else {
+                    add(SystemFont(".AppleSystemUIFont", weight, FontStyle.Italic, systemVariations))
+                }
+            }
+        },
+    )
+    return partial to false
+}
+
+internal fun resolveSfProOpticalFamily(opsz: Float): Pair<FontFamily, Boolean> {
+    var cacheable = true
+    val family = opticalFamilyCache.getOrPutIf(opsz.toRawBits()) {
+        val result = buildOpticalFamily(opsz, ::loadSfProRegularBytes, ::loadSfProItalicBytes)
+        cacheable = result.second
+        result
+    }
+    return family to cacheable
+}
 
 /** UIKit's weights in the order of [FontWeight.W100] to [FontWeight.W900]. */
 private val UIKitWeights = listOf(
