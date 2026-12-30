@@ -200,9 +200,12 @@ private fun resolveOpticalSize(font: UIFont): Float {
 internal fun resolveTrakDeltaPoints(font: UIFont): Double? = withCTFont(font) { ctFont ->
     val table = CTFontCopyTable(ctFont, kCTFontTableTrak, 0u) ?: return@withCTFont null
     try {
-        val len = CFDataGetLength(table).toInt()
-        if (len < 12) return@withCTFont null
+        val rawLen = CFDataGetLength(table)
+        if (rawLen < 12L || rawLen > Int.MAX_VALUE.toLong()) return@withCTFont null
+        val len = rawLen.toInt()
         val ptr = CFDataGetBytePtr(table) ?: return@withCTFont null
+        fun hasRange(offset: Int, byteCount: Long): Boolean =
+            offset >= 0 && byteCount >= 0L && offset <= len && byteCount <= (len - offset).toLong()
         fun u16(o: Int): Int = ((ptr[o].toInt() and 0xFF) shl 8) or (ptr[o + 1].toInt() and 0xFF)
         fun i16(o: Int): Int {
             val v = u16(o)
@@ -216,11 +219,11 @@ internal fun resolveTrakDeltaPoints(font: UIFont): Double? = withCTFont(font) { 
         fun fixed(o: Int): Double = i32(o).toDouble() / 65536.0
 
         val horizOffset = u16(6)
-        if (horizOffset == 0 || horizOffset + 8 > len) return@withCTFont null
+        if (horizOffset == 0 || !hasRange(horizOffset, 8L)) return@withCTFont null
         val nTracks = u16(horizOffset)
         val nSizes = u16(horizOffset + 2)
         val sizeTableOffset = i32(horizOffset + 4)
-        if (nSizes <= 0 || sizeTableOffset < 0 || sizeTableOffset + nSizes * 4 > len) return@withCTFont null
+        if (nSizes <= 0 || !hasRange(sizeTableOffset, nSizes.toLong() * 4L)) return@withCTFont null
 
         val sizes = DoubleArray(nSizes) { i -> fixed(sizeTableOffset + i * 4) }
         val pointSize = font.pointSize
@@ -228,11 +231,12 @@ internal fun resolveTrakDeltaPoints(font: UIFont): Double? = withCTFont(font) { 
         if (upm <= 0.0) return@withCTFont null
 
         for (t in 0 until nTracks) {
-            val entryOff = horizOffset + 8 + t * 8
-            if (entryOff + 8 > len) break
+            val entryOffLong = horizOffset.toLong() + 8L + t.toLong() * 8L
+            if (entryOffLong > len.toLong() - 8L) break
+            val entryOff = entryOffLong.toInt()
             if (abs(fixed(entryOff)) < 0.0001) {
                 val valOff = u16(entryOff + 6)
-                if (valOff + nSizes * 2 > len) return@withCTFont null
+                if (!hasRange(valOff, nSizes.toLong() * 2L)) return@withCTFont null
                 val vals = DoubleArray(nSizes) { s -> i16(valOff + s * 2).toDouble() }
                 val fUnits = when {
                     pointSize <= sizes.first() -> vals.first()

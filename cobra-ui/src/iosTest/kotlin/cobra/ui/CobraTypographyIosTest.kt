@@ -28,6 +28,7 @@ import platform.CoreText.CTLineGetTypographicBounds
 import platform.Foundation.CFBridgingRetain
 import platform.Foundation.NSAttributedString
 import platform.Foundation.NSNotificationCenter
+import platform.Foundation.NSNumber
 import platform.Foundation.create
 import platform.UIKit.NSFontAttributeName
 import platform.UIKit.UIAccessibilityBoldTextStatusDidChangeNotification
@@ -35,14 +36,23 @@ import platform.UIKit.UIContentSizeCategoryAccessibilityExtraExtraExtraLarge
 import platform.UIKit.UIContentSizeCategoryExtraExtraExtraLarge
 import platform.UIKit.UIContentSizeCategoryLarge
 import platform.UIKit.UIFont
+import platform.UIKit.UIFontDescriptorTraitsAttribute
 import platform.UIKit.UIFontTextStyleBody
 import platform.UIKit.UIFontTextStyleFootnote
 import platform.UIKit.UIFontTextStyleHeadline
 import platform.UIKit.UIFontTextStyleLargeTitle
 import platform.UIKit.UIFontTextStyleSubheadline
 import platform.UIKit.UIFontTextStyleTitle2
+import platform.UIKit.UIFontWeightBlack
 import platform.UIKit.UIFontWeightBold
+import platform.UIKit.UIFontWeightHeavy
+import platform.UIKit.UIFontWeightLight
+import platform.UIKit.UIFontWeightMedium
 import platform.UIKit.UIFontWeightRegular
+import platform.UIKit.UIFontWeightSemibold
+import platform.UIKit.UIFontWeightThin
+import platform.UIKit.UIFontWeightTrait
+import platform.UIKit.UIFontWeightUltraLight
 import platform.UIKit.UILegibilityWeightBold
 import platform.UIKit.UITraitCollection
 import kotlin.math.abs
@@ -86,6 +96,24 @@ private fun uikitLineWidthPoints(text: String, font: UIFont): Double {
     } finally {
         CFRelease(attrRef)
     }
+}
+
+private val TestUIKitWeights = listOf(
+    UIFontWeightUltraLight,
+    UIFontWeightThin,
+    UIFontWeightLight,
+    UIFontWeightRegular,
+    UIFontWeightMedium,
+    UIFontWeightSemibold,
+    UIFontWeightBold,
+    UIFontWeightHeavy,
+    UIFontWeightBlack,
+)
+
+private fun uikitDescriptorWeight(font: UIFont): FontWeight {
+    val traits = font.fontDescriptor.objectForKey(UIFontDescriptorTraitsAttribute) as? Map<*, *>
+    val weight = (traits?.get(UIFontWeightTrait) as? NSNumber)?.doubleValue ?: UIFontWeightRegular
+    return FontWeight(100 * (1 + TestUIKitWeights.indices.minBy { abs(TestUIKitWeights[it] - weight) }))
 }
 
 private fun TextLayoutResult.lineWidthPoints(): Double =
@@ -437,7 +465,7 @@ class CobraTypographyIosTest {
                 assertEquals(font.pointSize, points.toDouble(), 0.5, "$role size outside theme")
                 assertEquals(font.lineHeight, height.toDouble(), 0.5, "$role line height outside theme")
                 assertEquals(
-                    if (role == Role.Headline) FontWeight.SemiBold else FontWeight.Normal,
+                    uikitDescriptorWeight(font),
                     layout.layoutInput.style.fontWeight,
                     "$role weight outside theme",
                 )
