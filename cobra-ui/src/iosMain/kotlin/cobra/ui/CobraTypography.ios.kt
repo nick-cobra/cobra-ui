@@ -289,6 +289,14 @@ internal fun parseTrakDeltaPoints(bytes: ByteArray, pointSize: Double, unitsPerE
         val zeroTrackValOffset: Int,
     )
 
+    val usedRegions = mutableListOf(0L to 12L)
+    fun claimRegion(start: Long, end: Long): Boolean {
+        if (start < 12L || end > len || end <= start) return false
+        if (usedRegions.any { (a, b) -> overlaps(start, end, a, b) }) return false
+        usedRegions.add(start to end)
+        return true
+    }
+
     fun validateTrackData(tableOffset: Long): ValidTrackData? {
         if (tableOffset < 12L || !hasRange(tableOffset, 8L)) return null
         val nTracks = u16(tableOffset.toInt())
@@ -297,12 +305,12 @@ internal fun parseTrakDeltaPoints(bytes: ByteArray, pointSize: Double, unitsPerE
         if (nTracks <= 0 || nSizes <= 0) return null
 
         val entriesEnd = tableOffset + 8L + nTracks.toLong() * 8L
-        if (entriesEnd > len) return null
+        if (!hasRange(tableOffset, entriesEnd - tableOffset)) return null
+        if (!claimRegion(tableOffset, entriesEnd)) return null
 
         val sizeTableBytes = nSizes.toLong() * 4L
-        val sizeTableEnd = sizeTableOffset + sizeTableBytes
-        if (sizeTableOffset < 12L || !hasRange(sizeTableOffset, sizeTableBytes)) return null
-        if (overlaps(sizeTableOffset, sizeTableEnd, tableOffset, entriesEnd)) return null
+        if (!hasRange(sizeTableOffset, sizeTableBytes)) return null
+        if (!claimRegion(sizeTableOffset, sizeTableOffset + sizeTableBytes)) return null
 
         val sizes = DoubleArray(nSizes) { i -> fixed(sizeTableOffset.toInt() + i * 4) }
         if (sizes.first() <= 0.0) return null
@@ -312,14 +320,16 @@ internal fun parseTrakDeltaPoints(bytes: ByteArray, pointSize: Double, unitsPerE
 
         val valBytes = nSizes.toLong() * 2L
         var zeroTrackValOffset = -1
+        var prevTrackRaw = 0
         for (t in 0 until nTracks) {
             val entryOff = (tableOffset + 8L + t.toLong() * 8L).toInt()
+            val trackRaw = i32(entryOff)
+            if (t > 0 && trackRaw <= prevTrackRaw) return null
+            prevTrackRaw = trackRaw
             val valOff = u16(entryOff + 6).toLong()
-            val valEnd = valOff + valBytes
-            if (valOff < 12L || !hasRange(valOff, valBytes)) return null
-            if (overlaps(valOff, valEnd, tableOffset, entriesEnd)) return null
-            if (overlaps(valOff, valEnd, sizeTableOffset, sizeTableEnd)) return null
-            if (zeroTrackValOffset < 0 && i32(entryOff) == 0) {
+            if (!hasRange(valOff, valBytes)) return null
+            if (!claimRegion(valOff, valOff + valBytes)) return null
+            if (zeroTrackValOffset < 0 && trackRaw == 0) {
                 zeroTrackValOffset = valOff.toInt()
             }
         }

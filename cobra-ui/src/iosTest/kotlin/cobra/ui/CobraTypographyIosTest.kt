@@ -651,6 +651,61 @@ class CobraTypographyIosTest {
             parseTrakDeltaPoints(truncatedVert, pointSize = 15.0, unitsPerEm = 2048.0),
             "vertical TrackData whose declared entries extend past EOF",
         )
+
+        // Out-of-order track records (0 followed by -65536) violate AAT ascending track order.
+        val outOfOrderTracks = buildTrakBytes(
+            tracks = listOf(
+                0 to shortArrayOf(-40, -40),
+                -65536 to shortArrayOf(10, 10),
+            ),
+        )
+        assertNull(
+            parseTrakDeltaPoints(outOfOrderTracks, pointSize = 15.0, unitsPerEm = 2048.0),
+            "out-of-order track records",
+        )
+
+        // A horizontal track value array overlapping the vertical TrackData header must be rejected.
+        val crossRegionOverlap = ByteArray(64).also { bytes ->
+            fun putU16(o: Int, v: Int) {
+                bytes[o] = ((v ushr 8) and 0xFF).toByte()
+                bytes[o + 1] = (v and 0xFF).toByte()
+            }
+            fun putI32(o: Int, v: Int) {
+                bytes[o] = ((v ushr 24) and 0xFF).toByte()
+                bytes[o + 1] = ((v ushr 16) and 0xFF).toByte()
+                bytes[o + 2] = ((v ushr 8) and 0xFF).toByte()
+                bytes[o + 3] = (v and 0xFF).toByte()
+            }
+            // Header: version 1.0, format 0, horizOffset=12, vertOffset=32, reserved=0.
+            putI32(0, 0x00010000)
+            putU16(4, 0)
+            putU16(6, 12)
+            putU16(8, 32)
+            putU16(10, 0)
+            // Horiz TrackData at [12, 28): nTracks=1, nSizes=1, sizeTableOffset=28 ([28, 32)).
+            putU16(12, 1)
+            putU16(14, 1)
+            putI32(16, 28)
+            // Horiz entry 0: track 0, valOff=32 (overlaps vert TrackData header!).
+            putI32(20, 0)
+            putU16(24, 0)
+            putU16(26, 32)
+            // Horiz size table [28, 32): 12.0 pt.
+            putI32(28, 12 * 65536)
+            // Vert TrackData at [32, 48): nTracks=1, nSizes=1, sizeTableOffset=48 ([48, 52)), valOff=52 ([52, 54)).
+            putU16(32, 1)
+            putU16(34, 1)
+            putI32(36, 48)
+            putI32(40, 0)
+            putU16(44, 0)
+            putU16(46, 52)
+            putI32(48, 12 * 65536)
+            putU16(52, 0)
+        }
+        assertNull(
+            parseTrakDeltaPoints(crossRegionOverlap, pointSize = 15.0, unitsPerEm = 2048.0),
+            "horizontal value array overlapping vertical TrackData header",
+        )
     }
 
     @Test
