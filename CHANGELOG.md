@@ -1,16 +1,35 @@
 # Changelog
 
-## Unreleased
+## 0.4.0
 
-- Match UIKit's native tracking (CoreText AAT `trak` table) and SF Pro optical sizing (`opsz`) in `CobraTheme.typography` on iOS, with thread-safe LRU caching and a platform-specific fallback outside `CobraTheme` so Android typography stays unchanged. Roles with `opsz <= 17 pt` keep `FontFamily.Default` and UIKit's native `.SF*` fallback cascade; display-sized roles (`opsz > 17 pt`) use `SystemFont(".AppleSystemUIFont")` with explicit `opsz` when CoreText honours `opsz` on system-font clones (iOS 27+), and load the system `SFUI.ttf` / `SFUIItalic.ttf` font bytes (via `kCTFontURLAttribute`, falling back to in-memory CoreText SFNT table serialisation without caching failed reads) with per-slot `wght` coordinates on earlier iOS versions such as iOS 26.5. Across both `opsz > 17 pt` paths, Skia uses standard Apple fallback typefaces such as `Geeza Pro` instead of `.SF Arabic` for Arabic (verified with Emoji, CJK, Arabic, Thai, and Hebrew) (#211).
-- Add a reference app, `samples/reference`: a small complete Kotlin Multiplatform app for Android and iOS with sign-in, a task list, an edit form with unsaved changes and a failed save, and sign-out. It shows which parts belong to the app and which to the library. No library code changes (#36).
+### New
+
+- Add `CobraThemeFromMaterial` so an app with its own Material 3 theme can derive `CobraTheme.colors` from the surrounding `MaterialTheme.colorScheme` in one call while leaving its colours, typography and shapes in place (#182).
+- Add `CobraTheme.spacing`, three platform-adaptive spacing tokens (`screenHorizontal`, `sectionVertical`, `listItemHorizontal`) that follow window size without recreating screen content (#183).
 - Add `NativeSwitch`, an on/off switch that the platform draws: a `UISwitch` on iOS and a Material 3 switch on Android. The app owns the value. On iOS a switch that is on has the accent that the app passes to `CobraTheme`, or else Apple's green. Without a callback it is display only, for a row that is one control with its text (#99).
 - Add `NativeSegmentedControl`, a choice of one from two to five options that the platform draws: a `UISegmentedControl` on iOS and Material 3 segmented buttons on Android. The app owns the selection. On iOS the labels follow the text size as far as they fit, and a long press at a large text size shows the full label (#44).
-- Add icons to menu items and buttons. `NativeMenuItem` and `NativeButton` take an `icon`, and the new `NativeIconButton` shows only an icon and requires a spoken label. A `NativeIcon` holds the name of an SF Symbol for iOS and an image for Android; the app chooses both. Code without an icon does not change (#97).
+- Add icons to menu items and buttons. `NativeMenuItem` and `NativeButton` take an `icon`, and the new `NativeIconButton` shows only an icon and requires a spoken label. A `NativeIcon` holds the name of an SF Symbol for iOS and an image for Android; the app chooses both. Code without an icon does not change, and Android retains synthetic binary-compatibility overloads for `NativeButton` and `NativeMenuItem` (#97).
 - Start an iOS app with native tabs, page stacks and a Back that can ask first from one short Swift file, with the new Swift `CobraTabStacks` and `CobraStackPage` and the Kotlin `CobraPage`. A new page then needs only Kotlin. The present navigation API does not change (#149).
+- Let a shared Kotlin `CobraPage` describe its iOS navigation bar title and trailing toolbar buttons with `CobraToolbar` and `CobraToolbarAction` (and Swift `CobraStackToolbar` / `CobraStackToolbarAction`) (#184).
 - Show a list beside its detail on an Android tablet and an open foldable with the new Kotlin `CobraListDetailHost` and `CobraListDetail`. When the app saves its stack, the open pages, their saved state and their scroll position stay across folds, rotations and new activities. `cobra-navigation` now depends on Material's `adaptive-navigation3` on Android (#159).
 - Add `NavigationOperation.ReplaceAboveRoot`, which replaces every page above the first one with a new page. A `when` over `NavigationOperation` without an `else` needs a branch for it (#159).
-- Cancel a push or replacement in `AndroidNav3NavigationHost` and `ComposeNav3NavigationHost` before changing the stack if the new key no longer resolves to its admitted entry when `onOutcome(Accepted)` returns. The operation ends as `Cancelled` instead of mutating the stack and failing on `resolve`, and its entry ID is not consumed (#174).
+
+### iOS
+
+- Match UIKit's native tracking (CoreText AAT `trak` table) and SF Pro optical sizing (`opsz`) in `CobraTheme.typography` on iOS, with thread-safe LRU caching and a platform-specific fallback outside `CobraTheme` so Android typography stays unchanged. Roles with `opsz <= 17 pt` keep `FontFamily.Default` and UIKit's native `.SF*` fallback cascade; display-sized roles (`opsz > 17 pt`) use `SystemFont(".AppleSystemUIFont")` with explicit `opsz` when CoreText honours `opsz` on system-font clones (iOS 27+), and load the system `SFUI.ttf` / `SFUIItalic.ttf` font bytes (via `kCTFontURLAttribute`, falling back to in-memory CoreText SFNT table serialisation without caching failed reads) with per-slot `wght` coordinates on earlier iOS versions such as iOS 26.5. Across both `opsz > 17 pt` paths, Skia uses standard Apple fallback typefaces such as `Geeza Pro` instead of `.SF Arabic` for Arabic (verified with Emoji, CJK, Arabic, Thai, and Hebrew) (#211).
+
+### Android and iOS
+
+- Cancel a push or replacement in `AndroidNav3NavigationHost` and `ComposeNav3NavigationHost` before changing the stack if the new key no longer resolves to its admitted entry when `onOutcome(Accepted)` returns. The operation ends as `Cancelled` instead of mutating the stack and failing on `resolve`, and its entry ID is not consumed. Also fix snapshot observer teardown reentrancy in `ComposeNav3NavigationHost` and the list-detail layout flag (#174).
+
+### Sample, documentation and tests
+
+- Add a reference app, `samples/reference`: a small complete Kotlin Multiplatform app for Android and iOS with sign-in, a task list, an edit form with unsaved changes and a failed save, and sign-out. It shows which parts belong to the app and which to the library. No library code changes (#36).
+- Name `0.3.0` as the current release in `README.md`, the component guide and the packaging sample README (#176).
+- Explain how sheet heights are decided on Android and iOS in the component guide (#180).
+- Document how an app adds native iOS search in the component guide (#102).
+- Record two iOS trials in `docs/trials`: comparing two ways to build an iOS text field (#45), and sheets that fit their content (#181).
+- Harden tests across the suite: waiting sheet test past retry window (#126), last retry across transition for returning sheets (#144), sheet accent chip and shortening checks (#138), sideways-scroll limit and page-change wait tests (#161), and rejecting non-text leftover badge values in `ShellTrialUITests` (#135).
 
 ## 0.3.0
 
