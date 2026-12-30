@@ -47,7 +47,7 @@ Write your screens once in Kotlin while sheets, pickers, alerts, menus, navigati
 | [Confirmation alerts](docs/components-and-navigation.md#plain-confirmation-alerts) | Material 3 Compose alert | UIKit `UIAlertController` with text actions |
 | [Date & time pickers](docs/components-and-navigation.md#date-and-time-pickers) | Material calendar and time inputs | UIKit calendar and time wheels |
 | [Anchored & overflow menus](docs/components-and-navigation.md#anchored-and-overflow-menus) | Compose Material menu | UIKit `UIMenu` attached to a native anchor |
-| [Buttons](docs/components-and-navigation.md#buttons) | Material 3 button, also with an icon | `UIButton` (Liquid Glass on iOS 26+, filled/tinted earlier), also with an SF Symbol |
+| [Buttons](docs/components-and-navigation.md#buttons) | Material 3 button, also with an icon (**From 0.4.0**) | `UIButton` (Liquid Glass on iOS 26+, filled/tinted earlier), also with an SF Symbol (**From 0.4.0**) |
 | [Switches](docs/components-and-navigation.md#switches) (**From 0.4.0**) | Material 3 switch | `UISwitch`, green or in the app's accent |
 | [Segmented controls](docs/components-and-navigation.md#segmented-controls) (**From 0.4.0**) | Material 3 single-choice segmented buttons | `UISegmentedControl` with labels that follow the text size |
 | [Typography](docs/components-and-navigation.md#typography) | Text styles from the app's `MaterialTheme` | UIKit Dynamic Type styles following text size and Bold Text |
@@ -66,9 +66,18 @@ Requires Android API 26+, iOS 16+, and Xcode 26+ (Swift 5 language mode). Built 
 
 The packages are on Maven Central, so `google()` and `mavenCentral()` are all you need. Add either or both dependencies to `commonMain.dependencies`:
 
+**Current release (`0.3.0`):**
+
 ```kotlin
 implementation("io.github.nick-cobra:cobra-ui:0.3.0")
 implementation("io.github.nick-cobra:cobra-navigation:0.3.0")
+```
+
+**From 0.4.0**, once that version is published:
+
+```kotlin
+implementation("io.github.nick-cobra:cobra-ui:0.4.0")
+implementation("io.github.nick-cobra:cobra-navigation:0.4.0")
 ```
 
 If you come from `0.2.2` or earlier, remove the `exclusiveContent` block for `io.github.nick-cobra` from `settings.gradle.kts`. With it, Gradle looks for Cobra UI only in the old repository and does not find `0.3.0`. The older versions stay available at the address in their [release manifests](https://github.com/nick-cobra/cobra-ui/releases).
@@ -77,8 +86,16 @@ If you come from `0.2.2` or earlier, remove the `exclusiveContent` block for `io
 
 Add `https://github.com/nick-cobra/cobra-ui` in Xcode using the **Exact Version** rule (or via `Package.swift`), link the `CobraNavigation` product to your iOS target, and `import CobraNavigation`. Use the version that matches your Kotlin packages.
 
+**Current release (`0.3.0`):**
+
 ```swift
 .package(url: "https://github.com/nick-cobra/cobra-ui", exact: "0.3.0")
+```
+
+**From 0.4.0**, once that version is published:
+
+```swift
+.package(url: "https://github.com/nick-cobra/cobra-ui", exact: "0.4.0")
 ```
 
 `CobraNavigation` accepts caller-supplied `UIViewController` instances and works both with Compose Multiplatform roots and in standalone Swift apps.
