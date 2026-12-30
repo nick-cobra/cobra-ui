@@ -50,7 +50,7 @@ Write your screens once in Kotlin while sheets, pickers, alerts, menus, navigati
 | [Buttons](docs/components-and-navigation.md#buttons) | Material 3 button, also with an icon | `UIButton` (Liquid Glass on iOS 26+, filled/tinted earlier), also with an SF Symbol |
 | [Switches](docs/components-and-navigation.md#switches) | Material 3 switch | `UISwitch`, green or in the app's accent |
 | [Segmented controls](docs/components-and-navigation.md#segmented-controls) | Material 3 single-choice segmented buttons | `UISegmentedControl` with labels that follow the text size |
-| [Typography](docs/components-and-navigation.md#typography) | Text styles from the app's `MaterialTheme` | UIKit Dynamic Type styles following text size and Bold Text |
+| [Typography](docs/components-and-navigation.md#typography) | Text styles from the app's `MaterialTheme` (plus `title1`, `title3`, `callout`, `caption2` **From 0.5.0**) | UIKit Dynamic Type styles following text size and Bold Text (plus `title1`, `title3`, `callout`, `caption2` **From 0.5.0**) |
 | [Action groups](docs/components-and-navigation.md#action-groups) | Actions side by side, or stacked when space is tight | Shared adaptive layout |
 | [Navigation](docs/components-and-navigation.md#navigation-contract) | Adapter for the app's Navigation 3 stack | Swift package for SwiftUI tabs, UIKit stacks, toolbars, and guarded Back (plus a Kotlin Navigation 3 adapter for Compose-hosted screens) |
 | [Tabs with page stacks](docs/components-and-navigation.md#tabs-with-page-stacks-in-one-swift-file) | Not included: use Navigation 3 | `CobraTabStacks`: native tabs, stacks, and guarded Back from one short Swift file |

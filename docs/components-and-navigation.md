@@ -219,7 +219,7 @@ An alert, picker, menu, button or segmented control called inside a sheet's cont
 
 ### Typography
 
-`CobraTheme.typography` has six text styles for shared screens:
+`CobraTheme.typography` has ten text styles for shared screens (`title1`, `title3`, `callout` and `caption2` are **From 0.5.0**):
 
 ```kotlin
 CobraTheme {
@@ -231,11 +231,15 @@ CobraTheme {
 | Style | iOS text style | Android Material style |
 | --- | --- | --- |
 | `largeTitle` | Large Title | `headlineLarge` |
+| `title1` **From 0.5.0** | Title 1 | `headlineMedium` |
 | `title` | Title 2 | `titleLarge` |
+| `title3` **From 0.5.0** | Title 3 | `titleLarge` |
 | `headline` | Headline | `titleMedium` |
 | `body` | Body | `bodyLarge` |
+| `callout` **From 0.5.0** | Callout | `bodyLarge` |
 | `secondary` | Subheadline | `bodyMedium` |
 | `caption` | Footnote | `bodySmall` |
+| `caption2` **From 0.5.0** | Caption 2 | `labelSmall` |
 
 - **Roles:** use `largeTitle` for a screen title and `headline` for a section title.
 - **iOS:** each style resolves the UIKit size, line height, weight, CoreText `trak` tracking, and SF Pro optical size (`opsz`). They change while the app is open when the person changes the text size or turns Bold Text on. Resolved styles are cached safely per trait and font-scale key. Roles with `opsz <= 17 pt` keep `FontFamily.Default` (preserving UIKit's native `.SF*` fallback cascade); display-sized roles (`opsz > 17 pt`) attach `.AppleSystemUIFont` with explicit `opsz` via `SystemFont` when CoreText honours `opsz` on system-font clones (iOS 27+), and otherwise load the system `SFUI.ttf` / `SFUIItalic.ttf` font bytes via `kCTFontURLAttribute` (falling back to in-memory CoreText SFNT table serialisation when URL reads fail, without caching failed reads) with Apple's per-slot `wght` coordinates (for earlier iOS versions such as iOS 26.5 where CoreText ignores `opsz` on `.AppleSystemUIFont` clones). Note:

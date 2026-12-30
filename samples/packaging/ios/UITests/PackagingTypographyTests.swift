@@ -4,9 +4,16 @@ import XCTest
 final class PackagingTypographyTests: XCTestCase {
     private let app = XCUIApplication(bundleIdentifier: "cobra.sample")
     private let samples = [
-        "Large title for club news", "Title for the week ahead",
-        "Headline for the next session", "Body text for the session notes",
-        "Secondary text for the details", "Caption text for the time and place",
+        "Large title for club news",
+        "Title 1 for match day",
+        "Title for the week ahead",
+        "Title 3 for team news",
+        "Headline for the next session",
+        "Body text for the session notes",
+        "Callout for the next match",
+        "Secondary text for the details",
+        "Caption text for the time and place",
+        "Caption 2 for the pitch number",
     ]
 
     override func setUp() {
@@ -31,16 +38,18 @@ final class PackagingTypographyTests: XCTestCase {
 
     func testEveryStyleShowsAtXXXL() {
         launch(textSize: "UICTContentSizeCategoryXXXL")
-        let top = Array(samples.prefix(3))
-        let bottom = Array(samples.suffix(3))
+        let batches = [
+            ("part 1", Array(samples[0..<3])),
+            ("part 2", Array(samples[3..<6])),
+            ("part 3", Array(samples[6..<10])),
+        ]
         for (current, next) in [("System", "Light"), ("Light", "Dark")] {
             changeAppearance(from: current, to: next)
-            for sample in top { reveal(sample) }
-            for sample in top { XCTAssertTrue(shows(sample), "the capture does not show all of \(sample)") }
-            keepScreen("typography at XXXL top in \(next)")
-            for sample in bottom { reveal(sample) }
-            for sample in bottom { XCTAssertTrue(shows(sample), "the capture does not show all of \(sample)") }
-            keepScreen("typography at XXXL bottom in \(next)")
+            for (label, batch) in batches {
+                for sample in batch { reveal(sample) }
+                for sample in batch { XCTAssertTrue(shows(sample), "the capture does not show all of \(sample)") }
+                keepScreen("typography at XXXL \(label) in \(next)")
+            }
             returnToTop()
         }
     }

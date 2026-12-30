@@ -48,11 +48,15 @@ import platform.UIKit.UIContentSizeCategoryLarge
 import platform.UIKit.UIFont
 import platform.UIKit.UIFontDescriptorTraitsAttribute
 import platform.UIKit.UIFontTextStyleBody
+import platform.UIKit.UIFontTextStyleCallout
+import platform.UIKit.UIFontTextStyleCaption2
 import platform.UIKit.UIFontTextStyleFootnote
 import platform.UIKit.UIFontTextStyleHeadline
 import platform.UIKit.UIFontTextStyleLargeTitle
 import platform.UIKit.UIFontTextStyleSubheadline
+import platform.UIKit.UIFontTextStyleTitle1
 import platform.UIKit.UIFontTextStyleTitle2
+import platform.UIKit.UIFontTextStyleTitle3
 import platform.UIKit.UIFontWeightBlack
 import platform.UIKit.UIFontWeightBold
 import platform.UIKit.UIFontWeightHeavy
@@ -210,6 +214,10 @@ private fun buildIosTypography(
         body = style(UIFontTextStyleBody),
         secondary = style(UIFontTextStyleSubheadline),
         caption = style(UIFontTextStyleFootnote),
+        title1 = style(UIFontTextStyleTitle1),
+        title3 = style(UIFontTextStyleTitle3),
+        callout = style(UIFontTextStyleCallout),
+        caption2 = style(UIFontTextStyleCaption2),
     )
     return typography to allOpticalFamiliesCacheable
 }

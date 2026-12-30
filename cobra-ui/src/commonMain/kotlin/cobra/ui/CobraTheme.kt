@@ -66,11 +66,15 @@ public data class CobraColors(
  * system setting, so do not scale them again.
  *
  * - [largeTitle]: Large Title on iOS, `headlineLarge` on Android.
+ * - [title1]: Title 1 on iOS, `headlineMedium` on Android.
  * - [title]: Title 2 on iOS, `titleLarge` on Android.
+ * - [title3]: Title 3 on iOS, `titleLarge` on Android.
  * - [headline]: Headline on iOS, `titleMedium` on Android.
  * - [body]: Body on iOS, `bodyLarge` on Android.
+ * - [callout]: Callout on iOS, `bodyLarge` on Android.
  * - [secondary]: Subheadline on iOS, `bodyMedium` on Android.
  * - [caption]: Footnote on iOS, `bodySmall` on Android.
+ * - [caption2]: Caption 2 on iOS, `labelSmall` on Android.
  */
 @Immutable
 public data class CobraTypography(
@@ -80,7 +84,53 @@ public data class CobraTypography(
     public val body: TextStyle,
     public val secondary: TextStyle,
     public val caption: TextStyle,
-)
+    public val title1: TextStyle = title,
+    public val title3: TextStyle = title,
+    public val callout: TextStyle = body,
+    public val caption2: TextStyle = caption,
+) {
+    @Deprecated("For apps compiled before CobraTypography had title1, title3, callout and caption2", level = DeprecationLevel.HIDDEN)
+    public constructor(
+        largeTitle: TextStyle,
+        title: TextStyle,
+        headline: TextStyle,
+        body: TextStyle,
+        secondary: TextStyle,
+        caption: TextStyle,
+    ) : this(
+        largeTitle = largeTitle,
+        title = title,
+        headline = headline,
+        body = body,
+        secondary = secondary,
+        caption = caption,
+        title1 = title,
+        title3 = title,
+        callout = body,
+        caption2 = caption,
+    )
+
+    @Deprecated("For apps compiled before CobraTypography had title1, title3, callout and caption2", level = DeprecationLevel.HIDDEN)
+    public fun copy(
+        largeTitle: TextStyle = this.largeTitle,
+        title: TextStyle = this.title,
+        headline: TextStyle = this.headline,
+        body: TextStyle = this.body,
+        secondary: TextStyle = this.secondary,
+        caption: TextStyle = this.caption,
+    ): CobraTypography = CobraTypography(
+        largeTitle = largeTitle,
+        title = title,
+        headline = headline,
+        body = body,
+        secondary = secondary,
+        caption = caption,
+        title1 = this.title1,
+        title3 = this.title3,
+        callout = this.callout,
+        caption2 = this.caption2,
+    )
+}
 
 /** Live platform appearance and accessibility traits observed in the current presentation root. */
 @Immutable
