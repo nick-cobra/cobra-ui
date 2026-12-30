@@ -455,6 +455,7 @@ class CobraTypographyIosTest {
                 }
             }
         }) {
+            setTextSize(default)
             for (role in Role.entries) {
                 val font = UIFont.preferredFontForTextStyle(role.textStyle, compatibleWithTraitCollection = traits)
                 val layout = layouts.getValue(role)
