@@ -524,6 +524,7 @@ class CobraTypographyIosTest {
             sizes: List<Double> = listOf(10.0, 20.0),
             sizeTableOffsetOverride: Int? = null,
             valOffsetOverride: Int? = null,
+            nameIndexOverride: Int? = null,
         ): ByteArray {
             val nTracks = tracks.size
             val nSizes = sizes.size
@@ -570,7 +571,7 @@ class CobraTypographyIosTest {
                     val valOff = valOffsetOverride ?: (firstValOffset + t * nSizes * 2)
                     if (entryOff in 0..(totalSize - 8)) {
                         putI32(entryOff, trackRaw)
-                        putU16(entryOff + 4, 0)
+                        putU16(entryOff + 4, nameIndexOverride ?: (256 + t))
                         putU16(entryOff + 6, valOff)
                     }
                     if (valOffsetOverride == null || valOff >= entriesEnd) {
@@ -688,7 +689,7 @@ class CobraTypographyIosTest {
             putI32(16, 28)
             // Horiz entry 0: track 0, valOff=32 (overlaps vert TrackData header!).
             putI32(20, 0)
-            putU16(24, 0)
+            putU16(24, 256)
             putU16(26, 32)
             // Horiz size table [28, 32): 12.0 pt.
             putI32(28, 12 * 65536)
@@ -697,7 +698,7 @@ class CobraTypographyIosTest {
             putU16(34, 1)
             putI32(36, 48)
             putI32(40, 0)
-            putU16(44, 0)
+            putU16(44, 257)
             putU16(46, 52)
             putI32(48, 12 * 65536)
             putU16(52, 0)
@@ -705,6 +706,50 @@ class CobraTypographyIosTest {
         assertNull(
             parseTrakDeltaPoints(crossRegionOverlap, pointSize = 15.0, unitsPerEm = 2048.0),
             "horizontal value array overlapping vertical TrackData header",
+        )
+
+        assertNull(parseTrakDeltaPoints(buildTrakBytes(nameIndexOverride = 255), 15.0, 2048.0), "horiz nameIndex <= 255")
+        assertNull(parseTrakDeltaPoints(buildTrakBytes(nameIndexOverride = 32768), 15.0, 2048.0), "horiz nameIndex >= 32768")
+
+        // Valid disjoint horizontal + vertical tables except vertical track nameIndex is 0 (outside 256..32767).
+        val badVertNameIndex = ByteArray(64).also { bytes ->
+            fun putU16(o: Int, v: Int) {
+                bytes[o] = ((v ushr 8) and 0xFF).toByte()
+                bytes[o + 1] = (v and 0xFF).toByte()
+            }
+            fun putI32(o: Int, v: Int) {
+                bytes[o] = ((v ushr 24) and 0xFF).toByte()
+                bytes[o + 1] = ((v ushr 16) and 0xFF).toByte()
+                bytes[o + 2] = ((v ushr 8) and 0xFF).toByte()
+                bytes[o + 3] = (v and 0xFF).toByte()
+            }
+            putI32(0, 0x00010000)
+            putU16(4, 0)
+            putU16(6, 12)
+            putU16(8, 34)
+            putU16(10, 0)
+            // Horiz TrackData [12, 28), sizeTable [28, 32), values [32, 34).
+            putU16(12, 1)
+            putU16(14, 1)
+            putI32(16, 28)
+            putI32(20, 0)
+            putU16(24, 256)
+            putU16(26, 32)
+            putI32(28, 12 * 65536)
+            putU16(32, 0)
+            // Vert TrackData [34, 50), sizeTable [50, 54), values [54, 56), invalid nameIndex=0.
+            putU16(34, 1)
+            putU16(36, 1)
+            putI32(38, 50)
+            putI32(42, 0)
+            putU16(46, 0)
+            putU16(48, 54)
+            putI32(50, 12 * 65536)
+            putU16(54, 0)
+        }
+        assertNull(
+            parseTrakDeltaPoints(badVertNameIndex, pointSize = 15.0, unitsPerEm = 2048.0),
+            "vert nameIndex outside 256..32767",
         )
     }
 

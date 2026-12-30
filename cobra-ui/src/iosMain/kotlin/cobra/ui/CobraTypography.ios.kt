@@ -335,6 +335,8 @@ internal fun parseTrakDeltaPoints(bytes: ByteArray, pointSize: Double, unitsPerE
             val trackRaw = i32(entryOff)
             if (t > 0 && trackRaw <= prevTrackRaw) return null
             prevTrackRaw = trackRaw
+            val nameIndex = u16(entryOff + 4)
+            if (nameIndex !in 256..32767) return null
             val valOff = u16(entryOff + 6).toLong()
             if (!hasRange(valOff, valBytes)) return null
             if (!claimRegion(valOff, valOff + valBytes)) return null
