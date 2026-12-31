@@ -9,10 +9,11 @@ name: CI
 # its pull request setting at "Collaborators only" (#241).
 # "(macos-latest)" in the names is historical. The ruleset requires these names.
 
+# A pull request's run tests the change merged with main, so there is no second run after the merge (#249).
+# The maintainer starts one by hand on main before a release: docs/releasing.md.
 on:
   pull_request:
-  push:
-    branches: [main]
+  workflow_dispatch:
 
 permissions:
   contents: read
