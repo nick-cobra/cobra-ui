@@ -68,9 +68,12 @@ final class GuardedBackScene {
         state.hasBridge = false
         // iOS 18 does not update a page that another one covers until its view is in the window again.
         guard let page = form?.view, page.window == nil else { return }
-        controller.view.insertSubview(page, at: 0)
+        // The page stays in the container that UIKit may keep it in.
+        var detached: UIView = page
+        while let parent = detached.superview { detached = parent }
+        controller.view.insertSubview(detached, at: 0)
         page.layoutIfNeeded()
-        page.removeFromSuperview()
+        detached.removeFromSuperview()
     }
 
     private func makePage(_ id: String) -> UIViewController {

@@ -257,6 +257,8 @@ final class GuardedBackUITests: XCTestCase {
     }
 
     private func listReturnsAbove(after change: String) {
+        typeNote()
+        capture("form before \(change)")
         app.buttons["Open details"].tap()
         assertShown(app.navigationBars["Details"])
         assertHoldingBackOpensNoListAbove("Details")
@@ -265,6 +267,11 @@ final class GuardedBackUITests: XCTestCase {
         for title in ["Form", "Tasks", "Lists"] { assertShown(row(title)) }
         XCTAssertTrue(app.navigationBars["Details"].exists, app.debugDescription)
         capture("list on Details after \(change)")
+        row("Form").tap()
+        assertShown(app.navigationBars["Form"])
+        XCTAssertTrue(app.buttons["Open details"].isHittable, app.debugDescription)
+        assertFormAndNote()
+        capture("form after \(change)")
     }
 
     private func assertBack(looksLike look: (label: String, frame: CGRect), _ when: String, line: UInt = #line) {
