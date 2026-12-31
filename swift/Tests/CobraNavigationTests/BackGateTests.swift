@@ -481,6 +481,9 @@ final class BackGateTests: XCTestCase {
 
     func testARegistryLetsGoOfAGateWithoutANavigationControllerAndPages() async throws {
         let registry = makeRegistry()
+        // This stack has its gate from the start, so nothing makes a new one later.
+        let next = makeCobraNavigationController(root: UIViewController())
+        XCTAssertNotNil(registry.gate(for: next))
         weak var gate: CobraSystemBackGate?
         try autoreleasepool {
             let navigation = makeCobraNavigationController(root: UIViewController())
@@ -488,10 +491,10 @@ final class BackGateTests: XCTestCase {
             _ = guardPages(2, of: navigation, with: gate!)
         }
         let deadline = Date().addingTimeInterval(5)
-        // UIKit lets go of the pages in a later turn of the run loop. Asking for the gate of a new stack drops the old one.
+        // UIKit lets go of the pages in a later turn of the run loop. Asking for the gate of the stack that is left drops the old one.
         while autoreleasepool(invoking: { gate != nil }), Date() < deadline {
             try await Task.sleep(nanoseconds: 20_000_000)
-            _ = registry.gate(for: makeCobraNavigationController(root: UIViewController()))
+            _ = registry.gate(for: next)
         }
         XCTAssertNil(gate)
         registry.retire()

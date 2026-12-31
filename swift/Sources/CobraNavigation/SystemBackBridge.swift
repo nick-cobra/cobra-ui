@@ -235,8 +235,8 @@ public final class CobraSystemBackGateRegistry {
 
     public func gate(for navigationController: UINavigationController) -> CobraSystemBackGate? {
         guard !retired else { return nil }
-        if let existing = gates.first(where: { $0.isGate(of: navigationController) }) { return existing }
         gates.removeAll { !$0.isNeeded }
+        if let existing = gates.first(where: { $0.isGate(of: navigationController) }) { return existing }
         let gate = CobraSystemBackGate(
             navigationController: navigationController,
             onReleaseDeferredResponse: onRelease,
