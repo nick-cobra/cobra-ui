@@ -80,7 +80,6 @@ public actual fun NativeDatePickerSheet(
     val usesAccessibilityTextLayout = rememberNativePickerAccessibilityLayout()
     val sheetDetent = nativeDatePickerDetent(usesAccessibilityTextLayout)
     val hasClearAction = clearActionLabel != null && onClear != null
-    val minimum = currentNativePickerWindow()?.let { nativeDatePickerMinimum(it, hasClearAction) }
     val session = rememberNativeDateSession(initial, bounds, selectable, onPicked, onDismissRequest)
 
     NativePickerContainer(
@@ -93,7 +92,7 @@ public actual fun NativeDatePickerSheet(
         onCommit = session::commit,
         onDismissRequest = session::dismiss,
         detent = sheetDetent,
-        minimum = minimum,
+        minimum = NativeDatePickerMinimum(hasClearAction),
     ) {
         NativeDateControl(session, bounds, nativeDatePickerHeight(usesAccessibilityTextLayout))
     }

@@ -43,7 +43,11 @@ public class PickerGroundProbe(private val place: PickerGroundPlace, private val
     /** An app's own view, clear like the pickers. */
     public val ownView: UIView = UIView()
     private val labels = NativePickerLabels(confirm = "Apply", cancel = "Cancel", done = "Done")
-    private val date = LocalDate(2026, 8, 14)
+
+    /** The day of 2026 that a date picker opens with. */
+    public var month: Int = 8
+    public var day: Int = 14
+    private val date get() = LocalDate(2026, month, day)
     private val time = LocalTime(18, 30)
 
     public fun createPage(): UIViewController = createCobraUIContentController {

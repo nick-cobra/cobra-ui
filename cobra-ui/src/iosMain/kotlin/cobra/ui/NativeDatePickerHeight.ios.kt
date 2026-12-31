@@ -1,13 +1,8 @@
 package cobra.ui
 
-import androidx.compose.runtime.Composable
-import androidx.compose.ui.platform.LocalWindowInfo
-import androidx.compose.ui.uikit.LocalUIViewController
-import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.coerceAtMost
 import androidx.compose.ui.unit.dp
-import kotlinx.cinterop.ExperimentalForeignApi
-import kotlinx.cinterop.useContents
+import kotlin.math.min
 
 internal val DatePickerHeight = 330.dp
 
@@ -24,32 +19,23 @@ private val BottomMargin = 16.dp
 private val WidestCalendar = 375.dp
 
 /**
- * UIKit makes the weeks lower when there is little room, but the calendar still needs this share of its width for its
- * header and six weeks. Measured with iOS 27: 298 of 342 points, and 321 of 375.
+ * On an iPhone UIKit makes the weeks lower when there is little room, but the calendar still needs this share of its
+ * width for its header and six weeks. Measured with iOS 27: 298 of 342 points, and 321 of 375.
  */
 private const val LOWEST_CALENDAR_SHARE = 0.87f
 
-/** The part of a window that decides how much height the calendar needs. [width] is without the safe areas at the sides. */
-internal data class NativePickerWindow(val width: Dp, val safeBottom: Dp)
-
 /** Every week of a month is visible, also where half height is too low for that. */
-internal fun nativeDatePickerMinimum(window: NativePickerWindow, hasClearAction: Boolean): HalfHeightMinimum {
-    val above = if (hasClearAction) HeaderHeight + ClearActionHeight else HeaderHeight
-    val calendarWidth = (window.width - SideMargins).coerceAtMost(WidestCalendar)
-    return HalfHeightMinimum(
-        // A calendar that just fits may reach into the safe area.
-        enough = above + SecondTitleLine + calendarWidth * LOWEST_CALENDAR_SHARE - window.safeBottom,
-        height = above + DatePickerHeight + BottomMargin,
-    )
-}
-
-/** The window around the call, again after every change of its size. Null while there is none. */
-@OptIn(ExperimentalForeignApi::class)
-@Composable
-internal fun currentNativePickerWindow(): NativePickerWindow? {
-    // Only this tells Compose that a phone was turned or folded. The call itself can be in a smaller view.
-    LocalWindowInfo.current.containerSize
-    val window = LocalUIViewController.current.view.window ?: return null
-    val width = window.bounds.useContents { size.width }
-    return window.safeAreaInsets.useContents { NativePickerWindow((width - left - right).dp, bottom.dp) }
+internal data class NativeDatePickerMinimum(val hasClearAction: Boolean) : HalfHeightMinimum {
+    override fun heightIn(room: SheetRoom): Double {
+        val above = if (hasClearAction) HeaderHeight + ClearActionHeight else HeaderHeight
+        val whole = above + DatePickerHeight + BottomMargin
+        val calendarWidth = (room.width - SideMargins).coerceAtMost(WidestCalendar)
+        val enough = when {
+            // The weeks were not lower there, and a form sheet ends above the safe area of the window.
+            room.isPad -> whole
+            // A calendar that just fits may reach into the safe area.
+            else -> above + SecondTitleLine + calendarWidth * LOWEST_CALENDAR_SHARE - room.safeBottom
+        }
+        return if (room.half >= enough.value) room.half else min(whole.value.toDouble(), room.largest)
+    }
 }

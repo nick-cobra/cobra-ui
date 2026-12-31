@@ -547,7 +547,7 @@ internal class IosSheetPresenter(
             detents = listOf(
                 when (detent) {
                     NativeSheetDetent.Medium ->
-                        minimum?.let(::halfHeightDetent) ?: UISheetPresentationControllerDetent.mediumDetent()
+                        minimum?.let { halfHeightDetent(it) { host.viewIfLoaded?.window } } ?: UISheetPresentationControllerDetent.mediumDetent()
                     NativeSheetDetent.Large -> UISheetPresentationControllerDetent.largeDetent()
                 },
             )

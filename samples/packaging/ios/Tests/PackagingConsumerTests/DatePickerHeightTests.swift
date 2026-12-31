@@ -11,78 +11,110 @@ final class DatePickerHeightTests: XCTestCase {
 
     func testEveryWeekIsInTheSheetBelowAClearAction() async throws { try await assertWeeks(.dateclearsheet, above: ["Date", "Clear"]) }
 
-    /// On a phone the title takes two lines.
-    func testEveryWeekIsInTheSheetBelowALongTitle() async throws {
-        try await assertWeeks(.datelongtitlesheet, above: ["Last day to register for the season"])
+    func testEveryWeekIsInTheSheetBelowATitleOfTwoLines() async throws {
+        let title = "Last day to register for the season"
+        try await assertWeeks(.datelongtitlesheet, above: [title])
+        // An unfolded phone and an iPad have room for it in one line.
+        if page.view.bounds.width < 500 { XCTAssertGreaterThan(try frame(of: title, page.view.window).height, 50, "Two lines") }
     }
 
-    /// The window becomes low and high again, as when a phone is unfolded and folded.
+    /// In 2026 August has days in six weeks and December in five, with Sunday and with Monday as the first day.
     private func assertWeeks(_ place: PickerGroundPlace, above texts: [String]) async throws {
-        let window = try await mount(place)
-        let sheet = try XCTUnwrap(page.presentedViewController)
-        let picker = try XCTUnwrap(first(UIDatePicker.self, in: sheet.view))
-        let full = window.frame
-        try await settle(sheet.view)
-        let above = try spaceAbove(picker, below: texts, in: sheet, window)
-        var chosen: Date?
-        var highAtFirst: CGFloat?
-        for height in [full.height, 640, full.height] {
-            window.frame.size.height = height
-            let size = "\(place), window \(Int(full.width)) x \(Int(height))"
+        for (month, weeks) in [(8, 6), (12, 5)] {
+            let window = try await mount(place, month: month)
+            let sheet = try XCTUnwrap(page.presentedViewController)
+            let picker = try XCTUnwrap(first(UIDatePicker.self, in: sheet.view))
+            let full = window.frame.height
+            let name = "\(place), month \(month), window \(Int(window.frame.width))"
             try await settle(sheet.view)
-            if let chosen {
-                XCTAssertEqual(picker.date, chosen, "\(size): the chosen day is kept")
-                try assertLastWeek(picker, in: sheet, window, "\(size), the day chosen before")
-            }
-            // 31 August is alone in a sixth week, and December has five.
-            for month in [8, 12] {
-                let date = try XCTUnwrap(Calendar.current.date(from: DateComponents(year: 2026, month: month, day: 31, hour: 12)))
-                picker.setDate(date, animated: false)
-                picker.sendActions(for: .valueChanged)
-                chosen = date
+            let opened = sheet.view.convert(sheet.view.bounds, to: window)
+            print("\(name) x \(Int(full)): opens at \(opened)")
+            let places = try texts.map { sheet.view.convert(try frame(of: $0, window), from: window) }
+            let drawn = places.map { pixels(of: $0, in: sheet.view) }
+            for (text, pixels) in zip(texts, drawn) { XCTAssertGreaterThan(pixels.max()! - pixels.min()!, 80, "\(name): \(text) is drawn") }
+            try assertVisible(places, weeks, in: sheet, window, "\(name) x \(Int(full)), opened")
+
+            let chosen = try XCTUnwrap(Calendar.current.date(from: DateComponents(year: 2026, month: month, day: 31, hour: 12)))
+            picker.setDate(chosen, animated: false)
+            picker.sendActions(for: .valueChanged)
+            // Low and high again, as when a phone is unfolded and folded.
+            for height in [640, full] {
+                window.frame.size.height = height
                 try await settle(sheet.view)
-                try assertLastWeek(picker, in: sheet, window, "\(size), 31/\(month)")
+                try assertVisible(places, weeks, in: sheet, window, "\(name) x \(Int(height))")
+                // Compose does not tell the new place of a text when only the sheet moves, so look at what is drawn there.
+                for (index, place) in places.enumerated() {
+                    let difference = zip(pixels(of: place, in: sheet.view), drawn[index]).map { abs($0 - $1) }.max()!
+                    XCTAssertLessThan(difference, 40, "\(name) x \(Int(height)): \(texts[index]) is drawn as before")
+                }
+                XCTAssertEqual(picker.date, chosen, "\(name) x \(Int(height)): the chosen day is kept")
+                XCTAssertIdentical(page.presentedViewController, sheet, name)
             }
-            // In the sheet's own points: an iPhone draws a sheet of half height a little smaller.
-            XCTAssertEqual(picker.convert(picker.bounds, to: sheet.view).minY, above, accuracy: 1, "\(size): the texts keep their space")
-            XCTAssertIdentical(page.presentedViewController, sheet, size)
-            if height == full.height {
-                let shown = sheet.view.convert(sheet.view.bounds, to: window).height
-                XCTAssertEqual(shown, highAtFirst ?? shown, accuracy: 1, size)
-                highAtFirst = shown
-            }
+            XCTAssertEqual(sheet.view.convert(sheet.view.bounds, to: window).height, opened.height, accuracy: 1, name)
         }
     }
 
-    /// The space from the top of the sheet to the calendar, after a look at each text in it. They are one below the other.
-    ///
-    /// Compose does not tell the new place of a text when only the sheet moves, so this is for a window that has not changed.
-    private func spaceAbove(_ picker: UIDatePicker, below texts: [String], in sheet: UIViewController, _ window: UIWindow) throws -> CGFloat {
-        var end = sheet.view.convert(sheet.view.bounds, to: window).minY
-        for text in texts {
-            let element = try XCTUnwrap(elements(sheet.view).first { $0.accessibilityLabel == text }, "No \(text)")
-            let frame = window.convert(element.accessibilityFrame, from: window.screen.coordinateSpace)
-            XCTAssertGreaterThan(frame.height, 10, text)
-            XCTAssertGreaterThanOrEqual(frame.minY, end, text)
+    /// The texts, at `places` in the sheet, and then every week are one below the other in the part of it that the window shows.
+    private func assertVisible(_ places: [CGRect], _ weeks: Int, in sheet: UIViewController, _ window: UIWindow, _ name: String) throws {
+        let shown = sheet.view.convert(sheet.view.bounds, to: window).intersection(window.bounds)
+        let picker = try XCTUnwrap(first(UIDatePicker.self, in: sheet.view))
+        var end = shown.minY
+        for place in places {
+            let frame = sheet.view.convert(place, to: window)
+            XCTAssertGreaterThan(frame.height, 10, "\(name): a text")
+            XCTAssertGreaterThanOrEqual(frame.minY, end, "\(name): a text")
             end = frame.maxY
         }
-        XCTAssertGreaterThanOrEqual(picker.convert(picker.bounds, to: window).minY, end, "The calendar is below the texts")
-        return picker.convert(picker.bounds, to: sheet.view).minY
-    }
-
-    /// The 31st is in the part of the sheet that the window shows.
-    private func assertLastWeek(_ picker: UIDatePicker, in sheet: UIViewController, _ window: UIWindow, _ name: String) throws {
-        let shown = sheet.view.convert(sheet.view.bounds, to: window).intersection(window.bounds)
-        let days = lastDays(picker)
-        XCTAssertEqual(days.count, 1, "\(name): the 31st")
-        let last = picker.convert(try XCTUnwrap(days.first, "\(name): the last week is missing"), to: window)
-        print("\(name): sheet \(shown), the 31st \(last)")
+        let calendar = picker.convert(picker.bounds, to: window)
+        XCTAssertGreaterThanOrEqual(calendar.minY, end, "\(name): the calendar is below the texts")
+        let days = days(picker).mapValues { picker.convert($0, to: window) }
+        XCTAssertEqual(days.count, 31, "\(name): days")
+        let middles = days.values.map(\.midY).sorted()
+        XCTAssertEqual(zip(middles, middles.dropFirst()).filter { $1 - $0 > 10 }.count + 1, weeks, "\(name): weeks")
+        let last = try XCTUnwrap(days[31], "\(name): the last week is missing")
+        print("\(name): sheet \(shown), texts end at \(end), calendar from \(calendar.minY), last week ends at \(last.maxY)")
         XCTAssertLessThanOrEqual(last.maxY, shown.maxY, "\(name): the last week is in the sheet")
     }
 
-    /// The whole cell of every "31" in the month on show, so with its circle. The months before and after it are beside the calendar.
-    private func lastDays(_ picker: UIDatePicker) -> [CGRect] {
-        labels(picker).filter { $0.text == "31" }.compactMap(cell).map { $0.convert($0.bounds, to: picker) }.filter { picker.bounds.minX...picker.bounds.maxX ~= $0.midX }
+    /// Where the window shows a text of the sheet that has just opened.
+    private func frame(of text: String, _ window: UIWindow?) throws -> CGRect {
+        let window = try XCTUnwrap(window)
+        let sheet = try XCTUnwrap(page.presentedViewController?.view)
+        let element = try XCTUnwrap(elements(sheet).first { $0.accessibilityLabel == text }, "No \(text)")
+        return window.convert(element.accessibilityFrame, from: window.screen.coordinateSpace)
+    }
+
+    /// The brightness of a part of the sheet, one value for each point.
+    private func pixels(of place: CGRect, in sheet: UIView) -> [Int] {
+        let place = place.integral
+        let format = UIGraphicsImageRendererFormat()
+        format.scale = 1
+        format.preferredRange = .standard
+        let image = UIGraphicsImageRenderer(bounds: place, format: format).image { _ in
+            sheet.drawHierarchy(in: sheet.bounds, afterScreenUpdates: true)
+        }
+        let width = Int(place.width), height = Int(place.height)
+        var values = [UInt8](repeating: 0, count: width * height)
+        values.withUnsafeMutableBytes { bytes in
+            CGContext(
+                data: bytes.baseAddress, width: width, height: height, bitsPerComponent: 8, bytesPerRow: width,
+                space: CGColorSpaceCreateDeviceGray(), bitmapInfo: CGImageAlphaInfo.none.rawValue
+            )!.draw(image.cgImage!, in: CGRect(x: 0, y: 0, width: width, height: height))
+        }
+        return values.map(Int.init)
+    }
+
+    /// The whole cell of every day in the month on show, so with its circle. The months before and after it are
+    /// beside it, and on an iPad within the picker, which is wider than its calendar.
+    private func days(_ picker: UIDatePicker) -> [Int: CGRect] {
+        guard let calendar = first(UICollectionView.self, in: picker) else { return [:] }
+        var days: [Int: CGRect] = [:]
+        for label in labels(picker) {
+            guard let day = label.text.flatMap({ Int($0) }), let cell = cell(of: label) else { continue }
+            let middle = cell.convert(cell.bounds, to: calendar).midX
+            if calendar.bounds.minX...calendar.bounds.maxX ~= middle { days[day] = cell.convert(cell.bounds, to: picker) }
+        }
+        return days
     }
 
     private func cell(of view: UIView) -> UICollectionViewCell? { view as? UICollectionViewCell ?? view.superview.flatMap(cell) }
@@ -108,7 +140,7 @@ final class DatePickerHeightTests: XCTestCase {
         while still < 6 {
             guard ContinuousClock.now < deadline else { XCTFail("The sheet keeps moving"); throw CancellationError() }
             try await Task.sleep(for: .milliseconds(50))
-            let now = [view.superview?.layer.presentation()?.frame ?? view.frame] + lastDays(picker)
+            let now = [view.superview?.layer.presentation()?.frame ?? view.frame] + days(picker).sorted { $0.key < $1.key }.map(\.value)
             still = now == last ? still + 1 : 0
             last = now
         }
@@ -118,10 +150,13 @@ final class DatePickerHeightTests: XCTestCase {
         view as? View ?? view.subviews.lazy.compactMap { self.first(type, in: $0) }.first
     }
 
-    private func mount(_ place: PickerGroundPlace) async throws -> UIWindow {
+    private func mount(_ place: PickerGroundPlace, month: Int = 8, day: Int = 14) async throws -> UIWindow {
         let scenes = UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }
         let window = UIWindow(windowScene: try XCTUnwrap(scenes.first))
-        page = PickerGroundProbe(place: place, usesCobraTheme: false).createPage()
+        let probe = PickerGroundProbe(place: place, usesCobraTheme: false)
+        probe.month = Int32(month)
+        probe.day = Int32(day)
+        page = probe.createPage()
         window.rootViewController = page
         window.makeKeyAndVisible()
         let page = page
