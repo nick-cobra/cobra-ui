@@ -18,6 +18,24 @@ final class DatePickerHeightTests: XCTestCase {
         if page.view.bounds.width < 500 { XCTAssertGreaterThan(try frame(of: title, page.view.window).height, 50, "Two lines") }
     }
 
+    /// A phone that loses its safe area at the bottom has less room at half height, with the same size of the window.
+    func testTheHeightFollowsTheSafeAreaAlone() async throws {
+        let window = try await mount(UIScreen.main.bounds.width < 440 ? .dateclearsheet : .datesheet)
+        try XCTSkipIf(window.bounds.width > 500, "Half height is too low there with a safe area too")
+        let sheet = try XCTUnwrap(page.presentedViewController)
+        try await settle(sheet.view)
+        let opened = sheet.view.bounds.height
+        window.lostBottom = window.safeAreaInsets.bottom
+        page.additionalSafeAreaInsets.bottom = -window.lostBottom
+        try await settle(sheet.view)
+        XCTAssertGreaterThan(sheet.view.bounds.height, opened + 20)
+        XCTAssertIdentical(page.presentedViewController, sheet)
+        window.lostBottom = 0
+        page.additionalSafeAreaInsets.bottom = 0
+        try await settle(sheet.view)
+        XCTAssertEqual(sheet.view.bounds.height, opened, accuracy: 1)
+    }
+
     /// In 2026 August has days in six weeks and December in five, with Sunday and with Monday as the first day.
     private func assertWeeks(_ place: PickerGroundPlace, above texts: [String]) async throws {
         for (month, weeks) in [(8, 6), (12, 5)] {
@@ -47,7 +65,8 @@ final class DatePickerHeightTests: XCTestCase {
                     let difference = zip(pixels(of: place, in: sheet.view), drawn[index]).map { abs($0 - $1) }.max()!
                     XCTAssertLessThan(difference, 40, "\(name) x \(Int(height)): \(texts[index]) is drawn as before")
                 }
-                XCTAssertEqual(picker.date, chosen, "\(name) x \(Int(height)): the chosen day is kept")
+                let visible = try XCTUnwrap(first(UIDatePicker.self, in: sheet.view))
+                XCTAssertEqual(visible.date, chosen, "\(name) x \(Int(height)): the chosen day is kept")
                 XCTAssertIdentical(page.presentedViewController, sheet, name)
             }
             XCTAssertEqual(sheet.view.convert(sheet.view.bounds, to: window).height, opened.height, accuracy: 1, name)
@@ -150,9 +169,9 @@ final class DatePickerHeightTests: XCTestCase {
         view as? View ?? view.subviews.lazy.compactMap { self.first(type, in: $0) }.first
     }
 
-    private func mount(_ place: PickerGroundPlace, month: Int = 8, day: Int = 14) async throws -> UIWindow {
+    private func mount(_ place: PickerGroundPlace, month: Int = 8, day: Int = 14) async throws -> SafeAreaWindow {
         let scenes = UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }
-        let window = UIWindow(windowScene: try XCTUnwrap(scenes.first))
+        let window = SafeAreaWindow(windowScene: try XCTUnwrap(scenes.first))
         let probe = PickerGroundProbe(place: place, usesCobraTheme: false)
         probe.month = Int32(month)
         probe.day = Int32(day)
@@ -171,5 +190,15 @@ final class DatePickerHeightTests: XCTestCase {
             try await Task.sleep(for: .milliseconds(20))
         }
         return window
+    }
+}
+
+/// A window that can lose its safe area at the bottom.
+private final class SafeAreaWindow: UIWindow {
+    var lostBottom: CGFloat = 0
+    override var safeAreaInsets: UIEdgeInsets {
+        var insets = super.safeAreaInsets
+        insets.bottom -= lostBottom
+        return insets
     }
 }

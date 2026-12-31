@@ -4,11 +4,14 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.consumeWindowInsets
+import androidx.compose.foundation.layout.displayCutout
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.systemBars
+import androidx.compose.foundation.layout.union
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.material3.BottomSheetDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -31,6 +34,9 @@ import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.uikit.ComposeUIViewControllerConfiguration
 import androidx.compose.ui.uikit.LocalUIViewController
 import androidx.compose.ui.uikit.OnFocusBehavior
@@ -44,8 +50,8 @@ import kotlinx.cinterop.useContents
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.launch
 import platform.Foundation.NSProcessInfo
-import platform.UIKit.UIAdaptivePresentationControllerDelegateProtocol
 import platform.UIKit.UIAction
+import platform.UIKit.UIAdaptivePresentationControllerDelegateProtocol
 import platform.UIKit.UIBarButtonItem
 import platform.UIKit.UIBarButtonSystemItem.UIBarButtonSystemItemClose
 import platform.UIKit.UIBlurEffect
@@ -108,6 +114,20 @@ public actual fun NativeSheet(
     IosNativeSheet(onDismissRequest, environment, detent, minimum = null, dismissGuarded, dismissButtonTitle, background, content)
 }
 
+/** Calls [action] after every change of the size or the safe areas around the call. */
+@Composable
+private fun WhenTheWindowChanges(action: () -> Unit) {
+    val density = LocalDensity.current
+    val direction = LocalLayoutDirection.current
+    val safe = WindowInsets.systemBars.union(WindowInsets.displayCutout)
+    LaunchedEffect(
+        LocalWindowInfo.current.containerSize,
+        safe.getLeft(density, direction),
+        safe.getRight(density, direction),
+        safe.getBottom(density),
+    ) { action() }
+}
+
 /** [minimum] counts for [NativeSheetDetent.Medium] only. */
 @OptIn(ExperimentalForeignApi::class)
 @Composable
@@ -156,6 +176,7 @@ internal fun IosNativeSheet(
     }
     DisposableEffect(presenter) { onDispose { presenter.dispose() } }
     SideEffect { presenter.setDismissButtonTitle(dismissButtonTitle) }
+    if (minimum != null) WhenTheWindowChanges(presenter::askForHeightAgain)
     // A replaced host needs a fresh presentation and guard, even with an unchanged detent. A sheet that
     // left with one below it needs to be asked for again, with every retry.
     LaunchedEffect(presenter, detent, minimum, chrome, presenter.timesLost) {
@@ -540,6 +561,11 @@ internal class IosSheetPresenter(
         // The sheet leaving composition must take the presented controller with it; otherwise a
         // navigation away leaves an orphaned sheet the host no longer believes is open.
         dismiss()
+    }
+
+    /** UIKit does this for a new size, but does not promise it for new safe areas alone. The sheet and its content stay. */
+    fun askForHeightAgain() {
+        presented?.sheetPresentationController?.invalidateDetents()
     }
 
     private fun applyDetent(controller: UIViewController, detent: NativeSheetDetent, minimum: HalfHeightMinimum?) {
