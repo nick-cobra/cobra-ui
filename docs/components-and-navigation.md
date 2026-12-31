@@ -407,6 +407,11 @@ Supply at most one Cancel role, as required by UIKit. A non-destructive confirm
 is preferred; destructive and cancel roles remain native. Outside taps do not
 dismiss the iOS alert. Arbitrary Compose content belongs in a different dialog.
 
+On an Android foldable that is half open, this alert, the date picker and the time
+picker are in the middle of the screen and can cross the fold. Material places these
+windows, and the library does not move them. The same is true
+[beside a list and its detail](#a-list-beside-its-detail-on-android).
+
 ### iOS: when one below closes
 
 Closing an iOS alert or sheet, or changing it so that it is replaced, also removes
@@ -445,8 +450,10 @@ reports cancellation. Remove the presentation after either outcome.
 Android retains its Material calendar and time-input dialogs. The date dialog
 shows its `title` in place of Material's own small heading, above the chosen
 date. Its calendar scrolls when the window is too short for it, as on a phone in
-landscape, and the actions stay on screen. The actions have the `primary` colour
-of the `MaterialTheme` around the call, which is the accent under `CobraTheme`.
+landscape, and the actions stay on screen. Both dialogs can
+[cross the fold](#plain-confirmation-alerts) of a half-open foldable. The actions
+have the `primary` colour of the `MaterialTheme` around the call, which is the
+accent under `CobraTheme`.
 `yearRange` is the Material calendar's navigation range. The optional
 `androidUses24HourClock` preserves a consumer's live override; otherwise
 `rememberNativeUses24HourClock()` observes the OS preference on lifecycle resume.
