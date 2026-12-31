@@ -13,31 +13,19 @@ import sys
 import tempfile
 import time
 import uuid
-import xml.etree.ElementTree as ElementTree
 
 SOURCE = Path(__file__).resolve().parent
 KOTLIN_MODULES = ("cobra-ui", "cobra-navigation")
-KOTLIN_TASK = "iosSimulatorArm64Test"
+KOTLIN_TASK = "linkDebugTestIosSimulatorArm64"
+KOTLIN_TESTS = "build/bin/iosSimulatorArm64/debugTest/test.kexe"
 SWIFT_SUITE = "CobraNavigation (Swift)"
 SWIFT_RESULT = "ios-swift.xcresult"
 TOOL_TIMEOUT_SECONDS = 30 * 60
 CLEANUP_TIMEOUT_SECONDS = 2 * 60
 DELETE_ATTEMPTS = 3
 STOP_SIGNALS = (signal.SIGINT, signal.SIGTERM, signal.SIGHUP)
-# By default Gradle starts the tests without booting the simulator. Compose then finds no Metal device.
-# The results go to this run's own directory, so that no other run's results are counted.
-GRADLE_SETUP = f"""allprojects {{
-    afterEvaluate {{
-        tasks.matching {{ it.name == "{KOTLIN_TASK}" }}.configureEach {{
-            standalone.set(false)
-            def results = new File(gradle.startParameter.projectProperties["iosTestResults"], project.name)
-            binaryResultsDirectory.set(new File(results, "binary"))
-            reports.junitXml.outputLocation.set(new File(results, "xml"))
-            reports.html.outputLocation.set(new File(results, "html"))
-        }}
-    }}
-}}
-"""
+# Most tests wait for animations, so two simulators take about half the time. A busy Mac can make such tests fail.
+SIMULATORS = 2
 
 
 def choose_simulator(listing):
@@ -64,7 +52,7 @@ def simctl(*arguments, **options):
 
 
 def delete_simulator(name):
-    """Delete the simulator of this run, also when its creation was cut off. An error if that is impossible."""
+    """Delete the simulators of this run, also when their creation was cut off. An error if that is impossible."""
     for attempt_number in range(1, DELETE_ATTEMPTS + 1):
         try:
             listing = json.loads(simctl("list", "devices", "--json", timeout=CLEANUP_TIMEOUT_SECONDS))
@@ -73,14 +61,14 @@ def delete_simulator(name):
                     simctl("delete", device["udid"], timeout=CLEANUP_TIMEOUT_SECONDS)
             return
         except (OSError, ValueError, subprocess.SubprocessError) as error:
-            print(f"Could not delete the simulator of this run, attempt {attempt_number}: {error}", flush=True)
+            print(f"Could not delete the simulators of this run, attempt {attempt_number}: {error}", flush=True)
             time.sleep(1)
     raise RuntimeError(f"The simulator {name} may still be there. Check with: xcrun simctl list devices")
 
 
 @contextmanager
-def booted_simulator():
-    """A new simulator of this run only, so that no other simulator on the computer is changed."""
+def booting_simulators(count):
+    """New simulators of this run only, so that no other simulator on the computer is changed. They may still be booting."""
     model = choose_simulator(json.loads(simctl("list", "devices", "available", "--json")))
     print(f"The tests use {model['name']}, iOS {model['version']}", flush=True)
     name = f"cobra-ui-tests-{uuid.uuid4()}"
@@ -97,9 +85,10 @@ def booted_simulator():
 
     earlier_handlers = {number: signal.signal(number, stop) for number in STOP_SIGNALS}
     try:
-        udid = simctl("create", name, model["deviceTypeIdentifier"], model["runtime"]).strip()
-        simctl("bootstatus", udid, "-b")
-        yield udid
+        simulators = [simctl("create", name, model["deviceTypeIdentifier"], model["runtime"]).strip() for _ in range(count)]
+        for udid in simulators:
+            simctl("boot", udid)
+        yield simulators
     finally:
         try:
             hold_back()  # A request to stop must not interrupt the deletion.
@@ -138,34 +127,99 @@ def describe(test, message):
     return f"{test}: {message.splitlines()[0]}" if message else test
 
 
-def kotlin_results(module, output):
-    """How many tests ran, how many failed, and the failures. Each test has its own element in the files."""
-    ran, failures = 0, []
-    for path in sorted((output / "ios-kotlin" / module / "xml").glob("*.xml")):
-        for case in ElementTree.parse(path).getroot().iter("testcase"):
-            ran += case.find("skipped") is None
-            problems = case.findall("failure") + case.findall("error")
-            if problems:
-                failures.append(describe(f"{case.get('classname')}.{case.get('name')}", problems[0].get("message")))
-    return ran, len(failures), failures
-
-
-def run_kotlin(module, gradle, simulator, output):
+def build_kotlin(module, gradle, output):
     executable = shutil.which(gradle)
     if executable is None:
         raise FileNotFoundError(f"{gradle} cannot be started. Pass a Gradle 9.7.0 executable with --gradle")
-    setup = output / "ios-kotlin.init.gradle"
-    setup.write_text(GRADLE_SETUP)
     return run_tool([str(Path(executable).absolute()), "-p", str(SOURCE), "--no-build-cache", "--console=plain",
-                     "--init-script", str(setup), f"-PiosTestResults={output / 'ios-kotlin'}",
-                     f":{module}:{KOTLIN_TASK}", "--device", simulator, "--rerun"], output / f"ios-kotlin-{module}.log")
+                     f":{module}:{KOTLIN_TASK}"], output / f"ios-kotlin-{module}.log")
 
 
-def run_swift(simulator, output):
-    return run_tool(["xcodebuild", "test", "-scheme", "CobraNavigation",
-                     "-destination", f"platform=iOS Simulator,id={simulator}",
-                     "-derivedDataPath", str(output / "ios-swift"), "-resultBundlePath", str(output / SWIFT_RESULT),
-                     "-parallel-testing-enabled", "NO"], output / "ios-swift.log")
+def kotlin_command(module, simulator, *arguments):
+    return ["xcrun", "simctl", "spawn", simulator, str(SOURCE / module / KOTLIN_TESTS), *arguments]
+
+
+def kotlin_tests(module, simulator):
+    """The names of the tests of each class, as the built tests list them."""
+    classes = {}
+    try:
+        for line in read_output(*kotlin_command(module, simulator, "--ktest_list_tests")).splitlines():
+            if line.startswith(" "):
+                classes[name].append(f"{name}.{line.strip()}")
+            elif line.endswith("."):
+                name = line[:-1]
+                classes[name] = []
+    except (OSError, subprocess.SubprocessError) as error:
+        print(f"Could not list the tests of {module}: {error}", flush=True)
+        return {}
+    return classes
+
+
+def kotlin_jobs(module, classes, output):
+    """One job for each class. The largest come first, so that they do not run alone at the end."""
+    logs = output / "ios-kotlin" / module
+    logs.mkdir(parents=True)
+    return [(logs / f"{name}.log", lambda simulator, name=name: kotlin_command(module, simulator, f"--ktest_gradle_filter={name}.*"))
+            for name in sorted(classes, key=lambda name: -len(classes[name]))]
+
+
+def kotlin_results(module, classes, output):
+    """How many tests ran, how many failed, and the failures. A listed test without a result has failed."""
+    ran, failures = 0, []
+    for name, tests in classes.items():
+        path = output / "ios-kotlin" / module / f"{name}.log"
+        log = path.read_text(errors="replace") if path.is_file() else ""
+        for test in tests:
+            if f"[  SKIPPED ] {test}\n" in log:
+                continue
+            ran += 1
+            if f"[  FAILED  ] {test} (" in log:
+                failures.append(describe(test, log.split(f"[ RUN      ] {test}\n")[-1]))
+            elif f"[       OK ] {test} (" not in log:
+                failures.append(describe(test, "it did not run to its end"))
+    return ran, len(failures), failures
+
+
+def swift_job(output):
+    return output / "ios-swift.log", lambda simulator: [
+        "xcodebuild", "test", "-scheme", "CobraNavigation", "-destination", f"platform=iOS Simulator,id={simulator}",
+        "-derivedDataPath", str(output / "ios-swift"), "-resultBundlePath", str(output / SWIFT_RESULT),
+        "-parallel-testing-enabled", "NO"]
+
+
+def run_jobs(jobs, simulators):
+    """Give each simulator the next job as soon as it is free. The logs of the jobs that did not finish successfully."""
+    waiting, running, unsuccessful = list(jobs), {}, []
+    try:
+        while waiting or running:
+            for simulator in simulators:
+                if waiting and simulator not in running:
+                    log, command = waiting.pop(0)
+                    try:
+                        with log.open("w") as output:
+                            process = subprocess.Popen(command(simulator), cwd=SOURCE, stdout=output, stderr=subprocess.STDOUT)
+                        running[simulator] = log, process, time.monotonic() + TOOL_TIMEOUT_SECONDS
+                    except OSError as error:
+                        print(f"Could not start: {error}", flush=True)
+                        unsuccessful.append(log)
+            time.sleep(0.1)
+            for simulator, (log, process, deadline) in list(running.items()):
+                if process.poll() is None and time.monotonic() > deadline:
+                    print(f"Stopped after {TOOL_TIMEOUT_SECONDS // 60} minutes: {log}", flush=True)
+                    process.kill()
+                    process.wait()
+                    # The tests are processes of the simulator, and go on without the tool that started them.
+                    simctl("shutdown", simulator)
+                    simctl("bootstatus", simulator, "-b")
+                if process.poll() is not None:
+                    if process.returncode != 0:
+                        unsuccessful.append(log)
+                    del running[simulator]
+    finally:
+        for _, process, _ in running.values():
+            process.kill()
+            process.wait()
+    return unsuccessful
 
 
 def swift_results(output):
@@ -200,21 +254,30 @@ def main(arguments=None):
     parser.add_argument("--gradle", default=str(Path(__file__).resolve().with_name("gradlew")),
                         help="Another Gradle 9.7.0 executable, in place of this repository's own")
     parser.add_argument("--output", type=Path, help="A new directory for logs and results")
+    parser.add_argument("--simulators", type=int, default=SIMULATORS, help="How many simulators share the tests")
     args = parser.parse_args(arguments)
+    if args.simulators < 1:
+        parser.error("--simulators must be at least 1")
     output = args.output.resolve() if args.output else Path(tempfile.mkdtemp(prefix="cobra-ui-ios-"))
     if args.output:
         output.mkdir(parents=True, exist_ok=False)
 
-    with booted_simulator() as simulator:
-        finished = {module: attempt(run_kotlin, module, args.gradle, simulator, output) for module in KOTLIN_MODULES}
-        finished[SWIFT_SUITE] = attempt(run_swift, simulator, output)
+    with booting_simulators(args.simulators) as simulators:
+        built = {module: attempt(build_kotlin, module, args.gradle, output) for module in KOTLIN_MODULES}
+        for simulator in simulators:
+            simctl("bootstatus", simulator)
+        classes = {module: kotlin_tests(module, simulators[0]) if built[module] else {} for module in KOTLIN_MODULES}
+        jobs = [swift_job(output), *(job for module in KOTLIN_MODULES for job in kotlin_jobs(module, classes[module], output))]
+        print(f"Running {len(jobs)} jobs on {len(simulators)} simulator(s); logs: {output}", flush=True)
+        unsuccessful = run_jobs(jobs, simulators)
         # Read only after all of them, so that a broken result of one suite does not stop another suite.
-        passed = [report(module, lambda: kotlin_results(module, output)) for module in KOTLIN_MODULES]
+        passed = [report(module, lambda: kotlin_results(module, classes[module], output)) for module in KOTLIN_MODULES]
         passed.append(report(SWIFT_SUITE, lambda: swift_results(output)))
-        for suite, successful in finished.items():
-            if not successful:
-                print(f"The run of {suite} did not finish successfully. See its log in {output}", flush=True)
-    return 0 if all(passed) and all(finished.values()) else 1
+        for log in unsuccessful:
+            # CI shows these logs. See the workflow.
+            print(f"Did not finish successfully: {log}", flush=True)
+        (output / "unsuccessful.txt").write_text("".join(f"{log}\n" for log in unsuccessful))
+    return 0 if all(passed) and all(built.values()) and not unsuccessful else 1
 
 
 if __name__ == "__main__":

@@ -99,13 +99,13 @@ jobs:
         run: python3 -m unittest run_ios_tests_test
       - name: Run the iOS tests
         # Known exception (#111): before iOS 27, TabHostTests.testSelectionDescriptor... runs with animations off.
-        # exec: a cancelled run then signals the script itself, so that it can try to delete its simulator.
+        # exec: a cancelled run then signals the script itself, so that it can try to delete its simulators.
         run: exec python3 run_ios_tests.py --output "$RUNNER_TEMP/ios-tests"
       - name: Show the logs on failure
         if: failure()
         shell: bash
         run: |
-          for log in "$RUNNER_TEMP"/ios-tests/*.log; do
+          { ls "$RUNNER_TEMP"/ios-tests/*.log; cat "$RUNNER_TEMP/ios-tests/unsuccessful.txt"; } | sort -u | while IFS= read -r log; do
             [ -f "$log" ] || continue
             echo "::group::$log"
             tail -n 200 "$log"
