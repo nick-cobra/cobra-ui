@@ -21,6 +21,34 @@ final class PickerGroundTests: XCTestCase {
 
     func testTheBarOfAStepHasTheColourOfTheStep() async throws { try await assertGround(.datestep, inBar: true) }
 
+    /// When the phone is turned or folded, the height changes its size class and the theme stays. Compose then does not draw the sheet anew.
+    func testTheGroundStaysWhenTheSizeClassOfTheHeightChanges() async throws {
+        guard #available(iOS 17.0, *) else { throw XCTSkip("Needs traitOverrides") }
+        for place in [PickerGroundPlace.datesheet, .timesheet, .datestep, .timestep, .ownview] {
+            let probe = try await mount(place, usesCobraTheme: false)
+            let window = try XCTUnwrap(page.view.window)
+            let sheet = try XCTUnwrap(page.presentedViewController)
+            let shown = picker(in: sheet.view)
+            let before = sheet.traitCollection.verticalSizeClass
+            let other: UIUserInterfaceSizeClass = before == .regular ? .compact : .regular
+            var seen: [UIUserInterfaceStyle: [Int]] = [:]
+            // The theme changes while the height has its other size class, and the first size class returns under the new theme.
+            for (sizeClass, style) in [(before, UIUserInterfaceStyle.light), (other, .light), (other, .dark), (before, .dark), (before, .light)] {
+                window.traitOverrides.verticalSizeClass = sizeClass
+                try setSystem(style)
+                let name = "\(place), \(sizeClass == .compact ? "low" : "high"), \(style == .dark ? "dark" : "light")"
+                try await waitForHeight(sizeClass, in: sheet, name)
+                let colour = try await ground(of: place, inBar: false, probe, name)
+                XCTAssertEqual(colour, seen[style] ?? colour, name)
+                seen[style] = colour
+                XCTAssertIdentical(page.presentedViewController, sheet, "\(name): the same sheet is open")
+                XCTAssertIdentical(picker(in: sheet.view), shown, "\(name): with the same picker")
+            }
+            XCTAssertNotEqual(seen[.light], seen[.dark], "The theme has changed")
+            page.dismiss(animated: false)
+        }
+    }
+
     func testASheetOfSystemMaterialKeepsItsClearView() async throws {
         for place in [PickerGroundPlace.materialsheet, .materialclosesheet] {
             _ = try await mount(place, usesCobraTheme: true)
@@ -55,7 +83,8 @@ final class PickerGroundTests: XCTestCase {
 
     /// Waits until the view's four corners, or three points of the bar, have the colour beside it, and gives that colour. Goes on after a failure, so that each case is seen.
     private func ground(
-        of place: PickerGroundPlace, inBar: Bool, _ probe: PickerGroundProbe, _ name: String, file: StaticString, line: UInt
+        of place: PickerGroundPlace, inBar: Bool, _ probe: PickerGroundProbe, _ name: String,
+        file: StaticString = #filePath, line: UInt = #line
     ) async throws -> [Int] {
         let deadline = ContinuousClock.now + .seconds(5)
         var found = "no view"
@@ -92,6 +121,14 @@ final class PickerGroundTests: XCTestCase {
         if let last { attach(last, name) }
         XCTFail("\(name): \(found)", file: file, line: line)
         return around
+    }
+
+    private func waitForHeight(_ sizeClass: UIUserInterfaceSizeClass, in sheet: UIViewController, _ name: String) async throws {
+        let deadline = ContinuousClock.now + .seconds(5)
+        while sheet.view.traitCollection.verticalSizeClass != sizeClass {
+            guard ContinuousClock.now < deadline else { XCTFail("\(name): the sheet has not got the size class"); throw CancellationError() }
+            try await Task.sleep(for: .milliseconds(20))
+        }
     }
 
     private func attach(_ image: UIImage, _ name: String) {
