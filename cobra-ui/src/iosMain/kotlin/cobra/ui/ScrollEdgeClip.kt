@@ -12,6 +12,9 @@ import platform.UIKit.UIView
 /** Room for what a control draws outside its frame, such as the glow of pressed glass. Any larger number does as well. */
 private const val ROOM = 200.0
 
+/** A visible part longer than this, in points, may fill its scroll area. A shorter one does not: no page has such an area. */
+private const val LONG = 100.0
+
 /** Less than a pixel. Compose rounds frames to whole pixels. */
 private const val ROUNDING = 0.1
 
@@ -20,7 +23,8 @@ private const val ROUNDING = 0.1
  *
  * Compose puts an embedded view in a view of its own that has the frame of the visible part. It clips there, but not for
  * an overlay. Clipping all of it would also cut off what a control draws beside its frame: glass, a shadow, and the sides
- * of a `UISwitch`, which is wider than it says. So this cuts only at a side where a part of the control is hidden.
+ * of a `UISwitch`, which is wider than it says. So this cuts only at a side where a part of the control is hidden,
+ * and at the opposite side if the control may fill its scroll area.
  */
 @OptIn(ExperimentalForeignApi::class)
 internal class ScrollEdgeClip(private val control: UIView) : UIView(frame = CGRectZero.readValue()) {
@@ -64,15 +68,22 @@ internal class ScrollEdgeClip(private val control: UIView) : UIView(frame = CGRe
             val bottom = origin.y + size.height
             // Compose gives a control that is wholly outside a frame of no size, anywhere.
             val gone = size.width <= 0 || size.height <= 0
-            val left = if (origin.x > ROUNDING) origin.x else -ROOM
-            val top = if (origin.y > ROUNDING) origin.y else -ROOM
-            val right = if (end < width - ROUNDING) end else width + ROOM
-            val low = if (bottom < height - ROUNDING) bottom else height + ROOM
+            val cutsLeft = origin.x > ROUNDING
+            val cutsTop = origin.y > ROUNDING
+            val cutsRight = end < width - ROUNDING
+            val cutsBottom = bottom < height - ROUNDING
+            // The other end can be right at the other bar.
+            val roomAcross = if ((cutsLeft || cutsRight) && size.width > LONG) 0.0 else ROOM
+            val roomAlong = if ((cutsTop || cutsBottom) && size.height > LONG) 0.0 else ROOM
+            val left = if (cutsLeft) origin.x else -roomAcross
+            val top = if (cutsTop) origin.y else -roomAlong
+            val right = if (cutsRight) end else width + roomAcross
+            val low = if (cutsBottom) bottom else height + roomAlong
             val area = if (gone) CGRectZero.readValue() else CGRectMake(left, top, right - left, low - top)
             clip.setFrame(area)
             // The same origin, so that the control keeps its place.
             clip.setBounds(area)
-            clip.clipsToBounds = gone || left >= 0 || top >= 0 || right <= width || low <= height
+            clip.clipsToBounds = gone || cutsLeft || cutsTop || cutsRight || cutsBottom
         }
         // Not the frame, which UIKit does not define while a control is scaled, as glass can be when it is pressed.
         control.setBounds(CGRectMake(0.0, 0.0, width, height))

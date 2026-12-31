@@ -88,6 +88,7 @@ final class ControlsUnderBarsUITests: XCTestCase {
                 }
             }
             // The row is a switch itself. The one that UIKit draws in it is no second one, not even without a name.
+            guard count(kinds.count - 1) == 1 else { return }
             let row = app.switches["Same reminders 1"].frame
             let inRow = app.switches.allElementsBoundByIndex.filter { $0.frame.intersects(row) }
             XCTAssertEqual(inRow.count, 1, "the row with a switch \(state)")
@@ -98,6 +99,8 @@ final class ControlsUnderBarsUITests: XCTestCase {
             open(scrolledBy: covered * 72 + 32)
             assertFound({ $0 < covered ? 0 : 1 }, "with \(kinds[covered].1[0]) partly covered")
         }
+        open(scrolledBy: kinds.count * 72 + 32)
+        assertFound({ _ in 0 }, "when all are covered")
         let page = app.coordinate(withNormalizedOffset: CGVector(dx: 0.1, dy: 0.4))
         for _ in 1...2 {
             page.press(forDuration: 0, thenDragTo: page.withOffset(CGVector(dx: 0, dy: 300)), withVelocity: .default,

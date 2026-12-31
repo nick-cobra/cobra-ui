@@ -67,12 +67,15 @@ class NativeControlScrollEdgeTest {
         "display-only switch" to { NativeSwitch(true, null) },
         // Higher than the area, so both ends can be cut.
         "tall button" to { NativeButton("Continue", {}, Modifier.height(300.dp)) },
+        // Cut at one end, it can end a point before the other end of the area, and its mark goes past that.
+        "button as tall as the area" to { NativeButton("Continue", {}, Modifier.height(205.dp)) },
     )
 
     @Test
     fun aControlIsDrawnOnlyInsideItsScrollArea() = onEachControl { name, scrollTo ->
         // From below the area to above it, and back.
-        for (top in listOf(400, 290, 200, 90, 40, -210, 40, 90, 200, 290, 400)) {
+        val almostWhole = if (control.heightInPoints > 200) listOf(101, 94) else emptyList()
+        for (top in listOf(400, 290, 200) + almostWhole + listOf(90, 40, -210, 40, 90, 200, 290, 400)) {
             scrollTo(top)
             val drawn = drawnPoints()
             assertEquals(emptyList(), drawn.filter { it.y !in AREA }.take(3), "$name at $top")
@@ -104,7 +107,9 @@ class NativeControlScrollEdgeTest {
             clips.forEach { it.clipsToBounds = false }
             val whole = drawnPoints()
             clips.forEach { it.clipsToBounds = true }
-            val expected = whole.filter { it.y in AREA }.toSet()
+            // If a long part is visible, what the control draws past its other end is cut too. A bar can be right there.
+            val visible = maxOf(AREA_TOP, top)..<minOf(AREA_BOTTOM, top + control.heightInPoints.toInt())
+            val expected = whole.filter { it.y in if (visible.count() > 100) visible else AREA }.toSet()
             assertEquals(emptyList(), ((expected - drawn) + (drawn - expected)).take(3), "$name at $top")
         }
     }
