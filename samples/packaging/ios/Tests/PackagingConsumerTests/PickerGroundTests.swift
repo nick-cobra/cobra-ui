@@ -21,6 +21,28 @@ final class PickerGroundTests: XCTestCase {
 
     func testTheBarOfAStepHasTheColourOfTheStep() async throws { try await assertGround(.datestep, inBar: true) }
 
+    /// When the phone is turned or folded, the height changes its size class and the theme stays. Compose then does not draw the sheet anew.
+    func testTheGroundStaysWhenTheSizeClassOfTheHeightChanges() async throws {
+        guard #available(iOS 17.0, *) else { throw XCTSkip("Needs traitOverrides") }
+        for place in [PickerGroundPlace.datesheet, .timesheet, .datestep, .timestep, .ownview] {
+            let probe = try await mount(place, usesCobraTheme: false)
+            let window = try XCTUnwrap(page.view.window)
+            try setSystem(.light)
+            let light = try await ground(of: place, inBar: false, probe, "\(place), before")
+            let before = window.traitCollection.verticalSizeClass
+            for sizeClass in [before == .regular ? UIUserInterfaceSizeClass.compact : .regular, before] {
+                window.traitOverrides.verticalSizeClass = sizeClass
+                try await Task.sleep(for: .milliseconds(300))
+                let after = try await ground(of: place, inBar: false, probe, "\(place), \(sizeClass == .compact ? "low" : "high")")
+                XCTAssertEqual(light, after)
+            }
+            try setSystem(.dark)
+            let dark = try await ground(of: place, inBar: false, probe, "\(place), dark after it")
+            XCTAssertNotEqual(light, dark, "The theme has changed")
+            page.dismiss(animated: false)
+        }
+    }
+
     func testASheetOfSystemMaterialKeepsItsClearView() async throws {
         for place in [PickerGroundPlace.materialsheet, .materialclosesheet] {
             _ = try await mount(place, usesCobraTheme: true)
@@ -55,7 +77,8 @@ final class PickerGroundTests: XCTestCase {
 
     /// Waits until the view's four corners, or three points of the bar, have the colour beside it, and gives that colour. Goes on after a failure, so that each case is seen.
     private func ground(
-        of place: PickerGroundPlace, inBar: Bool, _ probe: PickerGroundProbe, _ name: String, file: StaticString, line: UInt
+        of place: PickerGroundPlace, inBar: Bool, _ probe: PickerGroundProbe, _ name: String,
+        file: StaticString = #filePath, line: UInt = #line
     ) async throws -> [Int] {
         let deadline = ContinuousClock.now + .seconds(5)
         var found = "no view"

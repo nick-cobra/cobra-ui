@@ -55,6 +55,7 @@ import platform.UIKit.UINavigationController
 import platform.UIKit.UIPresentationController
 import platform.UIKit.UIRectEdgeNone
 import platform.UIKit.UISheetPresentationControllerDetent
+import platform.UIKit.UIView
 import platform.UIKit.UIViewAutoresizingFlexibleHeight
 import platform.UIKit.UIViewAutoresizingFlexibleWidth
 import platform.UIKit.UIViewController
@@ -183,8 +184,14 @@ internal fun createSheetContentController(
     }
 }
 
+@OptIn(ExperimentalForeignApi::class)
+private fun createSheetGround(): UIView = UIView().apply {
+    autoresizingMask = UIViewAutoresizingFlexibleWidth or UIViewAutoresizingFlexibleHeight
+    userInteractionEnabled = false
+}
+
 /** Only caller theme and feature owners cross; focus/window/input belong to this root. */
-@OptIn(ExperimentalMaterial3Api::class)
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalForeignApi::class)
 @Composable
 internal fun SheetHost(
     environment: State<NativePresentationEnvironment>,
@@ -202,15 +209,24 @@ internal fun SheetHost(
             LocalNativeSheetBackground provides sheetBackground,
         ) {
             val color = if (transparent) Color.Transparent else BottomSheetDefaults.ContainerColor
-            // Compose leaves a hole in its drawing for a UIKitView beneath it, such as a picker. This shows there.
             val controller = LocalUIViewController.current
             val hasBar = LocalNativeSheetDismissButton.current
+            // Compose leaves a hole in its drawing for a UIKitView beneath it, such as a picker. This shows there.
+            // Compose makes the background of its own view white or black again whenever the traits change, for
+            // example when the phone is turned or folded. So the colour is on a view of its own, behind all others.
+            val ground = remember(controller) { createSheetGround() }
+            DisposableEffect(ground, transparent) {
+                if (!transparent) {
+                    ground.setFrame(controller.view.bounds)
+                    controller.view.insertSubview(ground, atIndex = 0)
+                }
+                onDispose { ground.removeFromSuperview() }
+            }
             SideEffect {
                 if (!transparent) {
-                    val ground = color.toUIColor()
-                    controller.view.backgroundColor = ground
+                    ground.backgroundColor = color.toUIColor()
                     // This root begins below the bar with Close, and there the navigation controller's view shows.
-                    if (hasBar) controller.navigationController?.view?.backgroundColor = ground
+                    if (hasBar) controller.navigationController?.view?.backgroundColor = ground.backgroundColor
                 }
             }
             Surface(

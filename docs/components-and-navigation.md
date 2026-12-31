@@ -526,9 +526,9 @@ other. The date content has no `title` parameter, so on Android it keeps Materia
 ### What shows behind the pickers on iOS
 
 On iOS the calendar and the wheels are UIKit views beneath Compose's drawing, and they have no ground of their own.
-Behind them you see the background of the UIKit view that holds the Compose content. An opaque `NativeSheet` or
-`NativeStepSheet` gives that view the colour of the sheet, also when the theme changes. The same holds for a
-`UIKitView` of your own in a sheet or step.
+Behind them you see what lies under the Compose content. In an opaque `NativeSheet` or `NativeStepSheet` that is a
+view with the colour of the sheet, also when the theme changes and when the phone is turned or folded. The same
+holds for a `UIKitView` of your own in a sheet or step.
 
 The library does not know the colour in two other places:
 

@@ -6,6 +6,10 @@
 
 - Add four text styles to `CobraTypography`: `title1` (Title 1 / `headlineMedium`), `title3` (Title 3 / `titleLarge`), `callout` (Callout / `bodyLarge`) and `caption2` (Caption 2 / `labelSmall`). On iOS they resolve UIKit size, line height, weight, native CoreText `trak` tracking and SF Pro optical sizing (`opsz`) and follow Dynamic Type and Bold Text; on Android they read the surrounding `MaterialTheme.typography` unchanged. New constructor parameters default to `title`, `title`, `body` and `caption`, and Android retains synthetic 6-argument `CobraTypography` constructor and `copy` overloads for apps compiled against `0.4.0` (#218).
 
+### iOS
+
+- Keep the colour of the sheet behind the date and time pickers when an iPhone is turned, or an iPhone Duo is folded or unfolded, while they are open. They were in a white rectangle in light mode and in a black one in dark mode. This also holds for an app's own `UIKitView` in an opaque `NativeSheet` or `NativeStepSheet` (#239).
+
 ## 0.4.0
 
 ### New
