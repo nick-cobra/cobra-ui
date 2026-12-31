@@ -36,14 +36,18 @@ import kotlinx.datetime.LocalTime
 import platform.UIKit.UIView
 import platform.UIKit.UIViewController
 
-public enum class PickerGroundPlace { DateSheet, TimeSheet, DateStep, TimeStep, OwnView, MaterialSheet, CloseSheet, MaterialCloseSheet }
+public enum class PickerGroundPlace { DateSheet, DateClearSheet, DateLongTitleSheet, TimeSheet, DateStep, TimeStep, OwnView, MaterialSheet, CloseSheet, MaterialCloseSheet }
 
 /** Opens one UIKit view in a sheet or step, so that a test can compare its ground, or that of the bar, with the colour around it. */
 public class PickerGroundProbe(private val place: PickerGroundPlace, private val usesCobraTheme: Boolean) {
     /** An app's own view, clear like the pickers. */
     public val ownView: UIView = UIView()
     private val labels = NativePickerLabels(confirm = "Apply", cancel = "Cancel", done = "Done")
-    private val date = LocalDate(2026, 8, 14)
+
+    /** The day of 2026 that a date picker opens with. */
+    public var month: Int = 8
+    public var day: Int = 14
+    private val date get() = LocalDate(2026, month, day)
     private val time = LocalTime(18, 30)
 
     public fun createPage(): UIViewController = createCobraUIContentController {
@@ -51,6 +55,12 @@ public class PickerGroundProbe(private val place: PickerGroundPlace, private val
         when (place) {
             PickerGroundPlace.DateSheet ->
                 NativeDatePickerSheet("Date", date, environment, labels, onPicked = {}, onDismissRequest = {})
+            PickerGroundPlace.DateClearSheet -> NativeDatePickerSheet(
+                "Date", date, environment, labels, clearActionLabel = "Clear", onClear = {}, onPicked = {}, onDismissRequest = {},
+            )
+            PickerGroundPlace.DateLongTitleSheet -> NativeDatePickerSheet(
+                "Last day to register for the season", date, environment, labels, onPicked = {}, onDismissRequest = {},
+            )
             PickerGroundPlace.TimeSheet ->
                 NativeTimePickerSheet("Time", time, environment, labels, onPicked = {}, onDismissRequest = {})
             PickerGroundPlace.DateStep, PickerGroundPlace.TimeStep -> NativeStepSheet(
