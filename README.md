@@ -226,7 +226,7 @@ For full control of UIKit page stacks, toolbars, and guarded Back transitions, s
 
 ## Contributing
 
-Contributions are welcome. Please read [CONTRIBUTING.md](CONTRIBUTING.md) and run the [packaging and ABI verification checks](docs/releasing.md) before proposing changes to the public API or distribution.
+This repository does not accept pull requests from outside CobraHQ. Bug reports and ideas are welcome: please [open an issue](https://github.com/nick-cobra/cobra-ui/issues). The code is under the [MIT licence](LICENSE), so you can fork it and change your own copy. [CONTRIBUTING.md](CONTRIBUTING.md) describes how CobraHQ's own changes are made.
 
 ---
 
