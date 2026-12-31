@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+### iOS
+
+- Give UIKit's list of earlier screens back when a screen with `CobraChildSystemBackBridge` has left the stack and the app shows another screen that compares equal to it. The list stayed off there, although nothing was guarded (#133).
+
 ## 0.5.0
 
 ### New

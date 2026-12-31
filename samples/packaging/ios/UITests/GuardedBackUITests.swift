@@ -19,7 +19,30 @@ final class GuardedBackUITests: XCTestCase {
 
     func testHoldingBackOpensNoListOnAGuardedScreenAndUIKitsListBelowIt() { eachBridge(listOpensOnlyBelow) }
 
-    func testHoldingBackAboveTheGuardedScreenGoesBackOneScreen() { eachBridge(screenAboveGoesBackOnce) }
+    func testHoldingBackAboveAFormWithTheSystemBridgeGoesBackOneScreen() {
+        launch([])
+        screenAboveGoesBackOnce()
+    }
+
+    func testHoldingBackAboveAFormWithTheChildBridgeGoesBackOneScreen() {
+        launch(["--child-bridge"])
+        screenAboveGoesBackOnce()
+    }
+
+    func testRemovingTheSystemBridgeOfTheFormGivesTheScreenAboveItsList() {
+        launch([])
+        listReturnsAbove(after: "Remove bridge")
+    }
+
+    func testRetiringTheSystemBridgeOfTheFormGivesTheScreenAboveItsList() {
+        launch([])
+        listReturnsAbove(after: "Retire bridge")
+    }
+
+    func testRemovingTheChildBridgeOfTheFormGivesTheScreenAboveItsList() {
+        launch(["--child-bridge"])
+        listReturnsAbove(after: "Remove bridge")
+    }
 
     func testHoldingBackTwoScreensAboveTheGuardedOneGoesBackOneByOne() { eachBridge(twoScreensAboveGoBackOneByOne) }
 
@@ -155,6 +178,7 @@ final class GuardedBackUITests: XCTestCase {
         Thread.sleep(forTimeInterval: 1)
         capture("Back was held on \(title)") // Before the check, so that a failure shows the list.
         assertNoList(line: line)
+        XCTAssertFalse(row("Form").exists, app.debugDescription, line: line)
         XCTAssertTrue(app.navigationBars[title].exists, app.debugDescription, line: line)
     }
 
@@ -204,7 +228,7 @@ final class GuardedBackUITests: XCTestCase {
     }
 
     private func assertNoList(line: UInt = #line) {
-        for title in ["Form", "Tasks", "Lists"] { XCTAssertFalse(row(title).exists, app.debugDescription, line: line) }
+        for title in ["Tasks", "Lists"] { XCTAssertFalse(row(title).exists, app.debugDescription, line: line) }
     }
 
     private func tapGoesBackWithoutBridge() {
@@ -230,6 +254,24 @@ final class GuardedBackUITests: XCTestCase {
         row("Lists").tap()
         assertShown(app.navigationBars["Lists"])
         XCTAssertTrue(app.staticTexts["Asked: 1"].exists, app.debugDescription)
+    }
+
+    private func listReturnsAbove(after change: String) {
+        typeNote()
+        capture("form before \(change)")
+        app.buttons["Open details"].tap()
+        assertShown(app.navigationBars["Details"])
+        assertHoldingBackOpensNoListAbove("Details")
+        app.buttons[change].tap()
+        holdBackAndSlideOff()
+        for title in ["Form", "Tasks", "Lists"] { assertShown(row(title)) }
+        XCTAssertTrue(app.navigationBars["Details"].exists, app.debugDescription)
+        capture("list on Details after \(change)")
+        row("Form").tap()
+        assertShown(app.navigationBars["Form"])
+        XCTAssertTrue(app.buttons["Open details"].isHittable, app.debugDescription)
+        assertFormAndNote()
+        capture("form after \(change)")
     }
 
     private func assertBack(looksLike look: (label: String, frame: CGRect), _ when: String, line: UInt = #line) {

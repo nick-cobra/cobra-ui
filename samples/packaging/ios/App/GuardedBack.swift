@@ -24,6 +24,7 @@ final class GuardedBackScene {
         onOutcome: { [weak self] in self?.record($0) }
     )
     private(set) lazy var controller = makeCobraNavigationController(root: makePage("Lists"))
+    private weak var form: UIViewController?
 
     init(usesChildBridge: Bool = ProcessInfo.processInfo.arguments.contains(childArgument)) {
         state.usesChildBridge = usesChildBridge
@@ -63,14 +64,28 @@ final class GuardedBackScene {
         }
     }
 
+    private func removeBridge() {
+        state.hasBridge = false
+        // iOS 18 does not update a page that another one covers until its view is in the window again.
+        guard let page = form?.view, page.window == nil else { return }
+        // The page stays in the container that UIKit may keep it in.
+        var detached: UIView = page
+        while let parent = detached.superview { detached = parent }
+        controller.view.insertSubview(detached, at: 0)
+        page.layoutIfNeeded()
+        detached.removeFromSuperview()
+    }
+
     private func makePage(_ id: String) -> UIViewController {
         let page = UIHostingController(rootView: GuardedBackPage(
             state: state, id: id, registry: registry, permit: permit,
             goBack: { [weak self] in self?.execute(.pop(parentID: "Tasks"), from: "Form") },
             open: { [weak self] in self?.open($0, from: id) },
+            removeBridge: { [weak self] in self?.removeBridge() },
             retireBridges: { [weak self] in self?.registry.retire() }
         ))
         page.title = id
+        if id == "Form" { form = page }
         return page
     }
 }
@@ -102,6 +117,7 @@ private struct GuardedBackPage: View {
     let permit: CobraSystemPopPermit
     let goBack: () -> Void
     let open: (String) -> Void
+    let removeBridge: () -> Void
     let retireBridges: () -> Void
     private var isForm: Bool { id == "Form" }
 
@@ -112,12 +128,16 @@ private struct GuardedBackPage: View {
                 Button(state.mayLeave ? "Refuse Back" : "Allow Back") { state.mayLeave.toggle() }
                 Button("Start saving") { state.isSaving = true }
                 Button("Open details") { open("Details") }
-                Button("Remove bridge") { state.hasBridge = false }
-                Button("Retire bridge", action: retireBridges)
             }
             if id == "Details" {
                 Button("Open notes") { open("Notes") }
                 if state.isRead { Text("Marked as read") }
+            }
+            if isForm || id == "Details" {
+                // They change the bridge of the form, also from the screen above it.
+                Button("Remove bridge", action: removeBridge)
+                // The child bridge has no registry to retire.
+                if !state.usesChildBridge { Button("Retire bridge", action: retireBridges) }
             }
             Text("Asked: \(state.asked)")
             Text("Outcomes: \(state.outcomes.joined(separator: ", "))")
