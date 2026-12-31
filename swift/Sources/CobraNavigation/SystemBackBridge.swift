@@ -104,7 +104,9 @@ final class CobraSystemBackBridgeController: UIViewController {
         if self.registry !== registry {
             let previous = self.registry
             self.registry = registry
-            previous.retire(replacedBy: registry)
+            // The page of this bridge if it is on top, or else nil.
+            let page = nearestNavigationController().flatMap { currentNavigationOwner(in: $0) }
+            previous.retire(replacedBy: registry, startedBy: page)
         }
         guard revision == configurationRevision else { return }
         self.route = route
@@ -200,7 +202,8 @@ final class CobraSystemBackBridgeController: UIViewController {
 /// Own one registry per native host lifetime. A retired registry cannot be reused.
 public final class CobraSystemBackGateRegistry {
     private var retired = false
-    private let gates = NSMapTable<UINavigationController, CobraSystemBackGate>.weakToStrongObjects()
+    /// A gate stays after its navigation controller is gone, for as long as a page that it guarded is left.
+    private var gates: [CobraSystemBackGate] = []
     private let onRelease: (AnyHashable, String) -> Void
     private let onCancel: (AnyHashable, String) -> Void
     private let isContentBackGesture: (UIGestureRecognizer) -> Bool
@@ -217,28 +220,30 @@ public final class CobraSystemBackGateRegistry {
 
     /// Detach only this host's handlers before releasing any deferred caller response.
     public func retire() {
-        retire(replacedBy: nil)
+        retire(replacedBy: nil, startedBy: nil)
     }
 
     /// The replacement keeps the Back buttons of the other pages from UIKit until their bridges follow.
-    func retire(replacedBy replacement: CobraSystemBackGateRegistry?) {
+    /// `startingPage` is the page on top if its own bridge starts the replacement.
+    func retire(replacedBy replacement: CobraSystemBackGateRegistry?, startedBy startingPage: UIViewController?) {
         guard !retired else { return }
         retired = true
-        let owned = gates.objectEnumerator()?.allObjects as? [CobraSystemBackGate] ?? []
-        gates.removeAllObjects()
-        for gate in owned { gate.retire(replacedBy: replacement) }
+        let owned = gates
+        gates = []
+        for gate in owned { gate.retire(replacedBy: replacement, startedBy: startingPage) }
     }
 
     public func gate(for navigationController: UINavigationController) -> CobraSystemBackGate? {
         guard !retired else { return nil }
-        if let existing = gates.object(forKey: navigationController) { return existing }
+        if let existing = gates.first(where: { $0.isGate(of: navigationController) }) { return existing }
+        gates.removeAll { !$0.isNeeded }
         let gate = CobraSystemBackGate(
             navigationController: navigationController,
             onReleaseDeferredResponse: onRelease,
             onCancelDeferredResponse: onCancel,
             isContentBackGesture: isContentBackGesture
         )
-        gates.setObject(gate, forKey: navigationController)
+        gates.append(gate)
         return gate
     }
 }

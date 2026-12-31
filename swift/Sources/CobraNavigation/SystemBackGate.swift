@@ -208,7 +208,10 @@ public final class CobraSystemBackGate: NSObject, UIGestureRecognizerDelegate {
     private var systemPopPermit: CobraSystemPopPermit?
     private var onAuthorisedBackButtonPop: (() -> Void)?
     /// The action this gate installed on each page. A page below keeps its own while another one is on top.
-    private let installedBackActions = NSMapTable<UIViewController, UIAction>.weakToStrongObjects()
+    /// Two pages of an app may compare equal, so a page is found by identity.
+    private let installedBackActions = NSMapTable<UIViewController, UIAction>(
+        keyOptions: [.weakMemory, .objectPointerPersonality], valueOptions: .strongMemory
+    )
     private let historyList = CobraBackHistoryList()
     private var leadingEdgeGate: UIScreenEdgePanGestureRecognizer?
     private var contentGate: CobraSystemContentPopGate?
@@ -238,6 +241,15 @@ public final class CobraSystemBackGate: NSObject, UIGestureRecognizerDelegate {
         self.isContentBackGesture = isContentBackGesture
         super.init()
         installGesturesIfNeeded()
+    }
+
+    func isGate(of navigationController: UINavigationController) -> Bool {
+        self.navigationController === navigationController
+    }
+
+    /// Without its navigation controller, a gate only has to take its action from the pages that are left.
+    var isNeeded: Bool {
+        navigationController != nil || installedBackActions.keyEnumerator().nextObject() != nil
     }
 
     public func configure(
@@ -287,16 +299,18 @@ public final class CobraSystemBackGate: NSObject, UIGestureRecognizerDelegate {
 
     /// Permanently retire a host scope, including an in-flight interactive permit.
     public func retire() {
-        retire(replacedBy: nil)
+        retire(replacedBy: nil, startedBy: nil)
     }
 
     /// Pages get an action of the replacement, which does nothing until their own bridge configures it.
-    /// Only a configured page that is still on top gets none: its bridge can install the next action itself.
-    func retire(replacedBy replacement: CobraSystemBackGateRegistry?) {
+    /// A configured page on top gets none when its own bridge starts this, as that bridge installs the next action at once.
+    /// A page that is in another stack now gets none either: the replacement may never have a bridge there.
+    func retire(replacedBy replacement: CobraSystemBackGateRegistry?, startedBy startingPage: UIViewController?) {
         guard !retired else { return }
         retired = true
         let successor = navigationController.flatMap { replacement?.gate(for: $0) }
-        let configuredPageOnTop = navigationOwner.flatMap { $0 === navigationController?.topViewController ? $0 : nil }
+        let isStartedByConfiguredPageOnTop = startingPage != nil && startingPage === navigationOwner
+            && startingPage === navigationController?.topViewController
         revokeActivePermit()
         if let route { systemPopPermit?.clearVeto(for: route) }
         route = nil
@@ -311,7 +325,9 @@ public final class CobraSystemBackGate: NSObject, UIGestureRecognizerDelegate {
         invalidationBridgeLifetime = nil
         historyList.stop()
         for page in installedBackActions.keyEnumerator().allObjects.compactMap({ $0 as? UIViewController }) {
-            if removeBackAction(from: page), page !== configuredPageOnTop { successor?.guardBack(on: page) }
+            guard removeBackAction(from: page), !(isStartedByConfiguredPageOnTop && page === startingPage) else { continue }
+            if let stack = page.navigationController, stack !== navigationController { continue }
+            successor?.guardBack(on: page)
         }
         for recogniser in uniqueGestures([edgeSystemPopGesture, contentSystemPopGesture]) {
             recogniser.removeTarget(self, action: #selector(systemPopGestureDidChange(_:)))

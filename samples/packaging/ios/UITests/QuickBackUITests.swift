@@ -18,7 +18,11 @@ final class QuickBackUITests: XCTestCase {
                 // UIKit may ignore a second tap, which leaves Detail on screen.
                 let leftBoth = app.navigationBars["List"].waitForExistence(timeout: 2)
                 print("Measured: \(count) taps, List on screen \(leftBoth), \(outcomes)")
-                if !leftBoth { back.tap() }
+                if !leftBoth {
+                    XCTAssertTrue(app.navigationBars["Detail"].exists, app.debugDescription)
+                    assertOutcomes("accepted Child, committed Child at Detail")
+                    back.tap()
+                }
                 assertShown(app.navigationBars["List"])
                 assertOutcomes("accepted Child, committed Child at Detail, accepted Detail, committed Detail at List")
             }
@@ -65,7 +69,12 @@ final class QuickBackUITests: XCTestCase {
         back.tap()
         XCTAssertTrue(app.navigationBars["Detail"].exists, app.debugDescription)
         XCTAssertNotEqual(asked, before)
+        assertShown(app.staticTexts["Asked last: registry 2"])
         assertOutcomes("accepted Child, committed Child at Detail")
+        let picture = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
+        picture.name = "guarded page after its registry was replaced"
+        picture.lifetime = .keepAlways
+        add(picture)
     }
 
     private var back: XCUIElement { app.navigationBars.buttons.firstMatch }
