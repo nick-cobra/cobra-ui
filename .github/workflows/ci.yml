@@ -105,8 +105,9 @@ jobs:
         if: failure()
         shell: bash
         run: |
-          { ls "$RUNNER_TEMP"/ios-tests/*.log; cat "$RUNNER_TEMP/ios-tests/unsuccessful.txt"; } | sort -u | while IFS= read -r log; do
-            [ -f "$log" ] || continue
+          cd "$RUNNER_TEMP/ios-tests"
+          # Of the Kotlin classes, those with a failed test and those that did not reach their end.
+          { ls *.log || true; grep -rl '^\[  FAILED  \]' ios-kotlin || true; grep -rL '^\[  PASSED  \]' ios-kotlin || true; } | sort -u | while IFS= read -r log; do
             echo "::group::$log"
             tail -n 200 "$log"
             echo "::endgroup::"

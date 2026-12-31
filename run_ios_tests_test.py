@@ -46,11 +46,12 @@ class RunTest(unittest.TestCase):
         self.kotlin = {"cobra-ui": {"ui.Small": {"a": "OK"}, "ui.Large": {"b": "OK", "c": "OK"}},
                        "cobra-navigation": {"nav.Only": {"d": "OK", "e": "OK"}}}
         self.swift = {"passedTests": 4, "expectedFailures": 0, "failedTests": 0, "testFailures": []}
-        self.exits = {"gradle": 0, "spawn": 0, "xcodebuild": 0}
+        self.exits = {"gradle": 0, "list": 0, "spawn": 0, "xcodebuild": 0, "sh": 0}
         self.gradle = "/tools/gradle"
         self.commands, self.timeouts, self.finished, self.everything = [], [], [], []
         self.stop_during, self.deletions_that_fail, self.simulators = None, 0, {}
-        self.processes, self.most_at_once = [], 0
+        self.processes, self.most_at_once, self.exit_when_killed = [], 0, -9
+        self.listing, self.job_exits = {}, {}  # Of one module, and of one test class.
         self.deletion_error = subprocess.CalledProcessError(1, ["simctl"])
 
     def tool(self, command, **options):
@@ -61,11 +62,10 @@ class RunTest(unittest.TestCase):
         text = ""
         if self.exits.get(tool) == "missing":
             raise FileNotFoundError(command[0])
-        if "--ktest_list_tests" in command:
-            module = Path(command[4]).relative_to(self.source).parts[0]
-            if self.exits.get("list") == module:
-                raise subprocess.CalledProcessError(1, command)
-            text = "".join(f"{name}.\n" + "".join(f"  {test}\n" for test in tests) for name, tests in self.kotlin[module].items())
+        if tool == "gradle":
+            tests = self.source / command[-1].split(":")[1] / run_ios_tests.KOTLIN_TESTS
+            tests.mkdir(parents=True)
+            (tests / "test.kexe").write_text("tests")
         elif "simctl" in command and "list" in command:
             own = [{"name": name, "udid": udid} for udid, name in self.simulators.items()]
             text = json.dumps(SIMULATORS if "available" in command else {"devices": {"iOS": [
@@ -97,18 +97,30 @@ class RunTest(unittest.TestCase):
     def start(self, command, stdout, **_):
         """A job: it ends after some polls, unless its exit code is None."""
         self.everything.append(command)
-        tool = "spawn" if "spawn" in command else command[0]
-        if self.exits[tool] == "missing":
+        tool = "list" if command[-1] == "--ktest_list_tests" else "spawn" if "spawn" in command else command[0]
+        exit_code = self.exits[tool]
+        if exit_code == "missing":
             raise FileNotFoundError(command[0])
-        if tool == "spawn":
-            module, name = Path(command[4]).relative_to(self.source).parts[0], command[5].split("=")[1][:-2]
+        if tool in ("list", "spawn"):
+            tests = Path(command[4])
+            self.assertEqual(tests.read_text(), "tests")
+            module = tests.parent.name
+            self.assertEqual(tests, self.output.resolve() / "ios-kotlin-built" / module / "test.kexe")
+        if tool == "list":
+            stdout.write(self.listing.get(module) or "".join(
+                f"{name}.\n" + "".join(f"  {test}\n" for test in tests) for name, tests in self.kotlin[module].items()))
+        elif tool == "spawn":
+            name = command[5].split("=")[1]
+            if name in self.job_exits:
+                exit_code = self.job_exits[name]
             stdout.write("".join({
                 "OK": f"[ RUN      ] {name}.{test}\n[       OK ] {name}.{test} (7 ms)\n",
-                "FAILED": f"[ RUN      ] {name}.{test}\nNo device\n    at line 1\n[  FAILED  ] {name}.{test} (7 ms)\n",
+                "FAILED": f"[ RUN      ] {name}.{test}\nA message\nkotlin.AssertionError: No device\n    at line 1\n[  FAILED  ] {name}.{test} (7 ms)\n",
                 "SKIPPED": f"[  SKIPPED ] {name}.{test}\n",
                 "CRASHED": f"[ RUN      ] {name}.{test}\n",
+                "CUT OFF": f"[ RUN      ] {name}.{test}\nIt says [       OK ] {name}.{test} (7 ms)\n[       OK ] {name}.{test} (",
             }[result] for test, result in self.kotlin[module][name].items()))
-        elif self.swift is not None:
+        elif tool == "xcodebuild" and self.swift is not None:
             Path(command[command.index("-resultBundlePath") + 1]).mkdir()
         process = mock.Mock(args=command, returncode=None, polls=1 + len(self.processes) % 3)
         process.simulator = next(udid for udid in self.simulators if any(udid in part for part in command))
@@ -116,16 +128,18 @@ class RunTest(unittest.TestCase):
         self.most_at_once = max(self.most_at_once, 1 + sum(other.returncode is None for other in self.processes))
 
         def poll():
-            if self.stop_during == "job" and len(self.processes) == 2:
+            if self.stop_during == "job" and self.most_at_once == 2 and "spawn" in command:
                 os.kill(os.getpid(), signal.SIGTERM)
             process.polls -= 1
             if process.returncode is None and process.polls < 0:
-                process.returncode = self.exits[tool]
+                process.returncode = exit_code
             return process.returncode
 
         process.poll.side_effect = poll
-        process.kill.side_effect = lambda: setattr(process, "returncode", -9)
+        process.kill.side_effect = lambda: setattr(process, "returncode", self.exit_when_killed)
         self.processes.append(process)
+        if self.stop_during == "launch" and tool == "xcodebuild":
+            os.kill(os.getpid(), signal.SIGTERM)
         return process
 
     def run_main(self, *arguments):
@@ -171,11 +185,14 @@ class RunTest(unittest.TestCase):
         self.assertIn("cobra-ui: 2 tests ran, 0 failed", printed)
 
     def test_a_listed_test_without_a_result_fails_even_when_every_job_ends_well(self):
-        self.kotlin["cobra-ui"]["ui.Large"]["c"] = "CRASHED"
-        code, printed = self.run_main()
-        self.assertEqual(code, 1)
-        self.assertIn("FAILED cobra-ui: 1 of 3 tests failed", printed)
-        self.assertIn("ui.Large.c: it did not run to its end", printed)
+        for result in ("CRASHED", "CUT OFF"):
+            with self.subTest(result):
+                self.setUp()
+                self.kotlin["cobra-ui"]["ui.Large"]["c"] = result
+                code, printed = self.run_main()
+                self.assertEqual(code, 1)
+                self.assertIn("FAILED cobra-ui: 2 tests ran, 1 failed or did not finish", printed)
+                self.assertIn("ui.Large.c: it did not run to its end", printed)
 
     def test_tests_from_an_earlier_build_do_not_run_when_the_build_fails(self):
         self.exits["gradle"] = 1
@@ -183,7 +200,7 @@ class RunTest(unittest.TestCase):
         self.assertEqual(code, 1)
         self.assertIn("FAILED cobra-ui: no test ran", printed)
         self.assertIn("CobraNavigation (Swift): 4 tests ran, 0 failed", printed)
-        self.assertFalse([command for command in self.commands if "spawn" in command])
+        self.assertFalse([process for process in self.processes if "spawn" in process.args])
 
     def test_two_simulators_share_the_jobs_and_each_test_class_runs_once(self):
         for arguments, count in (([], 2), (["--simulators", "1"], 1), (["--simulators", "3"], 3)):
@@ -192,9 +209,10 @@ class RunTest(unittest.TestCase):
                 self.assertEqual(self.run_main(*arguments)[0], 0)
                 self.assertEqual(self.most_at_once, count)
                 self.assertEqual({process.simulator for process in self.processes}, {f"OWN{i + 1}" for i in range(count)})
-                classes = [process.args[5] for process in self.processes if "spawn" in process.args]
-                self.assertEqual(classes, [f"--ktest_gradle_filter={name}.*" for name in ("ui.Large", "ui.Small", "nav.Only")])
-                self.assertEqual(len(self.processes), 4)
+                # The two lists, the Swift suite, and each class by its exact name.
+                self.assertEqual([process.args[-1] for process in self.processes], [
+                    "--ktest_list_tests", "--ktest_list_tests", "NO",
+                    *(f"--ktest_gradle_filter={name}" for name in ("ui.Large", "ui.Small", "nav.Only"))])
 
     def test_fewer_than_one_simulator_is_refused(self):
         with contextlib.redirect_stderr(io.StringIO()), self.assertRaises(SystemExit):
@@ -203,7 +221,7 @@ class RunTest(unittest.TestCase):
 
     def test_a_suite_that_cannot_be_prepared_does_not_stop_the_other_one(self):
         for blocked, lines in {
-            "ios-kotlin/cobra-ui/ui.Large.log": ("FAILED cobra-ui: 2 of 3 tests failed", "cobra-navigation: 2 tests ran, 0 failed", "CobraNavigation (Swift): 4 tests ran, 0 failed"),
+            "ios-kotlin/cobra-ui/ui.Large.log": ("FAILED cobra-ui: 1 tests ran, 2 failed or did not finish", "cobra-navigation: 2 tests ran, 0 failed", "CobraNavigation (Swift): 4 tests ran, 0 failed"),
             "ios-kotlin-cobra-ui.log": ("cobra-navigation: 2 tests ran, 0 failed", "FAILED cobra-ui: no test ran", "CobraNavigation (Swift): 4 tests ran, 0 failed"),
             "ios-swift.log": ("cobra-ui: 3 tests ran, 0 failed", "FAILED CobraNavigation (Swift): no test ran"),
         }.items():
@@ -226,11 +244,11 @@ class RunTest(unittest.TestCase):
         for error in (subprocess.CalledProcessError(1, ["simctl"]), OSError("xcrun")):
             with self.subTest(error):
                 self.setUp()
-                self.deletion_error, self.deletions_that_fail = error, 2
+                self.deletion_error, self.deletions_that_fail = error, 4
                 self.assertEqual(self.run_main()[0], 0)
                 self.assertEqual(self.simulators, {})
                 self.setUp()
-                self.deletion_error, self.deletions_that_fail = error, 3
+                self.deletion_error, self.deletions_that_fail = error, 6
                 with self.assertRaisesRegex(RuntimeError, "may still be there"):
                     self.run_main()
 
@@ -247,6 +265,32 @@ class RunTest(unittest.TestCase):
             self.run_main()
         self.assertEqual(self.simulators, {})
 
+    def test_a_simulator_that_cannot_be_deleted_does_not_keep_the_other_one(self):
+        run = self.tool
+
+        def refuse(command, **options):
+            if command[-1] == "OWN1" and "delete" in command:
+                raise subprocess.TimeoutExpired(command, 1)
+            return run(command, **options)
+
+        with mock.patch.object(self, "tool", refuse), self.assertRaisesRegex(RuntimeError, "may still be there"):
+            self.run_main()
+        self.assertEqual(list(self.simulators), ["OWN1"])
+
+    def test_the_cleanup_ends_within_a_minute_of_a_request_to_stop(self):
+        now, run = [0], self.tool
+
+        def hang(command, **options):
+            if now[0] or "delete" in command:
+                now[0] += options["timeout"]
+                raise subprocess.TimeoutExpired(command, options["timeout"])
+            return run(command, **options)
+
+        with mock.patch.object(self, "tool", hang), mock.patch("time.monotonic", side_effect=lambda: now[0]), \
+                self.assertRaisesRegex(RuntimeError, "may still be there"):
+            self.run_main()
+        self.assertLess(now[0], 60)
+
     def test_a_simulator_whose_creation_was_cut_off_is_deleted(self):
         self.exits["create"] = True
         with self.assertRaises(subprocess.TimeoutExpired):
@@ -254,7 +298,7 @@ class RunTest(unittest.TestCase):
         self.assertEqual(self.simulators, {})
 
     def test_a_request_to_stop_still_deletes_the_simulator(self):
-        for moment in ("create", "boot", "bootstatus", "job", "delete"):
+        for moment in ("create", "boot", "bootstatus", "launch", "job", "delete"):
             with self.subTest(moment):
                 self.setUp()
                 self.stop_during = moment
@@ -303,12 +347,11 @@ class RunTest(unittest.TestCase):
         self.exits["spawn"] = 1
         code, printed = self.run_main()
         self.assertEqual(code, 1)
-        self.assertIn("FAILED cobra-navigation: 1 of 2 tests failed", printed)
-        self.assertIn("nav.Only.d: No device\n", printed)
+        self.assertIn("FAILED cobra-navigation: 2 tests ran, 1 failed or did not finish", printed)
+        self.assertIn("nav.Only.d: kotlin.AssertionError: No device\n", printed)
         self.assertIn("CobraNavigation (Swift): 4 tests ran, 0 failed", printed)
         log = self.output.resolve() / "ios-kotlin/cobra-navigation/nav.Only.log"
         self.assertIn(f"Did not finish successfully: {log}", printed)
-        self.assertIn(f"{log}\n", (self.output / "unsuccessful.txt").read_text())
         self.assertEqual(sum("nav.Only" in " ".join(process.args) for process in self.processes), 1)
 
     def test_a_failing_swift_test_is_named(self):
@@ -317,7 +360,7 @@ class RunTest(unittest.TestCase):
         self.exits["xcodebuild"] = 65
         code, printed = self.run_main()
         self.assertEqual(code, 1)
-        self.assertIn("FAILED CobraNavigation (Swift): 1 of 4 tests failed", printed)
+        self.assertIn("FAILED CobraNavigation (Swift): 4 tests ran, 1 failed or did not finish", printed)
         self.assertIn("Broken/testOne(): Timed out", printed)
 
     def test_a_tool_that_cannot_start_fails_only_its_own_suites(self):
@@ -325,7 +368,7 @@ class RunTest(unittest.TestCase):
         swift = "CobraNavigation (Swift): 4 tests ran, 0 failed"
         for tool, lines in {
             "gradle": ("FAILED cobra-ui: no test ran", "FAILED cobra-navigation: no test ran", swift),
-            "spawn": ("FAILED cobra-ui: 3 of 3 tests failed", "FAILED cobra-navigation: 2 of 2 tests failed", swift),
+            "spawn": ("FAILED cobra-ui: 0 tests ran, 3 failed or did not finish", "FAILED cobra-navigation: 0 tests ran, 2 failed or did not finish", swift),
             "xcodebuild": (*kotlin, "FAILED CobraNavigation (Swift): no test ran"),
         }.items():
             with self.subTest(tool):
@@ -354,16 +397,50 @@ class RunTest(unittest.TestCase):
                     self.assertIn("cobra-ui: 3 tests ran, 0 failed", printed)
                     self.assertIn("CobraNavigation (Swift): 4 tests ran, 0 failed", printed)
 
-    def test_a_simulator_restarts_after_a_job_that_hangs_and_before_its_next_job(self):
-        self.exits["spawn"] = None
+    def test_a_simulator_restarts_after_a_job_that_was_cut_off_and_before_its_next_job(self):
+        for kind, exits in {"list": None, "spawn": None, "killed": -9}.items():
+            with self.subTest(kind):
+                self.setUp()
+                self.exits["spawn" if kind == "killed" else kind] = exits
+                with mock.patch("time.monotonic", side_effect=itertools.count(step=100)):
+                    self.assertEqual(self.run_main()[0], 1)
+                for udid in self.used():
+                    jobs = [process.args for process in self.processes if process.simulator == udid]
+                    cut_off = [i for i, job in enumerate(jobs) if "spawn" in job and (kind == "list") == (job[-1] == "--ktest_list_tests")]
+                    self.assertTrue(cut_off)
+                    for i in cut_off:
+                        self.assertEqual((jobs[i + 1][0], jobs[i + 1][-1]), ("sh", udid))
+                        self.assertIn("shutdown", jobs[i + 1][2])
+
+    def used(self):
+        return {process.simulator for process in self.processes}
+
+    def test_the_other_simulator_goes_on_when_one_cannot_restart(self):
+        for problem in (1, None, "missing"):
+            with self.subTest(problem):
+                self.setUp()
+                self.job_exits["ui.Large"], self.exits["sh"] = -9, problem
+                with mock.patch("time.monotonic", side_effect=itertools.count(step=100)):
+                    code, printed = self.run_main()
+                self.assertEqual(code, 1)
+                for line in ("cobra-ui: 3 tests ran, 0 failed", "cobra-navigation: 2 tests ran, 0 failed",
+                             "CobraNavigation (Swift): 4 tests ran, 0 failed", "Did not finish successfully: "):
+                    self.assertIn(line, printed)
+
+    def test_a_job_that_nobody_can_run_fails(self):
+        self.job_exits["ui.Large"], self.exits["sh"] = -9, 1
+        code, printed = self.run_main("--simulators", "1")
+        self.assertEqual(code, 1)
+        self.assertIn("FAILED cobra-navigation: 0 tests ran, 2 failed or did not finish", printed)
+        self.assertRegex(printed, "Did not finish successfully: .*nav.Only.log")
+
+    def test_a_job_that_ends_well_after_its_limit_still_fails(self):
+        self.exits["spawn"], self.exit_when_killed = None, 0
         with mock.patch("time.monotonic", side_effect=itertools.count(step=100)):
-            self.run_main()
-        for udid in ("OWN1", "OWN2"):
-            events = [command for command in self.everything if udid in " ".join(command)]
-            hung = [i for i, command in enumerate(events) if "spawn" in command and "--ktest_list_tests" not in command]
-            self.assertTrue(hung)
-            for i in hung:
-                self.assertEqual([list(command[2:]) for command in events[i + 1:i + 3]], [["shutdown", udid], ["bootstatus", udid, "-b"]])
+            code, printed = self.run_main()
+        self.assertEqual(code, 1)
+        self.assertIn("cobra-ui: 3 tests ran, 0 failed", printed)
+        self.assertIn("Did not finish successfully: ", printed)
 
     def test_a_build_that_hangs_fails(self):
         self.exits["gradle"] = None
@@ -372,7 +449,7 @@ class RunTest(unittest.TestCase):
         self.assertIn("Stopped after 30 minutes", printed)
 
     def test_a_module_whose_tests_cannot_be_listed_fails_alone(self):
-        self.exits["list"] = "cobra-ui"
+        self.listing["cobra-ui"] = "  a test without a class\n"
         code, printed = self.run_main()
         self.assertEqual(code, 1)
         self.assertIn("FAILED cobra-ui: no test ran", printed)
@@ -393,9 +470,9 @@ class RunTest(unittest.TestCase):
 
     def test_every_job_starts_after_every_simulator_is_ready(self):
         ready = []
-        with mock.patch("run_ios_tests.run_jobs", side_effect=lambda *_: ready.extend(self.commands) or []):
+        with mock.patch("run_ios_tests.run_jobs", side_effect=lambda *_: ready.append(list(self.commands)) or []):
             self.run_main()
-        self.assertEqual([command[-1] for command in ready if "bootstatus" in command], ["OWN1", "OWN2"])
+        self.assertEqual([command[-1] for command in ready[0] if "bootstatus" in command], ["OWN1", "OWN2"])
 
     def test_no_command_can_wait_forever(self):
         self.run_main()

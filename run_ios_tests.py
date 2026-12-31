@@ -17,11 +17,13 @@ import uuid
 SOURCE = Path(__file__).resolve().parent
 KOTLIN_MODULES = ("cobra-ui", "cobra-navigation")
 KOTLIN_TASK = "linkDebugTestIosSimulatorArm64"
-KOTLIN_TESTS = "build/bin/iosSimulatorArm64/debugTest/test.kexe"
+KOTLIN_TESTS = "build/bin/iosSimulatorArm64/debugTest"
 SWIFT_SUITE = "CobraNavigation (Swift)"
 SWIFT_RESULT = "ios-swift.xcresult"
 TOOL_TIMEOUT_SECONDS = 30 * 60
-CLEANUP_TIMEOUT_SECONDS = 2 * 60
+# A request to stop is done within 60 seconds.
+CLEANUP_SECONDS = 50
+CLEANUP_COMMAND_SECONDS = 15
 DELETE_ATTEMPTS = 3
 STOP_SIGNALS = (signal.SIGINT, signal.SIGTERM, signal.SIGHUP)
 # Most tests wait for animations, so two simulators take about half the time. A busy Mac can make such tests fail.
@@ -51,19 +53,59 @@ def simctl(*arguments, **options):
     return read_output("xcrun", "simctl", *arguments, **options)
 
 
-def delete_simulator(name):
+def delete_simulators(name):
     """Delete the simulators of this run, also when their creation was cut off. An error if that is impossible."""
+    deadline = time.monotonic() + CLEANUP_SECONDS
+
+    def clean(*arguments):
+        return simctl(*arguments, timeout=max(1, min(CLEANUP_COMMAND_SECONDS, deadline - time.monotonic())))
+
     for attempt_number in range(1, DELETE_ATTEMPTS + 1):
+        errors, own = [], []
         try:
-            listing = json.loads(simctl("list", "devices", "--json", timeout=CLEANUP_TIMEOUT_SECONDS))
-            for device in [device for devices in listing["devices"].values() for device in devices]:
-                if device["name"] == name:
-                    simctl("delete", device["udid"], timeout=CLEANUP_TIMEOUT_SECONDS)
-            return
+            listing = json.loads(clean("list", "devices", "--json"))
+            own = [device["udid"] for devices in listing["devices"].values() for device in devices if device["name"] == name]
         except (OSError, ValueError, subprocess.SubprocessError) as error:
-            print(f"Could not delete the simulators of this run, attempt {attempt_number}: {error}", flush=True)
-            time.sleep(1)
-    raise RuntimeError(f"The simulator {name} may still be there. Check with: xcrun simctl list devices")
+            errors.append(error)
+        for udid in own:
+            try:
+                clean("delete", udid)
+            except (OSError, subprocess.SubprocessError) as error:
+                errors.append(error)
+        if not errors:
+            return
+        print(f"Could not delete the simulators of this run, attempt {attempt_number}: {errors}", flush=True)
+        if time.monotonic() > deadline:
+            break
+        time.sleep(1)
+    raise RuntimeError(f"The simulators {name} may still be there. Check with: xcrun simctl list devices")
+
+
+class StopRequests:
+    """Ends the script at a request to stop. While they are held, requests are only remembered."""
+
+    def __init__(self):
+        self.received, self.held = [], False
+
+    def __call__(self, number, _frame):
+        self.received.append(number)
+        if not self.held:
+            self.obey()
+
+    def obey(self):
+        self.held = True
+        if self.received:
+            raise SystemExit(128 + self.received[0])
+
+    @contextmanager
+    def hold(self):
+        self.held = True
+        try:
+            yield
+        finally:
+            self.held = False
+            if self.received:
+                self.obey()
 
 
 @contextmanager
@@ -72,34 +114,23 @@ def booting_simulators(count):
     model = choose_simulator(json.loads(simctl("list", "devices", "available", "--json")))
     print(f"The tests use {model['name']}, iOS {model['version']}", flush=True)
     name = f"cobra-ui-tests-{uuid.uuid4()}"
-    requests = []
-
-    def hold_back():
-        for number in STOP_SIGNALS:
-            signal.signal(number, lambda number, _frame: requests.append(number))
-
-    def stop(number, _frame):
-        requests.append(number)
-        hold_back()
-        raise SystemExit(128 + number)
-
+    stop = StopRequests()
     earlier_handlers = {number: signal.signal(number, stop) for number in STOP_SIGNALS}
     try:
         simulators = [simctl("create", name, model["deviceTypeIdentifier"], model["runtime"]).strip() for _ in range(count)]
         for udid in simulators:
             simctl("boot", udid)
-        yield simulators
+        yield simulators, stop
     finally:
         try:
-            hold_back()  # A request to stop must not interrupt the deletion.
+            stop.held = True  # A request to stop must not interrupt the deletion.
         finally:  # Also when a request arrives just before that.
             try:
-                delete_simulator(name)
+                delete_simulators(name)
             finally:
                 for number, handler in earlier_handlers.items():
                     signal.signal(number, handler)
-    if requests:
-        raise SystemExit(128 + requests[0])
+    stop.obey()
 
 
 def run_tool(command, log):
@@ -128,30 +159,37 @@ def describe(test, message):
 
 
 def build_kotlin(module, gradle, output):
+    """Build the tests, and keep a copy of them, so that a later build cannot change what this run tests."""
     executable = shutil.which(gradle)
     if executable is None:
         raise FileNotFoundError(f"{gradle} cannot be started. Pass a Gradle 9.7.0 executable with --gradle")
-    return run_tool([str(Path(executable).absolute()), "-p", str(SOURCE), "--no-build-cache", "--console=plain",
-                     f":{module}:{KOTLIN_TASK}"], output / f"ios-kotlin-{module}.log")
+    built = run_tool([str(Path(executable).absolute()), "-p", str(SOURCE), "--no-build-cache", "--console=plain",
+                      f":{module}:{KOTLIN_TASK}"], output / f"ios-kotlin-{module}.log")
+    if built:
+        shutil.copytree(SOURCE / module / KOTLIN_TESTS, output / "ios-kotlin-built" / module)
+    return built
 
 
-def kotlin_command(module, simulator, *arguments):
-    return ["xcrun", "simctl", "spawn", simulator, str(SOURCE / module / KOTLIN_TESTS), *arguments]
+def kotlin_job(module, output, log, argument):
+    tests = output / "ios-kotlin-built" / module / "test.kexe"
+    return log, lambda simulator: ["xcrun", "simctl", "spawn", simulator, str(tests), argument]
 
 
-def kotlin_tests(module, simulator):
+def list_job(module, output):
+    return kotlin_job(module, output, output / f"ios-kotlin-{module}-tests.log", "--ktest_list_tests")
+
+
+def kotlin_tests(log):
     """The names of the tests of each class, as the built tests list them."""
-    classes = {}
-    try:
-        for line in read_output(*kotlin_command(module, simulator, "--ktest_list_tests")).splitlines():
-            if line.startswith(" "):
-                classes[name].append(f"{name}.{line.strip()}")
-            elif line.endswith("."):
-                name = line[:-1]
-                classes[name] = []
-    except (OSError, subprocess.SubprocessError) as error:
-        print(f"Could not list the tests of {module}: {error}", flush=True)
-        return {}
+    classes, name = {}, None
+    for line in log.read_text().splitlines():
+        if line.startswith(" ") and name:
+            classes[name].append(f"{name}.{line.strip()}")
+        elif re.fullmatch(r"\S+\.", line):
+            name = line[:-1]
+            classes[name] = []
+        else:
+            raise ValueError(f"Not a list of tests: {line!r}")
     return classes
 
 
@@ -159,23 +197,27 @@ def kotlin_jobs(module, classes, output):
     """One job for each class. The largest come first, so that they do not run alone at the end."""
     logs = output / "ios-kotlin" / module
     logs.mkdir(parents=True)
-    return [(logs / f"{name}.log", lambda simulator, name=name: kotlin_command(module, simulator, f"--ktest_gradle_filter={name}.*"))
+    return [kotlin_job(module, output, logs / f"{name}.log", f"--ktest_gradle_filter={name}")
             for name in sorted(classes, key=lambda name: -len(classes[name]))]
 
 
 def kotlin_results(module, classes, output):
-    """How many tests ran, how many failed, and the failures. A listed test without a result has failed."""
+    """How many tests ran, how many failed, and the failures. A listed test without a result has failed, but did not run."""
     ran, failures = 0, []
     for name, tests in classes.items():
         path = output / "ios-kotlin" / module / f"{name}.log"
         log = path.read_text(errors="replace") if path.is_file() else ""
+        results = {test: (result, text) for test, text, result in re.findall(
+            r"^\[ RUN      \] (.+)\n((?:.*\n)*?)\[(?:       (OK)|  FAILED ) \] \1 \(\d+ ms\)$", log, re.MULTILINE)}
+        skipped = set(re.findall(r"^\[  SKIPPED \] (.+)$", log, re.MULTILINE))
         for test in tests:
-            if f"[  SKIPPED ] {test}\n" in log:
-                continue
-            ran += 1
-            if f"[  FAILED  ] {test} (" in log:
-                failures.append(describe(test, log.split(f"[ RUN      ] {test}\n")[-1]))
-            elif f"[       OK ] {test} (" not in log:
+            if test in results:
+                ran += 1
+                result, text = results[test]
+                if not result:
+                    error = re.search(r"^[\w.$]*(?:Error|Exception|Throwable)\b.*", text, re.MULTILINE)
+                    failures.append(describe(test, error[0] if error else text))
+            elif test not in skipped:
                 failures.append(describe(test, "it did not run to its end"))
     return ran, len(failures), failures
 
@@ -187,39 +229,55 @@ def swift_job(output):
         "-parallel-testing-enabled", "NO"]
 
 
-def run_jobs(jobs, simulators):
-    """Give each simulator the next job as soon as it is free. The logs of the jobs that did not finish successfully."""
+def restart_job(simulator, output):
+    script = 'xcrun simctl shutdown "$0" && xcrun simctl bootstatus "$0" -b'
+    return output / f"restart-{simulator}.log", lambda _: ["sh", "-c", script, simulator]
+
+
+def run_jobs(jobs, simulators, stop, output):
+    """Give each simulator the next job as soon as it is free. The logs of the jobs that did not finish successfully.
+
+    The tests are processes of the simulator, and can go on without the tool that started them. So a simulator restarts
+    after a job that was cut off. One that cannot restart is taken out of the list."""
     waiting, running, unsuccessful = list(jobs), {}, []
+
+    def start(simulator, job, restarts=False):
+        log, command = job
+        try:
+            with stop.hold(), log.open("w") as text:
+                process = subprocess.Popen(command(simulator), cwd=SOURCE, stdout=text, stderr=subprocess.STDOUT)
+                running[simulator] = log, process, time.monotonic() + TOOL_TIMEOUT_SECONDS, restarts
+        except OSError as error:
+            print(f"Could not start: {error}", flush=True)
+            unsuccessful.append(log)
+            if restarts:
+                simulators.remove(simulator)
+
     try:
-        while waiting or running:
-            for simulator in simulators:
+        while running or (waiting and simulators):
+            for simulator in list(simulators):
                 if waiting and simulator not in running:
-                    log, command = waiting.pop(0)
-                    try:
-                        with log.open("w") as output:
-                            process = subprocess.Popen(command(simulator), cwd=SOURCE, stdout=output, stderr=subprocess.STDOUT)
-                        running[simulator] = log, process, time.monotonic() + TOOL_TIMEOUT_SECONDS
-                    except OSError as error:
-                        print(f"Could not start: {error}", flush=True)
-                        unsuccessful.append(log)
+                    start(simulator, waiting.pop(0))
             time.sleep(0.1)
-            for simulator, (log, process, deadline) in list(running.items()):
-                if process.poll() is None and time.monotonic() > deadline:
+            for simulator, (log, process, deadline, restarts) in list(running.items()):
+                late = process.poll() is None and time.monotonic() > deadline
+                if late:
                     print(f"Stopped after {TOOL_TIMEOUT_SECONDS // 60} minutes: {log}", flush=True)
                     process.kill()
                     process.wait()
-                    # The tests are processes of the simulator, and go on without the tool that started them.
-                    simctl("shutdown", simulator)
-                    simctl("bootstatus", simulator, "-b")
-                if process.poll() is not None:
-                    if process.returncode != 0:
-                        unsuccessful.append(log)
-                    del running[simulator]
+                if process.poll() is None:
+                    continue
+                del running[simulator]
+                if late or process.returncode != 0:
+                    unsuccessful.append(log)
+                    if restarts:
+                        simulators.remove(simulator)
+                    elif late or process.returncode < 0:
+                        start(simulator, restart_job(simulator, output), restarts=True)
     finally:
-        for _, process, _ in running.values():
+        for _, process, _, _ in running.values():
             process.kill()
-            process.wait()
-    return unsuccessful
+    return unsuccessful + [log for log, _ in waiting]
 
 
 def swift_results(output):
@@ -240,10 +298,10 @@ def report(name, read_results):
     except Exception as error:  # Whatever is wrong with the files, this suite fails and the others are reported.
         print(f"FAILED {name}: its results cannot be read: {error!r}")
         return False
-    if ran <= 0:
+    if failed:
+        print("\n  ".join([f"FAILED {name}: {ran} tests ran, {failed} failed or did not finish", *failures]))
+    elif ran <= 0:
         print(f"FAILED {name}: no test ran")
-    elif failed:
-        print("\n  ".join([f"FAILED {name}: {failed} of {ran} tests failed", *failures]))
     else:
         print(f"{name}: {ran} tests ran, 0 failed")
     return ran > 0 and not failed
@@ -262,22 +320,28 @@ def main(arguments=None):
     if args.output:
         output.mkdir(parents=True, exist_ok=False)
 
-    with booting_simulators(args.simulators) as simulators:
-        built = {module: attempt(build_kotlin, module, args.gradle, output) for module in KOTLIN_MODULES}
+    with booting_simulators(args.simulators) as (simulators, stop):
+        built = [module for module in KOTLIN_MODULES if attempt(build_kotlin, module, args.gradle, output)]
         for simulator in simulators:
             simctl("bootstatus", simulator)
-        classes = {module: kotlin_tests(module, simulators[0]) if built[module] else {} for module in KOTLIN_MODULES}
+        lists = {module: list_job(module, output) for module in built}
+        unsuccessful = run_jobs(lists.values(), simulators, stop, output)
+        classes = {module: {} for module in KOTLIN_MODULES}
+        for module, (log, _) in lists.items():
+            try:
+                if log not in unsuccessful:
+                    classes[module] = kotlin_tests(log)
+            except (OSError, ValueError) as error:
+                print(f"Could not list the tests of {module}: {error}", flush=True)
         jobs = [swift_job(output), *(job for module in KOTLIN_MODULES for job in kotlin_jobs(module, classes[module], output))]
         print(f"Running {len(jobs)} jobs on {len(simulators)} simulator(s); logs: {output}", flush=True)
-        unsuccessful = run_jobs(jobs, simulators)
+        unsuccessful += run_jobs(jobs, simulators, stop, output)
         # Read only after all of them, so that a broken result of one suite does not stop another suite.
         passed = [report(module, lambda: kotlin_results(module, classes[module], output)) for module in KOTLIN_MODULES]
         passed.append(report(SWIFT_SUITE, lambda: swift_results(output)))
         for log in unsuccessful:
-            # CI shows these logs. See the workflow.
             print(f"Did not finish successfully: {log}", flush=True)
-        (output / "unsuccessful.txt").write_text("".join(f"{log}\n" for log in unsuccessful))
-    return 0 if all(passed) and all(built.values()) and not unsuccessful else 1
+    return 0 if all(passed) and not unsuccessful else 1
 
 
 if __name__ == "__main__":
