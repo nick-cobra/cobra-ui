@@ -50,8 +50,8 @@ import kotlinx.cinterop.useContents
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.launch
 import platform.Foundation.NSProcessInfo
-import platform.UIKit.UIAction
 import platform.UIKit.UIAdaptivePresentationControllerDelegateProtocol
+import platform.UIKit.UIAction
 import platform.UIKit.UIBarButtonItem
 import platform.UIKit.UIBarButtonSystemItem.UIBarButtonSystemItemClose
 import platform.UIKit.UIBlurEffect
@@ -114,18 +114,17 @@ public actual fun NativeSheet(
     IosNativeSheet(onDismissRequest, environment, detent, minimum = null, dismissGuarded, dismissButtonTitle, background, content)
 }
 
-/** Calls [action] after every change of the size or the safe areas around the call. */
+/** Asks for the height of the sheet again after every change of the size or the safe areas of the window. */
 @Composable
-private fun WhenTheWindowChanges(action: () -> Unit) {
+private fun AskForHeightWhenTheWindowChanges(presenter: IosSheetPresenter) {
+    val size = LocalWindowInfo.current.containerSize
     val density = LocalDensity.current
     val direction = LocalLayoutDirection.current
     val safe = WindowInsets.systemBars.union(WindowInsets.displayCutout)
-    LaunchedEffect(
-        LocalWindowInfo.current.containerSize,
-        safe.getLeft(density, direction),
-        safe.getRight(density, direction),
-        safe.getBottom(density),
-    ) { action() }
+    val left = safe.getLeft(density, direction)
+    val right = safe.getRight(density, direction)
+    val bottom = safe.getBottom(density)
+    LaunchedEffect(presenter, size, left, right, bottom) { presenter.askForHeightAgain() }
 }
 
 /** [minimum] counts for [NativeSheetDetent.Medium] only. */
@@ -176,7 +175,7 @@ internal fun IosNativeSheet(
     }
     DisposableEffect(presenter) { onDispose { presenter.dispose() } }
     SideEffect { presenter.setDismissButtonTitle(dismissButtonTitle) }
-    if (minimum != null) WhenTheWindowChanges(presenter::askForHeightAgain)
+    if (minimum != null) AskForHeightWhenTheWindowChanges(presenter)
     // A replaced host needs a fresh presentation and guard, even with an unchanged detent. A sheet that
     // left with one below it needs to be asked for again, with every retry.
     LaunchedEffect(presenter, detent, minimum, chrome, presenter.timesLost) {
