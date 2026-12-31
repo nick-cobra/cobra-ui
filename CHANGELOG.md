@@ -8,6 +8,7 @@
 
 ### iOS
 
+- Cut `NativeButton`, `NativeIconButton`, `NativeSegmentedControl` and `NativeSwitch` off where their Compose scroll area ends. They were drawn over a fixed Compose header or bar next to the scroll area. A bar that lies over the scroll area is still covered. A control that is wholly visible looks as before (#221).
 - Keep the colour of the sheet behind the date and time pickers when an iPhone is turned, or an iPhone Duo is folded or unfolded, while they are open. They were in a white rectangle in light mode and in a black one in dark mode. This also holds for an app's own `UIKitView` in an opaque `NativeSheet` or `NativeStepSheet` (#239).
 - Show every week of the month in the date picker on an unfolded iPhone Duo and on an iPad. The last week was cut off. Where half height is too low for the calendar and a clear action, the sheet is now as high as they need. Elsewhere its height does not change (#240).
 

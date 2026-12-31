@@ -81,7 +81,7 @@ internal actual fun PlatformSwitch(
     key(interactive) {
         Layout(
             content = {
-                UIKitView(factory = { host.container }, properties = if (interactive) SwitchInterop else DisplayOnlyInterop)
+                UIKitView(factory = { ScrollEdgeClip(host.container) }, properties = if (interactive) SwitchInterop else DisplayOnlyInterop)
             },
             modifier = modifier,
         ) { measurables, constraints ->

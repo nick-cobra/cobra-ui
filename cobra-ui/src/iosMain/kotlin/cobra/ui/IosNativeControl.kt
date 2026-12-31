@@ -43,7 +43,7 @@ private val ControlInterop = UIKitInteropProperties(
 @Composable
 internal fun IosNativeControl(view: UIView, sizeWithin: (width: Double) -> CValue<CGSize>, modifier: Modifier) {
     Layout(
-        content = { UIKitView(factory = { view }, properties = ControlInterop) },
+        content = { UIKitView(factory = { ScrollEdgeClip(view) }, properties = ControlInterop) },
         modifier = modifier,
         measurePolicy = remember(view) { IosNativeControlMeasurePolicy(sizeWithin) },
     )
