@@ -74,6 +74,14 @@ Never commit, print or paste the token or the private key.
 
 ### Before publication
 
+CI does not run after a merge. When `main` is at the release commit, start it by hand:
+
+```sh
+gh workflow run ci.yml --repo nick-cobra/cobra-ui --ref main
+```
+
+Both jobs, `verify (macos-latest)` and `verify-ios-tests (macos-latest)`, must pass on the release commit. Do not publish the version until they have.
+
 Rehearse with the version that will be published. This builds it, signs a bundle with a throwaway key, checks it, and installs from it in a new project:
 
 ```sh
