@@ -80,7 +80,7 @@ CI does not run after a merge. When `main` is at the release commit, start it by
 gh workflow run ci.yml --repo nick-cobra/cobra-ui --ref main
 ```
 
-Check that the run is for the release commit and that both of its jobs pass before you publish the version.
+Both jobs, `verify (macos-latest)` and `verify-ios-tests (macos-latest)`, must pass on the release commit. Do not publish the version until they have.
 
 Rehearse with the version that will be published. This builds it, signs a bundle with a throwaway key, checks it, and installs from it in a new project:
 
