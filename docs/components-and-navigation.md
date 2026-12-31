@@ -456,8 +456,12 @@ Saveable pending selection remains compatible with caller-owned state holders.
 iOS uses an inline `UIDatePicker` calendar or wheels inside a native sheet,
 with a contextual title and trailing Done action. Ordinary presentation uses a
 medium detent; accessibility text expands the calendar using the existing
-large detent and height. Appearance, native clock convention and Dynamic Type
-come from the current window/device. The stable target/session bridge reads
+large detent and height. Where the medium detent has no room for every
+week of a month, as on an unfolded iPhone Duo and on an iPad, the date sheet is as
+high as its calendar needs. It decides again when the window changes. This counts on
+a clear action of one line and a title of one line, or of two at the default text
+size. Appearance, native
+clock convention and Dynamic Type come from the current window/device. The stable target/session bridge reads
 current callbacks, ignores the enumerated duplicate terminal actions and retires
 the pending choice on dismissal. The calendar keeps the person's own week start,
 calendar system and locale. It shows days in a fixed time zone at the device's

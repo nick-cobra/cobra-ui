@@ -60,7 +60,6 @@ import kotlin.time.Clock
 private const val PICKER_CHANGED_SELECTOR = "pickerChanged:"
 private const val DATE_NOON_HOUR = 12L
 private const val TIME_REFERENCE_YEAR = 2001L
-private val DatePickerHeight = 330.dp
 private val TimePickerHeight = 220.dp
 
 @OptIn(ExperimentalForeignApi::class, ExperimentalComposeUiApi::class)
@@ -80,6 +79,8 @@ public actual fun NativeDatePickerSheet(
 ) {
     val usesAccessibilityTextLayout = rememberNativePickerAccessibilityLayout()
     val sheetDetent = nativeDatePickerDetent(usesAccessibilityTextLayout)
+    val hasClearAction = clearActionLabel != null && onClear != null
+    val minimum = currentNativePickerWindow()?.let { nativeDatePickerMinimum(it, hasClearAction) }
     val session = rememberNativeDateSession(initial, bounds, selectable, onPicked, onDismissRequest)
 
     NativePickerContainer(
@@ -92,6 +93,7 @@ public actual fun NativeDatePickerSheet(
         onCommit = session::commit,
         onDismissRequest = session::dismiss,
         detent = sheetDetent,
+        minimum = minimum,
     ) {
         NativeDateControl(session, bounds, nativeDatePickerHeight(usesAccessibilityTextLayout))
     }
@@ -443,12 +445,14 @@ private fun NativePickerContainer(
     onCommit: () -> Unit,
     onDismissRequest: () -> Unit,
     detent: NativeSheetDetent = NativeSheetDetent.Medium,
+    minimum: HalfHeightMinimum? = null,
     content: @Composable () -> Unit,
 ) {
-    NativeSheet(
+    IosNativeSheet(
         onDismissRequest = onDismissRequest,
         environment = environment,
         detent = detent,
+        minimum = minimum,
     ) {
         Column(
             modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp),

@@ -9,6 +9,7 @@
 ### iOS
 
 - Keep the colour of the sheet behind the date and time pickers when an iPhone is turned, or an iPhone Duo is folded or unfolded, while they are open. They were in a white rectangle in light mode and in a black one in dark mode. This also holds for an app's own `UIKitView` in an opaque `NativeSheet` or `NativeStepSheet` (#239).
+- Show every week of the month in the date picker on an unfolded iPhone Duo and on an iPad. The last week was cut off. Where half height is too low for the calendar and a clear action, the sheet is now as high as they need. Elsewhere its height does not change (#240).
 
 ## 0.4.0
 
