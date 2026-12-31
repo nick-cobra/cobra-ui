@@ -133,7 +133,8 @@ private struct GuardedBackPage: View {
             if isForm || id == "Details" {
                 // They change the bridge of the form, also from the screen above it.
                 Button("Remove bridge", action: removeBridge)
-                Button("Retire bridge", action: retireBridges)
+                // The child bridge has no registry to retire.
+                if !state.usesChildBridge { Button("Retire bridge", action: retireBridges) }
             }
             Text("Asked: \(state.asked)")
             Text("Outcomes: \(state.outcomes.joined(separator: ", "))")
