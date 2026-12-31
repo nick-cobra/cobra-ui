@@ -222,6 +222,20 @@ def remove_tree(path, retries=10, delay=0.5):
         os.close(root_fd)
 
 
+def link_downloads(gradle_home, target):
+    """Make a read-only dependency cache for Gradle out of links to every download except this library's packages."""
+    downloads = gradle_home / "caches" / "modules-2"
+    files = downloads / "files-2.1"
+    if not files.is_dir():
+        return None
+    for source in [*downloads.glob("metadata-*"), *files.iterdir()]:
+        if source.is_dir() and source.name != GROUP:
+            link = target / source.relative_to(downloads.parent)
+            link.parent.mkdir(parents=True, exist_ok=True)
+            link.symlink_to(source.resolve(), target_is_directory=True)
+    return target
+
+
 def decode_output(value):
     if value is None:
         return ""
@@ -275,7 +289,7 @@ class ExtractionFailureFixtureTest {
     # Gradle would also read this shared cache of downloaded files.
     environment = {name: value for name, value in os.environ.items() if name != "GRADLE_RO_DEP_CACHE"}
 
-    def run(name, directory, *tasks, repository=repository, check=True):
+    def run(name, directory, *tasks, repository=repository, check=True, environment=environment):
         # The repository enables the build cache; outputs cached from another checkout carry its source paths.
         command = [gradle, "-p", str(directory), f"-PpackagingRepository={repository}", "--no-build-cache", "--console=plain", *tasks]
         print(f"Running {name}; log: {output / (name + '.log')}", flush=True)
@@ -324,6 +338,8 @@ class ExtractionFailureFixtureTest {
         caller_gradle_home = Path(os.environ["GRADLE_USER_HOME"]) if os.environ.get("GRADLE_USER_HOME") else Path.home() / ".gradle"
         wrapper_dists = caller_gradle_home / "wrapper" / "dists"
         use_daemon = len(builds) > 1
+        shared_downloads = link_downloads(caller_gradle_home, output / "gradle-downloads")
+        isolated_environment = {**environment, **({"GRADLE_RO_DEP_CACHE": str(shared_downloads)} if shared_downloads else {})}
         for family in FAMILIES:
             incomplete = output / f"maven-without-{family}"
             shutil.copytree(repository, incomplete, ignore=shutil.ignore_patterns(family, f"{family}-*"))
@@ -340,7 +356,7 @@ class ExtractionFailureFixtureTest {
                     log = f"{name}-without-{family}"
                     daemon_args = () if use_daemon else ("--no-daemon",)
                     failed = run(log, consumer, "--gradle-user-home", str(home), *daemon_args, task,
-                                 repository=incomplete, check=False).returncode
+                                 repository=incomplete, check=False, environment=isolated_environment).returncode
                     if not failed or f"Could not find {GROUP}:{family}:" not in (output / f"{log}.log").read_text():
                         raise ValueError(f"The sample's {name} build did not stop because {family} was missing")
             except BaseException as exc:

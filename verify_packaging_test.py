@@ -189,6 +189,7 @@ class IsolatedBuildTest(unittest.TestCase):
         """Run the whole verifier with a stand-in for Gradle. `unnoticed` builds although a package is missing."""
         commands, stops, homes, events = [], [], [], []
         self.homes, self.stops, self.events = homes, stops, events
+        self.shared_downloads = {}
         self.stderr = ""
         unnoticed_set = {unnoticed} if isinstance(unnoticed, str) else set(unnoticed or ())
         bad_reason_set = {bad_reason_for} if isinstance(bad_reason_for, str) else set(bad_reason_for or ())
@@ -197,7 +198,11 @@ class IsolatedBuildTest(unittest.TestCase):
             out_dir = (Path(directory) / "out").resolve()
             self.last_output = out_dir
 
-            def gradle(command, stdout=None, **_):
+            def gradle(command, stdout=None, env=None, **_):
+                shared = (env or {}).get("GRADLE_RO_DEP_CACHE")
+                self.shared_downloads["stop" if "--stop" in command else Path(stdout.name).stem] = shared and {
+                    str(path.relative_to(shared)): os.readlink(path) for path in Path(shared).rglob("*") if path.is_symlink()
+                }
                 if "--stop" in command:
                     home = Path(command[command.index("--gradle-user-home") + 1])
                     stops.append(command)
@@ -364,6 +369,32 @@ class IsolatedBuildTest(unittest.TestCase):
             finally:
                 wrapper_zip.parent.chmod(0o755)
                 wrapper_zip.chmod(0o644)
+
+    def test_only_the_missing_package_builds_reuse_downloads_and_never_this_librarys_packages(self):
+        with tempfile.TemporaryDirectory() as directory:
+            home = Path(directory).resolve()
+            modules = home / "caches/modules-2"
+            for name in ("files-2.1/io.github.nick-cobra/cobra-ui/0.4.0/hash/cobra-ui.klib",
+                         "files-2.1/androidx.core/core/1.0/hash/core.aar",
+                         "metadata-2.107/descriptors/module.bin", "modules-2.lock"):
+                (modules / name).parent.mkdir(parents=True, exist_ok=True)
+                (modules / name).write_text(name)
+            before = {path: path.stat().st_mtime_ns for path in home.rglob("*")}
+            links = {f"modules-2/{name}": str(modules / name) for name in ("files-2.1/androidx.core", "metadata-2.107")}
+
+            for arguments in ([], ["--android-only"]):
+                with self.subTest(arguments), mock.patch.dict(os.environ, GRADLE_RO_DEP_CACHE="/shared"):
+                    self.verify("--check-contracts", *arguments, caller_gradle_home=home)
+                negative = {name for name in self.shared_downloads if "-without-" in name}
+                self.assertEqual(len(negative), 2 if arguments else 4)
+                for name, shared in self.shared_downloads.items():
+                    self.assertEqual(shared, links if name in negative else None, name)
+            self.assertEqual({path: path.stat().st_mtime_ns for path in home.rglob("*")}, before)
+
+        # Without earlier downloads there is nothing to share.
+        with mock.patch.dict(os.environ, GRADLE_RO_DEP_CACHE="/shared"):
+            self.verify("--check-contracts")
+        self.assertEqual(set(self.shared_downloads.values()), {None})
 
     def test_preexisting_family_home_is_refused(self):
         with self.assertRaises(FileExistsError):
