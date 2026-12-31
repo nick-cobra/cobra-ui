@@ -1003,8 +1003,11 @@ the bridge asks once. On a screen above it, Back goes back one screen, and that 
 needs no bridge of its own for this. This also holds while leaving is allowed, so Back
 behaves the same before and after the first change. The button keeps its look, title and
 label, and a `backBarButtonItem` of the app is not touched. The menu is there on screens
-below the guarded one and in a stack without a bridge. It is back on every screen after
-the bridge is removed or retired. The menu is turned off as each touch starts, so an
+below the guarded one and in a stack without a bridge. It is back after the bridge
+is removed or retired, except on a screen that still has a live bridge on it or below it
+in the same stack. SwiftUI can put off an update of a page that another one covers. A
+bridge that its page drops at that time stays live until SwiftUI updates the page, at the
+latest when the page shows again. The menu is turned off as each touch starts, so an
 input that opens it without a touch is not covered.
 
 From iOS 26, a Back swipe can start anywhere on the page. On a page with either

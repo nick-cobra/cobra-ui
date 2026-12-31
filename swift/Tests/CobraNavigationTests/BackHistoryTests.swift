@@ -128,6 +128,36 @@ final class BackHistoryTests: XCTestCase {
         XCTAssertEqual(buttonsWithMenu().count, 1)
     }
 
+    func testAScreenBelowTheOneWithAChildBridgeKeepsItsListAfterThatOneLeft() async throws {
+        let bridge = CobraChildSystemBackBridge(requestOuterPop: { false }, onAuthorisedBack: {})
+        let owner = UIHostingController(rootView: Color.clear.background { bridge })
+        try await mount(owner)
+        try await until { owner.navigationItem.backAction != nil }
+        touch()
+        XCTAssertEqual(buttonsWithMenu().count, 0)
+        navigation.popToViewController(below, animated: false)
+        try await until { self.buttonsWithMenu().count == 1 }
+        touch()
+        XCTAssertEqual(buttonsWithMenu().count, 1)
+        XCTAssertNotNil(owner.navigationItem.backAction, "The app keeps the screen, and its bridge is live")
+    }
+
+    func testAScreenThatComparesEqualToTheGuardedOneThatLeftHasItsList() async throws {
+        let bridge = CobraChildSystemBackBridge(requestOuterPop: { false }, onAuthorisedBack: {})
+        let guarded = EqualPage(rootView: AnyView(Color.clear.background { bridge }))
+        try await mount(guarded)
+        try await until { guarded.navigationItem.backAction != nil }
+        touch()
+        XCTAssertEqual(buttonsWithMenu().count, 0)
+        navigation.popToViewController(below, animated: false)
+        let other = EqualPage(rootView: AnyView(Color.clear))
+        XCTAssertEqual(other, guarded)
+        try await push(other)
+        touch()
+        XCTAssertEqual(buttonsWithMenu().count, 1)
+        XCTAssertNotNil(guarded.navigationItem.backAction, "The app keeps the screen, and its bridge is live")
+    }
+
     func testOnlyAListThatWasOnIsGivenBack() async throws {
         owner.navigationItem.backAction = UIAction { _ in }
         try await mount(owner)
@@ -259,6 +289,12 @@ final class BackHistoryTests: XCTestCase {
         while !predicate(), Date() < deadline { try await Task.sleep(nanoseconds: 20_000_000) }
         XCTAssertTrue(predicate(), "The mounted navigation bar did not reach the expected state")
     }
+}
+
+/// An app's screen that compares equal to every other one of its kind.
+private final class EqualPage: UIHostingController<AnyView> {
+    override func isEqual(_ object: Any?) -> Bool { object is EqualPage }
+    override var hash: Int { 1 }
 }
 
 private final class Header: UIView {}
