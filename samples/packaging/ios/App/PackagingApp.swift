@@ -39,6 +39,11 @@ final class PackagingWindowScene: UIResponder, UIWindowSceneDelegate {
             return guarded.controller
         }
         let arguments = ProcessInfo.processInfo.arguments
+        if arguments.contains("--controls-under-bars") {
+            return ControlsUnderBarsKt.createControlsUnderBars(
+                scrolledBy: Int32(UserDefaults.standard.integer(forKey: "scrolled-by"))
+            )
+        }
         if arguments.contains("--full-screen-flow") {
             return makeFullScreenFlow()
         }
