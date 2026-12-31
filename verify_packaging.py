@@ -228,6 +228,7 @@ def link_downloads(gradle_home, target):
     files = downloads / "files-2.1"
     if not files.is_dir():
         return None
+    target.mkdir()
     for source in [*downloads.glob("metadata-*"), *files.iterdir()]:
         if source.is_dir() and source.name != GROUP:
             link = target / source.relative_to(downloads.parent)

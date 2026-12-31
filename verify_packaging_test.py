@@ -6,6 +6,7 @@ import io
 import json
 import os
 from pathlib import Path
+import shutil
 import stat
 import tempfile
 import unittest
@@ -200,9 +201,10 @@ class IsolatedBuildTest(unittest.TestCase):
 
             def gradle(command, stdout=None, env=None, **_):
                 shared = (env or {}).get("GRADLE_RO_DEP_CACHE")
-                self.shared_downloads["stop" if "--stop" in command else Path(stdout.name).stem] = shared and {
-                    str(path.relative_to(shared)): os.readlink(path) for path in Path(shared).rglob("*") if path.is_symlink()
-                }
+                self.shared_downloads["stop" if "--stop" in command else Path(stdout.name).stem] = shared and (
+                    shared, Path(shared).is_dir() and {
+                        str(path.relative_to(shared)): os.readlink(path) if path.is_symlink() else "directory" if path.is_dir()
+                        else "file" for path in Path(shared).rglob("*")})
                 if "--stop" in command:
                     home = Path(command[command.index("--gradle-user-home") + 1])
                     stops.append(command)
@@ -260,6 +262,7 @@ class IsolatedBuildTest(unittest.TestCase):
                 finally:
                     self.stderr = stderr_buffer.getvalue()
                     self.remaining_homes = sorted(p.name for p in out_dir.glob("gradle-home-*")) if out_dir.exists() else []
+                    self.shared_directory_exists = (out_dir / "gradle-downloads").exists()
                     self.home_exists = {
                         family: (out_dir / f"gradle-home-without-{family}").exists()
                         for family in verify_packaging.FAMILIES
@@ -380,7 +383,8 @@ class IsolatedBuildTest(unittest.TestCase):
                 (modules / name).parent.mkdir(parents=True, exist_ok=True)
                 (modules / name).write_text(name)
             before = {path: path.stat().st_mtime_ns for path in home.rglob("*")}
-            links = {f"modules-2/{name}": str(modules / name) for name in ("files-2.1/androidx.core", "metadata-2.107")}
+            links = {"modules-2": "directory", "modules-2/files-2.1": "directory",
+                     **{f"modules-2/{name}": str(modules / name) for name in ("files-2.1/androidx.core", "metadata-2.107")}}
 
             for arguments in ([], ["--android-only"]):
                 with self.subTest(arguments), mock.patch.dict(os.environ, GRADLE_RO_DEP_CACHE="/shared"):
@@ -388,13 +392,22 @@ class IsolatedBuildTest(unittest.TestCase):
                 negative = {name for name in self.shared_downloads if "-without-" in name}
                 self.assertEqual(len(negative), 2 if arguments else 4)
                 for name, shared in self.shared_downloads.items():
-                    self.assertEqual(shared, links if name in negative else None, name)
+                    self.assertEqual(
+                        shared, (str(self.last_output / "gradle-downloads"), links) if name in negative else None, name)
             self.assertEqual({path: path.stat().st_mtime_ns for path in home.rglob("*")}, before)
 
-        # Without earlier downloads there is nothing to share.
+            # With this library's packages alone the directory is there, and empty.
+            for name in ("files-2.1/androidx.core", "metadata-2.107"):
+                shutil.rmtree(modules / name)
+            self.verify("--check-contracts", caller_gradle_home=home)
+            self.assertEqual(self.shared_downloads["android-without-cobra-ui"],
+                             (str(self.last_output / "gradle-downloads"), {}))
+
+        # Without earlier downloads there is nothing to share, and no directory.
         with mock.patch.dict(os.environ, GRADLE_RO_DEP_CACHE="/shared"):
             self.verify("--check-contracts")
         self.assertEqual(set(self.shared_downloads.values()), {None})
+        self.assertFalse(self.shared_directory_exists)
 
     def test_preexisting_family_home_is_refused(self):
         with self.assertRaises(FileExistsError):
