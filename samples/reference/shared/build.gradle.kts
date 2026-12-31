@@ -31,8 +31,8 @@ kotlin {
     }
     sourceSets {
         commonMain.dependencies {
-            api("io.github.nick-cobra:cobra-ui:0.4.0")
-            api("io.github.nick-cobra:cobra-navigation:0.4.0")
+            api("io.github.nick-cobra:cobra-ui:0.5.0")
+            api("io.github.nick-cobra:cobra-navigation:0.5.0")
             // The shared state holds the Navigation 3 back stack, so it needs these types on both platforms.
             api("org.jetbrains.androidx.navigation3:navigation3-ui:1.2.0")
             api("org.jetbrains.kotlinx:kotlinx-coroutines-core:1.11.0")

@@ -24,7 +24,7 @@ val copyRobolectricRuntime = tasks.register<Sync>("copyRobolectricRuntime") {
 
 subprojects {
     group = "io.github.nick-cobra"
-    version = "0.4.0"
+    version = "0.5.0"
 
     plugins.withId("maven-publish") {
         // Maven Central asks for documentation beside every published jar. This one holds the README and the guide.
