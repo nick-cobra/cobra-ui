@@ -66,9 +66,18 @@ Requires Android API 26+, iOS 16+, and Xcode 26+ (Swift 5 language mode). Built 
 
 The packages are on Maven Central, so `google()` and `mavenCentral()` are all you need. Add either or both dependencies to `commonMain.dependencies`:
 
+**Current release (`0.4.0`):**
+
 ```kotlin
 implementation("io.github.nick-cobra:cobra-ui:0.4.0")
 implementation("io.github.nick-cobra:cobra-navigation:0.4.0")
+```
+
+**From 0.5.0**, once that version is published:
+
+```kotlin
+implementation("io.github.nick-cobra:cobra-ui:0.5.0")
+implementation("io.github.nick-cobra:cobra-navigation:0.5.0")
 ```
 
 If you come from `0.2.2` or earlier, remove the `exclusiveContent` block for `io.github.nick-cobra` from `settings.gradle.kts`. With it, Gradle looks for Cobra UI only in the old repository and does not find `0.4.0`. The older versions stay available at the address in their [release manifests](https://github.com/nick-cobra/cobra-ui/releases).
@@ -77,8 +86,16 @@ If you come from `0.2.2` or earlier, remove the `exclusiveContent` block for `io
 
 Add `https://github.com/nick-cobra/cobra-ui` in Xcode using the **Exact Version** rule (or via `Package.swift`), link the `CobraNavigation` product to your iOS target, and `import CobraNavigation`. Use the version that matches your Kotlin packages.
 
+**Current release (`0.4.0`):**
+
 ```swift
 .package(url: "https://github.com/nick-cobra/cobra-ui", exact: "0.4.0")
+```
+
+**From 0.5.0**, once that version is published:
+
+```swift
+.package(url: "https://github.com/nick-cobra/cobra-ui", exact: "0.5.0")
 ```
 
 `CobraNavigation` accepts caller-supplied `UIViewController` instances and works both with Compose Multiplatform roots and in standalone Swift apps.

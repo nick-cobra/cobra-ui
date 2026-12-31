@@ -179,7 +179,7 @@ class IsolatedBuildTest(unittest.TestCase):
         self,
         *arguments,
         unnoticed=None,
-        reason="Could not find io.github.nick-cobra:{}:0.4.0.",
+        reason="Could not find io.github.nick-cobra:{}:0.5.0.",
         bad_reason_for=None,
         caller_gradle_home=None,
         stop_returncode=0,
@@ -317,7 +317,7 @@ class IsolatedBuildTest(unittest.TestCase):
             # Make the seeded wrapper directory and file read-only to prove private-copy cleanup handles read-only modes.
             wrapper_zip.chmod(0o444)
             wrapper_zip.parent.chmod(0o555)
-            cached_cobra = fake_home / "caches/modules-2/files-2.1/io.github.nick-cobra/cobra-ui/0.4.0/cobra-ui.klib"
+            cached_cobra = fake_home / "caches/modules-2/files-2.1/io.github.nick-cobra/cobra-ui/0.5.0/cobra-ui.klib"
             cached_cobra.parent.mkdir(parents=True)
             cached_cobra.write_text("cached-cobra")
 
@@ -377,7 +377,7 @@ class IsolatedBuildTest(unittest.TestCase):
         with tempfile.TemporaryDirectory() as directory:
             home = Path(directory).resolve()
             modules = home / "caches/modules-2"
-            for name in ("files-2.1/io.github.nick-cobra/cobra-ui/0.4.0/hash/cobra-ui.klib",
+            for name in ("files-2.1/io.github.nick-cobra/cobra-ui/0.5.0/hash/cobra-ui.klib",
                          "files-2.1/androidx.core/core/1.0/hash/core.aar",
                          "metadata-2.107/descriptors/module.bin", "modules-2.lock"):
                 (modules / name).parent.mkdir(parents=True, exist_ok=True)
@@ -447,7 +447,7 @@ class IsolatedBuildTest(unittest.TestCase):
                         if "--stop" in command:
                             return mock.Mock(returncode=1, stdout=b"", stderr=b"stop failed")
                         if stdout is not None:
-                            stdout.write("Could not find io.github.nick-cobra:cobra-ui:0.4.0.")
+                            stdout.write("Could not find io.github.nick-cobra:cobra-ui:0.5.0.")
                         if ":androidApp:cobraOrigins" in command or ":shared:cobraOrigins" in command:
                             options = dict(option[2:].split("=") for option in command if option.startswith("-P"))
                             apple = ":shared:cobraOrigins" in command
