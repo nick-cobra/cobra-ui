@@ -2,6 +2,7 @@ package cobra.ui
 
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -33,41 +34,52 @@ import platform.UIKit.UIViewController
 import platform.UIKit.UIWindow
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertNull
+
+private val LightSheet = Color(0xFF336699)
+private val DarkSheet = Color(0xFF993366)
 
 /** What shows where Compose leaves a hole in its drawing for a UIKit view: the views without Compose's own picture. */
 @OptIn(ExperimentalForeignApi::class, ExperimentalComposeUiApi::class)
 class SheetGroundTest {
-    private var sheetColor by mutableStateOf(Color(0xFF336699))
+    private var dark by mutableStateOf(false)
 
     @Test
     fun theGroundStaysWhenTheHeightChangesItsSizeClass() = inSheet { controller ->
-        assertEquals(Color(0xFF336699).toArgb(), ground(controller))
+        assertEquals(LightSheet.toArgb(), ground(controller))
         for (sizeClass in listOf(UIUserInterfaceSizeClassCompact, UIUserInterfaceSizeClassRegular)) {
             setHeight(sizeClass)
-            assertEquals(Color(0xFF336699).toArgb(), ground(controller), "after size class $sizeClass")
+            assertEquals(LightSheet.toArgb(), ground(controller), "after size class $sizeClass")
         }
     }
 
     @Test
     fun theGroundFollowsTheThemeAfterSuchAChange() = inSheet { controller ->
         setHeight(UIUserInterfaceSizeClassCompact)
-        sheetColor = Color(0xFF993366)
+        assertEquals(LightSheet.toArgb(), ground(controller), "before the theme changes")
+        dark = true
         settle()
-        assertEquals(Color(0xFF993366).toArgb(), ground(controller))
+        assertEquals(DarkSheet.toArgb(), ground(controller))
     }
 
     /** Compose ends its composition when a sheet leaves the window, and begins a new one when the sheet returns. */
     @Test
     fun aSheetThatReturnsHasOneGround() = inSheet { controller ->
-        val views = controller.view.subviews.size
+        val first = groundViews(controller).single()
         window.rootViewController = UIViewController(nibName = null, bundle = null)
         settle()
+        assertNull(controller.view.window, "The sheet has left the window")
+        assertNull(first.superview, "Its ground has gone with the composition")
+        assertEquals(0, groundViews(controller).size)
         window.rootViewController = controller
         settle()
-        assertEquals(views, controller.view.subviews.size)
-        setHeight(UIUserInterfaceSizeClassCompact)
-        assertEquals(Color(0xFF336699).toArgb(), ground(controller))
+        assertEquals(window, controller.view.window, "The sheet is back")
+        assertEquals(1, groundViews(controller).size)
+        assertEquals(LightSheet.toArgb(), ground(controller))
     }
+
+    private fun groundViews(controller: UIViewController): List<UIView> =
+        controller.view.subviews.map { it as UIView }.filter { it.backgroundColor == LightSheet.toUIColor() }
 
     private fun ComposeWindow.setHeight(sizeClass: UIUserInterfaceSizeClass) {
         window.traitOverrides.setVerticalSizeClass(sizeClass)
@@ -81,7 +93,8 @@ class SheetGroundTest {
             showSheetContent(transparent = false)
         }) {
             val environment = NativePresentationEnvironment(LocalViewModelStoreOwner.current!!, LocalLifecycleOwner.current) { body ->
-                MaterialTheme(lightColorScheme(surfaceContainerLow = sheetColor)) { body() }
+                val colors = if (dark) darkColorScheme(surfaceContainerLow = DarkSheet) else lightColorScheme(surfaceContainerLow = LightSheet)
+                MaterialTheme(colors) { body() }
             }
             SheetHost(rememberUpdatedState(environment)) { UIKitView(factory = { UIView() }, modifier = Modifier.fillMaxSize()) }
         }

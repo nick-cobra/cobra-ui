@@ -27,18 +27,24 @@ final class PickerGroundTests: XCTestCase {
         for place in [PickerGroundPlace.datesheet, .timesheet, .datestep, .timestep, .ownview] {
             let probe = try await mount(place, usesCobraTheme: false)
             let window = try XCTUnwrap(page.view.window)
-            try setSystem(.light)
-            let light = try await ground(of: place, inBar: false, probe, "\(place), before")
-            let before = window.traitCollection.verticalSizeClass
-            for sizeClass in [before == .regular ? UIUserInterfaceSizeClass.compact : .regular, before] {
+            let sheet = try XCTUnwrap(page.presentedViewController)
+            let shown = picker(in: sheet.view)
+            let before = sheet.traitCollection.verticalSizeClass
+            let other: UIUserInterfaceSizeClass = before == .regular ? .compact : .regular
+            var seen: [UIUserInterfaceStyle: [Int]] = [:]
+            // The theme changes while the height has its other size class, and the first size class returns under the new theme.
+            for (sizeClass, style) in [(before, UIUserInterfaceStyle.light), (other, .light), (other, .dark), (before, .dark), (before, .light)] {
                 window.traitOverrides.verticalSizeClass = sizeClass
-                try await Task.sleep(for: .milliseconds(300))
-                let after = try await ground(of: place, inBar: false, probe, "\(place), \(sizeClass == .compact ? "low" : "high")")
-                XCTAssertEqual(light, after)
+                try setSystem(style)
+                let name = "\(place), \(sizeClass == .compact ? "low" : "high"), \(style == .dark ? "dark" : "light")"
+                try await waitForHeight(sizeClass, in: sheet, name)
+                let colour = try await ground(of: place, inBar: false, probe, name)
+                XCTAssertEqual(colour, seen[style] ?? colour, name)
+                seen[style] = colour
+                XCTAssertIdentical(page.presentedViewController, sheet, "\(name): the same sheet is open")
+                XCTAssertIdentical(picker(in: sheet.view), shown, "\(name): with the same picker")
             }
-            try setSystem(.dark)
-            let dark = try await ground(of: place, inBar: false, probe, "\(place), dark after it")
-            XCTAssertNotEqual(light, dark, "The theme has changed")
+            XCTAssertNotEqual(seen[.light], seen[.dark], "The theme has changed")
             page.dismiss(animated: false)
         }
     }
@@ -115,6 +121,14 @@ final class PickerGroundTests: XCTestCase {
         if let last { attach(last, name) }
         XCTFail("\(name): \(found)", file: file, line: line)
         return around
+    }
+
+    private func waitForHeight(_ sizeClass: UIUserInterfaceSizeClass, in sheet: UIViewController, _ name: String) async throws {
+        let deadline = ContinuousClock.now + .seconds(5)
+        while sheet.view.traitCollection.verticalSizeClass != sizeClass {
+            guard ContinuousClock.now < deadline else { XCTFail("\(name): the sheet has not got the size class"); throw CancellationError() }
+            try await Task.sleep(for: .milliseconds(20))
+        }
     }
 
     private func attach(_ image: UIImage, _ name: String) {
