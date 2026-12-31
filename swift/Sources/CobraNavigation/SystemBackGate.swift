@@ -277,6 +277,7 @@ public final class CobraSystemBackGate: NSObject, UIGestureRecognizerDelegate {
 
     /// Back and VoiceOver's escape gesture both run this gate's action while the page is on top.
     private func guardBack(on page: UIViewController) {
+        guard !retired else { return }
         installBackAction(on: page)
         if let bar = navigationController?.navigationBar, let action = installedBackActions.object(forKey: page) {
             CobraBackEscape.run(action, for: bar)
@@ -309,8 +310,7 @@ public final class CobraSystemBackGate: NSObject, UIGestureRecognizerDelegate {
         guard !retired else { return }
         retired = true
         let successor = navigationController.flatMap { replacement?.gate(for: $0) }
-        let isStartedByConfiguredPageOnTop = startingPage != nil && startingPage === navigationOwner
-            && startingPage === navigationController?.topViewController
+        let configuredPage = navigationOwner
         revokeActivePermit()
         if let route { systemPopPermit?.clearVeto(for: route) }
         route = nil
@@ -325,9 +325,10 @@ public final class CobraSystemBackGate: NSObject, UIGestureRecognizerDelegate {
         invalidationBridgeLifetime = nil
         historyList.stop()
         for page in installedBackActions.keyEnumerator().allObjects.compactMap({ $0 as? UIViewController }) {
-            guard removeBackAction(from: page), !(isStartedByConfiguredPageOnTop && page === startingPage) else { continue }
-            if let stack = page.navigationController, stack !== navigationController { continue }
-            successor?.guardBack(on: page)
+            let isInAnotherStack = page.navigationController.map { $0 !== navigationController } ?? false
+            let bindsItsOwnNextAction = page === startingPage && page === configuredPage
+                && page === navigationController?.topViewController
+            if removeBackAction(from: page), !isInAnotherStack, !bindsItsOwnNextAction { successor?.guardBack(on: page) }
         }
         for recogniser in uniqueGestures([edgeSystemPopGesture, contentSystemPopGesture]) {
             recogniser.removeTarget(self, action: #selector(systemPopGestureDidChange(_:)))

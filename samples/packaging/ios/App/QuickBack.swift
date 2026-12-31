@@ -71,8 +71,8 @@ private final class QuickBackState: ObservableObject {
     let hasBridges = ProcessInfo.processInfo.arguments.contains(QuickBackScene.bridgeArgument)
     @Published private(set) var registry = makeRegistry()
     private(set) var generation = 1
-    @Published var asked = 0
-    @Published var askedRegistry = 0
+    /// The generation of the registry behind each question, in order.
+    @Published private(set) var questions: [Int] = []
     @Published var outcomes: [String] = []
 
     func replaceRegistry() {
@@ -80,10 +80,7 @@ private final class QuickBackState: ObservableObject {
         registry = Self.makeRegistry()
     }
 
-    func countQuestion(registry generation: Int) {
-        asked += 1
-        askedRegistry = generation
-    }
+    func recordQuestion(registry generation: Int) { questions.append(generation) }
 
     private static func makeRegistry() -> CobraSystemBackGateRegistry {
         CobraSystemBackGateRegistry(onReleaseDeferredResponse: { _, _ in }, onCancelDeferredResponse: { _, _ in })
@@ -104,8 +101,8 @@ private struct QuickBackPage: View {
             if let next { Button("Open \(next)", action: open) }
             Button("Retire bridges") { state.registry.retire() }
             Button("Replace registry", action: state.replaceRegistry)
-            Text("Asked: \(state.asked)")
-            Text("Asked last: registry \(state.askedRegistry)")
+            Text("Asked: \(state.questions.count)")
+            Text("Registries that asked: \(state.questions.isEmpty ? "none" : state.questions.map(String.init).joined(separator: ", "))")
             Text("Outcomes: \(state.outcomes.joined(separator: ", "))")
         }
         .frame(maxWidth: .infinity)
@@ -114,7 +111,7 @@ private struct QuickBackPage: View {
             if state.hasBridges, id != "List" {
                 CobraSystemBackBridge(
                     route: AnyHashable(id), registry: state.registry,
-                    requestOuterPop: { _ in state.countQuestion(registry: generation); return id != "Detail" },
+                    requestOuterPop: { _ in state.recordQuestion(registry: generation); return id != "Detail" },
                     systemPopPermit: permit, onAuthorisedBackButtonPop: goBack
                 ).allowsHitTesting(false)
             }

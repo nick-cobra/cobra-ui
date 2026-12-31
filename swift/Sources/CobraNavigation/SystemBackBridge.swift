@@ -223,7 +223,8 @@ public final class CobraSystemBackGateRegistry {
         retire(replacedBy: nil, startedBy: nil)
     }
 
-    /// The replacement keeps the Back buttons of the other pages from UIKit until their bridges follow.
+    /// The replacement keeps Back from UIKit on the pages of the same stack until their own bridges follow. A page
+    /// that is in another stack by then, or whose Back action something else has replaced, gets nothing from it.
     /// `startingPage` is the page on top if its own bridge starts the replacement.
     func retire(replacedBy replacement: CobraSystemBackGateRegistry?, startedBy startingPage: UIViewController?) {
         guard !retired else { return }
@@ -234,8 +235,8 @@ public final class CobraSystemBackGateRegistry {
     }
 
     public func gate(for navigationController: UINavigationController) -> CobraSystemBackGate? {
+        retireUnneededGates()
         guard !retired else { return nil }
-        gates.removeAll { !$0.isNeeded }
         if let existing = gates.first(where: { $0.isGate(of: navigationController) }) { return existing }
         let gate = CobraSystemBackGate(
             navigationController: navigationController,
@@ -245,5 +246,13 @@ public final class CobraSystemBackGateRegistry {
         )
         gates.append(gate)
         return gate
+    }
+
+    private func retireUnneededGates() {
+        let unneeded = gates.filter { !$0.isNeeded }
+        guard !unneeded.isEmpty else { return }
+        // A gate that retires can call the app, which may ask this registry again.
+        gates.removeAll { !$0.isNeeded }
+        for gate in unneeded { gate.retire() }
     }
 }
