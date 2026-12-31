@@ -1,11 +1,13 @@
 name: CI
 
 # Checks for the CobraHQ library standard (nick-cobra/cobra#8113):
-# "verify (ubuntu-latest)" runs the Android-only packaging verification,
-# "verify (macos-latest)" runs the full multiplatform packaging verification
-# and Xcode sample build, and "verify-ios-tests (macos-latest)" runs the iOS
-# simulator suites in parallel on a separate macOS runner.
-# GitHub-hosted runners only; no secrets.
+# "verify (macos-latest)" runs the full packaging verification for Android and
+# iOS and builds both samples, and "verify-ios-tests (macos-latest)" runs the
+# iOS simulator suites beside it.
+# Both run on CobraHQ's own Macs, with one runner on each and no secrets. That
+# is safe only while this repository takes no pull requests from outside: keep
+# its pull request setting at "Collaborators only" (#241).
+# "(macos-latest)" in the names is historical. The ruleset requires these names.
 
 on:
   pull_request:
@@ -19,68 +21,37 @@ concurrency:
   group: ${{ github.event_name == 'pull_request' && format('ci-{0}-pr-{1}', github.workflow, github.event.pull_request.number) || format('ci-{0}-run-{1}', github.workflow, github.run_id) }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
+# The Mac gives each job JAVA_HOME, ANDROID_HOME and Python. Its GRADLE_USER_HOME and KONAN_DATA_DIR belong to this
+# runner only and stay between runs, so Gradle's downloads and the Kotlin/Native toolchain are not fetched again.
 jobs:
   verify:
-    name: verify (${{ matrix.os }})
-    strategy:
-      fail-fast: false
-      matrix:
-        os: [ubuntu-latest, macos-latest]
-    runs-on: ${{ matrix.os }}
+    name: verify (macos-latest)
+    runs-on: [cobra-ui-ci]
     timeout-minutes: 90
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      # Part of the runner image, so no other service has to deliver it. See #112.
-      - name: Use the runner's own Java 21
+      - &check-mac
+        name: Check the Mac's tools
         shell: bash
         run: |
-          home="${JAVA_HOME_21_arm64:-${JAVA_HOME_21_X64:-}}"
-          if [ -z "$home" ]; then
-            echo "::error::This runner image has no Java 21: neither JAVA_HOME_21_arm64 nor JAVA_HOME_21_X64 is set"
-            exit 1
-          fi
-          echo "$home"
-          if ! version="$("$home/bin/java" -version 2>&1)"; then
-            echo "$version"
-            echo "::error::The runner image's Java 21 in $home does not start"
-            exit 1
-          fi
+          set -euo pipefail
+          version="$("$JAVA_HOME/bin/java" -version 2>&1)"
           echo "$version"
-          if [[ ! "$version" =~ version\ \"21[.\"] ]]; then
-            echo "::error::The Java in $home is not Java 21"
-            exit 1
-          fi
-          echo "JAVA_HOME=$home" >> "$GITHUB_ENV"
-          echo "$home/bin" >> "$GITHUB_PATH"
-      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
-        with:
-          python-version: "3.13"
-      - uses: gradle/actions/setup-gradle@8da46b539cd8fe6ab27ca75128919a18d757604c # v6.4.1
-        with:
-          # The version that the committed wrapper pins.
-          gradle-version: wrapper
-          cache-read-only: ${{ github.event_name == 'pull_request' }}
-      - name: Cache Kotlin/Native toolchain (push)
-        if: runner.os == 'macOS' && github.event_name == 'push'
-        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-        with:
-          path: ~/.konan
-          key: ${{ runner.os }}-${{ runner.arch }}-${{ github.job }}-konan-${{ hashFiles('build.gradle.kts', 'samples/packaging/build.gradle.kts') }}
-          restore-keys: |
-            ${{ runner.os }}-${{ runner.arch }}-${{ github.job }}-konan-
-      - name: Restore Kotlin/Native toolchain (pull request)
-        if: runner.os == 'macOS' && github.event_name == 'pull_request'
-        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-        with:
-          path: ~/.konan
-          key: ${{ runner.os }}-${{ runner.arch }}-${{ github.job }}-konan-${{ hashFiles('build.gradle.kts', 'samples/packaging/build.gradle.kts') }}
-          restore-keys: |
-            ${{ runner.os }}-${{ runner.arch }}-${{ github.job }}-konan-
-      - name: Install the Android SDK platform
+          [[ "$version" =~ version\ \"21[.\"] ]] || { echo "::error::JAVA_HOME is not Java 21"; exit 1; }
+          python3 -c 'import sys; print(sys.version); assert sys.version_info[:2] == (3, 13)'
+          test -d "$ANDROID_HOME/platforms/android-37.1"
+          gpg --version | head -n 1
+          xcodebuild -version
+          echo "Gradle: $GRADLE_USER_HOME, Kotlin/Native: $KONAN_DATA_DIR"
+      - &own-kotlin-daemon
+        name: Give this job its own Kotlin daemon
+        # Cobra's CI runs as the same user. A shared daemon could be stopped by the other job.
         shell: bash
-        run: echo y | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-37.1" > /dev/null
+        run: |
+          printf 'systemProp.kotlin.daemon.options=runFilesPath=%s,autoshutdownIdleSeconds=60\n' \
+            "$RUNNER_TEMP/kotlin-daemon" > "$GRADLE_USER_HOME/gradle.properties"
       - name: Test the release tooling
         run: python3 -m unittest verify_packaging_test release_ref_test
       - name: Test the publishing tools
@@ -88,29 +59,19 @@ jobs:
       - name: Test the iOS test runner
         run: python3 -m unittest run_ios_tests_test
       - name: Verify packaging
-        shell: bash
-        run: |
-          args=(--check-contracts --output "$RUNNER_TEMP/verify")
-          if [ "$RUNNER_OS" != "macOS" ]; then args+=(--android-only); fi
-          python3 verify_packaging.py "${args[@]}"
+        run: python3 verify_packaging.py --check-contracts --output "$RUNNER_TEMP/verify"
       # The commands of samples/packaging/README.md, in the fresh checkout. The library comes from its source.
       - name: Build the Android sample
-        if: runner.os != 'macOS'
         run: ./gradlew -p samples/packaging :androidApp:assembleDebug
       - name: Build the iOS sample as Run in Xcode does
-        if: runner.os == 'macOS'
         shell: bash
         run: |
           set -o pipefail
           xcodebuild -project samples/packaging/ios/PackagingApp.xcodeproj -scheme PackagingApp \
-            -destination 'generic/platform=iOS Simulator' build | tail -n 60
+            -destination 'generic/platform=iOS Simulator' -derivedDataPath "$RUNNER_TEMP/ios-sample" build | tail -n 60
       - name: Check a bundle for Maven Central, signed with a throwaway key
         # Nothing is uploaded. Only the maintainer publishes, from their own machine.
-        shell: bash
-        run: |
-          args=(--repository "$RUNNER_TEMP/verify/maven" --output "$RUNNER_TEMP/central")
-          if [ "$RUNNER_OS" != "macOS" ]; then args+=(--android-only); fi
-          python3 central_files.py "${args[@]}"
+        run: python3 central_files.py --repository "$RUNNER_TEMP/verify/maven" --output "$RUNNER_TEMP/central"
       - name: Show the logs on failure
         if: failure()
         shell: bash
@@ -124,61 +85,14 @@ jobs:
 
   verify-ios-tests:
     name: verify-ios-tests (macos-latest)
-    runs-on: macos-latest
+    runs-on: [cobra-ui-ci]
     timeout-minutes: 90
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      # Part of the runner image, so no other service has to deliver it. See #112.
-      - name: Use the runner's own Java 21
-        shell: bash
-        run: |
-          home="${JAVA_HOME_21_arm64:-${JAVA_HOME_21_X64:-}}"
-          if [ -z "$home" ]; then
-            echo "::error::This runner image has no Java 21: neither JAVA_HOME_21_arm64 nor JAVA_HOME_21_X64 is set"
-            exit 1
-          fi
-          echo "$home"
-          if ! version="$("$home/bin/java" -version 2>&1)"; then
-            echo "$version"
-            echo "::error::The runner image's Java 21 in $home does not start"
-            exit 1
-          fi
-          echo "$version"
-          if [[ ! "$version" =~ version\ \"21[.\"] ]]; then
-            echo "::error::The Java in $home is not Java 21"
-            exit 1
-          fi
-          echo "JAVA_HOME=$home" >> "$GITHUB_ENV"
-          echo "$home/bin" >> "$GITHUB_PATH"
-      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
-        with:
-          python-version: "3.13"
-      - uses: gradle/actions/setup-gradle@8da46b539cd8fe6ab27ca75128919a18d757604c # v6.4.1
-        with:
-          # The version that the committed wrapper pins.
-          gradle-version: wrapper
-          cache-read-only: ${{ github.event_name == 'pull_request' }}
-      - name: Cache Kotlin/Native toolchain (push)
-        if: github.event_name == 'push'
-        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-        with:
-          path: ~/.konan
-          key: ${{ runner.os }}-${{ runner.arch }}-${{ github.job }}-konan-${{ hashFiles('build.gradle.kts', 'samples/packaging/build.gradle.kts') }}
-          restore-keys: |
-            ${{ runner.os }}-${{ runner.arch }}-${{ github.job }}-konan-
-      - name: Restore Kotlin/Native toolchain (pull request)
-        if: github.event_name == 'pull_request'
-        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-        with:
-          path: ~/.konan
-          key: ${{ runner.os }}-${{ runner.arch }}-${{ github.job }}-konan-${{ hashFiles('build.gradle.kts', 'samples/packaging/build.gradle.kts') }}
-          restore-keys: |
-            ${{ runner.os }}-${{ runner.arch }}-${{ github.job }}-konan-
-      - name: Install the Android SDK platform
-        shell: bash
-        run: echo y | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-37.1" > /dev/null
+      - *check-mac
+      - *own-kotlin-daemon
       - name: Test the release tooling
         run: python3 -m unittest verify_packaging_test release_ref_test
       - name: Test the iOS test runner

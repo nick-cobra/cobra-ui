@@ -13,14 +13,15 @@ default branch.
   emergency (agents never use it).
 - Merge needs these required checks to pass on the pull request's exact head
   commit:
-  - CI (`verify (ubuntu-latest)`, `verify (macos-latest)`, `verify-ios-tests (macos-latest)`), from GitHub Actions on GitHub-hosted runners;
+  - CI (`verify (macos-latest)`, `verify-ios-tests (macos-latest)`), from GitHub Actions on CobraHQ's own Macs. The
+    `(macos-latest)` in the names is historical;
   - `cobra-review`, from CobraHQ's private review service, which reviews the
     pull request against its governing issue's acceptance criteria.
 - Pull requests merge by squash only, via CobraHQ's live-contract merge guard
   (`pnpm oss:merge <pr> --repo nick-cobra/cobra-ui` from a clean CobraHQ control checkout).
-- Outside-contributor and fork pull requests currently stay `pending` under
-  `cobra-review` ("outside contributions are not reviewed yet") until fork
-  review is added.
+- Pull requests from outside CobraHQ are not accepted. The repository's pull
+  request setting is "Collaborators only", and it must stay so while CI runs on
+  CobraHQ's own Macs. Anyone may open an issue.
 - This library renders UI, so every pull request touching UI (any path not exempt under
   `nonUiPaths` for `nick-cobra/cobra-ui` in CobraHQ's `scripts/oss/libraries.json`) also needs the owner's
   approval of its current head (recorded after a clean `cobra-review` round), and a change to rendered UI attaches rendered
