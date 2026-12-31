@@ -75,6 +75,12 @@ final class QuickBackUITests: XCTestCase {
         picture.name = "guarded page after its registry was replaced"
         picture.lifetime = .keepAlways
         add(picture)
+        // The guard is on the new registry itself: without it, Back leaves and asks nobody.
+        let refused = asked
+        app.buttons["Retire bridges"].tap()
+        back.tap()
+        assertShown(app.navigationBars["List"])
+        XCTAssertEqual(asked, refused)
     }
 
     private var back: XCUIElement { app.navigationBars.buttons.firstMatch }
