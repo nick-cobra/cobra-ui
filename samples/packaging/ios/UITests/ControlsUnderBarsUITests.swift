@@ -61,25 +61,49 @@ final class ControlsUnderBarsUITests: XCTestCase {
         }
     }
 
-    func testEachControlIsFoundOnceAlsoAfterItWasCovered() {
-        let kinds: [(XCUIElementQuery, String)] = [
-            (app.buttons, "Save 1: 0 taps"), (app.buttons, "Open 1"), (app.buttons, "Share 1"), (app.buttons, "Week 1"),
-            (app.buttons, "Month 1"), (app.switches, "Reminders 1"), (app.switches, "Same reminders 1"),
+    func testATapAndADragThatStartOnAButtonDoOneThingEach() {
+        let button = control(app.buttons, "Save 2")
+        button.tap()
+        XCTAssertTrue(app.buttons["Save 2: 1 taps"].waitForExistence(timeout: 5))
+        let before = button.frame.midY
+        let start = button.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
+        start.press(forDuration: 0, thenDragTo: start.withOffset(CGVector(dx: 0, dy: -200)), withVelocity: .default,
+                    thenHoldForDuration: 0.3)
+        XCTAssertLessThan(button.frame.midY, before - 150, "the page did not follow the drag")
+        XCTAssertEqual(button.label, "Save 2: 1 taps")
+        XCTAssertEqual(header.label, "Header: 0 taps")
+    }
+
+    func testVoiceOverFindsEachControlOnceUnlessItIsWhollyCovered() {
+        // From the top of the page, each in a place of 72 points.
+        let kinds: [(XCUIElementQuery, [String])] = [
+            (app.buttons, ["Save 1: 0 taps"]), (app.buttons, ["Open 1"]), (app.buttons, ["Share 1"]),
+            (app.buttons, ["Week 1", "Month 1"]), (app.switches, ["Reminders 1"]), (app.switches, ["Same reminders 1"]),
         ]
-        func found() -> [Int] {
-            kinds.map { $0.matching(NSPredicate(format: "label == %@", $1)).count }
+        func assertFound(_ count: (Int) -> Int, _ state: String) {
+            for (place, (query, names)) in kinds.enumerated() {
+                for name in names {
+                    let found = query.matching(NSPredicate(format: "label == %@", name)).count
+                    XCTAssertEqual(found, count(place), "\(name) \(state)")
+                }
+            }
+            // The row is a switch itself. The one that UIKit draws in it is no second one, not even without a name.
+            let row = app.switches["Same reminders 1"].frame
+            let inRow = app.switches.allElementsBoundByIndex.filter { $0.frame.intersects(row) }
+            XCTAssertEqual(inRow.count, 1, "the row with a switch \(state)")
         }
-        XCTAssertEqual(found(), kinds.map { _ in 1 })
-        let page = app.coordinate(withNormalizedOffset: CGVector(dx: 0.1, dy: 0.5))
-        // Under the header and back. A control that is wholly outside is not in the tree.
-        for distance in [-150.0, -300.0, 300.0, 300.0] {
-            page.press(forDuration: 0, thenDragTo: page.withOffset(CGVector(dx: 0, dy: distance)), withVelocity: .default,
+        assertFound({ _ in 1 }, "at first")
+        for covered in kinds.indices {
+            // Its middle is 4 points below the header.
+            open(scrolledBy: covered * 72 + 32)
+            assertFound({ $0 < covered ? 0 : 1 }, "with \(kinds[covered].1[0]) partly covered")
+        }
+        let page = app.coordinate(withNormalizedOffset: CGVector(dx: 0.1, dy: 0.4))
+        for _ in 1...2 {
+            page.press(forDuration: 0, thenDragTo: page.withOffset(CGVector(dx: 0, dy: 300)), withVelocity: .default,
                        thenHoldForDuration: 0.3)
-            XCTAssertLessThanOrEqual(found().max()!, 1, "after a drag of \(distance)")
-            // This one is never wholly outside.
-            XCTAssertEqual(app.buttons.matching(NSPredicate(format: "label == 'Save 2: 0 taps'")).count, 1, "after a drag of \(distance)")
         }
-        XCTAssertEqual(found(), kinds.map { _ in 1 })
+        assertFound({ _ in 1 }, "after it was covered")
         app.switches["Reminders 1"].tap()
         XCTAssertEqual(app.switches["Reminders 1"].value as? String, "0")
     }

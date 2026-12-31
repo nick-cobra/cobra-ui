@@ -82,7 +82,15 @@ class NativeControlScrollEdgeTest {
 
     /** Glass, shadows and the sides of a switch reach past the frame. Only the end of the scroll area may cut them. */
     @Test
-    fun theVisiblePartIsDrawnAsWithoutCutting() = onEachControl { name, scrollTo ->
+    fun theVisiblePartIsDrawnAsWithoutCutting() = theVisiblePartIsWhole(Alignment.CenterHorizontally)
+
+    @Test
+    fun theVisiblePartIsDrawnAsWithoutCuttingAtTheSidesOfThePage() {
+        theVisiblePartIsWhole(Alignment.Start)
+        theVisiblePartIsWhole(Alignment.End)
+    }
+
+    private fun theVisiblePartIsWhole(side: Alignment.Horizontal) = onEachControl(side) { name, scrollTo ->
         // A switch is a little lower than its place, in the middle of it. The others are not.
         var offset: Double? = null
         for (top in listOf(200, 290, 90, 40, 200).filter { isVisible(it) }) {
@@ -101,10 +109,10 @@ class NativeControlScrollEdgeTest {
         }
     }
 
-    private fun onEachControl(check: ButtonWindow.(name: String, scrollTo: (Int) -> Unit) -> Unit) {
+    private fun onEachControl(side: Alignment.Horizontal = Alignment.CenterHorizontally, check: ButtonWindow.(name: String, scrollTo: (Int) -> Unit) -> Unit) {
         for ((name, content) in controls) {
             val scroll = ScrollState(0)
-            buttonWindow({ Page(scroll, content) }, height = HEIGHT.toDouble()) {
+            buttonWindow({ Page(scroll, side, content) }, height = HEIGHT.toDouble()) {
                 val mark = CALayer()
                 mark.backgroundColor = UIColor.redColor.CGColor
                 control.bounds.useContents {
@@ -122,10 +130,10 @@ class NativeControlScrollEdgeTest {
     }
 
     @Composable
-    private fun Page(scroll: ScrollState, control: @Composable () -> Unit) {
+    private fun Page(scroll: ScrollState, side: Alignment.Horizontal, control: @Composable () -> Unit) {
         Column(
             modifier = Modifier.padding(top = AREA_TOP.dp).height((AREA_BOTTOM - AREA_TOP).dp).fillMaxWidth().verticalScroll(scroll),
-            horizontalAlignment = Alignment.CenterHorizontally,
+            horizontalAlignment = side,
         ) {
             Spacer(Modifier.height((START - AREA_TOP).dp))
             control()
