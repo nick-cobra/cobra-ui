@@ -36,6 +36,7 @@ import platform.UIKit.UIControl
 import platform.UIKit.UIView
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertTrue
 
 private const val WIDTH = 402
 private const val HEIGHT = 500
@@ -80,6 +81,19 @@ class NativeControlScrollEdgeTest {
             val drawn = drawnPoints()
             assertEquals(emptyList(), drawn.filter { it.y !in AREA }.take(3), "$name at $top")
             assertEquals(isVisible(top), drawn.isNotEmpty(), "$name at $top")
+        }
+    }
+
+    /** VoiceOver passes over a control that a view cuts to no size, also when it then scrolls into view. */
+    @Test
+    fun aControlOutsideItsScrollAreaIsNotCutToNoSize() = onEachControl { name, scrollTo ->
+        for (top in listOf(400, 200, -210, 400)) {
+            scrollTo(top)
+            val cutting = generateSequence(control.superview) { it.superview }.takeWhile { it != root }
+                .filter { it.clipsToBounds || it.layer.mask != null }
+            for (clip in cutting) {
+                assertTrue(clip.bounds.useContents { size.width > 0 && size.height > 0 }, "$name at $top is cut to no size")
+            }
         }
     }
 

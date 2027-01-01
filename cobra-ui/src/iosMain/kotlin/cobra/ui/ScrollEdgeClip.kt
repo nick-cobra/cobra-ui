@@ -6,6 +6,7 @@ import kotlinx.cinterop.useContents
 import platform.CoreGraphics.CGPointMake
 import platform.CoreGraphics.CGRectMake
 import platform.CoreGraphics.CGRectZero
+import platform.QuartzCore.CALayer
 import platform.UIKit.NSLayoutConstraint
 import platform.UIKit.UIView
 
@@ -79,11 +80,14 @@ internal class ScrollEdgeClip(private val control: UIView) : UIView(frame = CGRe
             val top = if (cutsTop) origin.y else -roomAlong
             val right = if (cutsRight) end else width + roomAcross
             val low = if (cutsBottom) bottom else height + roomAlong
-            val area = if (gone) CGRectZero.readValue() else CGRectMake(left, top, right - left, low - top)
+            val area = if (gone) CGRectMake(0.0, 0.0, width, height) else CGRectMake(left, top, right - left, low - top)
             clip.setFrame(area)
             // The same origin, so that the control keeps its place.
             clip.setBounds(area)
-            clip.clipsToBounds = gone || cutsLeft || cutsTop || cutsRight || cutsBottom
+            // An empty mask draws nothing. Cutting a control to no size would also hide it from VoiceOver, which moves on to a
+            // control before the page has scrolled to it, and would pass over it.
+            if (gone != (clip.layer.mask != null)) clip.layer.mask = if (gone) CALayer() else null
+            clip.clipsToBounds = !gone && (cutsLeft || cutsTop || cutsRight || cutsBottom)
         }
         // Not the frame, which UIKit does not define while a control is scaled, as glass can be when it is pressed.
         control.setBounds(CGRectMake(0.0, 0.0, width, height))
