@@ -244,6 +244,10 @@ class RemoteTagsGitSettingsTest(unittest.TestCase):
         )
         with self.assertRaisesRegex(ValueError, "outside any Git repository"):
             check_install._temp_base_outside_repo([nested])
+        with mock.patch.object(tempfile, "gettempdir", side_effect=FileNotFoundError("no temp")), \
+                mock.patch.object(os, "access", return_value=False), \
+                self.assertRaisesRegex(ValueError, "outside any Git repository"):
+            check_install._temp_base_outside_repo()
 
 
 if __name__ == "__main__":

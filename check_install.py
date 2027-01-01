@@ -170,8 +170,14 @@ def _is_in_git_repo(path):
 
 
 def _temp_base_outside_repo(candidates=None):
+    if candidates is None:
+        try:
+            default = (tempfile.gettempdir(),)
+        except FileNotFoundError:
+            default = ()
+        candidates = (*default, "/tmp", "/var/tmp")
     seen = set()
-    for raw in (tempfile.gettempdir(), "/tmp", "/var/tmp") if candidates is None else candidates:
+    for raw in candidates:
         candidate = Path(raw).resolve()
         if candidate in seen or not candidate.is_dir() or not os.access(candidate, os.W_OK | os.X_OK):
             continue
