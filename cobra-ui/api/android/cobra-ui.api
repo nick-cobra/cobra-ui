@@ -156,6 +156,7 @@ public final class cobra/ui/NativeButtonRole : java/lang/Enum {
 }
 
 public final class cobra/ui/NativeButtonStyle : java/lang/Enum {
+	public static final field Plain Lcobra/ui/NativeButtonStyle;
 	public static final field Prominent Lcobra/ui/NativeButtonStyle;
 	public static final field Standard Lcobra/ui/NativeButtonStyle;
 	public static fun getEntries ()Lkotlin/enums/EnumEntries;

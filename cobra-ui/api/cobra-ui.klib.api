@@ -18,6 +18,7 @@ final enum class cobra.ui/NativeButtonRole : kotlin/Enum<cobra.ui/NativeButtonRo
 }
 
 final enum class cobra.ui/NativeButtonStyle : kotlin/Enum<cobra.ui/NativeButtonStyle> { // cobra.ui/NativeButtonStyle|null[0]
+    enum entry Plain // cobra.ui/NativeButtonStyle.Plain|null[0]
     enum entry Prominent // cobra.ui/NativeButtonStyle.Prominent|null[0]
     enum entry Standard // cobra.ui/NativeButtonStyle.Standard|null[0]
 

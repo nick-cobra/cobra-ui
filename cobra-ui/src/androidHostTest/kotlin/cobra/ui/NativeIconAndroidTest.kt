@@ -77,6 +77,8 @@ private val ContentColours = mapOf(
     (NativeButtonStyle.Prominent to NativeButtonRole.Destructive) to Scheme.onError,
     (NativeButtonStyle.Standard to NativeButtonRole.Normal) to Scheme.onSecondaryContainer,
     (NativeButtonStyle.Standard to NativeButtonRole.Destructive) to Scheme.onErrorContainer,
+    (NativeButtonStyle.Plain to NativeButtonRole.Normal) to Scheme.primary,
+    (NativeButtonStyle.Plain to NativeButtonRole.Destructive) to Scheme.error,
 )
 
 @OptIn(ExperimentalTestApi::class)

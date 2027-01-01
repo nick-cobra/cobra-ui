@@ -32,6 +32,8 @@ private val IconExamples = listOf(
     IconExample("Send list", "Send", SampleIcons.Send, NativeButtonStyle.Prominent),
     IconExample("Clear list", "Clear", SampleIcons.Delete, NativeButtonStyle.Standard, NativeButtonRole.Destructive),
     IconExample("Delete list", "Delete", SampleIcons.Delete, NativeButtonStyle.Prominent, NativeButtonRole.Destructive),
+    IconExample("Rename list", "Rename", SampleIcons.Edit, NativeButtonStyle.Plain),
+    IconExample("Erase list", "Erase", SampleIcons.Delete, NativeButtonStyle.Plain, NativeButtonRole.Destructive),
     IconExample("Edit list", "Edit", SampleIcons.Edit, NativeButtonStyle.Standard, enabled = false),
     IconExample("Post list", "Post", SampleIcons.Send, NativeButtonStyle.Prominent, busy = true),
 )

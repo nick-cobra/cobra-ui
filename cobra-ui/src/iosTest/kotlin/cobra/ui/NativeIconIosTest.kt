@@ -79,7 +79,8 @@ class NativeIconIosTest {
                     assertEquals(text.configuration!!.baseForegroundColor, button.configuration!!.baseForegroundColor, case)
                     assertEquals(expected, button.imageView!!.tintColor.toComposeColor(button.traitCollection), case)
                     // Glass ignores that tint, so there an image needs its own colour. PackagingIconTests looks at the pixels.
-                    val coloured = glass && enabled && (style == NativeButtonStyle.Prominent || role == NativeButtonRole.Destructive)
+                    val coloured = glass && enabled && style != NativeButtonStyle.Plain &&
+                        (style == NativeButtonStyle.Prominent || role == NativeButtonRole.Destructive)
                     val mode = button.configuration!!.image!!.renderingMode
                     assertEquals(coloured, mode == UIImageRenderingMode.UIImageRenderingModeAlwaysOriginal, case)
                 }

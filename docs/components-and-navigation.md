@@ -604,15 +604,21 @@ NativeButton(
 )
 ```
 
-| | Standard | Prominent |
-| --- | --- | --- |
-| iOS 26 or later | `UIButton.Configuration.glass()` | `UIButton.Configuration.prominentGlass()` |
-| iOS 16–25 | `UIButton.Configuration.gray()` | `UIButton.Configuration.filled()` |
-| Android | Material `FilledTonalButton` | Material `Button` |
+| | Standard | Prominent | Plain |
+| --- | --- | --- | --- |
+| iOS 26 or later | `UIButton.Configuration.glass()` | `UIButton.Configuration.prominentGlass()` | `UIButton.Configuration.plain()` |
+| iOS 16–25 | `UIButton.Configuration.gray()` | `UIButton.Configuration.filled()` | `UIButton.Configuration.plain()` |
+| Android | Material `FilledTonalButton` | Material `Button` | Material `TextButton` |
 
-- **Colours:** a normal prominent button on iOS uses `CobraTheme.colors.accent`, with `onAccent` for its label. Android uses the `MaterialTheme` around the call. The theme that `CobraTheme` applies by default has no `secondaryContainer` or `errorContainer` of its own, so a standard button inside it gets the Material defaults. To give it your app's colours, keep your own `MaterialTheme` and pass `applyMaterialTheme = false`.
-- **Destructive:** set `role = NativeButtonRole.Destructive`. iOS uses the system red and tells UIKit the role. Android uses `error` and `onError` for a prominent button, and `errorContainer` and `onErrorContainer` for a standard one.
-- **Light and dark on iOS:** the button follows the view controller it is in, as the other native controls do. Passing `darkTheme` to `CobraTheme` changes only a normal prominent button, whose accent colour is then the light or dark one. If you pass your own `accent`, it changes nothing.
+**From 0.6.0:** `Plain` has no background. It is for a quiet action beside other content, such as "Skip" or "See all":
+
+```kotlin
+NativeButton("See all", onClick = { showAll() }, style = NativeButtonStyle.Plain)
+```
+
+- **Colours:** a normal prominent button on iOS uses `CobraTheme.colors.accent`, with `onAccent` for its label. A normal plain button has the `accent` as the colour of its label, and the scheme's `primary` on Android. Android uses the `MaterialTheme` around the call. The theme that `CobraTheme` applies by default has no `secondaryContainer` or `errorContainer` of its own, so a standard button inside it gets the Material defaults. To give it your app's colours, keep your own `MaterialTheme` and pass `applyMaterialTheme = false`.
+- **Destructive:** set `role = NativeButtonRole.Destructive`. iOS uses the system red and tells UIKit the role. Android uses `error` and `onError` for a prominent button, `errorContainer` and `onErrorContainer` for a standard one, and `error` for the label of a plain one.
+- **Light and dark on iOS:** the button follows the view controller it is in, as the other native controls do. Passing `darkTheme` to `CobraTheme` changes only a normal prominent or plain button, whose accent colour is then the light or dark one. If you pass your own `accent`, it changes nothing.
 
 Your app owns the action and the `enabled` and `busy` values. The button starts no work and never sets itself busy. If a second tap must not repeat the work, guard against it in your action, because a tap can arrive before your new `busy` value does.
 
@@ -659,7 +665,7 @@ On iOS the label follows the system text size, not the `fontScale` in `LocalDens
 
 ### Limits on iOS
 
-On iOS the button is a UIKit view placed over the Compose content. The [glass button trial](trials/ios-glass-button.md) chose this because the glass can only show the content behind it from there. It is used on every iOS version.
+On iOS the button is a UIKit view placed over the Compose content. The [glass button trial](trials/ios-glass-button.md) chose this because the glass can only show the content behind it from there. It is used on every iOS version, and for a plain button too: beneath the Compose content, that one has a white or black rectangle behind it.
 
 - **It draws above all Compose content in its scroll area.** A Compose floating button over that area is covered by it, and so is a Compose bar that a list runs under, such as a `Scaffold` bar when its padding is the list's `contentPadding`. The end of the scroll area cuts the button off, as it does Compose content. So let the list end at the bar: give the padding of the `Scaffold` to the list's `modifier`. Then the bar is never covered, and takes the taps there. A bar outside the Compose view, as in `CobraNavigation`, is not covered either. Only the faint shadow at an edge of a button that is still visible can fall on the bar, on iOS 26. This also holds for `NativeSegmentedControl` and `NativeSwitch`. Up to 0.4.0, none of them was cut off.
 - **A drag must start at once to scroll.** In the trial, a drag from the button that began after a hold of up to 0.1 seconds scrolled the list. After a hold of 0.3 seconds or more, the button kept the touch: the list did not move, and the button was not tapped.

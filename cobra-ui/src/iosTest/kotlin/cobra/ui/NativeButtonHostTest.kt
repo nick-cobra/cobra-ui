@@ -44,6 +44,7 @@ class NativeButtonHostTest {
                 if (glass) UIButtonConfiguration.glassButtonConfiguration() else UIButtonConfiguration.grayButtonConfiguration()
             NativeButtonStyle.Prominent ->
                 if (glass) UIButtonConfiguration.prominentGlassButtonConfiguration() else UIButtonConfiguration.filledButtonConfiguration()
+            NativeButtonStyle.Plain -> UIButtonConfiguration.plainButtonConfiguration()
         }.apply {
             title = "Save"
             when {
@@ -56,6 +57,7 @@ class NativeButtonHostTest {
                     baseForegroundColor = OnAccent.uiColor()
                 }
                 role == NativeButtonRole.Destructive -> baseForegroundColor = UIColor.systemRedColor
+                style == NativeButtonStyle.Plain -> baseForegroundColor = Accent.uiColor()
             }
         }
 
@@ -171,21 +173,27 @@ class NativeButtonHostTest {
                 busy = false
                 check("no longer busy", listOf("second"))
                 assertTrue(button.spinners.isEmpty())
+                style = NativeButtonStyle.Plain
+                check("plain", listOf("second"))
+                assertEquals(UIButtonConfiguration.plainButtonConfiguration().background, button.configuration?.background)
+                style = NativeButtonStyle.Standard
+                check("standard again", listOf("second"))
+                assertEquals(standard, button.configuration)
             }
         }
     }
 
     private fun refusesTaps(enabled: Boolean, busy: Boolean) {
-        for (glass in ranges) {
+        for (glass in ranges) for (style in NativeButtonStyle.entries) {
             var calls = 0
-            buttonWindow({ IosNativeButton("Save", { calls++ }, enabled = enabled, busy = busy, glass = glass) }) {
+            buttonWindow({ IosNativeButton("Save", { calls++ }, style = style, enabled = enabled, busy = busy, glass = glass) }) {
                 val button = buttons.single()
                 button.performPrimaryAction()
                 button.sendTap()
                 button.actions.forEach(button::sendAction)
                 settle()
-                assertEquals(0, calls, "glass=$glass")
-                assertEquals(busy, button.spinners.isNotEmpty(), "a busy button shows as busy, glass=$glass")
+                assertEquals(0, calls, "glass=$glass $style")
+                assertEquals(busy, button.spinners.isNotEmpty(), "a busy button shows as busy, glass=$glass $style")
             }
         }
     }
@@ -259,7 +267,7 @@ class NativeButtonHostTest {
 
     /** The guide says what `darkTheme` changes. */
     @Test
-    fun aDarkCobraThemeChangesOnlyTheAccentOfAProminentButton() {
+    fun aDarkCobraThemeChangesOnlyTheAccentOfAProminentOrPlainButton() {
         for (glass in ranges) for (style in NativeButtonStyle.entries) for (accent in listOf(null, Accent)) {
             var dark by mutableStateOf(false)
             buttonWindow({
@@ -270,7 +278,7 @@ class NativeButtonHostTest {
                 val light = buttons.single().configuration
                 dark = true
                 settle()
-                val changes = style == NativeButtonStyle.Prominent && accent == null
+                val changes = style != NativeButtonStyle.Standard && accent == null
                 assertEquals(changes, light != buttons.single().configuration, "glass=$glass $style $accent")
             }
         }
@@ -291,20 +299,22 @@ class NativeButtonHostTest {
 
     @Test
     fun anActionKeptFromAMountedButtonCallsNothingAfterItsRemoval() {
-        var shown by mutableStateOf(true)
-        var calls = 0
-        buttonWindow({ if (shown) NativeButton("Save", { calls++ }) }) {
-            val button = buttons.single()
-            val kept = button.actions
-            assertEquals(1, kept.size)
-            button.sendAction(kept.single())
-            assertEquals(1, calls, "the kept action is the one a tap runs")
-            shown = false
-            settle()
-            assertTrue(buttons.isEmpty())
-            button.sendAction(kept.single())
-            button.sendTap()
-            assertEquals(1, calls)
+        for (style in NativeButtonStyle.entries) {
+            var shown by mutableStateOf(true)
+            var calls = 0
+            buttonWindow({ if (shown) NativeButton("Save", { calls++ }, style = style) }) {
+                val button = buttons.single()
+                val kept = button.actions
+                assertEquals(1, kept.size)
+                button.sendAction(kept.single())
+                assertEquals(1, calls, "$style: the kept action is the one a tap runs")
+                shown = false
+                settle()
+                assertTrue(buttons.isEmpty())
+                button.sendAction(kept.single())
+                button.sendTap()
+                assertEquals(1, calls, "$style")
+            }
         }
     }
 

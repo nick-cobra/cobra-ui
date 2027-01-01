@@ -27,7 +27,7 @@ final class PackagingIconTests: XCTestCase {
     func testEachButtonWithAnIconIsOneElement() {
         reveal(app.buttons["Post"])
         keepScreen("buttons with icons")
-        for label in ["Share", "Send", "Clear", "Delete", "Edit", "Post"] {
+        for label in ["Share", "Send", "Clear", "Delete", "Rename", "Erase", "Edit", "Post"] {
             for button in [label, "\(label) list"] {
                 let found = app.buttons.matching(NSPredicate(format: "label == %@", button))
                 XCTAssertEqual(found.count, 1, "\(button): \(app.debugDescription)")
@@ -40,7 +40,7 @@ final class PackagingIconTests: XCTestCase {
     /// Glass can draw an icon in another colour than UIKit reports, so this looks at the pixels.
     func testAnIconHasTheColourOfItsRole() throws {
         reveal(app.buttons["Post"])
-        for (label, red) in [("Clear", true), ("Share", false)] {
+        for (label, red) in [("Clear", true), ("Share", false), ("Erase", true), ("Rename", false)] {
             let count = try redPixels(in: app.buttons[label].screenshot().image)
             XCTAssertEqual(count > 100, red, "\(label) has \(count) red pixels")
         }

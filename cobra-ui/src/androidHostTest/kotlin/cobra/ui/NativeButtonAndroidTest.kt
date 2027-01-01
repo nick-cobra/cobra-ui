@@ -1,19 +1,24 @@
 package cobra.ui
 
+import androidx.compose.foundation.ScrollState
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -21,6 +26,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toPixelMap
 import androidx.compose.ui.layout.Layout
@@ -35,16 +41,20 @@ import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.SemanticsNodeInteraction
 import androidx.compose.ui.test.assertCountEquals
+import androidx.compose.ui.test.assertHeightIsAtLeast
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.captureToImage
+import androidx.compose.ui.test.click
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performSemanticsAction
+import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.runComposeUiTest
+import androidx.compose.ui.test.swipe
 import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Constraints
@@ -61,6 +71,7 @@ import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
+private val Page = Color(0xFFE0D0F0)
 private val Container = Color(0xFF102030)
 private val Content = Color(0xFFF1E2D3)
 private val TonalContainer = Color(0xFF203040)
@@ -109,6 +120,8 @@ class NativeButtonAndroidTest {
         (NativeButtonStyle.Prominent to NativeButtonRole.Destructive) to (Error to OnError),
         (NativeButtonStyle.Standard to NativeButtonRole.Normal) to (TonalContainer to TonalContent),
         (NativeButtonStyle.Standard to NativeButtonRole.Destructive) to (ErrorContainer to OnErrorContainer),
+        (NativeButtonStyle.Plain to NativeButtonRole.Normal) to (Page to Container),
+        (NativeButtonStyle.Plain to NativeButtonRole.Destructive) to (Page to Error),
     )
 
     @Test
@@ -131,6 +144,8 @@ class NativeButtonAndroidTest {
                         NativeButton("HHHH", {}, Modifier.testTag("Standard"), NativeButtonStyle.Standard, enabled = enabled)
                         Button({}, material.testTag("material-Prominent"), enabled) { Text("HHHH", textAlign = TextAlign.Center) }
                         NativeButton("HHHH", {}, Modifier.testTag("Prominent"), NativeButtonStyle.Prominent, enabled = enabled)
+                        TextButton({}, material.testTag("material-Plain"), enabled) { Text("HHHH", textAlign = TextAlign.Center) }
+                        NativeButton("HHHH", {}, Modifier.testTag("Plain"), NativeButtonStyle.Plain, enabled = enabled)
                     }
                 }
             }
@@ -144,7 +159,9 @@ class NativeButtonAndroidTest {
     @Test
     fun aDisabledButtonLooksDisabledAndABusyOneKeepsItsColoursEvenWhenDisabled() {
         for ((case, pair) in expected) {
-            assertFalse(pair.first in coloursOf(case.first, case.second, enabled = false), "$case, disabled")
+            // A plain button has no container, so only its label can change.
+            val own = if (case.first == NativeButtonStyle.Plain) pair.second else pair.first
+            assertFalse(own in coloursOf(case.first, case.second, enabled = false), "$case, disabled")
             for (enabled in listOf(true, false)) {
                 val busy = coloursOf(case.first, case.second, busy = true, enabled = enabled)
                 assertTrue(pair.first in busy, "$case busy, enabled=$enabled: container")
@@ -215,12 +232,16 @@ class NativeButtonAndroidTest {
         check("busy", emptyList(), Error)
         busy = false
         check("no longer busy", listOf("second"), Error)
+        style = NativeButtonStyle.Plain
+        check("plain", listOf("second"))
+        style = NativeButtonStyle.Standard
+        check("standard", listOf("second"), ErrorContainer)
     }
 
-    private fun refusesTaps(enabled: Boolean, busy: Boolean) = runComposeUiTest {
+    private fun refusesTaps(enabled: Boolean, busy: Boolean) = forEachStyle { style ->
         var calls = 0
         setContent {
-            MaterialTheme { NativeButton("Save", { calls++ }, Modifier.testTag("button"), enabled = enabled, busy = busy) }
+            MaterialTheme { NativeButton("Save", { calls++ }, Modifier.testTag("button"), style, enabled = enabled, busy = busy) }
         }
         onNodeWithTag("button").performClick()
         onNodeWithTag("button").fetchSemanticsNode().config.getOrNull(SemanticsActions.OnClick)?.action?.invoke()
@@ -236,10 +257,10 @@ class NativeButtonAndroidTest {
     @Test fun aDisabledAndBusyButtonCallsNothing() = refusesTaps(enabled = false, busy = true)
 
     @Test
-    fun anActionKeptFromAMountedButtonCallsNothingAfterItsRemoval() = runComposeUiTest {
+    fun anActionKeptFromAMountedButtonCallsNothingAfterItsRemoval() = forEachStyle { style ->
         var shown by mutableStateOf(true)
         var calls = 0
-        setContent { MaterialTheme { if (shown) NativeButton("Save", { calls++ }, Modifier.testTag("button")) } }
+        setContent { MaterialTheme { if (shown) NativeButton("Save", { calls++ }, Modifier.testTag("button"), style) } }
         val kept = onNodeWithTag("button").fetchSemanticsNode().config[SemanticsActions.OnClick].action!!
         runOnIdle { kept() }
         assertEquals(1, calls, "the kept action is the one a tap runs")
@@ -250,12 +271,12 @@ class NativeButtonAndroidTest {
         assertEquals(1, calls)
     }
 
-    private fun keptActionCallsNothingAfterRemoval(enabled: Boolean, busy: Boolean) = runComposeUiTest {
+    private fun keptActionCallsNothingAfterRemoval(enabled: Boolean, busy: Boolean) = forEachStyle { style ->
         var shown by mutableStateOf(true)
         var calls = 0
         setContent {
             MaterialTheme {
-                if (shown) NativeButton("Save", { calls++ }, Modifier.testTag("button"), enabled = enabled, busy = busy)
+                if (shown) NativeButton("Save", { calls++ }, Modifier.testTag("button"), style, enabled = enabled, busy = busy)
             }
         }
         val kept = onNodeWithTag("button").fetchSemanticsNode().config[SemanticsActions.OnClick].action!!
@@ -270,6 +291,47 @@ class NativeButtonAndroidTest {
     @Test fun anActionKeptFromADisabledButtonCallsNothing() = keptActionCallsNothingAfterRemoval(enabled = false, busy = false)
 
     @Test fun anActionKeptFromABusyButtonCallsNothing() = keptActionCallsNothingAfterRemoval(enabled = true, busy = true)
+
+    private fun forEachStyle(test: ComposeUiTest.(NativeButtonStyle) -> Unit) {
+        for (style in NativeButtonStyle.entries) runComposeUiTest { test(style) }
+    }
+
+    /** Touches on the screen, which a semantic click does not make. */
+    @Test
+    fun aTouchAnywhereOnAPlainButtonCallsOnceAndADragFromItOnlyScrolls() = runComposeUiTest {
+        var calls = 0
+        val scroll = ScrollState(0)
+        setContent {
+            MaterialTheme {
+                Column(Modifier.height(600.dp).verticalScroll(scroll)) {
+                    Spacer(Modifier.height(400.dp))
+                    NativeButton("Save", { calls++ }, Modifier.testTag("button"), NativeButtonStyle.Plain)
+                    Spacer(Modifier.height(800.dp))
+                }
+            }
+        }
+        val button = onNodeWithTag("button")
+        button.performTouchInput { click(center) }
+        waitForIdle()
+        assertEquals(1, calls, "in the middle")
+        // As near as its round end lets it: Material takes no touch outside that.
+        button.performTouchInput { click(Offset(8.dp.toPx(), 8.dp.toPx())) }
+        waitForIdle()
+        assertEquals(2, calls, "near a corner")
+        button.performTouchInput { swipe(center, center - Offset(0f, 200.dp.toPx())) }
+        waitForIdle()
+        assertTrue(scroll.value > 0, "the page did not scroll")
+        assertEquals(2, calls, "after the drag")
+        button.performTouchInput { click(center) }
+        waitForIdle()
+        assertEquals(3, calls, "after the page has moved")
+    }
+
+    @Test
+    fun everyButtonIsAtLeast48High() = forEachStyle { style ->
+        setContent { MaterialTheme { NativeButton("Save", {}, Modifier.testTag("button"), style) } }
+        onNodeWithTag("button").assertHeightIsAtLeast(48.dp)
+    }
 
     @Test
     fun busyKeepsTheButtonsSize() {
@@ -411,7 +473,9 @@ class NativeButtonAndroidTest {
     @Test
     fun everyLineOfALongLabelIsClearOfTheRoundCorners() {
         for (style in NativeButtonStyle.entries) for ((fontScale, letters) in listOf(1f to 23, 2f to 12)) for (lines in 2..8) runComposeUiTest {
-            val label = List(lines) { "H".repeat(letters) }.joinToString(" ")
+            // A plain button has less padding, so its lines are longer.
+            val longer = if (style != NativeButtonStyle.Plain) 0 else if (fontScale == 1f) 2 else 1
+            val label = List(lines) { "H".repeat(letters + longer) }.joinToString(" ")
             setContent {
                 Coloured {
                     CompositionLocalProvider(LocalDensity provides Density(LocalDensity.current.density, fontScale)) {
@@ -462,7 +526,7 @@ class NativeButtonAndroidTest {
 /** The top padding keeps a capture clear of the title bar that the test's activity draws over its content. */
 @Composable
 private fun Coloured(content: @Composable () -> Unit) {
-    MaterialTheme(colorScheme = AppColours) { Box(Modifier.padding(top = 200.dp)) { content() } }
+    MaterialTheme(colorScheme = AppColours) { Box(Modifier.padding(top = 200.dp).background(Page)) { content() } }
 }
 
 @Composable

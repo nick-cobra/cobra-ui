@@ -135,7 +135,8 @@ internal fun IosNativeButton(
         enabled = enabled,
         busy = busy,
         busyLabel = busyLabel,
-        glass = glass,
+        // A plain button has none on any version of iOS.
+        glass = glass && style != NativeButtonStyle.Plain,
         symbol = icon?.symbol,
         iconOnly = iconOnly,
         accent = colors.accent,
@@ -227,6 +228,7 @@ private fun IosButtonPresentation.configuration(image: UIImage?): UIButtonConfig
             if (glass) UIButtonConfiguration.glassButtonConfiguration() else UIButtonConfiguration.grayButtonConfiguration()
         NativeButtonStyle.Prominent ->
             if (glass) UIButtonConfiguration.prominentGlassButtonConfiguration() else UIButtonConfiguration.filledButtonConfiguration()
+        NativeButtonStyle.Plain -> UIButtonConfiguration.plainButtonConfiguration()
     }
     if (image != null) {
         // Glass draws an image in the label colour, whatever the foreground colour is, unless the image has its own.
@@ -253,7 +255,11 @@ private fun IosButtonPresentation.configuration(image: UIImage?): UIButtonConfig
 
 /** Null keeps the colour of the configuration. */
 private fun IosButtonPresentation.contentColor(): UIColor? = when (role) {
-    NativeButtonRole.Normal -> onAccent.toUIColor().takeIf { style == NativeButtonStyle.Prominent }
+    NativeButtonRole.Normal -> when (style) {
+        NativeButtonStyle.Standard -> null
+        NativeButtonStyle.Prominent -> onAccent.toUIColor()
+        NativeButtonStyle.Plain -> accent.toUIColor()
+    }
     NativeButtonRole.Destructive ->
         if (style == NativeButtonStyle.Prominent) UIColor.whiteColor else UIColor.systemRedColor
 }

@@ -15,18 +15,32 @@ final class PackagingNativeButtonTests: XCTestCase {
     }
 
     func testOneTapCallsTheCallbackOnce() {
-        reveal("Save changes")
+        reveal("Save note")
         for count in 1...3 {
             app.buttons["Save note"].tap()
             assertTaps(count)
         }
+        reveal("Delete note")
         app.buttons["Delete note"].tap()
         assertTaps(4)
+        // A plain button shows no edge, and still takes a tap in all of its area.
+        reveal("Skip note")
+        app.buttons["Skip note"].tap()
+        assertTaps(5)
+        app.buttons["Skip note"].coordinate(withNormalizedOffset: .zero).withOffset(CGVector(dx: 4, dy: 4)).tap()
+        assertTaps(6)
     }
 
     func testADragFromTheButtonScrollsWithoutATap() {
-        reveal("Save changes")
-        let button = app.buttons["Save note"]
+        for (taps, label) in ["Save note", "Skip note"].enumerated() {
+            // With room below it for the drag.
+            reveal(label, above: 0.7)
+            assertADragScrolls(from: label, taps: taps)
+        }
+    }
+
+    private func assertADragScrolls(from label: String, taps: Int) {
+        let button = app.buttons[label]
         XCTAssertTrue(button.isHittable, app.debugDescription)
         let start = button.frame
         let from = button.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
@@ -35,43 +49,37 @@ final class PackagingNativeButtonTests: XCTestCase {
                    withVelocity: .default, thenHoldForDuration: 0.3)
         settle()
         XCTAssertGreaterThan(button.frame.minY, start.minY + 60, "the gallery did not scroll")
-        assertTaps(0)
+        assertTaps(taps)
         // The button still works after the drag it gave up.
-        reveal("Save note")
+        reveal(label)
         button.tap()
-        assertTaps(1)
+        assertTaps(taps + 1)
     }
 
     func testDisabledAndBusyButtonsCallNothing() {
-        reveal("Save changes")
-        for label in ["Share note", "Send note", "Clear draft", "Erase note",
-                      "Load notes", "Sync notes", "Revert draft", "Reset notes"] {
-            let button = app.buttons[label]
-            XCTAssertTrue(button.exists, app.debugDescription)
-            button.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap()
+        for label in ["Share note", "Send note", "Clear draft", "Erase note", "Hide note", "Drop note",
+                      "Load notes", "Sync notes", "Revert draft", "Reset notes", "Find notes", "Undo draft"] {
+            reveal(label)
+            app.buttons[label].coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap()
         }
+        reveal("Save note")
         assertTaps(0)
-        app.buttons["Save changes"].tap()
+        app.buttons["Save note"].tap()
         assertTaps(1)
     }
 
     func testEachButtonIsOneElementWithItsState() {
-        reveal("Save changes")
-        // To the end of the page, where the whole section shows.
-        app.swipeUp()
-        settle()
-        let tree = XCTAttachment(string: app.debugDescription)
-        tree.name = "accessibility tree"
-        tree.lifetime = .keepAlways
-        add(tree)
-        keepScreen("native buttons")
         let expected: [(label: String, enabled: Bool, value: String)] = [
             ("Add note", true, ""), ("Save note", true, ""), ("Discard draft", true, ""), ("Delete note", true, ""),
+            ("Skip note", true, ""), ("Remove note", true, ""),
             ("Share note", false, ""), ("Send note", false, ""), ("Clear draft", false, ""), ("Erase note", false, ""),
+            ("Hide note", false, ""), ("Drop note", false, ""),
             ("Load notes", false, "Loading"), ("Sync notes", false, "Syncing"),
             ("Revert draft", false, "Reverting"), ("Reset notes", false, "Resetting"),
+            ("Find notes", false, "Searching"), ("Undo draft", false, "Undoing"),
         ]
         for button in expected {
+            reveal(button.label)
             let elements = app.buttons.matching(NSPredicate(format: "label == %@", button.label))
             XCTAssertEqual(elements.count, 1, "\(button.label): \(app.debugDescription)")
             let element = app.buttons[button.label]
@@ -79,6 +87,14 @@ final class PackagingNativeButtonTests: XCTestCase {
             XCTAssertEqual(element.isEnabled, button.enabled, button.label)
             XCTAssertEqual(element.value as? String ?? "", button.value, button.label)
             XCTAssertGreaterThanOrEqual(element.frame.height, 44 - 0.01, button.label)
+            // The last of the ready, the disabled and the busy buttons.
+            if ["Remove note", "Drop note", "Undo draft"].contains(button.label) {
+                let tree = XCTAttachment(string: app.debugDescription)
+                tree.name = "accessibility tree at \(button.label)"
+                tree.lifetime = .keepAlways
+                add(tree)
+                keepScreen("native buttons at \(button.label)")
+            }
         }
         // The spinners belong to their buttons.
         XCTAssertEqual(app.activityIndicators.count, 0, app.debugDescription)
@@ -89,8 +105,8 @@ final class PackagingNativeButtonTests: XCTestCase {
             let button = app.buttons["Gallery appearance: \(appearance)"]
             XCTAssertTrue(button.existsWithin(10), app.debugDescription)
             button.tap()
-            reveal("Save changes")
             for label in ["Save note", "Delete note"] {
+                reveal(label)
                 XCTAssertGreaterThan(try whitePixels(in: app.buttons[label].screenshot().image), 100,
                                      "\(label) after \(appearance)")
             }
@@ -125,13 +141,12 @@ final class PackagingNativeButtonTests: XCTestCase {
         app.terminate()
         app.launchArguments += ["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"]
         app.launch()
-        reveal("Download the training schedule")
-        // To the end of the page, clear of the tab bar.
-        app.swipeUp()
-        settle()
-        assertWraps("Save changes", width: 160)
-        assertWraps("Download the training schedule", width: 300)
-        keepScreen("long labels at the largest text size")
+        for (label, width) in [("Save changes", 160.0), ("Download the training schedule", 300.0),
+                               ("See every training session of this season", 300.0)] {
+            reveal(label)
+            assertWraps(label, width: width)
+            keepScreen("\(label) at the largest text size")
+        }
     }
 
     private func assertWraps(_ label: String, width: CGFloat) {
@@ -150,16 +165,29 @@ final class PackagingNativeButtonTests: XCTestCase {
         add(screen)
     }
 
-    private func reveal(_ label: String) {
-        let button = app.buttons[label]
+    /// Scrolls until the button is clear of the tab bar and low enough for the count of taps above it to show.
+    private func reveal(_ label: String, above share: CGFloat = 0.89) {
         XCTAssertTrue(app.staticTexts["Component gallery"].existsWithin(10), app.debugDescription)
-        // Asking whether a button outside the screen is hittable can fail the test instead of answering no.
-        for _ in 0..<60 where !(button.exists && app.frame.contains(button.frame) && button.isHittable) {
+        let screen = app.frame
+        func shows(_ label: String) -> Bool {
+            let button = app.buttons[label]
+            // Asking whether a button outside the screen is hittable can fail the test instead of answering no.
+            return button.exists && button.frame.minY > 250 && button.frame.maxY < screen.height * share && button.isHittable
+        }
+        if shows(label) { return }
+        // A swipe can carry the button past. The end of the page stops it, and short drags go back from there.
+        let last = app.buttons["See every training session of this season"]
+        for _ in 0..<60 where !shows(label) && !(last.exists && screen.contains(last.frame)) {
             app.swipeUp(velocity: .slow)
+        }
+        let from = app.coordinate(withNormalizedOffset: CGVector(dx: 0.97, dy: 0.4))
+        for _ in 0..<40 where !shows(label) {
+            from.press(forDuration: 0, thenDragTo: from.withOffset(CGVector(dx: 0, dy: 130)),
+                       withVelocity: .default, thenHoldForDuration: 0.1)
         }
         // A tap while the page still moves would only stop it.
         settle()
-        XCTAssertTrue(button.isHittable, app.debugDescription)
+        XCTAssertTrue(shows(label), app.debugDescription)
     }
 
     private func assertTaps(_ count: Int) {

@@ -31,11 +31,11 @@ private class ButtonExample(
     val busyLabel: String? = null,
 )
 
-private val ReadyButtons = examples("Add note", "Save note", "Discard draft", "Delete note")
-private val DisabledButtons = examples("Share note", "Send note", "Clear draft", "Erase note")
+private val ReadyButtons = examples("Add note", "Save note", "Discard draft", "Delete note", "Skip note", "Remove note")
+private val DisabledButtons = examples("Share note", "Send note", "Clear draft", "Erase note", "Hide note", "Drop note")
 private val BusyButtons = examples(
-    "Load notes", "Sync notes", "Revert draft", "Reset notes",
-    busyLabels = listOf("Loading", "Syncing", "Reverting", "Resetting"),
+    "Load notes", "Sync notes", "Revert draft", "Reset notes", "Find notes", "Undo draft",
+    busyLabels = listOf("Loading", "Syncing", "Reverting", "Resetting", "Searching", "Undoing"),
 )
 
 private fun examples(
@@ -43,12 +43,16 @@ private fun examples(
     prominent: String,
     standardDestructive: String,
     prominentDestructive: String,
-    busyLabels: List<String?> = listOf(null, null, null, null),
+    plain: String,
+    plainDestructive: String,
+    busyLabels: List<String?> = List(6) { null },
 ) = listOf(
     ButtonExample(standard, NativeButtonStyle.Standard, busyLabel = busyLabels[0]),
     ButtonExample(prominent, NativeButtonStyle.Prominent, busyLabel = busyLabels[1]),
     ButtonExample(standardDestructive, NativeButtonStyle.Standard, NativeButtonRole.Destructive, busyLabels[2]),
     ButtonExample(prominentDestructive, NativeButtonStyle.Prominent, NativeButtonRole.Destructive, busyLabels[3]),
+    ButtonExample(plain, NativeButtonStyle.Plain, busyLabel = busyLabels[4]),
+    ButtonExample(plainDestructive, NativeButtonStyle.Plain, NativeButtonRole.Destructive, busyLabels[5]),
 )
 
 @Composable
@@ -68,6 +72,12 @@ internal fun ButtonDemonstration(state: ButtonDemonstrationState) {
                 { state.taps++ },
                 Modifier.width(300.dp),
                 style = NativeButtonStyle.Prominent,
+            )
+            NativeButton(
+                "See every training session of this season",
+                { state.taps++ },
+                Modifier.width(300.dp),
+                style = NativeButtonStyle.Plain,
             )
         }
     }

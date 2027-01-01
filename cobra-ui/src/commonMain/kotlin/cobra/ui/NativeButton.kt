@@ -3,8 +3,8 @@ package cobra.ui
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 
-/** How much a [NativeButton] stands out. */
-public enum class NativeButtonStyle { Standard, Prominent }
+/** How much a [NativeButton] stands out. [Plain] has no background, for a quiet action such as "Skip" or "See all". */
+public enum class NativeButtonStyle { Standard, Prominent, Plain }
 
 /** What a [NativeButton] does. [Destructive] draws it in the platform's warning colours. */
 public enum class NativeButtonRole { Normal, Destructive }
