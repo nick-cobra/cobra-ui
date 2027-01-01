@@ -165,8 +165,10 @@ final class PackagingNativeButtonTests: XCTestCase {
         add(screen)
     }
 
+    private static let aboveTheTabBar: CGFloat = 0.89
+
     /// Scrolls until the button is clear of the tab bar and low enough for the count of taps above it to show.
-    private func reveal(_ label: String, above share: CGFloat = 0.89) {
+    private func reveal(_ label: String, above share: CGFloat = PackagingNativeButtonTests.aboveTheTabBar) {
         XCTAssertTrue(app.staticTexts["Component gallery"].existsWithin(10), app.debugDescription)
         let screen = app.frame
         func shows(_ label: String) -> Bool {
@@ -175,9 +177,10 @@ final class PackagingNativeButtonTests: XCTestCase {
             return button.exists && button.frame.minY > 250 && button.frame.maxY < screen.height * share && button.isHittable
         }
         if shows(label) { return }
-        // A swipe can carry the button past. The end of the page stops it, and short drags go back from there.
+        // A swipe can carry the button past. So this goes on until the last button of the page is clear of the tab bar,
+        // where every other one is above it, and short drags go back from there.
         let last = app.buttons["See every training session of this season"]
-        for _ in 0..<60 where !shows(label) && !(last.exists && screen.contains(last.frame)) {
+        for _ in 0..<60 where !shows(label) && !(last.exists && last.frame.maxY < screen.height * Self.aboveTheTabBar) {
             app.swipeUp(velocity: .slow)
         }
         let from = app.coordinate(withNormalizedOffset: CGVector(dx: 0.97, dy: 0.4))
