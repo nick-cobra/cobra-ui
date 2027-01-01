@@ -5,6 +5,7 @@
 ### New
 
 - Allow that no option of a `NativeSegmentedControl` is selected, for a question without an answer yet: `selectedId` can be `null`. The first tap is reported once, a tap never removes a selection, and the app can go back to `null`. An ID that no segment has is still refused. Calls with an ID do not change, and compiled apps keep working: iOS keeps the earlier entry as a hidden overload (#222).
+- Give each option of a `NativeSegmentedControl` a tag for UI tests: `NativeSegment` takes an optional `testTag`. It is the Compose test tag on Android and the `accessibilityIdentifier` on iOS, so a test does not depend on the label. Screen readers do not read it. Compiled apps keep working (#223).
 
 ### iOS
 

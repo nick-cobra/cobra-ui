@@ -6,7 +6,9 @@ import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertIsNotSelected
 import androidx.compose.ui.test.assertIsSelected
+import androidx.compose.ui.test.assertTextEquals
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
+import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
@@ -59,6 +61,19 @@ class SegmentedControlDemonstrationTest {
         for (answer in listOf("Yes", "No")) show(answer).assertIsNotSelected()
         for (place in listOf("Home", "Away")) show(place).performClick().assertIsNotEnabled().assertIsNotSelected()
         compose.onNodeWithText("Segment taps: 2").assertExists()
+    }
+
+    @Test fun eachAnswerIsFoundByItsTagAlsoAfterTheAnswersChange() {
+        showGallery()
+        val answers = listOf("answer-yes" to "Yes", "answer-no" to "No")
+        val others = listOf("answer-maybe" to "Maybe", "answer-yes" to "Sure", "answer-no" to "Sorry")
+        for (shown in listOf(answers, others, answers)) {
+            for ((tag, label) in shown) {
+                compose.onNodeWithTag(tag).performScrollTo().assertTextEquals(label).performClick().assertIsSelected()
+            }
+            show("Other answers").performClick()
+        }
+        compose.onNodeWithText("Segment taps: 7").assertExists()
     }
 
     @Test

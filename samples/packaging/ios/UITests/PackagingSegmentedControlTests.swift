@@ -54,6 +54,29 @@ final class PackagingSegmentedControlTests: XCTestCase {
         assertSelected(nil, among: ["Yes", "No"])
     }
 
+    func testEachAnswerIsFoundByItsTagAlsoAfterTheAnswersChange() {
+        launch()
+        let change = app.buttons["Other answers"]
+        reveal(from: "Yes", to: "No", above: change)
+        let answers = [("answer-yes", "Yes"), ("answer-no", "No")]
+        let others = [("answer-maybe", "Maybe"), ("answer-yes", "Sure"), ("answer-no", "Sorry")]
+        var taps = 0
+        for shown in [answers, others, answers] {
+            for (tag, label) in shown {
+                // A subscript would also find an element by its label.
+                let found = app.descendants(matching: .any).matching(NSPredicate(format: "identifier == %@", tag))
+                XCTAssertEqual(found.count, 1, "\(tag): \(app.debugDescription)")
+                XCTAssertEqual(found.element.label, label)
+                found.element.tap()
+                taps += 1
+                assertTaps(taps)
+                assertSelected(label, among: shown.map(\.1))
+            }
+            change.tap()
+            settle()
+        }
+    }
+
     func testADisabledControlWithoutAChoiceSelectsNothing() {
         launch()
         reveal(from: "Yes", to: "Away")
@@ -217,7 +240,7 @@ final class PackagingSegmentedControlTests: XCTestCase {
             "Disabled choice", "Day dimmed Button 1 of 3", "selected Week Button 2 of 3", "All dimmed Button 3 of 3",
             "Full width", "selected Upcoming Button 1 of 2", "Completed Button 2 of 2",
             "Long labels", "Training sessions Button 1 of 2", "selected Weekend matches Button 2 of 2",
-            "Can you come?", "Yes Button 1 of 2", "No Button 2 of 2", "Clear answer Button",
+            "Can you come?", "Yes Button 1 of 2", "No Button 2 of 2", "Clear answer Button", "Other answers Button",
             "Disabled without a choice", "Home dimmed Button 1 of 2", "Away dimmed Button 2 of 2",
             "Native buttons",
         ])

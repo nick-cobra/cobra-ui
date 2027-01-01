@@ -24,6 +24,7 @@ class SegmentedControlDemonstrationState {
     internal var sessions by mutableStateOf("Upcoming")
     internal var plans by mutableStateOf("Weekend matches")
     internal var answer by mutableStateOf<String?>(null)
+    internal var answers by mutableStateOf(Answers)
 }
 
 private fun segments(vararg labels: String) = labels.map { NativeSegment(id = it, label = it) }
@@ -32,7 +33,14 @@ private val Appearances = segments("System", "Light", "Dark")
 private val Periods = segments("Day", "Week", "All")
 private val Sessions = segments("Upcoming", "Completed")
 private val Plans = segments("Training sessions", "Weekend matches")
-private val Answers = segments("Yes", "No")
+private val Answers = listOf(NativeSegment("yes", "Yes", testTag = "answer-yes"), NativeSegment("no", "No", testTag = "answer-no"))
+
+/** Another label for the same answers, as in another language, and one more. */
+private val OtherAnswers = listOf(
+    NativeSegment("maybe", "Maybe", testTag = "answer-maybe"),
+    NativeSegment("yes", "Sure", testTag = "answer-yes"),
+    NativeSegment("no", "Sorry", testTag = "answer-no"),
+)
 private val Places = segments("Home", "Away")
 
 @Composable
@@ -52,8 +60,9 @@ internal fun SegmentedControlDemonstration(
         Text("Long labels", style = MaterialTheme.typography.labelLarge)
         NativeSegmentedControl(Plans, state.plans, { state.taps++; state.plans = it }, Modifier.width(160.dp))
         Text("Can you come?", style = MaterialTheme.typography.labelLarge)
-        NativeSegmentedControl(Answers, state.answer, { state.taps++; state.answer = it })
+        NativeSegmentedControl(state.answers, state.answer, { state.taps++; state.answer = it })
         NativeButton("Clear answer", { state.answer = null })
+        NativeButton("Other answers", { state.answer = null; state.answers = if (state.answers == Answers) OtherAnswers else Answers })
         Text("Disabled without a choice", style = MaterialTheme.typography.labelLarge)
         NativeSegmentedControl(Places, null, { state.taps++ }, enabled = false)
     }
