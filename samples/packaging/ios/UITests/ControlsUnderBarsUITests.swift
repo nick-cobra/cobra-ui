@@ -126,12 +126,16 @@ final class ControlsUnderBarsUITests: XCTestCase {
             print("VoiceOver spoke: \(spoken.last!)")
         }
         let controls = (1...6).flatMap { group in
-            ["Save \(group): 0 taps", "Open \(group)", "Share \(group)", "selected Week \(group)", "Month \(group)", "Reminders \(group)", "Same reminders \(group)"]
+            [
+                "Save \(group): 0 taps Button", "Open \(group) Button", "Share \(group) Button",
+                "selected Week \(group) Button 1 of 2", "Month \(group) Button 2 of 2",
+                "Reminders \(group) Switch button on ", "Same reminders \(group) Switch button on ",
+            ]
         }
         XCTAssertEqual(spoken.count, controls.count + 1, "\(spoken)")
-        for (heard, name) in zip(spoken, controls + ["Bar: 0 taps"]) {
+        for (heard, name) in zip(spoken, controls + ["Bar: 0 taps Button"]) {
             // Compose can leave out the text of its own row while that scrolls into view, also without a native switch in it.
-            let isNamelessRow = name.hasPrefix("Same reminders") && heard.hasPrefix("Switch button")
+            let isNamelessRow = name.hasPrefix("Same reminders") && heard.hasPrefix("Switch button on ")
             XCTAssertTrue(heard.hasPrefix(name) || isNamelessRow, "\(name) in \(spoken)")
         }
     }

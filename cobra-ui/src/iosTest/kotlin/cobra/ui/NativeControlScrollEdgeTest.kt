@@ -89,7 +89,9 @@ class NativeControlScrollEdgeTest {
     fun aControlOutsideItsScrollAreaIsNotCutToNoSize() = onEachControl { name, scrollTo ->
         for (top in listOf(400, 200, -210, 400)) {
             scrollTo(top)
-            for (clip in generateSequence(control.superview) { it.superview }.takeWhile { it != root }.filter { it.clipsToBounds }) {
+            val cutting = generateSequence(control.superview) { it.superview }.takeWhile { it != root }
+                .filter { it.clipsToBounds || it.layer.mask != null }
+            for (clip in cutting) {
                 assertTrue(clip.bounds.useContents { size.width > 0 && size.height > 0 }, "$name at $top is cut to no size")
             }
         }
