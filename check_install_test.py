@@ -162,10 +162,28 @@ class RemoteTagsGitSettingsTest(unittest.TestCase):
         return self.files[url[len(self.manifest["mavenRepository"]):]]
 
     def _assert_ignores_rewrite(self, source):
-        with self.subTest(source=source), mock.patch.object(check_install, "REPOSITORY", self.first_url):
+        recorded_cwds = []
+        real_check_output = subprocess.check_output
+
+        def spy(command, *args, **kwargs):
+            if command[:2] == ["git", "ls-remote"]:
+                recorded_cwds.append(kwargs.get("cwd"))
+            return real_check_output(command, *args, **kwargs)
+
+        with self.subTest(source=source), \
+                mock.patch.object(check_install, "REPOSITORY", self.first_url), \
+                mock.patch.object(subprocess, "check_output", side_effect=spy):
             tags = check_install.read_remote_tags()
             self.assertEqual(tags.get("v0.2.2"), self.first_commit)
             self.assertEqual(tags.get("maven-v0.2.2"), self.first_commit)
+            self.assertTrue(recorded_cwds)
+            caller = Path(os.getcwd()).resolve()
+            for raw_cwd in recorded_cwds:
+                self.assertIsNotNone(raw_cwd)
+                cwd_path = Path(raw_cwd).resolve()
+                self.assertNotEqual(cwd_path, caller)
+                self.assertNotIn(caller, cwd_path.parents)
+                self.assertFalse(any((parent / ".git").exists() for parent in (cwd_path, *cwd_path.parents)))
             with self.assertRaisesRegex(ValueError, "tag v0.2.2 is"):
                 check_install.check_release("0.2.2", self.sha256, self._fetch)
 

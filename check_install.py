@@ -157,9 +157,29 @@ def check_release(version, manifest_sha256, fetch=download, remote_refs=None):
     return manifest
 
 
+def _is_in_git_repo(path):
+    return any(
+        (parent / ".git").exists()
+        or ((parent / "HEAD").is_file() and (parent / "config").is_file() and (parent / "objects").is_dir())
+        for parent in (path, *path.parents)
+    )
+
+
+def _temp_base_outside_repo():
+    seen = set()
+    for raw in (tempfile.gettempdir(), "/tmp", "/var/tmp"):
+        candidate = Path(raw).resolve()
+        if candidate in seen or not candidate.is_dir():
+            continue
+        seen.add(candidate)
+        if not _is_in_git_repo(candidate):
+            return str(candidate)
+    return None
+
+
 def read_remote_tags():
     env = {name: value for name, value in os.environ.items() if not name.startswith("GIT_")}
-    with tempfile.TemporaryDirectory() as empty:
+    with tempfile.TemporaryDirectory(dir=_temp_base_outside_repo()) as empty:
         empty_path = Path(empty).resolve()
         env.update(
             GIT_CONFIG_GLOBAL=os.devnull,
