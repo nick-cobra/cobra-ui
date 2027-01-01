@@ -228,29 +228,44 @@ final class PackagingSegmentedControlTests: XCTestCase {
     /// Xcode 27 added control of VoiceOver to UI tests.
     func testVoiceOverSpeaksEachSegmentOnceWithItsState() throws {
         guard #available(iOS 27.0, *) else { throw XCTSkip("Controlling VoiceOver needs iOS 27") }
-        launch()
+        // From the top of the page, so that VoiceOver itself scrolls to the section.
+        app.launch()
+        XCTAssertTrue(app.staticTexts["Component gallery"].waitForExistence(timeout: 20))
         let voiceOver = XCUIDevice.shared.voiceOverService
         try voiceOver.enable()
         // A failure ends the test without its `defer`, and with VoiceOver on, no later test could scroll.
         addTeardownBlock { try? voiceOver.disable() }
         settle()
         var spoken: [String] = []
-        while spoken.last != "Native buttons", spoken.count < 120 {
-            let utterance = try voiceOver.moveForward().utterance
-            print("VoiceOver spoke: \(utterance)")
-            spoken = utterance == "Segmented controls" ? [utterance] : spoken + [utterance]
-            if utterance.contains("Week") { keepScreen("VoiceOver on Week") }
+        func move(until last: String, _ step: () throws -> String) throws {
+            spoken = []
+            while spoken.last != last, spoken.count < 120 {
+                spoken.append(try step())
+                print("VoiceOver spoke: \(spoken.last!)")
+                if spoken.last!.contains("Week") { keepScreen("VoiceOver on Week") }
+            }
         }
+        let forward = { try voiceOver.moveForward().utterance }
+        try move(until: "Segmented controls", forward)
+        try move(until: "Other answers Button", forward)
         XCTAssertEqual(spoken, [
-            "Segmented controls", "Segment taps: 0",
+            "Segment taps: 0",
             "selected System Button 1 of 3", "Light Button 2 of 3", "Dark Button 3 of 3",
             // UIKit does not report the selected segment of a disabled control as dimmed.
             "Disabled choice", "Day dimmed Button 1 of 3", "selected Week Button 2 of 3", "All dimmed Button 3 of 3",
             "Full width", "selected Upcoming Button 1 of 2", "Completed Button 2 of 2",
             "Long labels", "Training sessions Button 1 of 2", "selected Weekend matches Button 2 of 2",
             "Can you come?", "Yes Button 1 of 2", "No Button 2 of 2", "Clear answer Button", "Other answers Button",
-            "Disabled without a choice", "Home dimmed Button 1 of 2", "Away dimmed Button 2 of 2",
-            "Native buttons",
+        ])
+        // With VoiceOver on, two taps activate a button.
+        app.buttons["Other answers"].doubleTap()
+        settle()
+        try move(until: "Can you come?") { try voiceOver.moveBackward().utterance }
+        XCTAssertEqual(spoken, ["Clear answer Button", "Sorry Button 3 of 3", "Sure Button 2 of 3", "Maybe Button 1 of 3", "Can you come?"])
+        try move(until: "Native buttons", forward)
+        XCTAssertEqual(spoken, [
+            "Maybe Button 1 of 3", "Sure Button 2 of 3", "Sorry Button 3 of 3", "Clear answer Button", "Other answers Button",
+            "Disabled without a choice", "Home dimmed Button 1 of 2", "Away dimmed Button 2 of 2", "Native buttons",
         ])
     }
 #endif

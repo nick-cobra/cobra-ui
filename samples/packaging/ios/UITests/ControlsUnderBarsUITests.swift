@@ -111,6 +111,48 @@ final class ControlsUnderBarsUITests: XCTestCase {
         XCTAssertEqual(app.switches["Reminders 1"].value as? String, "0")
     }
 
+#if compiler(>=6.4)
+    /// Most of the controls are far outside when VoiceOver starts. It moves on to one before the page has scrolled to it.
+    func testVoiceOverReadsEveryControlOfALongPageInOrder() throws {
+        guard #available(iOS 27.0, *) else { throw XCTSkip("Controlling VoiceOver needs iOS 27") }
+        open(scrolledBy: 0)
+        let voiceOver = XCUIDevice.shared.voiceOverService
+        try voiceOver.enable()
+        addTeardownBlock { try? voiceOver.disable() }
+        sleep(2)
+        var spoken: [String] = []
+        while spoken.last?.hasPrefix("Bar:") != true, spoken.count < 60 {
+            spoken.append(try voiceOver.moveForward().utterance)
+            print("VoiceOver spoke: \(spoken.last!)")
+        }
+        let controls = (1...6).flatMap { group in
+            ["Save \(group): 0 taps", "Open \(group)", "Share \(group)", "selected Week \(group)", "Month \(group)", "Reminders \(group)", "Same reminders \(group)"]
+        }
+        XCTAssertEqual(spoken.count, controls.count + 1, "\(spoken)")
+        for (heard, name) in zip(spoken, controls + ["Bar: 0 taps"]) {
+            // Compose can leave out the text of its own row while that scrolls into view, also without a native switch in it.
+            let isNamelessRow = name.hasPrefix("Same reminders") && heard.hasPrefix("Switch button")
+            XCTAssertTrue(heard.hasPrefix(name) || isNamelessRow, "\(name) in \(spoken)")
+        }
+    }
+
+    func testVoiceOverFindsTheHeaderAndNotTheControlBehindIt() throws {
+        guard #available(iOS 27.0, *) else { throw XCTSkip("Controlling VoiceOver needs iOS 27") }
+        // "Save 1" is wholly behind the header.
+        open(scrolledBy: 64)
+        let voiceOver = XCUIDevice.shared.voiceOverService
+        try voiceOver.enable()
+        addTeardownBlock { try? voiceOver.disable() }
+        sleep(2)
+        for height in [0.1, 0.5, 0.9] {
+            app.buttons["Open 1"].tap()
+            XCTAssertEqual(try voiceOver.currentSpeech().utterance, "Open 1 Button")
+            header.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: height)).tap()
+            XCTAssertEqual(try voiceOver.currentSpeech().utterance, "Header: 0 taps Button", "at \(height) of the header")
+        }
+    }
+#endif
+
     /// Red, green, blue and alpha of each pixel, from 0 to 255.
     private func picture(of frame: CGRect) throws -> [UInt8] {
         let screen = app.screenshot().image
