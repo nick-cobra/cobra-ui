@@ -18,7 +18,11 @@ final class QuickBackUITests: XCTestCase {
                 // UIKit may ignore a second tap, which leaves Detail on screen.
                 let leftBoth = app.navigationBars["List"].waitForExistence(timeout: 2)
                 print("Measured: \(count) taps, List on screen \(leftBoth), \(outcomes)")
-                if !leftBoth { back.tap() }
+                if !leftBoth {
+                    XCTAssertTrue(app.navigationBars["Detail"].exists, app.debugDescription)
+                    assertOutcomes("accepted Child, committed Child at Detail")
+                    back.tap()
+                }
                 assertShown(app.navigationBars["List"])
                 assertOutcomes("accepted Child, committed Child at Detail, accepted Detail, committed Detail at List")
             }
@@ -55,6 +59,8 @@ final class QuickBackUITests: XCTestCase {
 
     func testFastTapsAfterReplacingTheRegistryDoNotLeaveAGuardedPage() {
         openChild(["--with-bridges"])
+        assertShown(app.staticTexts["Registries that asked: none"])
+        keepPicture("1 before any question")
         app.buttons["Replace registry"].tap()
         back.tap(withNumberOfTaps: 3, numberOfTouches: 1)
         assertShown(app.navigationBars["Detail"])
@@ -65,7 +71,28 @@ final class QuickBackUITests: XCTestCase {
         back.tap()
         XCTAssertTrue(app.navigationBars["Detail"].exists, app.debugDescription)
         XCTAssertNotEqual(asked, before)
+        // Child and every tap on Detail asked the new registry, and nothing asked the old one.
+        assertRegistries(only: "2", atLeast: 2)
         assertOutcomes("accepted Child, committed Child at Detail")
+        keepPicture("3 after the second registry refused")
+        // The guard is on the new registry itself: without it, Back leaves and asks nobody.
+        let refused = asked
+        app.buttons["Retire bridges"].tap()
+        back.tap()
+        assertShown(app.navigationBars["List"])
+        XCTAssertEqual(asked, refused)
+        keepPicture("4 after the second registry was retired")
+    }
+
+    func testTheFirstRegistryAsksUntilItIsReplaced() {
+        openChild(["--with-bridges"])
+        back.tap()
+        assertShown(app.navigationBars["Detail"])
+        back.tap()
+        XCTAssertTrue(app.navigationBars["Detail"].exists, app.debugDescription)
+        assertShown(app.staticTexts["Asked: 2"])
+        assertRegistries(only: "1", atLeast: 2)
+        keepPicture("2 after the first registry refused")
     }
 
     private var back: XCUIElement { app.navigationBars.buttons.firstMatch }
@@ -76,6 +103,21 @@ final class QuickBackUITests: XCTestCase {
 
     private var asked: String {
         app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH 'Asked: '")).firstMatch.label
+    }
+
+    private func assertRegistries(only expected: String, atLeast count: Int, line: UInt = #line) {
+        let prefix = "Registries that asked: "
+        let label = app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH %@", prefix)).firstMatch.label
+        let registries = label.dropFirst(prefix.count).components(separatedBy: ", ")
+        XCTAssertGreaterThanOrEqual(registries.count, count, label, line: line)
+        XCTAssertEqual(Set(registries), [expected], label, line: line)
+    }
+
+    private func keepPicture(_ name: String) {
+        let picture = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
+        picture.name = name
+        picture.lifetime = .keepAlways
+        add(picture)
     }
 
     private func openChild(_ arguments: [String]) {

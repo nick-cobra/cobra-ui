@@ -973,8 +973,12 @@ same host uses current callbacks; replacing the registry permanently retires its
 old handlers before binding the new scope. Give the new registry to the bridge of
 every page that had the old one. Until the bridge of a page below the top one has it,
 the Back button on that page does nothing, whether or not the top page has a bridge.
-A Back swipe is not guarded there in that time. A guarded page on top gives Back to
-UIKit until its own bridge has the new registry. Retiring a registry without a
+A Back swipe is not guarded there in that time. A guarded page on top gets such a Back
+button from the new registry too, and keeps it until its own bridge has that registry.
+It goes without only if it is the page that the old registry last guarded in this stack
+and its own bridge performs the replacement: that bridge installs the next guard at once.
+A page that is in another stack by then gives Back to UIKit, unless something else guards
+it there. Retiring a registry without a
 replacement gives Back to UIKit again on every page that the registry guarded, also on
 pages below the top one. A handler that something else installed later stays.
 `CobraChildSystemBackBridge`

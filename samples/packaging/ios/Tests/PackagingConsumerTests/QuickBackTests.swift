@@ -151,8 +151,8 @@ final class QuickBackTests: XCTestCase {
         print("QUICK_BACK \(UIDevice.current.systemVersion) \(pages.joined(separator: " > "))")
         stack.log.forEach { print("QUICK_BACK   \($0)") }
 
-        let left = pages.dropFirst(stack.pages.count).reversed()
-        XCTAssertFalse(left.isEmpty)
+        XCTAssertEqual(stack.pages, Array(pages.dropLast(times)), "Each of the \(times) pops leaves one page")
+        let left = pages.suffix(times).reversed()
         let committed = stack.outcomes.filter { $0.hasPrefix("committed") }
         XCTAssertEqual(committed.map { String($0.split(separator: " ")[1]) }, Array(left))
         XCTAssertEqual(stack.outcomes.count, 2 * left.count, "Only accepted and committed: \(stack.outcomes)")

@@ -5,6 +5,7 @@
 ### iOS
 
 - Give UIKit's list of earlier screens back when a screen with `CobraChildSystemBackBridge` has left the stack and the app shows another screen that compares equal to it. The list stayed off there, although nothing was guarded (#133).
+- Give Back to UIKit again in rare cases when the `CobraSystemBackGateRegistry` of a `CobraSystemBackBridge` is retired or replaced. Retiring now also reaches a guarded page that outlived its navigation controller, and pages or navigation controllers that compare equal to another one. A replacement now leaves a page that is in another stack to UIKit, or to the guard of that stack. These pages could keep a Back button that did nothing. A page on top now also stays guarded when the bridge of a lower page starts the replacement (#131).
 
 ## 0.5.0
 
