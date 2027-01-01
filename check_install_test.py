@@ -229,6 +229,22 @@ class RemoteTagsGitSettingsTest(unittest.TestCase):
         with mock.patch.dict("os.environ", env, clear=True):
             self._assert_ignores_rewrite("GIT_CONFIG_COUNT")
 
+    def test_temp_base_rejects_bare_repo_without_config_and_fails_closed(self):
+        bare_no_config = self.root / "bare-no-config"
+        (bare_no_config / "objects").mkdir(parents=True)
+        (bare_no_config / "refs").mkdir()
+        (bare_no_config / "HEAD").write_text("ref: refs/heads/main\n")
+        nested = bare_no_config / "nested"
+        nested.mkdir()
+        outside = self.root / "outside"
+        outside.mkdir()
+        self.assertEqual(
+            check_install._temp_base_outside_repo([nested, outside]),
+            str(outside.resolve()),
+        )
+        with self.assertRaisesRegex(ValueError, "outside any Git repository"):
+            check_install._temp_base_outside_repo([nested])
+
 
 if __name__ == "__main__":
     unittest.main()

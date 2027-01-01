@@ -160,21 +160,25 @@ def check_release(version, manifest_sha256, fetch=download, remote_refs=None):
 def _is_in_git_repo(path):
     return any(
         (parent / ".git").exists()
-        or ((parent / "HEAD").is_file() and (parent / "config").is_file() and (parent / "objects").is_dir())
+        or (
+            (parent / "HEAD").is_file()
+            and (parent / "objects").is_dir()
+            and ((parent / "refs").is_dir() or (parent / "reftable").is_dir())
+        )
         for parent in (path, *path.parents)
     )
 
 
-def _temp_base_outside_repo():
+def _temp_base_outside_repo(candidates=None):
     seen = set()
-    for raw in (tempfile.gettempdir(), "/tmp", "/var/tmp"):
+    for raw in (tempfile.gettempdir(), "/tmp", "/var/tmp") if candidates is None else candidates:
         candidate = Path(raw).resolve()
-        if candidate in seen or not candidate.is_dir():
+        if candidate in seen or not candidate.is_dir() or not os.access(candidate, os.W_OK | os.X_OK):
             continue
         seen.add(candidate)
         if not _is_in_git_repo(candidate):
             return str(candidate)
-    return None
+    raise ValueError("Cannot find a temporary directory outside any Git repository")
 
 
 def read_remote_tags():
