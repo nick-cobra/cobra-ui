@@ -925,6 +925,24 @@ class GuardTest(ReleaseTestCase):
             with self.subTest(wrong):
                 self.assert_stops(self.publish, "did not say whether", Unclear)
 
+    def test_qualifier_names_in_package_addresses(self):
+        self.prepare()
+        self.upload()
+        right = {"deploymentId": deployment_id(1), "deploymentName": self.record()["name"],
+                 "deploymentState": "VALIDATED"}
+        for end in ("?type=aar", "?classifier=sources&type=jar", "?repository_url=repo1.maven.org"):
+            self.fake.answers["status"] = {
+                **right, "purls": [f"pkg:maven/io.github.nick-cobra/cobra-ui@{VERSION}{end}"]}
+            with self.subTest(accepted=end):
+                self.upload()
+        refused = ("?type=aar&type=jar", "?Type=aar", "?type=aar&tYpe=jar", "?týpe=aar", "?tYpe=aar")
+        for action in (self.upload, self.publish):
+            for end in refused:
+                self.fake.answers["status"] = {
+                    **right, "purls": [f"pkg:maven/io.github.nick-cobra/cobra-ui@{VERSION}{end}"]}
+                with self.subTest(refused=end, action=action.__name__):
+                    self.assert_stops(action, f"does not describe.*for {right['deploymentName']}, and", Unclear)
+
     def test_only_centrals_own_answer_means_that_a_deployment_is_gone(self):
         self.fake.states = ["FAILED"]
         self.prepare()

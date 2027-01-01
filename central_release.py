@@ -125,7 +125,7 @@ def are_packages_of(name, purls):
     """Whether every package that Central found in this deployment is ours and has the version in its name."""
     version = name[len("cobra-ui-"):name.index("-attempt-")]
     modules = "|".join(central_files.modules())
-    qualifier = r"[a-z][\w.-]*=([\w.~:/-]|%[0-9a-fA-F]{2})+"
+    qualifier = r"[a-z][a-z0-9._-]*=([\w.~:/-]|%[0-9a-fA-F]{2})+"
     package = (rf"pkg:maven/{re.escape(central_files.GROUP)}/({modules})@{re.escape(version)}"
                rf"(\?{qualifier}(&{qualifier})*)?")
     repeated = r"[?&]([^=]+)=.*&\1="

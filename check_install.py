@@ -10,6 +10,7 @@ from pathlib import Path
 import shutil
 import subprocess
 import sys
+import tempfile
 import time
 import urllib.error
 import urllib.request
@@ -157,7 +158,20 @@ def check_release(version, manifest_sha256, fetch=download, remote_refs=None):
 
 
 def read_remote_tags():
-    listing = subprocess.check_output(["git", "ls-remote", "--refs", "--tags", f"{REPOSITORY}.git"], text=True)
+    env = {name: value for name, value in os.environ.items() if not name.startswith("GIT_")}
+    with tempfile.TemporaryDirectory() as empty:
+        env.update(
+            GIT_CONFIG_GLOBAL=os.devnull,
+            GIT_CONFIG_NOSYSTEM="1",
+            GIT_ATTR_NOSYSTEM="1",
+            GIT_CEILING_DIRECTORIES=str(Path(empty).parent),
+        )
+        listing = subprocess.check_output(
+            ["git", "ls-remote", "--refs", "--tags", f"{REPOSITORY}.git"],
+            cwd=empty,
+            env=env,
+            text=True,
+        )
     return {ref[len("refs/tags/"):]: commit for commit, ref in (line.split("\t") for line in listing.splitlines())}
 
 

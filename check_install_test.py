@@ -2,7 +2,9 @@
 import contextlib
 import hashlib
 import json
+import os
 from pathlib import Path
+import subprocess
 import tempfile
 import unittest
 from unittest import mock
@@ -94,6 +96,113 @@ class NewProjectTest(unittest.TestCase):
                 with mock.patch.dict("os.environ", GRADLE_RO_DEP_CACHE="/shared"), \
                         mock.patch("subprocess.run", build), mock.patch("builtins.print"), expected:
                     check_install.build_project("gradle", Path(directory), "0.3.0")
+
+
+class RemoteTagsGitSettingsTest(unittest.TestCase):
+    def setUp(self):
+        directory = tempfile.TemporaryDirectory()
+        self.addCleanup(directory.cleanup)
+        self.root = Path(directory.name).resolve()
+        self.clean_env = {
+            name: value for name, value in os.environ.items() if not name.startswith("GIT_")
+        }
+        self.clean_env.update(
+            GIT_CONFIG_GLOBAL=os.devnull,
+            GIT_CONFIG_NOSYSTEM="1",
+            GIT_ATTR_NOSYSTEM="1",
+            GIT_AUTHOR_NAME="Test",
+            GIT_AUTHOR_EMAIL="test@example.invalid",
+            GIT_COMMITTER_NAME="Test",
+            GIT_COMMITTER_EMAIL="test@example.invalid",
+        )
+        self.first_bare = self.root / "first.git"
+        self.second_bare = self.root / "second.git"
+        self.first_commit = self._make_tagged_bare_repo(self.first_bare, "first")
+        self.second_commit = self._make_tagged_bare_repo(self.second_bare, "second")
+        self.assertNotEqual(self.first_commit, self.second_commit)
+        self.first_url = (self.root / "first").as_uri()
+        self.second_url = self.second_bare.as_uri()
+        self.files = {"io/a.pom": b"a"}
+        self.manifest = {
+            "version": "0.2.2",
+            "sourceTag": "v0.2.2",
+            "sourceCommit": self.second_commit,
+            "mavenTag": "maven-v0.2.2",
+            "mavenCommit": self.second_commit,
+            "mavenRepository": "https://example.invalid/maven/",
+            "artifactsSha256": {
+                path: hashlib.sha256(content).hexdigest() for path, content in self.files.items()
+            },
+        }
+        self.content = json.dumps(self.manifest).encode()
+        self.sha256 = hashlib.sha256(self.content).hexdigest()
+
+    def _git(self, cwd, *args, env=None):
+        return subprocess.check_output(
+            ["git", *args], cwd=cwd, env=env or self.clean_env, text=True
+        ).strip()
+
+    def _make_tagged_bare_repo(self, bare_path, label):
+        self._git(self.root, "init", "--quiet", "--bare", str(bare_path))
+        work = self.root / f"work-{label}"
+        work.mkdir()
+        self._git(work, "init", "--quiet", "-b", "main")
+        (work / "file.txt").write_text(f"{label}\n")
+        self._git(work, "add", "file.txt")
+        self._git(work, "commit", "--quiet", "-m", label)
+        commit = self._git(work, "rev-parse", "HEAD")
+        self._git(work, "tag", "v0.2.2", commit)
+        self._git(work, "tag", "maven-v0.2.2", commit)
+        self._git(work, "push", "--quiet", str(bare_path), "refs/tags/v0.2.2", "refs/tags/maven-v0.2.2")
+        return commit
+
+    def _fetch(self, url):
+        if url.endswith("/v0.2.2/release-manifest.json"):
+            return self.content
+        return self.files[url[len(self.manifest["mavenRepository"]):]]
+
+    def _assert_ignores_rewrite(self, source):
+        with self.subTest(source=source), mock.patch.object(check_install, "REPOSITORY", self.first_url):
+            tags = check_install.read_remote_tags()
+            self.assertEqual(tags.get("v0.2.2"), self.first_commit)
+            self.assertEqual(tags.get("maven-v0.2.2"), self.first_commit)
+            with self.assertRaisesRegex(ValueError, "tag v0.2.2 is"):
+                check_install.check_release("0.2.2", self.sha256, self._fetch)
+
+    def test_read_remote_tags_ignores_global_instead_of(self):
+        fake_home = self.root / "home"
+        fake_home.mkdir()
+        (fake_home / ".gitconfig").write_text(
+            f'[url "{self.second_url}"]\n\tinsteadOf = {self.first_url}.git\n'
+        )
+        env = {
+            name: value for name, value in os.environ.items()
+            if not name.startswith("GIT_") and name != "XDG_CONFIG_HOME"
+        }
+        env["HOME"] = str(fake_home)
+        with mock.patch.dict("os.environ", env, clear=True):
+            self._assert_ignores_rewrite("global")
+
+    def test_read_remote_tags_ignores_cwd_repo_instead_of(self):
+        workdir = self.root / "caller-repo"
+        workdir.mkdir()
+        self._git(workdir, "init", "--quiet")
+        self._git(workdir, "config", f"url.{self.second_url}.insteadOf", f"{self.first_url}.git")
+        original = os.getcwd()
+        self.addCleanup(os.chdir, original)
+        os.chdir(workdir)
+        with mock.patch.dict("os.environ", self.clean_env, clear=True):
+            self._assert_ignores_rewrite("cwd-repo")
+
+    def test_read_remote_tags_ignores_env_instead_of(self):
+        env = {
+            **self.clean_env,
+            "GIT_CONFIG_COUNT": "1",
+            "GIT_CONFIG_KEY_0": f"url.{self.second_url}.insteadOf",
+            "GIT_CONFIG_VALUE_0": f"{self.first_url}.git",
+        }
+        with mock.patch.dict("os.environ", env, clear=True):
+            self._assert_ignores_rewrite("GIT_CONFIG_COUNT")
 
 
 if __name__ == "__main__":
