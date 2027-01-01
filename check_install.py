@@ -165,7 +165,7 @@ def read_remote_tags():
             GIT_CONFIG_GLOBAL=os.devnull,
             GIT_CONFIG_NOSYSTEM="1",
             GIT_ATTR_NOSYSTEM="1",
-            GIT_CEILING_DIRECTORIES=str(empty_path.parent),
+            GIT_DIR=str(empty_path),
         )
         listing = subprocess.check_output(
             ["git", "ls-remote", "--refs", "--tags", f"{REPOSITORY}.git"],

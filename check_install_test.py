@@ -184,18 +184,22 @@ class RemoteTagsGitSettingsTest(unittest.TestCase):
             self._assert_ignores_rewrite("global")
 
     def test_read_remote_tags_ignores_cwd_repo_instead_of(self):
-        workdir = self.root / "caller-repo"
-        workdir.mkdir()
-        self._git(workdir, "init", "--quiet")
-        self._git(workdir, "config", f"url.{self.second_url}.insteadOf", f"{self.first_url}.git")
-        original = os.getcwd()
-        self.addCleanup(os.chdir, original)
-        os.chdir(workdir)
-        with mock.patch.dict("os.environ", self.clean_env, clear=True):
-            self._assert_ignores_rewrite("cwd-repo")
-        with mock.patch.object(tempfile, "tempdir", None), \
-                mock.patch.dict("os.environ", {**self.clean_env, "TMPDIR": "."}, clear=True):
-            self._assert_ignores_rewrite("cwd-repo-relative-tmpdir")
+        for name, label in (("caller-repo", "cwd-repo"), ("cobra:ui", "cwd-repo-colon-path")):
+            workdir = self.root / name
+            workdir.mkdir()
+            self._git(workdir, "init", "--quiet")
+            self._git(workdir, "config", f"url.{self.second_url}.insteadOf", f"{self.first_url}.git")
+            original = os.getcwd()
+            os.chdir(workdir)
+            try:
+                if name == "caller-repo":
+                    with mock.patch.dict("os.environ", self.clean_env, clear=True):
+                        self._assert_ignores_rewrite(label)
+                with mock.patch.object(tempfile, "tempdir", None), \
+                        mock.patch.dict("os.environ", {**self.clean_env, "TMPDIR": "."}, clear=True):
+                    self._assert_ignores_rewrite(f"{label}-relative-tmpdir")
+            finally:
+                os.chdir(original)
 
     def test_read_remote_tags_ignores_env_instead_of(self):
         env = {
