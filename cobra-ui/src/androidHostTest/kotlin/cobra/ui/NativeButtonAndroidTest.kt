@@ -327,6 +327,29 @@ class NativeButtonAndroidTest {
         assertEquals(3, calls, "after the page has moved")
     }
 
+    /** Material takes no touch outside the round ends of a button. */
+    @Test
+    fun aButtonTakesATouchNearItsCornerWhereMaterialsOwnDoes() = runComposeUiTest {
+        var calls = 0
+        setContent {
+            MaterialTheme {
+                Column(Modifier.padding(top = 200.dp)) {
+                    TextButton({ calls++ }, Modifier.heightIn(min = 48.dp).testTag("material")) { Text("Save") }
+                    for (style in NativeButtonStyle.entries) NativeButton("Save", { calls++ }, Modifier.testTag("$style"), style)
+                }
+            }
+        }
+        for (tag in listOf("material") + NativeButtonStyle.entries.map { "$it" }) {
+            val taken = (1..12).filter { distance ->
+                calls = 0
+                onNodeWithTag(tag).performTouchInput { click(Offset(distance.dp.toPx(), distance.dp.toPx())) }
+                waitForIdle()
+                calls == 1
+            }
+            assertEquals((8..12).toList(), taken, tag)
+        }
+    }
+
     @Test
     fun everyButtonIsAtLeast48High() = forEachStyle { style ->
         setContent { MaterialTheme { NativeButton("Save", {}, Modifier.testTag("button"), style) } }
