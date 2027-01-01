@@ -160,15 +160,16 @@ def check_release(version, manifest_sha256, fetch=download, remote_refs=None):
 def read_remote_tags():
     env = {name: value for name, value in os.environ.items() if not name.startswith("GIT_")}
     with tempfile.TemporaryDirectory() as empty:
+        empty_path = Path(empty).resolve()
         env.update(
             GIT_CONFIG_GLOBAL=os.devnull,
             GIT_CONFIG_NOSYSTEM="1",
             GIT_ATTR_NOSYSTEM="1",
-            GIT_CEILING_DIRECTORIES=str(Path(empty).parent),
+            GIT_CEILING_DIRECTORIES=str(empty_path.parent),
         )
         listing = subprocess.check_output(
             ["git", "ls-remote", "--refs", "--tags", f"{REPOSITORY}.git"],
-            cwd=empty,
+            cwd=str(empty_path),
             env=env,
             text=True,
         )

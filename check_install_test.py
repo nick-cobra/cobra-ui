@@ -193,6 +193,9 @@ class RemoteTagsGitSettingsTest(unittest.TestCase):
         os.chdir(workdir)
         with mock.patch.dict("os.environ", self.clean_env, clear=True):
             self._assert_ignores_rewrite("cwd-repo")
+        with mock.patch.object(tempfile, "tempdir", None), \
+                mock.patch.dict("os.environ", {**self.clean_env, "TMPDIR": "."}, clear=True):
+            self._assert_ignores_rewrite("cwd-repo-relative-tmpdir")
 
     def test_read_remote_tags_ignores_env_instead_of(self):
         env = {
