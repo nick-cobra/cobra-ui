@@ -63,18 +63,26 @@ final class PackagingSegmentedControlTests: XCTestCase {
         var taps = 0
         for shown in [answers, others, answers] {
             for (tag, label) in shown {
-                // A subscript would also find an element by its label.
-                let found = app.descendants(matching: .any).matching(NSPredicate(format: "identifier == %@", tag))
-                XCTAssertEqual(found.count, 1, "\(tag): \(app.debugDescription)")
-                XCTAssertEqual(found.element.label, label)
-                found.element.tap()
+                // The subscript would also find a segment by its label.
+                XCTAssertEqual(elements(withTag: tag).count, 1, "\(tag): \(app.debugDescription)")
+                let found = app.segmentedControls.buttons[tag]
+                XCTAssertEqual(found.identifier, tag)
+                XCTAssertEqual(found.label, label)
+                found.tap()
                 taps += 1
                 assertTaps(taps)
                 assertSelected(label, among: shown.map(\.1))
             }
+            for (tag, _) in others where !shown.contains(where: { $0.0 == tag }) {
+                XCTAssertEqual(elements(withTag: tag).count, 0, tag)
+            }
             change.tap()
             settle()
         }
+    }
+
+    private func elements(withTag tag: String) -> XCUIElementQuery {
+        app.descendants(matching: .any).matching(NSPredicate(format: "identifier == %@", tag))
     }
 
     func testADisabledControlWithoutAChoiceSelectsNothing() {
