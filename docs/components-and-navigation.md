@@ -779,7 +779,7 @@ Your app owns the selection:
 - **The control shows `selectedId`.** If your app does not pass the new ID, the iOS control moves its selection back. If your app must first save the choice, pass the new ID at once and the old one again if the save fails.
 - **`null` selects nothing. From 0.6.0.** See [No selection yet](#no-selection-yet).
 - **IDs stay, labels change.** You can change labels and add, remove or reorder segments. The selection stays on its ID.
-- **Invalid input throws `IllegalArgumentException`:** fewer than two or more than five segments, a repeated ID, or a `selectedId` that no segment has. When you remove the selected segment, pass another `selectedId` or `null` in the same update.
+- **Invalid input throws `IllegalArgumentException`:** fewer than two or more than five segments, a repeated ID, or a `selectedId` that is not `null` and that no segment has. When you remove the selected segment, pass another `selectedId` or `null` in the same update.
 
 `enabled = false` applies to the whole control. It shows the platform's disabled look and ignores taps. A tap that UIKit or Android delivers after the control has been removed calls nothing.
 
