@@ -244,6 +244,7 @@ final class PackagingSegmentedControlTests: XCTestCase {
                 print("VoiceOver spoke: \(spoken.last!)")
                 if spoken.last!.contains("Week") { keepScreen("VoiceOver on Week") }
             }
+            XCTAssertEqual(spoken.last, last, "VoiceOver did not get there: \(spoken)")
         }
         let forward = { try voiceOver.moveForward().utterance }
         try move(until: "Segmented controls", forward)
