@@ -27,6 +27,9 @@ import kotlin.test.assertTrue
 
 private val Appearance = listOf(NativeSegment("system", "System"), NativeSegment("light", "Light"), NativeSegment("dark", "Dark"))
 
+/** `UISegmentedControl.noSegment` in Swift. */
+private const val NO_SEGMENT = -1L
+
 @OptIn(ExperimentalForeignApi::class, ExperimentalTestApi::class)
 class NativeSegmentedControlHostTest {
     /** What UIKit does on a tap: it moves the selection itself, and sends the event only if the selection moved. */
@@ -85,6 +88,74 @@ class NativeSegmentedControlHostTest {
             settle()
             assertEquals(0, control.selectedSegmentIndex, "the app chose another segment itself")
             assertEquals(3, calls.size, "only a tap is reported")
+        }
+    }
+
+    @Test
+    fun withoutASelectionNoSegmentIsSelected() {
+        for (enabled in listOf(true, false)) {
+            val calls = mutableListOf<String>()
+            buttonWindow({ NativeSegmentedControl(Appearance, null, { calls += it }, enabled = enabled) }) {
+                val control = segmentedControls.single()
+                assertEquals(NO_SEGMENT, control.selectedSegmentIndex, "enabled: $enabled")
+                assertEquals(Appearance.map { it.label }, control.labels)
+                assertEquals(enabled, control.enabled)
+                // UIKit would not send this event, because nothing is chosen.
+                control.sendActionsForControlEvents(UIControlEventValueChanged)
+                settle()
+                assertEquals(NO_SEGMENT, control.selectedSegmentIndex, "enabled: $enabled")
+                assertEquals(emptyList(), calls, "enabled: $enabled")
+            }
+        }
+    }
+
+    @Test
+    fun aDisabledControlWithoutASelectionCallsNothingAndKeepsNone() {
+        val calls = mutableListOf<String>()
+        buttonWindow({ NativeSegmentedControl(Appearance, null, { calls += it }, enabled = false) }) {
+            val control = segmentedControls.single()
+            control.tap(2)
+            settle()
+            assertEquals(emptyList(), calls)
+            assertEquals(NO_SEGMENT, control.selectedSegmentIndex)
+        }
+    }
+
+    @Test
+    fun theFirstTapIsReportedOnceAndNothingStaysSelectedUnlessTheAppTakesIt() {
+        var selected by mutableStateOf<String?>(null)
+        var takes = false
+        val calls = mutableListOf<String>()
+        buttonWindow({ NativeSegmentedControl(Appearance, selected, { calls += it; if (takes) selected = it }) }) {
+            val control = segmentedControls.single()
+            for (count in 1..2) {
+                control.tap(2)
+                settle()
+                assertEquals(NO_SEGMENT, control.selectedSegmentIndex, "the app kept no selection")
+                assertEquals(List(count) { "dark" }, calls)
+            }
+            takes = true
+            repeat(2) {
+                control.tap(2)
+                settle()
+                assertEquals(2, control.selectedSegmentIndex, "the app took the selection")
+                assertEquals(List(3) { "dark" }, calls, "a tap on the selected segment is not reported")
+            }
+        }
+    }
+
+    @Test
+    fun aChangeToNoSelectionAndBackIsShownAndNotReported() {
+        var selected by mutableStateOf<String?>("light")
+        val calls = mutableListOf<String>()
+        buttonWindow({ NativeSegmentedControl(Appearance, selected, { calls += it }) }) {
+            val control = segmentedControls.single()
+            for (next in listOf("light", null, "light", null, "dark")) {
+                selected = next
+                settle()
+                assertEquals(Appearance.indexOfFirst { it.id == next }.toLong(), control.selectedSegmentIndex, "$next")
+            }
+            assertEquals(emptyList(), calls)
         }
     }
 
@@ -227,6 +298,9 @@ class NativeSegmentedControlHostTest {
             List(6) { NativeSegment("id$it", "Day $it") } to "id0",
             Appearance + Appearance.first() to "system",
             Appearance to "unknown",
+            Appearance.take(1) to null,
+            List(6) { NativeSegment("id$it", "Day $it") } to null,
+            Appearance + Appearance.first() to null,
         )
         for ((segments, selected) in refused) {
             assertFailsWith<IllegalArgumentException>("$selected in $segments") {

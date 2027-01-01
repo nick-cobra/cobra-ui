@@ -42,6 +42,7 @@ import org.robolectric.annotation.GraphicsMode
 import kotlin.math.abs
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
+import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
 private val Appearance = listOf(NativeSegment("system", "System"), NativeSegment("light", "Light"), NativeSegment("dark", "Dark"))
@@ -89,6 +90,67 @@ class NativeSegmentedControlAndroidTest {
         selected = "system"
         assertEquals(listOf("System"), selectedLabels())
         assertEquals(2, calls.size, "only a tap is reported")
+    }
+
+    @Test
+    fun withoutASelectionNoSegmentIsSelectedOrFilled() = runComposeUiTest {
+        var selected by mutableStateOf<String?>(null)
+        var enabled by mutableStateOf(true)
+        setContent {
+            MaterialTheme(lightColorScheme(secondaryContainer = SelectedFill)) {
+                NativeSegmentedControl(Appearance, selected, {}, Modifier.testTag("control"), enabled)
+            }
+        }
+        fun isAnySegmentFilled(): Boolean {
+            waitForIdle()
+            val pixels = onNodeWithTag("control").captureToImage().toPixelMap()
+            return (0 until pixels.width).any { pixels[it, pixels.height * 3 / 4] == SelectedFill }
+        }
+        for (state in listOf(true, false)) {
+            enabled = state
+            assertEquals(emptyList(), selectedLabels(), "enabled: $enabled")
+            assertFalse(isAnySegmentFilled(), "enabled: $enabled")
+            onAllNodes(isSelectable()).assertCountEquals(3)
+            for (segment in Appearance) {
+                val config = onNodeWithText(segment.label).fetchSemanticsNode().config
+                assertEquals(Role.RadioButton, config[SemanticsProperties.Role], segment.label)
+                assertEquals(!enabled, SemanticsProperties.Disabled in config, segment.label)
+            }
+        }
+        enabled = true
+        selected = "light"
+        assertTrue(isAnySegmentFilled(), "the fill of a selected segment is found")
+    }
+
+    @Test
+    fun theFirstTapIsReportedOnceAndNothingStaysSelectedUnlessTheAppTakesIt() = runComposeUiTest {
+        var selected by mutableStateOf<String?>(null)
+        var takes = false
+        val calls = mutableListOf<String>()
+        setContent { MaterialTheme { NativeSegmentedControl(Appearance, selected, { calls += it; if (takes) selected = it }) } }
+        for (count in 1..2) {
+            onNodeWithText("Dark").performClick()
+            assertEquals(emptyList(), selectedLabels(), "the app kept no selection")
+            assertEquals(List(count) { "dark" }, calls)
+        }
+        takes = true
+        repeat(2) {
+            onNodeWithText("Dark").performClick()
+            assertEquals(listOf("Dark"), selectedLabels())
+            assertEquals(List(3) { "dark" }, calls, "a tap on the selected segment is not reported")
+        }
+    }
+
+    @Test
+    fun aChangeToNoSelectionAndBackIsShownAndNotReported() = runComposeUiTest {
+        var selected by mutableStateOf<String?>("light")
+        val calls = mutableListOf<String>()
+        setContent { MaterialTheme { NativeSegmentedControl(Appearance, selected, { calls += it }) } }
+        for (next in listOf("light", null, "light", null, "dark")) {
+            selected = next
+            assertEquals(Appearance.filter { it.id == next }.map { it.label }, selectedLabels(), "$next")
+        }
+        assertEquals(emptyList(), calls)
     }
 
     @Test
@@ -175,6 +237,9 @@ class NativeSegmentedControlAndroidTest {
             List(6) { NativeSegment("id$it", "Day $it") } to "id0",
             Appearance + Appearance.first() to "system",
             Appearance to "unknown",
+            Appearance.take(1) to null,
+            List(6) { NativeSegment("id$it", "Day $it") } to null,
+            Appearance + Appearance.first() to null,
         )
         for ((segments, selected) in refused) {
             assertFailsWith<IllegalArgumentException>("$selected in $segments") {
