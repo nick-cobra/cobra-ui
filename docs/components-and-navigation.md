@@ -777,8 +777,9 @@ Your app owns the selection:
 
 - **A tap on another segment** calls `onSelected` once with its ID. A tap on the selected segment calls nothing.
 - **The control shows `selectedId`.** If your app does not pass the new ID, the iOS control moves its selection back. If your app must first save the choice, pass the new ID at once and the old one again if the save fails.
+- **`null` selects nothing. From 0.6.0.** See [No selection yet](#no-selection-yet).
 - **IDs stay, labels change.** You can change labels and add, remove or reorder segments. The selection stays on its ID.
-- **Invalid input throws `IllegalArgumentException`:** fewer than two or more than five segments, a repeated ID, or a `selectedId` that no segment has. When you remove the selected segment, pass another `selectedId` in the same update.
+- **Invalid input throws `IllegalArgumentException`:** fewer than two or more than five segments, a repeated ID, or a `selectedId` that no segment has. When you remove the selected segment, pass another `selectedId` or `null` in the same update.
 
 `enabled = false` applies to the whole control. It shows the platform's disabled look and ignores taps. A tap that UIKit or Android delivers after the control has been removed calls nothing.
 
@@ -786,6 +787,22 @@ A screen reader hears each segment once, with its label and whether it is select
 
 - **Colours:** iOS uses the system's own, and follows the view controller the control is in. It does not use `CobraTheme`. Android uses the `MaterialTheme` around the call: `secondaryContainer` for the selected segment and `surface` for the others. The theme that `CobraTheme` applies by default has no `secondaryContainer`, so pass `applyMaterialTheme = false` to keep your own.
 - **Android shows no check mark.** The selected segment has its own fill. The mark would take the room of about three letters from every label.
+
+### No selection yet
+
+**From 0.6.0.** For a question that the person has not answered, pass `null` as `selectedId`:
+
+```kotlin
+var answer by remember { mutableStateOf<String?>(null) }
+
+NativeSegmentedControl(
+    segments = listOf(NativeSegment(id = "yes", label = "Yes"), NativeSegment(id = "no", label = "No")),
+    selectedId = answer,
+    onSelected = { answer = it },
+)
+```
+
+No segment is highlighted, and a screen reader hears none as selected. The first tap calls `onSelected` once, as any other. If your app does not pass the new ID, nothing stays selected. A tap never removes a selection. To go back to no selection, pass `null` again, for example from a button of your own.
 
 ### Size and long labels
 

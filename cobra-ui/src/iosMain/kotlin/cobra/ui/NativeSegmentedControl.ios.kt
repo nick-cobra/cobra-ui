@@ -62,7 +62,7 @@ private const val MINIMUM_SEGMENT_WIDTH = 44.0
 @Composable
 public actual fun NativeSegmentedControl(
     segments: List<NativeSegment>,
-    selectedId: String,
+    selectedId: String?,
     onSelected: (String) -> Unit,
     modifier: Modifier,
     enabled: Boolean,
@@ -78,6 +78,17 @@ public actual fun NativeSegmentedControl(
     IosNativeControl(host.container, host::sizeWithin, modifier)
 }
 
+/** Kotlin/Native tells `String` and `String?` apart in compiled code. Android does not, so it needs no such entry. */
+@Deprecated("For apps compiled before the selection could be null", level = DeprecationLevel.HIDDEN)
+@Composable
+public fun NativeSegmentedControl(
+    segments: List<NativeSegment>,
+    selectedId: String,
+    onSelected: (String) -> Unit,
+    modifier: Modifier = Modifier,
+    enabled: Boolean = true,
+): Unit = NativeSegmentedControl(segments, selectedId as String?, onSelected, modifier, enabled)
+
 @OptIn(ExperimentalForeignApi::class)
 private class IosSegmentedControlHost {
     private val action = NativeButtonAction()
@@ -87,7 +98,7 @@ private class IosSegmentedControlHost {
     // The handler holds the action and not this host, so the control and its host do not retain each other.
     private val nativeAction = action.let { current -> UIAction.actionWithHandler { current() } }
     private var segments = emptyList<NativeSegment>()
-    private var shownId = ""
+    private var shownId: String? = null
     private var sizeRevision by mutableIntStateOf(0)
     var taps by mutableIntStateOf(0)
         private set
@@ -96,7 +107,7 @@ private class IosSegmentedControlHost {
         view.addAction(nativeAction, forControlEvents = UIControlEventValueChanged)
     }
 
-    fun update(segments: List<NativeSegment>, selectedId: String, onSelected: (String) -> Unit, enabled: Boolean) {
+    fun update(segments: List<NativeSegment>, selectedId: String?, onSelected: (String) -> Unit, enabled: Boolean) {
         action.update({ selectionMoved(onSelected.takeIf { enabled }) }, acceptsTaps = true)
         if (segments != this.segments) {
             this.segments = segments.toList()
@@ -105,6 +116,7 @@ private class IosSegmentedControlHost {
         }
         view.enabled = enabled
         shownId = selectedId
+        // Without a selection this is -1, which is UIKit's own index for no segment.
         val index = segments.indexOfFirst { it.id == selectedId }.toLong()
         if (view.selectedSegmentIndex != index) view.selectedSegmentIndex = index
     }

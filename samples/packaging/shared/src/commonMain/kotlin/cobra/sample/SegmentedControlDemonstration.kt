@@ -14,6 +14,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import cobra.ui.NativeButton
 import cobra.ui.NativeSegment
 import cobra.ui.NativeSegmentedControl
 
@@ -22,6 +23,7 @@ class SegmentedControlDemonstrationState {
     internal var taps by mutableIntStateOf(0)
     internal var sessions by mutableStateOf("Upcoming")
     internal var plans by mutableStateOf("Weekend matches")
+    internal var answer by mutableStateOf<String?>(null)
 }
 
 private fun segments(vararg labels: String) = labels.map { NativeSegment(id = it, label = it) }
@@ -30,6 +32,8 @@ private val Appearances = segments("System", "Light", "Dark")
 private val Periods = segments("Day", "Week", "All")
 private val Sessions = segments("Upcoming", "Completed")
 private val Plans = segments("Training sessions", "Weekend matches")
+private val Answers = segments("Yes", "No")
+private val Places = segments("Home", "Away")
 
 @Composable
 internal fun SegmentedControlDemonstration(
@@ -47,5 +51,10 @@ internal fun SegmentedControlDemonstration(
         NativeSegmentedControl(Sessions, state.sessions, { state.taps++; state.sessions = it }, Modifier.fillMaxWidth())
         Text("Long labels", style = MaterialTheme.typography.labelLarge)
         NativeSegmentedControl(Plans, state.plans, { state.taps++; state.plans = it }, Modifier.width(160.dp))
+        Text("Can you come?", style = MaterialTheme.typography.labelLarge)
+        NativeSegmentedControl(Answers, state.answer, { state.taps++; state.answer = it })
+        NativeButton("Clear answer", { state.answer = null })
+        Text("Disabled without a choice", style = MaterialTheme.typography.labelLarge)
+        NativeSegmentedControl(Places, null, { state.taps++ }, enabled = false)
     }
 }

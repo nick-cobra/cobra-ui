@@ -42,7 +42,6 @@ import org.robolectric.annotation.GraphicsMode
 import kotlin.math.abs
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
-import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
 private val Appearance = listOf(NativeSegment("system", "System"), NativeSegment("light", "Light"), NativeSegment("dark", "Dark"))
@@ -93,33 +92,25 @@ class NativeSegmentedControlAndroidTest {
     }
 
     @Test
-    fun withoutASelectionNoSegmentIsSelectedOrFilled() = runComposeUiTest {
-        var selected by mutableStateOf<String?>(null)
-        var enabled by mutableStateOf(true)
-        setContent {
-            MaterialTheme(lightColorScheme(secondaryContainer = SelectedFill)) {
-                NativeSegmentedControl(Appearance, selected, {}, Modifier.testTag("control"), enabled)
+    fun withoutASelectionNoSegmentIsSelectedOrFilled() {
+        // The selected segment shows that the test finds a fill.
+        for ((selected, enabled) in listOf("light" to true, null to true, null to false)) runComposeUiTest {
+            setContent {
+                MaterialTheme(lightColorScheme(secondaryContainer = SelectedFill)) {
+                    NativeSegmentedControl(Appearance, selected, {}, Modifier.padding(top = 200.dp).testTag("control"), enabled)
+                }
             }
-        }
-        fun isAnySegmentFilled(): Boolean {
-            waitForIdle()
+            val case = "$selected, enabled: $enabled"
+            assertEquals(Appearance.filter { it.id == selected }.map { it.label }, selectedLabels(), case)
             val pixels = onNodeWithTag("control").captureToImage().toPixelMap()
-            return (0 until pixels.width).any { pixels[it, pixels.height * 3 / 4] == SelectedFill }
-        }
-        for (state in listOf(true, false)) {
-            enabled = state
-            assertEquals(emptyList(), selectedLabels(), "enabled: $enabled")
-            assertFalse(isAnySegmentFilled(), "enabled: $enabled")
+            assertEquals(selected != null, (0 until pixels.width).any { pixels[it, pixels.height * 3 / 4] == SelectedFill }, case)
             onAllNodes(isSelectable()).assertCountEquals(3)
             for (segment in Appearance) {
                 val config = onNodeWithText(segment.label).fetchSemanticsNode().config
-                assertEquals(Role.RadioButton, config[SemanticsProperties.Role], segment.label)
-                assertEquals(!enabled, SemanticsProperties.Disabled in config, segment.label)
+                assertEquals(Role.RadioButton, config[SemanticsProperties.Role], "$case: ${segment.label}")
+                assertEquals(!enabled, SemanticsProperties.Disabled in config, "$case: ${segment.label}")
             }
         }
-        enabled = true
-        selected = "light"
-        assertTrue(isAnySegmentFilled(), "the fill of a selected segment is found")
     }
 
     @Test
