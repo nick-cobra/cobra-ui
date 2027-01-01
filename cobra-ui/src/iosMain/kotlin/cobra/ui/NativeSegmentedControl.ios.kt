@@ -18,6 +18,7 @@ import platform.CoreGraphics.CGRectZero
 import platform.CoreGraphics.CGSize
 import platform.CoreGraphics.CGSizeMake
 import platform.Foundation.NSString
+import platform.Foundation.setValue
 import platform.UIKit.NSFontAttributeName
 import platform.UIKit.UIAction
 import platform.UIKit.UIControlEventValueChanged
@@ -33,6 +34,7 @@ import platform.UIKit.UIFontWeightRegular
 import platform.UIKit.UIFontWeightSemibold
 import platform.UIKit.UIGestureRecognizer
 import platform.UIKit.UIImage
+import platform.UIKit.UILabel
 import platform.UIKit.UILargeContentViewerInteraction
 import platform.UIKit.UILargeContentViewerInteractionDelegateProtocol
 import platform.UIKit.UILargeContentViewerItemProtocol
@@ -57,6 +59,9 @@ private const val SMALLEST_LABEL_PADDING = 12.0
 private const val LABEL_PADDING = 20.0
 private const val VERTICAL_PADDING = 16.0
 private const val MINIMUM_SEGMENT_WIDTH = 44.0
+
+/** A public property of views and actions that UIKit declares in a way that Kotlin does not see. */
+private const val IDENTIFIER = "accessibilityIdentifier"
 
 @OptIn(ExperimentalForeignApi::class)
 @Composable
@@ -111,7 +116,7 @@ private class IosSegmentedControlHost {
         action.update({ selectionMoved(onSelected.takeIf { enabled }) }, acceptsTaps = true)
         if (segments != this.segments) {
             this.segments = segments.toList()
-            view.showLabels(segments.map { it.label })
+            view.showSegments(segments.map { it.label }, segments.map { it.testTag })
             sizeRevision++
         }
         view.enabled = enabled
@@ -202,10 +207,15 @@ private class CobraSegmentedControlView(
     var onTraitsChanged: (() -> Unit)?,
 ) : UISegmentedControl(frame = CGRectZero.readValue()) {
     private var labels = emptyList<String>()
+    private var tags = emptyList<String?>()
+    private var hasHadTags = false
+    private var taggedViews = emptyList<UIView>()
     private var shownFontSize = STANDARD_FONT_SIZE
 
-    fun showLabels(labels: List<String>) {
+    fun showSegments(labels: List<String>, tags: List<String?>) {
         this.labels = labels
+        this.tags = tags
+        hasHadTags = hasHadTags || tags.any { it != null }
         while (numberOfSegments.toInt() > labels.size) removeSegmentAtIndex(numberOfSegments - 1u, animated = false)
         labels.forEachIndexed { index, label ->
             if (index < numberOfSegments.toInt()) {
@@ -214,7 +224,29 @@ private class CobraSegmentedControlView(
                 insertSegmentWithTitle(label, atIndex = index.toULong(), animated = false)
             }
         }
+        if (hasHadTags && isIos26OrLater()) tagActions()
         setNeedsLayout()
+    }
+
+    /** From iOS 26, a UI test finds a segment by the identifier of its action. The selection is reported by the control. */
+    private fun tagActions() = labels.zip(tags).forEachIndexed { index, (label, tag) ->
+        val action = UIAction.actionWithTitle(label, image = null, identifier = null) {}
+        action.setValue(tag, forKey = IDENTIFIER)
+        setAction(action, forSegmentAtIndex = index.toULong())
+    }
+
+    /**
+     * Before iOS 26, a UI test finds the view of a segment, which UIKit makes itself. It is the one with a label in it.
+     * If the views do not match the segments, none has a tag.
+     */
+    private fun tagViews() {
+        val views = subviews.filterIsInstance<UIView>().filter { view -> view.subviews.any { it is UILabel } }
+            .sortedBy { view -> view.frame.useContents { origin.x } }
+        taggedViews.forEach { it.setValue(null, forKey = IDENTIFIER) }
+        taggedViews = if (views.size == tags.size) views else emptyList()
+        val mirrored = effectiveUserInterfaceLayoutDirection ==
+            UIUserInterfaceLayoutDirection.UIUserInterfaceLayoutDirectionRightToLeft
+        taggedViews.zip(if (mirrored) tags.reversed() else tags) { view, tag -> view.setValue(tag, forKey = IDENTIFIER) }
     }
 
     /** The width that the labels need at the text size, and the height at [width]. */
@@ -277,6 +309,7 @@ private class CobraSegmentedControlView(
             }
         }
         super.layoutSubviews()
+        if (hasHadTags && !isIos26OrLater()) tagViews()
     }
 
     /** A new text size changes the size of the labels. */

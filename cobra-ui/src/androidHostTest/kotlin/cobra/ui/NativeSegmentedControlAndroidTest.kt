@@ -17,15 +17,19 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toPixelMap
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.AccessibilityAction
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.semantics.SemanticsPropertyKey
 import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assertCountEquals
+import androidx.compose.ui.test.assertTextEquals
 import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.isSelectable
+import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
@@ -47,6 +51,17 @@ import kotlin.test.assertTrue
 private val Appearance = listOf(NativeSegment("system", "System"), NativeSegment("light", "Light"), NativeSegment("dark", "Dark"))
 private val Bookings = listOf(NativeSegment("upcoming", "Upcoming"), NativeSegment("completed", "Completed"))
 private val SelectedFill = Color(0xFF203040)
+private val Tagged = Appearance.map { it.copy(testTag = "appearance-${it.id}") }
+
+/** A new label, order, number and tag, each after the one before. */
+private val TaggedChanges = listOf(
+    Tagged,
+    Tagged.map { it.copy(label = "${it.label} look") },
+    Tagged.reversed(),
+    listOf(NativeSegment("auto", "Automatic", testTag = "appearance-auto")) + Tagged,
+    Tagged.drop(1),
+    Tagged.map { it.copy(testTag = "look-${it.id}") },
+)
 
 @OptIn(ExperimentalTestApi::class)
 @RunWith(RobolectricTestRunner::class)
@@ -142,6 +157,65 @@ class NativeSegmentedControlAndroidTest {
             assertEquals(Appearance.filter { it.id == next }.map { it.label }, selectedLabels(), "$next")
         }
         assertEquals(emptyList(), calls)
+    }
+
+    @Test
+    fun aTapOnEachSegmentFoundByItsTagSelectsIt() = runComposeUiTest {
+        var segments by mutableStateOf(Tagged)
+        var selected by mutableStateOf<String?>(null)
+        val calls = mutableListOf<String>()
+        setContent { MaterialTheme { NativeSegmentedControl(segments, selected, { calls += it; selected = it }) } }
+        for (change in TaggedChanges) {
+            selected = null
+            segments = change
+            calls.clear()
+            for (segment in change) {
+                onNodeWithTag(segment.testTag!!).assertTextEquals(segment.label).performClick()
+                assertEquals(listOf(segment.label), selectedLabels(), "$segment")
+            }
+            assertEquals(change.map { it.id }, calls)
+        }
+    }
+
+    @Test
+    fun aTagChangesNothingForAScreenReader() {
+        for (enabled in listOf(true, false)) {
+            val (untagged, tagged) = listOf(Appearance, Tagged).map { segments ->
+                lateinit var spoken: List<Map<SemanticsPropertyKey<*>, Any?>>
+                val calls = mutableListOf<String>()
+                runComposeUiTest {
+                    setContent { MaterialTheme { NativeSegmentedControl(segments, "light", { calls += it }, enabled = enabled) } }
+                    val nodes = onAllNodes(isSelectable())
+                    spoken = nodes.fetchSemanticsNodes().map { node ->
+                        node.config.filter { (key, _) -> key != SemanticsProperties.TestTag }.associate { (key, value) ->
+                            // Each composition has its own functions and its own object for the background.
+                            key to when {
+                                value is AccessibilityAction<*> -> value.label to (value.action != null)
+                                key.name == "BackgroundColor" -> value?.let { it::class }
+                                else -> value
+                            }
+                        }
+                    }
+                    for (index in segments.indices) nodes[index].performSemanticsAction(SemanticsActions.OnClick)
+                }
+                spoken to calls
+            }
+            assertEquals(3, tagged.first.size)
+            assertEquals(untagged, tagged, "enabled: $enabled")
+        }
+    }
+
+    @Test
+    fun aSegmentWithoutATagHasNone() = runComposeUiTest {
+        var segments by mutableStateOf(Appearance)
+        setContent { MaterialTheme { NativeSegmentedControl(segments, "light", {}) } }
+        for (change in listOf(Appearance, Tagged, Appearance, Tagged.take(1) + Appearance.drop(1))) {
+            segments = change
+            waitForIdle()
+            val tags = onAllNodes(isSelectable()).fetchSemanticsNodes().map { it.config.getOrNull(SemanticsProperties.TestTag) }
+            assertEquals(change.map { it.testTag }, tags)
+            for (tag in Tagged.map { it.testTag!! }) onAllNodesWithTag(tag).assertCountEquals(if (tag in tags) 1 else 0)
+        }
     }
 
     @Test

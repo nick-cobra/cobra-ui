@@ -4,9 +4,19 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
 import androidx.compose.ui.Modifier
 
-/** One option of a [NativeSegmentedControl]. The [id] stays the same when the [label] or the order changes. */
+/**
+ * One option of a [NativeSegmentedControl]. The [id] stays the same when the [label] or the order changes.
+ *
+ * A UI test finds the option by its [testTag]: a Compose test tag on Android and the `accessibilityIdentifier` on iOS.
+ */
 @Immutable
-public data class NativeSegment(public val id: String, public val label: String)
+public data class NativeSegment(public val id: String, public val label: String, public val testTag: String? = null) {
+    @Deprecated("For apps compiled before segments had a test tag", level = DeprecationLevel.HIDDEN)
+    public constructor(id: String, label: String) : this(id, label, null)
+
+    @Deprecated("For apps compiled before segments had a test tag", level = DeprecationLevel.HIDDEN)
+    public fun copy(id: String = this.id, label: String = this.label): NativeSegment = NativeSegment(id, label, testTag)
+}
 
 /**
  * A choice of one from two to five [segments], drawn by the platform: a `UISegmentedControl` on iOS and Material 3

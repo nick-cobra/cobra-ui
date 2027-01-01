@@ -10,14 +10,18 @@ import kotlinx.cinterop.ExperimentalForeignApi
 import kotlinx.cinterop.useContents
 import platform.CoreGraphics.CGPoint
 import platform.CoreGraphics.CGPointMake
+import platform.Foundation.valueForKey
 import platform.UIKit.UIAction
 import platform.UIKit.UIControlEventValueChanged
 import platform.UIKit.UILabel
 import platform.UIKit.UILargeContentViewerInteraction
 import platform.UIKit.UISegmentedControl
+import platform.UIKit.UISemanticContentAttributeForceLeftToRight
 import platform.UIKit.UISemanticContentAttributeForceRightToLeft
+import platform.UIKit.UIView
 import platform.UIKit.convertPoint
 import platform.UIKit.interactions
+import platform.darwin.NSObject
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
@@ -26,6 +30,18 @@ import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 private val Appearance = listOf(NativeSegment("system", "System"), NativeSegment("light", "Light"), NativeSegment("dark", "Dark"))
+
+private val Tagged = Appearance.map { it.copy(testTag = "appearance-${it.id}") }
+
+/** A new label, order, number and tag, each after the one before. */
+private val TaggedChanges = listOf(
+    Tagged,
+    Tagged.map { it.copy(label = "${it.label} look") },
+    Tagged.reversed(),
+    listOf(NativeSegment("auto", "Automatic", testTag = "appearance-auto")) + Tagged,
+    Tagged.drop(1),
+    Tagged.map { it.copy(testTag = "look-${it.id}") },
+)
 
 /** `UISegmentedControl.noSegment` in Swift. */
 private const val NO_SEGMENT = -1L
@@ -215,6 +231,93 @@ class NativeSegmentedControlHostTest {
             control.tap(1)
             check("callback")
             assertEquals(listOf("first system", "second dark"), calls)
+        }
+    }
+
+    private val NSObject.identifierForTests: String? get() = valueForKey("accessibilityIdentifier") as String?
+
+    private val UISegmentedControl.actions: List<UIAction?> get() = List(numberOfSegments.toInt()) { actionForSegmentAtIndex(it.toULong()) }
+
+    private fun UISegmentedControl.labelsFromTheLeft(): List<UILabel> = withDescendants().filterIsInstance<UILabel>()
+        .sortedBy { label -> label.convertPoint(CGPointMake(0.0, 0.0), toView = this).useContents { x } }
+
+    /**
+     * The identifier of each segment in order, where UIKit takes it from: the action of the segment from iOS 26, and its view
+     * before that. UIKit makes the elements with these identifiers on demand, for a UI test or a screen reader. This test
+     * runs without either.
+     */
+    private fun UISegmentedControl.tags(mirrored: Boolean): List<String?> {
+        if (isIos26OrLater()) return actions.map { it?.identifierForTests }
+        val fromTheLeft = labelsFromTheLeft().map { it.superview!!.identifierForTests }
+        return if (mirrored) fromTheLeft.reversed() else fromTheLeft
+    }
+
+    @Test
+    fun eachSegmentHasItsOwnTagInBothDirectionsAfterEveryChange() {
+        var segments by mutableStateOf(Appearance)
+        var selected by mutableStateOf<String?>(null)
+        val calls = mutableListOf<String>()
+        buttonWindow({ NativeSegmentedControl(segments, selected, { calls += it; selected = it }) }) {
+            val control = segmentedControls.single()
+            fun check(mirrored: Boolean, step: String) {
+                val leftmost = if (mirrored) segments.last() else segments.first()
+                assertEquals(leftmost.label, control.labelsFromTheLeft().first().text, "$step, mirrored $mirrored")
+                assertEquals(segments.map { it.testTag }, control.tags(mirrored), "$step, mirrored $mirrored")
+            }
+            fun turn(mirrored: Boolean) {
+                control.semanticContentAttribute =
+                    if (mirrored) UISemanticContentAttributeForceRightToLeft else UISemanticContentAttributeForceLeftToRight
+                settle()
+            }
+            settle()
+            if (isIos26OrLater()) assertEquals(listOf(null, null, null), control.actions, "a control that never had a tag has no actions")
+            val sameLabels = Tagged.map { it.copy(label = "Same") }
+            val changes = listOf(Appearance) + TaggedChanges + listOf(sameLabels, Tagged.take(1) + Appearance.drop(1), Appearance)
+            for (mirrored in listOf(false, true)) {
+                for ((index, change) in changes.withIndex()) {
+                    selected = null
+                    calls.clear()
+                    segments = change
+                    settle()
+                    turn(mirrored)
+                    check(mirrored, "change $index")
+                    control.tap(1)
+                    settle()
+                    assertEquals(listOf(change[1].id), calls, "change $index")
+                    assertEquals(1, control.selectedSegmentIndex, "change $index")
+                    check(mirrored, "change $index, after a tap")
+                }
+            }
+            segments = Tagged
+            settle()
+            for (mirrored in listOf(false, true, false)) {
+                turn(mirrored)
+                check(mirrored, "only the direction changed")
+            }
+        }
+    }
+
+    /** As if a later UIKit drew something else in the control. From iOS 26 the tags do not depend on the views. */
+    @Test
+    fun noSegmentKeepsATagWhenItsViewsCannotBeMatched() {
+        if (isIos26OrLater()) return
+        var selected by mutableStateOf("light")
+        buttonWindow({ NativeSegmentedControl(Tagged, selected, { selected = it }) }) {
+            val control = segmentedControls.single()
+            settle()
+            assertEquals(Tagged.map { it.testTag }, control.tags(mirrored = false))
+            val unknown = UIView().apply { addSubview(UILabel()) }
+            control.addSubview(unknown)
+            control.setNeedsLayout()
+            settle()
+            assertEquals(listOf(null), control.subviews.map { (it as UIView).identifierForTests }.distinct())
+            control.tap(2)
+            settle()
+            assertEquals("dark", selected)
+            unknown.removeFromSuperview()
+            control.setNeedsLayout()
+            settle()
+            assertEquals(Tagged.map { it.testTag }, control.tags(mirrored = false))
         }
     }
 

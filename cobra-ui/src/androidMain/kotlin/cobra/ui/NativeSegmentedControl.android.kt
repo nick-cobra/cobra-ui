@@ -23,6 +23,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.testTag
 import androidx.compose.ui.text.style.Hyphens
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -45,6 +46,7 @@ public actual fun NativeSegmentedControl(
                 Box(Modifier.weight(1f).fillMaxHeight(), propagateMinConstraints = true) {
                     this@SingleChoiceSegmentedButtonRow.Segment(
                         label = segment.label,
+                        testTag = segment.testTag,
                         selected = segment.id == selectedId,
                         onSelected = { onSelected(segment.id) },
                         enabled = enabled,
@@ -59,6 +61,7 @@ public actual fun NativeSegmentedControl(
 @Composable
 private fun SingleChoiceSegmentedButtonRowScope.Segment(
     label: String,
+    testTag: String?,
     selected: Boolean,
     onSelected: () -> Unit,
     enabled: Boolean,
@@ -75,7 +78,10 @@ private fun SingleChoiceSegmentedButtonRowScope.Segment(
         shape = shape,
         // Material's own action, which a disabled segment has too, throws if it runs after the segment is removed.
         // This one calls nothing.
-        modifier = Modifier.heightIn(min = 48.dp).fillMaxHeight().semantics { onClick { action(); true } },
+        modifier = Modifier.heightIn(min = 48.dp).fillMaxHeight().semantics {
+            onClick { action(); true }
+            testTag?.let { this.testTag = it }
+        },
         enabled = enabled,
         contentPadding = PaddingValues(8.dp),
         icon = ::NoCheckMark,

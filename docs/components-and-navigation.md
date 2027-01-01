@@ -804,6 +804,19 @@ NativeSegmentedControl(
 
 No segment is highlighted, and a screen reader hears none as selected. The first tap calls `onSelected` once, as any other. If your app does not pass the new ID, nothing stays selected. A tap never removes a selection. To go back to no selection, pass `null` again, for example from a button of your own.
 
+### Find a segment in a UI test
+
+**From 0.6.0.** A label changes with the language. Give each segment a `testTag` instead, and find it by that:
+
+```kotlin
+NativeSegment(id = "yes", label = "Yes", testTag = "answer-yes")
+```
+
+- **Android:** it is the test tag of the segment's button, for `onNodeWithTag`.
+- **iOS:** it is the `accessibilityIdentifier` of the segment, for XCUITest: `app.segmentedControls.buttons["answer-yes"]`.
+
+The tag can change, and stays on its segment when labels, the number of segments or their order change. Screen readers do not read it. Without a tag, a segment has none.
+
 ### Size and long labels
 
 Every segment has the same width. The control is as wide as its labels need unless the `modifier` sets a width, and at least 44 points high on iOS and 48 dp on Android. A parent can ask for its size before it places the control, as with `NativeButton`.

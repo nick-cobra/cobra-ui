@@ -385,15 +385,20 @@ final class cobra.ui/NativePresentationEnvironment { // cobra.ui/NativePresentat
 
 final class cobra.ui/NativeSegment { // cobra.ui/NativeSegment|null[0]
     constructor <init>(kotlin/String, kotlin/String) // cobra.ui/NativeSegment.<init>|<init>(kotlin.String;kotlin.String){}[0]
+    constructor <init>(kotlin/String, kotlin/String, kotlin/String? = ...) // cobra.ui/NativeSegment.<init>|<init>(kotlin.String;kotlin.String;kotlin.String?){}[0]
 
     final val id // cobra.ui/NativeSegment.id|{}id[0]
         final fun <get-id>(): kotlin/String // cobra.ui/NativeSegment.id.<get-id>|<get-id>(){}[0]
     final val label // cobra.ui/NativeSegment.label|{}label[0]
         final fun <get-label>(): kotlin/String // cobra.ui/NativeSegment.label.<get-label>|<get-label>(){}[0]
+    final val testTag // cobra.ui/NativeSegment.testTag|{}testTag[0]
+        final fun <get-testTag>(): kotlin/String? // cobra.ui/NativeSegment.testTag.<get-testTag>|<get-testTag>(){}[0]
 
     final fun component1(): kotlin/String // cobra.ui/NativeSegment.component1|component1(){}[0]
     final fun component2(): kotlin/String // cobra.ui/NativeSegment.component2|component2(){}[0]
+    final fun component3(): kotlin/String? // cobra.ui/NativeSegment.component3|component3(){}[0]
     final fun copy(kotlin/String = ..., kotlin/String = ...): cobra.ui/NativeSegment // cobra.ui/NativeSegment.copy|copy(kotlin.String;kotlin.String){}[0]
+    final fun copy(kotlin/String = ..., kotlin/String = ..., kotlin/String? = ...): cobra.ui/NativeSegment // cobra.ui/NativeSegment.copy|copy(kotlin.String;kotlin.String;kotlin.String?){}[0]
     final fun equals(kotlin/Any?): kotlin/Boolean // cobra.ui/NativeSegment.equals|equals(kotlin.Any?){}[0]
     final fun hashCode(): kotlin/Int // cobra.ui/NativeSegment.hashCode|hashCode(){}[0]
     final fun toString(): kotlin/String // cobra.ui/NativeSegment.toString|toString(){}[0]

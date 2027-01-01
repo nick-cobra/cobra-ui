@@ -54,6 +54,37 @@ final class PackagingSegmentedControlTests: XCTestCase {
         assertSelected(nil, among: ["Yes", "No"])
     }
 
+    func testEachAnswerIsFoundByItsTagAlsoAfterTheAnswersChange() {
+        launch()
+        let change = app.buttons["Other answers"]
+        reveal(from: "Yes", to: "No", above: change)
+        let answers = [("answer-yes", "Yes"), ("answer-no", "No")]
+        let others = [("answer-maybe", "Maybe"), ("answer-yes", "Sure"), ("answer-no", "Sorry")]
+        var taps = 0
+        for shown in [answers, others, answers] {
+            for (tag, label) in shown {
+                // The subscript would also find a segment by its label.
+                XCTAssertEqual(elements(withTag: tag).count, 1, "\(tag): \(app.debugDescription)")
+                let found = app.segmentedControls.buttons[tag]
+                XCTAssertEqual(found.identifier, tag)
+                XCTAssertEqual(found.label, label)
+                found.tap()
+                taps += 1
+                assertTaps(taps)
+                assertSelected(label, among: shown.map(\.1))
+            }
+            for (tag, _) in others where !shown.contains(where: { $0.0 == tag }) {
+                XCTAssertEqual(elements(withTag: tag).count, 0, tag)
+            }
+            change.tap()
+            settle()
+        }
+    }
+
+    private func elements(withTag tag: String) -> XCUIElementQuery {
+        app.descendants(matching: .any).matching(NSPredicate(format: "identifier == %@", tag))
+    }
+
     func testADisabledControlWithoutAChoiceSelectsNothing() {
         launch()
         reveal(from: "Yes", to: "Away")
@@ -217,7 +248,7 @@ final class PackagingSegmentedControlTests: XCTestCase {
             "Disabled choice", "Day dimmed Button 1 of 3", "selected Week Button 2 of 3", "All dimmed Button 3 of 3",
             "Full width", "selected Upcoming Button 1 of 2", "Completed Button 2 of 2",
             "Long labels", "Training sessions Button 1 of 2", "selected Weekend matches Button 2 of 2",
-            "Can you come?", "Yes Button 1 of 2", "No Button 2 of 2", "Clear answer Button",
+            "Can you come?", "Yes Button 1 of 2", "No Button 2 of 2", "Clear answer Button", "Other answers Button",
             "Disabled without a choice", "Home dimmed Button 1 of 2", "Away dimmed Button 2 of 2",
             "Native buttons",
         ])
