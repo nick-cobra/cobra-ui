@@ -166,10 +166,11 @@ final class PackagingSegmentedControlTests: XCTestCase {
                 XCTAssertEqual(try enlargedText(in: during, but: before, over: segment(label)), label)
             }
         }
-        reveal()
-        segment("Dark").tap()
+        // The controls still work after the presses.
+        reveal(from: "Yes", to: "No")
+        segment("No").tap()
         assertTaps(1)
-        assertSelected("Dark", among: ["System", "Light", "Dark"])
+        assertSelected("No", among: ["Yes", "No"])
     }
 
     func testALabelThatIsCutOffIsReportedInFull() throws {
