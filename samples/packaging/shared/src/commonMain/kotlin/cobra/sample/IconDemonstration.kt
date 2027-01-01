@@ -34,6 +34,10 @@ private val IconExamples = listOf(
     IconExample("Delete list", "Delete", SampleIcons.Delete, NativeButtonStyle.Prominent, NativeButtonRole.Destructive),
     IconExample("Rename list", "Rename", SampleIcons.Edit, NativeButtonStyle.Plain),
     IconExample("Erase list", "Erase", SampleIcons.Delete, NativeButtonStyle.Plain, NativeButtonRole.Destructive),
+    IconExample("Export list", "Export", SampleIcons.Share, NativeButtonStyle.Plain, enabled = false),
+    IconExample("Empty list", "Empty", SampleIcons.Delete, NativeButtonStyle.Plain, NativeButtonRole.Destructive, enabled = false),
+    IconExample("Submit list", "Submit", SampleIcons.Send, NativeButtonStyle.Plain, busy = true),
+    IconExample("Wipe list", "Wipe", SampleIcons.Delete, NativeButtonStyle.Plain, NativeButtonRole.Destructive, busy = true),
     IconExample("Edit list", "Edit", SampleIcons.Edit, NativeButtonStyle.Standard, enabled = false),
     IconExample("Post list", "Post", SampleIcons.Send, NativeButtonStyle.Prominent, busy = true),
 )
@@ -51,12 +55,12 @@ internal fun IconDemonstration() {
                 maxItemsInEachRow = 2,
             ) {
                 for (example in IconExamples) with(example) {
-                    NativeButton(label, {}, Modifier, style, role, enabled, busy, busyLabel = "Posting", icon)
+                    NativeButton(label, {}, Modifier, style, role, enabled, busy, busyLabel = "Working", icon)
                 }
             }
             FlowRow(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 for (example in IconExamples) with(example) {
-                    NativeIconButton(icon, spoken, {}, Modifier, style, role, enabled, busy, busyLabel = "Posting")
+                    NativeIconButton(icon, spoken, {}, Modifier, style, role, enabled, busy, busyLabel = "Working")
                 }
             }
         }

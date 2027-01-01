@@ -180,7 +180,7 @@ final class PackagingNativeButtonTests: XCTestCase {
         // A swipe can carry the button past. So this goes on until the last button of the page is clear of the tab bar,
         // where every other one is above it, and short drags go back from there.
         let last = app.buttons["See every training session of this season"]
-        for _ in 0..<60 where !shows(label) && !(last.exists && last.frame.maxY < screen.height * Self.aboveTheTabBar) {
+        for _ in 0..<100 where !shows(label) && !(last.exists && last.frame.maxY < screen.height * Self.aboveTheTabBar) {
             app.swipeUp(velocity: .slow)
         }
         let from = app.coordinate(withNormalizedOffset: CGVector(dx: 0.97, dy: 0.4))

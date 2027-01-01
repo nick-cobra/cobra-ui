@@ -6,7 +6,7 @@
 
 - Allow that no option of a `NativeSegmentedControl` is selected, for a question without an answer yet: `selectedId` can be `null`. The first tap is reported once, a tap never removes a selection, and the app can go back to `null`. An ID that no segment has is still refused. Calls with an ID do not change, and compiled apps keep working: iOS keeps the earlier entry as a hidden overload (#222).
 - Give each option of a `NativeSegmentedControl` a tag for UI tests: `NativeSegment` takes an optional `testTag`. It is the Compose test tag on Android and the `accessibilityIdentifier` on iOS, so a test does not depend on the label. Screen readers do not read it. Compiled apps keep working (#223).
-- Add `NativeButtonStyle.Plain`, a `NativeButton` or `NativeIconButton` without a background, for a quiet action such as "Skip" or "See all". It is UIKit's plain button on iOS and looks like Material's `TextButton` on Android. Compiled apps keep working. In source code, a `when` over every `NativeButtonStyle` without an `else` needs a branch for it (#220).
+- Add `NativeButtonStyle.Plain`, a `NativeButton` or `NativeIconButton` without a background, for a quiet action such as "Skip" or "See all". It is UIKit's plain button on iOS and looks like Material's `TextButton` on Android. Compiled apps still link and run. A `when` over every `NativeButtonStyle` without an `else` needs a branch for it: source code does not compile without one, and code that was compiled earlier can throw `NoWhenBranchMatchedException` when it gets `Plain`, for example from `NativeButtonStyle.entries` (#220).
 
 ### iOS
 

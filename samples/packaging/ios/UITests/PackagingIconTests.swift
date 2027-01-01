@@ -27,12 +27,13 @@ final class PackagingIconTests: XCTestCase {
     func testEachButtonWithAnIconIsOneElement() {
         reveal(app.buttons["Post"])
         keepScreen("buttons with icons")
-        for label in ["Share", "Send", "Clear", "Delete", "Rename", "Erase", "Edit", "Post"] {
+        let ready = ["Share", "Send", "Clear", "Delete", "Rename", "Erase"]
+        for label in ready + ["Export", "Empty", "Submit", "Wipe", "Edit", "Post"] {
             for button in [label, "\(label) list"] {
                 let found = app.buttons.matching(NSPredicate(format: "label == %@", button))
                 XCTAssertEqual(found.count, 1, "\(button): \(app.debugDescription)")
                 XCTAssertEqual(found.firstMatch.images.count, 0, "\(button) has an element for its icon")
-                XCTAssertEqual(app.buttons[button].isEnabled, label != "Edit" && label != "Post", button)
+                XCTAssertEqual(app.buttons[button].isEnabled, ready.contains(label), button)
             }
         }
     }
