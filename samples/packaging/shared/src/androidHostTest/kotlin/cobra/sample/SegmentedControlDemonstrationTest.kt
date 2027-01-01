@@ -46,11 +46,26 @@ class SegmentedControlDemonstrationTest {
         compose.onNodeWithText("Segment taps: 2").assertExists()
     }
 
+    @Test fun aQuestionHasNoAnswerUntilATapAndAfterItIsCleared() {
+        showGallery()
+        for (taps in 1..2) {
+            for (answer in listOf("Yes", "No")) show(answer).assertIsNotSelected()
+            show("No").performClick()
+            show("No").assertIsSelected()
+            show("Yes").assertIsNotSelected()
+            show("Clear answer").performClick()
+            compose.onNodeWithText("Segment taps: $taps").assertExists()
+        }
+        for (answer in listOf("Yes", "No")) show(answer).assertIsNotSelected()
+        for (place in listOf("Home", "Away")) show(place).performClick().assertIsNotEnabled().assertIsNotSelected()
+        compose.onNodeWithText("Segment taps: 2").assertExists()
+    }
+
     @Test
     @Config(fontScale = 2f)
     fun labelsAreShownInFullAtTheLargestTextSizeInANarrowWindow() {
         showGallery()
-        for (label in listOf("System", "Light", "Dark", "Upcoming", "Completed")) {
+        for (label in listOf("System", "Light", "Dark", "Upcoming", "Completed", "Yes", "No", "Home", "Away")) {
             show(label)
             val layouts = mutableListOf<TextLayoutResult>()
             compose.onNodeWithText(label, useUnmergedTree = true)

@@ -30,7 +30,7 @@ import androidx.compose.ui.unit.dp
 @Composable
 public actual fun NativeSegmentedControl(
     segments: List<NativeSegment>,
-    selectedId: String,
+    selectedId: String?,
     onSelected: (String) -> Unit,
     modifier: Modifier,
     enabled: Boolean,

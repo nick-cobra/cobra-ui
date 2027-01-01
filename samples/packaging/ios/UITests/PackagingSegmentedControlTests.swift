@@ -4,12 +4,14 @@ import XCTest
 /// The Segmented controls section of the scrolling Compose Gallery.
 final class PackagingSegmentedControlTests: XCTestCase {
     private let app = XCUIApplication(bundleIdentifier: "cobra.sample")
-    /// Every control in the section, from the top. The labels of the last one are cut off.
-    private let controls = [
+    /// Every control in the section, from the top. The labels of "Training sessions" and "Weekend matches" are cut off.
+    private let controls: [(labels: [String], selected: String?)] = [
         (labels: ["System", "Light", "Dark"], selected: "System"),
         (labels: ["Day", "Week", "All"], selected: "Week"),
         (labels: ["Upcoming", "Completed"], selected: "Upcoming"),
         (labels: ["Training sessions", "Weekend matches"], selected: "Weekend matches"),
+        (labels: ["Yes", "No"], selected: nil),
+        (labels: ["Home", "Away"], selected: nil),
     ]
 
     override func setUp() {
@@ -34,6 +36,32 @@ final class PackagingSegmentedControlTests: XCTestCase {
         segment("Completed").tap()
         assertTaps(2)
         assertSelected("Completed", among: ["Upcoming", "Completed"])
+    }
+
+    func testAQuestionHasNoAnswerUntilATapAndAfterItIsCleared() {
+        launch()
+        reveal(from: "Yes", to: "No", above: app.buttons["Clear answer"])
+        for taps in 1...2 {
+            assertSelected(nil, among: ["Yes", "No"])
+            keepScreen("no answer, after \(taps - 1) taps")
+            segment("No").tap()
+            assertTaps(taps)
+            assertSelected("No", among: ["Yes", "No"])
+            keepScreen("an answer, after \(taps) taps")
+            app.buttons["Clear answer"].tap()
+            assertTaps(taps)
+        }
+        assertSelected(nil, among: ["Yes", "No"])
+    }
+
+    func testADisabledControlWithoutAChoiceSelectsNothing() {
+        launch()
+        reveal(from: "Yes", to: "Away")
+        for label in ["Home", "Away"] {
+            segment(label).coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap()
+        }
+        assertTaps(0)
+        assertSelected(nil, among: ["Home", "Away"])
     }
 
     func testAVerticalDragFromTheControlScrollsAndSelectsNothing() {
@@ -66,30 +94,34 @@ final class PackagingSegmentedControlTests: XCTestCase {
 
     func testEachSegmentIsOneElementWithItsLabelAndState() {
         launch()
-        reveal(to: "Weekend matches")
+        let labels = controls.flatMap(\.labels)
         for appearance in ["Light", "Dark"] {
+            reveal(upwards: appearance == "Dark")
             segment(appearance).tap()
             settle()
-            assertSelected(appearance, among: ["System", "Light", "Dark"])
-            assertSelected("Week", among: ["Day", "Week", "All"])
-            assertSelected("Upcoming", among: ["Upcoming", "Completed"])
-            assertSelected("Weekend matches", among: ["Training sessions", "Weekend matches"])
-            keepScreen("segmented controls in \(appearance)")
-        }
-        let tree = XCTAttachment(string: app.debugDescription)
-        tree.name = "accessibility tree"
-        tree.lifetime = .keepAlways
-        add(tree)
-        let labels = controls.flatMap(\.labels)
-        XCTAssertEqual(app.segmentedControls.buttons.count, labels.count, app.debugDescription)
-        for label in labels {
-            let elements = app.descendants(matching: .any).matching(NSPredicate(format: "label == %@", label))
-            XCTAssertEqual(elements.count, 1, "\(label): \(app.debugDescription)")
-            XCTAssertGreaterThanOrEqual(segment(label).frame.height, 44 - 0.01, label)
-        }
-        // UIKit reports the selected segment of a disabled control as available.
-        for label in labels where label != "Week" {
-            XCTAssertEqual(segment(label).isEnabled, !["Day", "All"].contains(label), label)
+            // The whole section is too high for a small iPhone.
+            for (name, group) in [("first", controls.prefix(4)), ("last", controls.suffix(2))] {
+                reveal(from: group.first!.labels.first!, to: group.last!.labels.last!)
+                for control in group {
+                    assertSelected(control.labels.contains(appearance) ? appearance : control.selected, among: control.labels)
+                }
+                keepScreen("the \(name) segmented controls in \(appearance)")
+                let tree = XCTAttachment(string: app.debugDescription)
+                tree.name = "accessibility tree of the \(name) controls in \(appearance)"
+                tree.lifetime = .keepAlways
+                add(tree)
+                for label in group.flatMap(\.labels) {
+                    let elements = app.descendants(matching: .any).matching(NSPredicate(format: "label == %@", label))
+                    XCTAssertEqual(elements.count, 1, "\(label): \(app.debugDescription)")
+                    XCTAssertGreaterThanOrEqual(segment(label).frame.height, 44 - 0.01, label)
+                    // UIKit reports the selected segment of a disabled control as available.
+                    if label != "Week" {
+                        XCTAssertEqual(segment(label).isEnabled, !["Day", "All", "Home", "Away"].contains(label), label)
+                    }
+                }
+                let others = app.segmentedControls.buttons.matching(NSPredicate(format: "NOT label IN %@", labels))
+                XCTAssertEqual(others.count, 0, app.debugDescription)
+            }
         }
     }
 
@@ -136,7 +168,7 @@ final class PackagingSegmentedControlTests: XCTestCase {
                 XCTAssertEqual(try enlargedText(in: during, but: before, over: segment(label)), label)
             }
         }
-        reveal()
+        reveal(upwards: true)
         segment("Dark").tap()
         assertTaps(1)
         assertSelected("Dark", among: ["System", "Light", "Dark"])
@@ -185,6 +217,8 @@ final class PackagingSegmentedControlTests: XCTestCase {
             "Disabled choice", "Day dimmed Button 1 of 3", "selected Week Button 2 of 3", "All dimmed Button 3 of 3",
             "Full width", "selected Upcoming Button 1 of 2", "Completed Button 2 of 2",
             "Long labels", "Training sessions Button 1 of 2", "selected Weekend matches Button 2 of 2",
+            "Can you come?", "Yes Button 1 of 2", "No Button 2 of 2", "Clear answer Button",
+            "Disabled without a choice", "Home dimmed Button 1 of 2", "Away dimmed Button 2 of 2",
             "Native buttons",
         ])
     }
@@ -200,16 +234,18 @@ final class PackagingSegmentedControlTests: XCTestCase {
         app.segmentedControls.buttons[label]
     }
 
-    /// Brings these segments and all between them on to the screen, clear of the clock and the tab bar.
-    private func reveal(from top: String = "System", to bottom: String = "Completed", besideAt x: CGFloat = 0.97) {
+    /// Brings these segments and all between them on to the screen, clear of the clock and the tab bar. Segments that are far
+    /// from the screen cannot be found, so the caller says if they are above it.
+    private func reveal(from top: String = "System", to bottom: String = "Completed", above lowest: XCUIElement? = nil,
+                        upwards: Bool = false, besideAt x: CGFloat = 0.97) {
         XCTAssertTrue(app.staticTexts["Component gallery"].existsWithin(10), app.debugDescription)
-        let first = segment(top), last = segment(bottom)
+        let first = segment(top), last = lowest ?? segment(bottom)
         let shown = app.frame.insetBy(dx: 0, dy: 100)
         // A swipe would run on past the section, so drag beside it and stop.
         for _ in 0..<40 where !(first.exists && last.exists && shown.contains(first.frame) && shown.contains(last.frame)) {
             let above = first.exists && first.frame.minY < shown.minY
             let distance = above ? first.frame.minY - shown.minY - 20
-                : last.exists ? last.frame.maxY - shown.maxY + 20 : 300
+                : last.exists ? last.frame.maxY - shown.maxY + 20 : upwards ? -300 : 300
             let from = app.coordinate(withNormalizedOffset: CGVector(dx: x, dy: 0.5))
             from.press(forDuration: 0, thenDragTo: from.withOffset(CGVector(dx: 0, dy: -min(max(distance, -300), 300))),
                        withVelocity: .fast, thenHoldForDuration: 0.2)
@@ -219,7 +255,7 @@ final class PackagingSegmentedControlTests: XCTestCase {
         XCTAssertTrue(shown.contains(first.frame) && shown.contains(last.frame), app.debugDescription)
     }
 
-    private func assertSelected(_ selected: String, among labels: [String]) {
+    private func assertSelected(_ selected: String?, among labels: [String]) {
         for label in labels {
             let element = segment(label)
             XCTAssertTrue(element.existsWithin(5), app.debugDescription)

@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+### New
+
+- Allow that no option of a `NativeSegmentedControl` is selected, for a question without an answer yet: `selectedId` can be `null`. The first tap is reported once, a tap never removes a selection, and the app can go back to `null`. An ID that no segment has is still refused. Calls with an ID do not change, and compiled apps keep working: iOS keeps the earlier entry as a hidden overload (#222).
+
 ### iOS
 
 - Give UIKit's list of earlier screens back when a screen with `CobraChildSystemBackBridge` has left the stack and the app shows another screen that compares equal to it. The list stayed off there, although nothing was guarded (#133).
