@@ -4,8 +4,8 @@ This repository does not accept pull requests from outside CobraHQ. Only its
 collaborators can open one.
 
 Bug reports and ideas are welcome from anyone. Please
-[open an issue](https://github.com/nick-cobra/cobra-ui/issues) with the version,
-the platform and the steps that show the problem.
+[open an issue](https://github.com/nick-cobra/cobra-ui/issues/new/choose) and choose
+**Bug report** or **Feature request**.
 
 The rest of this page is for collaborators.
 
