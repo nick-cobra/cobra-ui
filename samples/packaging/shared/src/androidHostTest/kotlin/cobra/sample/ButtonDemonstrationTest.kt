@@ -26,11 +26,12 @@ class ButtonDemonstrationTest {
         compose.activityRule.scenario.onActivity { it.setContentView(createPackagingView(it)) }
         fun tap(label: String) = compose.onNodeWithText(label).performScrollTo().assertIsDisplayed().performClick()
 
-        val ready = listOf("Add note", "Save note", "Discard draft", "Delete note", "Save changes",
-            "Download the training schedule")
+        val ready = listOf("Add note", "Save note", "Discard draft", "Delete note", "Skip note", "Remove note",
+            "Save changes", "Download the training schedule", "See every training session of this season")
         for (label in ready) tap(label).assertIsEnabled()
-        for (label in listOf("Share note", "Send note", "Clear draft", "Erase note")) tap(label).assertIsNotEnabled()
-        val busy = mapOf("Load notes" to "Loading", "Sync notes" to "Syncing", "Revert draft" to "Reverting", "Reset notes" to "Resetting")
+        for (label in listOf("Share note", "Send note", "Clear draft", "Erase note", "Hide note", "Drop note")) tap(label).assertIsNotEnabled()
+        val busy = mapOf("Load notes" to "Loading", "Sync notes" to "Syncing", "Revert draft" to "Reverting", "Reset notes" to "Resetting",
+            "Find notes" to "Searching", "Undo draft" to "Undoing")
         for ((label, state) in busy) {
             val config = tap(label).assertIsNotEnabled().fetchSemanticsNode().config
             assertEquals(state, config.getOrNull(SemanticsProperties.StateDescription))

@@ -26,10 +26,10 @@ class IconDemonstrationTest {
             button.performScrollTo().assertIsDisplayed()
             if (ready) button.assertIsEnabled() else button.assertIsNotEnabled()
         }
-        for (label in listOf("Share", "Send", "Clear", "Delete", "Edit", "Post")) {
-            val ready = label != "Edit" && label != "Post"
-            check(compose.onNodeWithText("$label list"), ready)
-            check(compose.onNodeWithContentDescription(label), ready)
+        val ready = listOf("Share", "Send", "Clear", "Delete", "Rename", "Erase")
+        for (label in ready + listOf("Export", "Empty", "Submit", "Wipe", "Edit", "Post")) {
+            check(compose.onNodeWithText("$label list"), label in ready)
+            check(compose.onNodeWithContentDescription(label), label in ready)
         }
     }
 }

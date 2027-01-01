@@ -117,18 +117,23 @@ private fun MaterialButton(
     } else {
         roleColors
     }
-    // FilledTonalButton is Button with these values. One call keeps the same button, and a screen reader's place
-    // on it, when the style changes.
-    val tonal = style == NativeButtonStyle.Standard
+    // FilledTonalButton and TextButton are Button with these values. One call keeps the same button, and a screen
+    // reader's place on it, when the style changes.
     Button(
         onClick = { action() },
         modifier = sized,
         enabled = acceptsTaps,
         shape = if (iconOnly) CircleShape else RoundedCornerShape(nativeButtonCornerRadius()),
         colors = colors,
-        elevation = if (tonal) ButtonDefaults.filledTonalButtonElevation() else ButtonDefaults.buttonElevation(),
+        elevation = when (style) {
+            NativeButtonStyle.Standard -> ButtonDefaults.filledTonalButtonElevation()
+            NativeButtonStyle.Prominent -> ButtonDefaults.buttonElevation()
+            NativeButtonStyle.Plain -> null
+        },
         contentPadding = when {
             iconOnly -> PaddingValues(12.dp)
+            style == NativeButtonStyle.Plain ->
+                if (icon != null) ButtonDefaults.TextButtonWithIconContentPadding else ButtonDefaults.TextButtonContentPadding
             icon != null -> ButtonDefaults.ButtonWithIconContentPadding
             else -> ButtonDefaults.ContentPadding
         },
@@ -159,6 +164,10 @@ private fun nativeButtonColors(style: NativeButtonStyle, role: NativeButtonRole)
         NativeButtonStyle.Prominent -> when (role) {
             NativeButtonRole.Normal -> ButtonDefaults.buttonColors()
             NativeButtonRole.Destructive -> ButtonDefaults.buttonColors(scheme.error, scheme.onError)
+        }
+        NativeButtonStyle.Plain -> when (role) {
+            NativeButtonRole.Normal -> ButtonDefaults.textButtonColors()
+            NativeButtonRole.Destructive -> ButtonDefaults.textButtonColors(contentColor = scheme.error)
         }
     }
 }
