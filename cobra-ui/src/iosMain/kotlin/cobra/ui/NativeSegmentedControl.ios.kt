@@ -209,6 +209,7 @@ private class CobraSegmentedControlView(
     private var labels = emptyList<String>()
     private var tags = emptyList<String?>()
     private var hasHadTags = false
+    private var taggedViews = emptyList<UIView>()
     private var shownFontSize = STANDARD_FONT_SIZE
 
     fun showSegments(labels: List<String>, tags: List<String?>) {
@@ -234,14 +235,18 @@ private class CobraSegmentedControlView(
         setAction(action, forSegmentAtIndex = index.toULong())
     }
 
-    /** Before iOS 26, a UI test finds the view of a segment, which UIKit makes itself. It is the one with a label in it. */
+    /**
+     * Before iOS 26, a UI test finds the view of a segment, which UIKit makes itself. It is the one with a label in it.
+     * If the views do not match the segments, none has a tag.
+     */
     private fun tagViews() {
         val views = subviews.filterIsInstance<UIView>().filter { view -> view.subviews.any { it is UILabel } }
             .sortedBy { view -> view.frame.useContents { origin.x } }
-        if (views.size != tags.size) return
+        taggedViews.forEach { it.setValue(null, forKey = IDENTIFIER) }
+        taggedViews = if (views.size == tags.size) views else emptyList()
         val mirrored = effectiveUserInterfaceLayoutDirection ==
             UIUserInterfaceLayoutDirection.UIUserInterfaceLayoutDirectionRightToLeft
-        views.zip(if (mirrored) tags.reversed() else tags) { view, tag -> view.setValue(tag, forKey = IDENTIFIER) }
+        taggedViews.zip(if (mirrored) tags.reversed() else tags) { view, tag -> view.setValue(tag, forKey = IDENTIFIER) }
     }
 
     /** The width that the labels need at the text size, and the height at [width]. */
