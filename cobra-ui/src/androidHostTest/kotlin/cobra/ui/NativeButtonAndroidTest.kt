@@ -340,13 +340,13 @@ class NativeButtonAndroidTest {
             }
         }
         for (tag in listOf("material") + NativeButtonStyle.entries.map { "$it" }) {
-            val taken = (1..12).filter { distance ->
+            val callsAtEachDp = (1..12).map { distance ->
                 calls = 0
                 onNodeWithTag(tag).performTouchInput { click(Offset(distance.dp.toPx(), distance.dp.toPx())) }
                 waitForIdle()
-                calls == 1
+                calls
             }
-            assertEquals((8..12).toList(), taken, tag)
+            assertEquals(List(7) { 0 } + List(5) { 1 }, callsAtEachDp, tag)
         }
     }
 
