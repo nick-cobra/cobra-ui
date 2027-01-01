@@ -17,6 +17,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toPixelMap
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.AccessibilityAction
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
@@ -24,6 +25,7 @@ import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assertCountEquals
+import androidx.compose.ui.test.assertTextEquals
 import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.isSelectable
 import androidx.compose.ui.test.onAllNodesWithText
@@ -47,6 +49,17 @@ import kotlin.test.assertTrue
 private val Appearance = listOf(NativeSegment("system", "System"), NativeSegment("light", "Light"), NativeSegment("dark", "Dark"))
 private val Bookings = listOf(NativeSegment("upcoming", "Upcoming"), NativeSegment("completed", "Completed"))
 private val SelectedFill = Color(0xFF203040)
+private val Tagged = Appearance.map { it.copy(testTag = "appearance-${it.id}") }
+
+/** A new label, order, number and tag, each after the one before. */
+private val TaggedChanges = listOf(
+    Tagged,
+    Tagged.map { it.copy(label = "${it.label} look") },
+    Tagged.reversed(),
+    listOf(NativeSegment("auto", "Automatic", testTag = "appearance-auto")) + Tagged,
+    Tagged.drop(1),
+    Tagged.map { it.copy(testTag = "look-${it.id}") },
+)
 
 @OptIn(ExperimentalTestApi::class)
 @RunWith(RobolectricTestRunner::class)
@@ -142,6 +155,57 @@ class NativeSegmentedControlAndroidTest {
             assertEquals(Appearance.filter { it.id == next }.map { it.label }, selectedLabels(), "$next")
         }
         assertEquals(emptyList(), calls)
+    }
+
+    @Test
+    fun aTapOnEachSegmentFoundByItsTagSelectsIt() = runComposeUiTest {
+        var segments by mutableStateOf(Tagged)
+        var selected by mutableStateOf<String?>(null)
+        val calls = mutableListOf<String>()
+        setContent { MaterialTheme { NativeSegmentedControl(segments, selected, { calls += it; selected = it }) } }
+        for (change in TaggedChanges) {
+            selected = null
+            segments = change
+            calls.clear()
+            for (segment in change) {
+                onNodeWithTag(segment.testTag!!).assertTextEquals(segment.label).performClick()
+                assertEquals(listOf(segment.label), selectedLabels(), "$segment")
+            }
+            assertEquals(change.map { it.id }, calls)
+        }
+    }
+
+    @Test
+    fun aTagChangesNothingForAScreenReader() {
+        for (enabled in listOf(true, false)) {
+            val (untagged, tagged) = listOf(Appearance, Tagged).map { segments ->
+                lateinit var spoken: List<Map<String, String>>
+                runComposeUiTest {
+                    setContent { MaterialTheme { NativeSegmentedControl(segments, "light", {}, enabled = enabled) } }
+                    spoken = onAllNodes(isSelectable()).fetchSemanticsNodes().map { node ->
+                        node.config.filter { (key, _) -> key != SemanticsProperties.TestTag }.associate { (key, value) ->
+                            // Each composition has its own objects. Of an action, only the label is spoken.
+                            key.name to if (value is AccessibilityAction<*>) "action ${value.label}" else "$value".substringBefore('@')
+                        }
+                    }
+                }
+                spoken
+            }
+            assertEquals(3, tagged.size)
+            assertEquals(untagged, tagged, "enabled: $enabled")
+        }
+    }
+
+    @Test
+    fun aSegmentWithoutATagHasNone() = runComposeUiTest {
+        var segments by mutableStateOf(Appearance)
+        setContent { MaterialTheme { NativeSegmentedControl(segments, "light", {}) } }
+        for (change in listOf(Appearance, Tagged, Appearance, Tagged.take(1) + Appearance.drop(1))) {
+            segments = change
+            waitForIdle()
+            val tags = onAllNodes(isSelectable()).fetchSemanticsNodes().map { it.config.getOrNull(SemanticsProperties.TestTag) }
+            assertEquals(change.map { it.testTag }, tags)
+        }
     }
 
     @Test

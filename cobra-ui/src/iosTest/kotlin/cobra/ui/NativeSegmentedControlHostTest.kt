@@ -10,14 +10,18 @@ import kotlinx.cinterop.ExperimentalForeignApi
 import kotlinx.cinterop.useContents
 import platform.CoreGraphics.CGPoint
 import platform.CoreGraphics.CGPointMake
+import platform.Foundation.valueForKey
 import platform.UIKit.UIAction
 import platform.UIKit.UIControlEventValueChanged
 import platform.UIKit.UILabel
 import platform.UIKit.UILargeContentViewerInteraction
 import platform.UIKit.UISegmentedControl
+import platform.UIKit.UISemanticContentAttributeForceLeftToRight
 import platform.UIKit.UISemanticContentAttributeForceRightToLeft
+import platform.UIKit.UIView
 import platform.UIKit.convertPoint
 import platform.UIKit.interactions
+import platform.darwin.NSObject
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
@@ -26,6 +30,18 @@ import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 private val Appearance = listOf(NativeSegment("system", "System"), NativeSegment("light", "Light"), NativeSegment("dark", "Dark"))
+
+private val Tagged = Appearance.map { it.copy(testTag = "appearance-${it.id}") }
+
+/** A new label, order, number and tag, each after the one before. */
+private val TaggedChanges = listOf(
+    Tagged,
+    Tagged.map { it.copy(label = "${it.label} look") },
+    Tagged.reversed(),
+    listOf(NativeSegment("auto", "Automatic", testTag = "appearance-auto")) + Tagged,
+    Tagged.drop(1),
+    Tagged.map { it.copy(testTag = "look-${it.id}") },
+)
 
 /** `UISegmentedControl.noSegment` in Swift. */
 private const val NO_SEGMENT = -1L
@@ -215,6 +231,50 @@ class NativeSegmentedControlHostTest {
             control.tap(1)
             check("callback")
             assertEquals(listOf("first system", "second dark"), calls)
+        }
+    }
+
+    /**
+     * The identifier of each segment by its label, where UIKit takes it from for a UI test: the action of the segment from
+     * iOS 26, and its view before that. UIKit makes the elements that a UI test finds only for a UI test.
+     */
+    private val UISegmentedControl.tags: Map<String?, String?>
+        get() = if (isIos26OrLater()) {
+            List(numberOfSegments.toInt()) { it.toULong() }.associate { titleForSegmentAtIndex(it) to actionForSegmentAtIndex(it)?.identifierForTests }
+        } else {
+            subviews.filterIsInstance<UIView>().flatMap { view -> view.subviews.filterIsInstance<UILabel>().map { it.text to view } }
+                .associate { (label, view) -> label to view.identifierForTests }
+        }
+
+    private val NSObject.identifierForTests: String? get() = valueForKey("accessibilityIdentifier") as String?
+
+    private fun tagsOf(segments: List<NativeSegment>): Map<String?, String?> = segments.associate { it.label to it.testTag }
+
+    @Test
+    fun eachSegmentHasItsOwnTagInBothDirectionsAfterEveryChange() {
+        var segments by mutableStateOf(Appearance)
+        var selected by mutableStateOf<String?>(null)
+        buttonWindow({ NativeSegmentedControl(segments, selected, { selected = it }) }) {
+            val control = segmentedControls.single()
+            val changes = listOf(Appearance) + TaggedChanges + listOf(Tagged.take(1) + Appearance.drop(1), Appearance)
+            for (direction in listOf(UISemanticContentAttributeForceLeftToRight, UISemanticContentAttributeForceRightToLeft)) {
+                for (change in changes) {
+                    selected = null
+                    segments = change
+                    settle()
+                    control.semanticContentAttribute = direction
+                    settle()
+                    assertEquals(tagsOf(change), control.tags, "direction $direction")
+                    control.tap(1)
+                    settle()
+                    assertEquals(tagsOf(change), control.tags, "direction $direction, after a tap")
+                }
+            }
+            segments = Tagged
+            settle()
+            control.semanticContentAttribute = UISemanticContentAttributeForceLeftToRight
+            settle()
+            assertEquals(tagsOf(Tagged), control.tags, "only the direction changed")
         }
     }
 
