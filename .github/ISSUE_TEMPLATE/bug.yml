@@ -1,0 +1,60 @@
+name: Bug report
+description: Tell us what went wrong in Cobra UI.
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: Please leave out secrets and personal data, including in code, pictures and logs.
+  - type: textarea
+    id: actual
+    attributes:
+      label: What happens?
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: What did you expect?
+    validations:
+      required: true
+  - type: textarea
+    id: reproduction
+    attributes:
+      label: Steps or a short code example
+      description: How can we reproduce the problem?
+    validations:
+      required: true
+  - type: input
+    id: cobra-version
+    attributes:
+      label: Cobra UI version
+    validations:
+      required: true
+  - type: dropdown
+    id: platform
+    attributes:
+      label: Platform
+      options:
+        - Android
+        - iOS
+        - Both
+    validations:
+      required: true
+  - type: input
+    id: device
+    attributes:
+      label: OS version and device
+    validations:
+      required: true
+  - type: input
+    id: compose-kotlin
+    attributes:
+      label: Compose Multiplatform and Kotlin versions
+    validations:
+      required: false
+  - type: textarea
+    id: attachments
+    attributes:
+      label: Pictures or logs
+    validations:
+      required: false
