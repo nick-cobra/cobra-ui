@@ -162,8 +162,13 @@ def _is_in_git_repo(path):
         (parent / ".git").exists()
         or (
             (parent / "HEAD").is_file()
-            and (parent / "objects").is_dir()
-            and ((parent / "refs").is_dir() or (parent / "reftable").is_dir())
+            and (
+                (parent / "commondir").is_file()
+                or (
+                    (parent / "objects").is_dir()
+                    and ((parent / "refs").is_dir() or (parent / "reftable").is_dir())
+                )
+            )
         )
         for parent in (path, *path.parents)
     )
@@ -171,11 +176,19 @@ def _is_in_git_repo(path):
 
 def _temp_base_outside_repo(candidates=None):
     if candidates is None:
+        raw_candidates = []
         try:
-            default = (tempfile.gettempdir(),)
+            raw_candidates.append(tempfile.gettempdir())
         except FileNotFoundError:
-            default = ()
-        candidates = (*default, "/tmp", "/var/tmp")
+            pass
+        for name in ("TMPDIR", "TEMP", "TMP"):
+            value = os.environ.get(name)
+            if value:
+                raw_candidates.append(value)
+        raw_candidates.extend(
+            (r"c:\temp", r"c:\tmp", r"\temp", r"\tmp") if os.name == "nt" else ("/tmp", "/var/tmp", "/usr/tmp")
+        )
+        candidates = raw_candidates
     seen = set()
     for raw in candidates:
         candidate = Path(raw).resolve()
@@ -192,11 +205,15 @@ def read_remote_tags():
     with tempfile.TemporaryDirectory(dir=_temp_base_outside_repo()) as empty:
         empty_path = Path(empty).resolve()
         env.update(
+            HOME=str(empty_path),
+            XDG_CONFIG_HOME=str(empty_path),
             GIT_CONFIG_GLOBAL=os.devnull,
             GIT_CONFIG_NOSYSTEM="1",
             GIT_ATTR_NOSYSTEM="1",
             GIT_DIR=str(empty_path),
         )
+        if os.name == "nt":
+            env["USERPROFILE"] = str(empty_path)
         listing = subprocess.check_output(
             ["git", "ls-remote", "--refs", "--tags", f"{REPOSITORY}.git"],
             cwd=str(empty_path),

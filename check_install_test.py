@@ -161,13 +161,13 @@ class RemoteTagsGitSettingsTest(unittest.TestCase):
             return self.content
         return self.files[url[len(self.manifest["mavenRepository"]):]]
 
-    def _assert_ignores_rewrite(self, source):
-        recorded_cwds = []
+    def _assert_ignores_rewrite(self, source, *, in_repo=False):
+        recorded = []
         real_check_output = subprocess.check_output
 
         def spy(command, *args, **kwargs):
             if command[:2] == ["git", "ls-remote"]:
-                recorded_cwds.append(kwargs.get("cwd"))
+                recorded.append((kwargs.get("cwd"), kwargs.get("env")))
             return real_check_output(command, *args, **kwargs)
 
         with self.subTest(source=source), \
@@ -176,14 +176,26 @@ class RemoteTagsGitSettingsTest(unittest.TestCase):
             tags = check_install.read_remote_tags()
             self.assertEqual(tags.get("v0.2.2"), self.first_commit)
             self.assertEqual(tags.get("maven-v0.2.2"), self.first_commit)
-            self.assertTrue(recorded_cwds)
+            self.assertTrue(recorded)
             caller = Path(os.getcwd()).resolve()
-            for raw_cwd in recorded_cwds:
+            for raw_cwd, raw_env in recorded:
                 self.assertIsNotNone(raw_cwd)
+                self.assertIsNotNone(raw_env)
                 cwd_path = Path(raw_cwd).resolve()
-                self.assertNotEqual(cwd_path, caller)
-                self.assertNotIn(caller, cwd_path.parents)
-                self.assertFalse(any((parent / ".git").exists() for parent in (cwd_path, *cwd_path.parents)))
+                self.assertFalse(check_install._is_in_git_repo(cwd_path))
+                self.assertEqual(raw_env.get("HOME"), str(cwd_path))
+                self.assertEqual(raw_env.get("XDG_CONFIG_HOME"), str(cwd_path))
+                if os.name == "nt":
+                    self.assertEqual(raw_env.get("USERPROFILE"), str(cwd_path))
+                if in_repo:
+                    self.assertNotEqual(cwd_path, caller)
+                    self.assertNotIn(caller, cwd_path.parents)
+            mirror_tags = {"v0.2.2": self.second_commit, "maven-v0.2.2": self.second_commit}
+            with mock.patch("builtins.print"):
+                self.assertEqual(
+                    check_install.check_release("0.2.2", self.sha256, self._fetch, mirror_tags),
+                    self.manifest,
+                )
             with self.assertRaisesRegex(ValueError, "tag v0.2.2 is"):
                 check_install.check_release("0.2.2", self.sha256, self._fetch)
 
@@ -202,7 +214,10 @@ class RemoteTagsGitSettingsTest(unittest.TestCase):
             self._assert_ignores_rewrite("global")
 
     def test_read_remote_tags_ignores_cwd_repo_instead_of(self):
-        for name, label in (("caller-repo", "cwd-repo"), ("cobra:ui", "cwd-repo-colon-path")):
+        cases = [("caller-repo", "cwd-repo")]
+        if os.name != "nt":
+            cases.append(("cobra:ui", "cwd-repo-colon-path"))
+        for name, label in cases:
             workdir = self.root / name
             workdir.mkdir()
             self._git(workdir, "init", "--quiet")
@@ -212,10 +227,10 @@ class RemoteTagsGitSettingsTest(unittest.TestCase):
             try:
                 if name == "caller-repo":
                     with mock.patch.dict("os.environ", self.clean_env, clear=True):
-                        self._assert_ignores_rewrite(label)
+                        self._assert_ignores_rewrite(label, in_repo=True)
                 with mock.patch.object(tempfile, "tempdir", None), \
                         mock.patch.dict("os.environ", {**self.clean_env, "TMPDIR": "."}, clear=True):
-                    self._assert_ignores_rewrite(f"{label}-relative-tmpdir")
+                    self._assert_ignores_rewrite(f"{label}-relative-tmpdir", in_repo=True)
             finally:
                 os.chdir(original)
 
@@ -236,14 +251,29 @@ class RemoteTagsGitSettingsTest(unittest.TestCase):
         (bare_no_config / "HEAD").write_text("ref: refs/heads/main\n")
         nested = bare_no_config / "nested"
         nested.mkdir()
-        outside = self.root / "outside"
-        outside.mkdir()
+        external_commondir = self.root / "linked-gitdir"
+        external_commondir.mkdir()
+        (external_commondir / "HEAD").write_text("ref: refs/heads/main\n")
+        (external_commondir / "commondir").write_text(str(self.first_bare) + "\n")
+        commondir_nested = external_commondir / "nested"
+        commondir_nested.mkdir()
+        outside_dir = tempfile.TemporaryDirectory(dir=check_install._temp_base_outside_repo())
+        self.addCleanup(outside_dir.cleanup)
+        outside = Path(outside_dir.name).resolve()
         self.assertEqual(
             check_install._temp_base_outside_repo([nested, outside]),
-            str(outside.resolve()),
+            str(outside),
+        )
+        self.assertEqual(
+            check_install._temp_base_outside_repo([commondir_nested, outside]),
+            str(outside),
         )
         with self.assertRaisesRegex(ValueError, "outside any Git repository"):
-            check_install._temp_base_outside_repo([nested])
+            check_install._temp_base_outside_repo([nested, commondir_nested])
+        with mock.patch.object(tempfile, "tempdir", None), \
+                mock.patch.dict("os.environ", {"TMPDIR": str(nested), "TEMP": str(outside), "TMP": ""}, clear=True), \
+                mock.patch.object(os, "access", side_effect=lambda path, _mode: Path(path).resolve() == outside):
+            self.assertEqual(check_install._temp_base_outside_repo(), str(outside))
         with mock.patch.object(tempfile, "gettempdir", side_effect=FileNotFoundError("no temp")), \
                 mock.patch.object(os, "access", return_value=False), \
                 self.assertRaisesRegex(ValueError, "outside any Git repository"):
