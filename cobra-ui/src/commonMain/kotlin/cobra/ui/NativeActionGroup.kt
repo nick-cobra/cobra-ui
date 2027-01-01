@@ -1,6 +1,8 @@
 package cobra.ui
 
+import androidx.compose.foundation.layout.LayoutScopeMarker
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.Immutable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.IntrinsicMeasurable
 import androidx.compose.ui.layout.IntrinsicMeasureScope
@@ -9,6 +11,8 @@ import androidx.compose.ui.layout.Measurable
 import androidx.compose.ui.layout.MeasurePolicy
 import androidx.compose.ui.layout.MeasureResult
 import androidx.compose.ui.layout.MeasureScope
+import androidx.compose.ui.node.ModifierNodeElement
+import androidx.compose.ui.node.ParentDataModifierNode
 import androidx.compose.ui.semantics.isTraversalGroup
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Constraints
@@ -26,8 +30,12 @@ import androidx.compose.ui.unit.dp
  * one line. The group decides again when its width, a label or the text size changes, and keeps the same
  * actions.
  *
+ * One action can have [NativeActionGroupScope.fillRemainingWidth], such as "Continue" beside a smaller "Back".
+ * Side by side, each other action then has the width it asks for, and this one the rest. They are side by side
+ * while all of them have the width they ask for.
+ *
  * The group fills the width it is offered. With no limit on the width, the actions are side by side, each
- * as wide as the widest.
+ * as wide as the widest, or as it asks for when one has `fillRemainingWidth`.
  *
  * Side by side, every action gets the largest height that one of them asks for. Stacked, each keeps its own
  * height, up to the largest that it asks for, and the group is as high as it told a parent that asked. For
@@ -50,10 +58,48 @@ import androidx.compose.ui.unit.dp
 public fun NativeActionGroup(
     modifier: Modifier = Modifier,
     spacing: Dp = 12.dp,
-    content: @Composable () -> Unit,
+    content: @Composable NativeActionGroupScope.() -> Unit,
 ) {
     // Without its own group, a screen reader takes the direction of the whole screen instead of this part of it.
-    Layout(content, modifier.semantics { isTraversalGroup = true }, ActionGroupMeasurePolicy(spacing))
+    Layout({ ActionGroupScope.content() }, modifier.semantics { isTraversalGroup = true }, ActionGroupMeasurePolicy(spacing))
+}
+
+@Deprecated("For apps compiled before the content had a scope", level = DeprecationLevel.HIDDEN)
+@Composable
+public fun NativeActionGroup(
+    modifier: Modifier = Modifier,
+    spacing: Dp = 12.dp,
+    content: @Composable () -> Unit,
+) {
+    NativeActionGroup(modifier, spacing) { content() }
+}
+
+/** What the actions of a [NativeActionGroup] can use. */
+@LayoutScopeMarker
+@Immutable
+public sealed interface NativeActionGroupScope {
+    /**
+     * Gives this action the width that the others leave when they are side by side. Each other action then has
+     * the width it asks for, which for a button is its label on one line.
+     *
+     * It is for the action itself, the direct child of the group, and for one action at most. The group throws an
+     * `IllegalArgumentException` when a second one has it. It changes nothing for stacked actions or a single one.
+     */
+    public fun Modifier.fillRemainingWidth(): Modifier
+}
+
+private object ActionGroupScope : NativeActionGroupScope {
+    override fun Modifier.fillRemainingWidth(): Modifier = this then FillRemainingWidthElement
+}
+
+private data object FillRemainingWidthElement : ModifierNodeElement<FillRemainingWidthNode>() {
+    override fun create() = FillRemainingWidthNode()
+
+    override fun update(node: FillRemainingWidthNode) = Unit
+}
+
+private class FillRemainingWidthNode : Modifier.Node(), ParentDataModifierNode {
+    override fun Density.modifyParentData(parentData: Any?): Any = FillRemainingWidthElement
 }
 
 private data class ActionGroupMeasurePolicy(private val spacing: Dp) : MeasurePolicy {
@@ -75,13 +121,17 @@ private data class ActionGroupMeasurePolicy(private val spacing: Dp) : MeasurePo
                 }
             }
         }
-        val share = share(measurables, width)
+        val widths = widths(measurables, width)
         val height = constraints.constrainHeight(heightAt(measurables, width))
-        val actions = measurables.map { it.measure(Constraints.fixed(share, height)) }
+        val actions = measurables.mapIndexed { index, action -> action.measure(Constraints.fixed(widths[index], height)) }
         return layout(width, height) {
             // Pixels that equal shares leave over go to the spaces, so that the last action ends at the edge.
             val spaces = actions.lastIndex.coerceAtLeast(1)
-            actions.forEachIndexed { index, action -> action.placeRelative(index * (width - share) / spaces, 0) }
+            val free = width - widths.sum()
+            actions.foldIndexed(0) { index, x, action ->
+                action.placeRelative(x + index * free / spaces, 0)
+                x + widths[index]
+            }
         }
     }
 
@@ -97,18 +147,33 @@ private data class ActionGroupMeasurePolicy(private val spacing: Dp) : MeasurePo
     override fun IntrinsicMeasureScope.maxIntrinsicHeight(measurables: List<IntrinsicMeasurable>, width: Int): Int =
         heightAt(measurables, width)
 
-    private fun Density.widthSideBySide(actions: List<IntrinsicMeasurable>): Int =
-        actions.size * (actions.maxOfOrNull { it.maxIntrinsicWidth(Constraints.Infinity) } ?: 0) + gaps(actions)
+    private fun Density.widthSideBySide(actions: List<IntrinsicMeasurable>): Int {
+        val asked = actions.map { it.maxIntrinsicWidth(Constraints.Infinity) }
+        val equal = fillingAction(actions) == null
+        return (if (equal) actions.size * (asked.maxOrNull() ?: 0) else asked.sum()) + gaps(actions)
+    }
 
     /** The height that the group has at this width, and tells a parent that asks: from the largest that each action asks for. */
     private fun Density.heightAt(actions: List<IntrinsicMeasurable>, width: Int): Int {
         if (actions.isEmpty()) return 0
         if (width < widthSideBySide(actions)) return actions.sumOf { it.maxIntrinsicHeight(width) } + gaps(actions)
-        val share = share(actions, if (width == Constraints.Infinity) widthSideBySide(actions) else width)
-        return actions.maxOf { it.maxIntrinsicHeight(share) }
+        val widths = widths(actions, if (width == Constraints.Infinity) widthSideBySide(actions) else width)
+        return actions.indices.maxOf { actions[it].maxIntrinsicHeight(widths[it]) }
     }
 
-    private fun Density.share(actions: List<*>, width: Int): Int = (width - gaps(actions)) / actions.size
+    /** The width of each action when they are side by side in this width. */
+    private fun Density.widths(actions: List<IntrinsicMeasurable>, width: Int): List<Int> {
+        val free = width - gaps(actions)
+        val filling = fillingAction(actions) ?: return List(actions.size) { free / actions.size }
+        val others = actions.map { if (it === filling) 0 else it.maxIntrinsicWidth(Constraints.Infinity) }
+        return actions.mapIndexed { index, action -> if (action === filling) free - others.sum() else others[index] }
+    }
+
+    private fun fillingAction(actions: List<IntrinsicMeasurable>): IntrinsicMeasurable? {
+        val filling = actions.filter { it.parentData === FillRemainingWidthElement }
+        require(filling.size <= 1) { "At most one action of a group can have fillRemainingWidth, not ${filling.size}" }
+        return filling.firstOrNull()
+    }
 
     private fun Density.gaps(actions: List<*>): Int = spacing.roundToPx() * (actions.size - 1).coerceAtLeast(0)
 }

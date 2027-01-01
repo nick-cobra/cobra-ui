@@ -19,7 +19,8 @@ import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
-private val Labels = listOf("Report", "Complete job")
+private val EqualWidths = listOf("Report", "Complete job")
+private val MainFills = listOf("Back", "Continue to payment")
 
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [36], qualifiers = "w411dp-h891dp")
@@ -29,9 +30,15 @@ class ActionGroupDemonstrationTest {
 
     @Test fun theActionsAreSideBySideAtTheDefaultTextSize() = check(stacked = false)
 
+    @Test fun theMainActionFillsTheRowAtTheDefaultTextSize() = check(stacked = false, MainFills)
+
     @Test
     @Config(fontScale = 2f)
     fun theActionsAreStackedAtTheLargestTextSize() = check(stacked = true)
+
+    @Test
+    @Config(fontScale = 2f)
+    fun theMainActionIsStackedAtTheLargestTextSize() = check(stacked = true, MainFills)
 
     @Test
     @Config(qualifiers = "w320dp-h891dp")
@@ -41,9 +48,9 @@ class ActionGroupDemonstrationTest {
     @Config(qualifiers = "w320dp-h891dp", fontScale = 2f)
     fun theActionsAreStackedAtTheLargestTextSizeInANarrowWindow() = check(stacked = true)
 
-    private fun check(stacked: Boolean) {
+    private fun check(stacked: Boolean, labels: List<String> = EqualWidths) {
         compose.activityRule.scenario.onActivity { it.setContentView(createPackagingView(it)) }
-        for (label in Labels) {
+        for (label in labels) {
             compose.onNodeWithText(label).performScrollTo().assertIsDisplayed().performClick()
             compose.onNodeWithText("Last action: $label").assertExists()
             val layouts = mutableListOf<TextLayoutResult>()
@@ -57,8 +64,8 @@ class ActionGroupDemonstrationTest {
             assertFalse(layout.isLineEllipsized(layout.lineCount - 1), label)
             assertEquals(label.length, layout.getLineEnd(layout.lineCount - 1), label)
         }
-        val (report, complete) = Labels.map { compose.onNodeWithText(it).fetchSemanticsNode().boundsInRoot }
-        assertEquals(stacked, complete.top >= report.bottom)
-        assertEquals(report.width, complete.width)
+        val (first, second) = labels.map { compose.onNodeWithText(it).fetchSemanticsNode().boundsInRoot }
+        assertEquals(stacked, second.top >= first.bottom)
+        if (stacked || labels == EqualWidths) assertEquals(first.width, second.width) else assertTrue(first.width < second.width / 2)
     }
 }

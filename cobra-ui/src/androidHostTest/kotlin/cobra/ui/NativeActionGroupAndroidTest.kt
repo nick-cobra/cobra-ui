@@ -77,42 +77,50 @@ class NativeActionGroupAndroidTest {
         var label by mutableStateOf("Complete job")
         var fontScale by mutableStateOf(1f)
         var width by mutableStateOf(300.dp)
+        var fills by mutableStateOf(false)
         var created = 0
         val remembered = mutableMapOf<String, Int>()
 
         @Composable
-        fun Action(name: String, label: String) {
+        fun Action(name: String, label: String, modifier: Modifier = Modifier) {
             remembered[name] = remember { ++created }
-            NativeButton(label, {}, Modifier.testTag(name))
+            NativeButton(label, {}, modifier.testTag(name))
         }
         setContent {
             Themed(fontScale) {
                 NativeActionGroup(Modifier.width(width)) {
                     Action("first", "Report")
-                    Action("second", label)
+                    Action("second", label, if (fills) Modifier.fillRemainingWidth() else Modifier)
                 }
             }
         }
+        fun buttons() = listOf("first", "second").map { onNodeWithTag(it).fetchSemanticsNode().id }
+        val first = buttons()
         fun check(stacked: Boolean, case: String) {
             waitForIdle()
+            assertEquals(first, buttons(), "$case: another button")
             assertEquals(stacked, isStacked(), case)
+            assertEquals(fills && !stacked, size("first").width < size("second").width, case)
             assertEquals(mapOf("first" to 1, "second" to 2), remembered, case)
             for (each in listOf("Report", label)) assertLabelFits(each, case)
             if (!stacked) assertEquals(listOf(1, 1), listOf("Report", label).map { textLayout(it).lineCount }, case)
         }
-        check(stacked = false, "default")
-        label = "Complete this job today"
-        check(stacked = true, "longer label")
-        label = "Complete job"
-        check(stacked = false, "short label again")
-        fontScale = 2f
-        check(stacked = true, "larger text")
-        fontScale = 1f
-        check(stacked = false, "default text again")
-        width = 150.dp
-        check(stacked = true, "narrower")
-        width = 300.dp
-        check(stacked = false, "default width again")
+        for (marked in listOf(false, true, false)) {
+            fills = marked
+            check(stacked = false, "default, marked: $marked")
+            label = "Complete this job before today"
+            check(stacked = true, "longer label, marked: $marked")
+            label = "Complete job"
+            check(stacked = false, "short label again, marked: $marked")
+            fontScale = 2f
+            check(stacked = true, "larger text, marked: $marked")
+            fontScale = 1f
+            check(stacked = false, "default text again, marked: $marked")
+            width = 150.dp
+            check(stacked = true, "narrower, marked: $marked")
+            width = 300.dp
+            check(stacked = false, "default width again, marked: $marked")
+        }
     }
 
     @Test
@@ -146,11 +154,12 @@ class NativeActionGroupAndroidTest {
         for (fontScale in listOf(1f, 2f)) runComposeUiTest {
             // In pixels. Without it, each button is alone.
             var width by mutableStateOf<Int?>(null)
+            var filling by mutableStateOf<String?>(null)
             setContent {
                 Themed(fontScale) {
                     when (val set = width) {
                         null -> Column { for (name in threeButtons) Action(name) }
-                        else -> Buttons(Modifier.requiredWidth(with(LocalDensity.current) { set.toDp() }))
+                        else -> Buttons(Modifier.requiredWidth(with(LocalDensity.current) { set.toDp() }), filling = filling)
                     }
                 }
             }
@@ -168,6 +177,20 @@ class NativeActionGroupAndroidTest {
             width = fits - 1
             waitForIdle()
             assertEquals(alone.map { IntSize(fits - 1, it.height) }, sizes(), "stacked at $fontScale")
+
+            filling = "three"
+            val own = alone.sumOf { it.width } + 2 * 24
+            assertTrue(own < fits, "at $fontScale")
+            for (more in listOf(0, 40)) {
+                width = own + more
+                waitForIdle()
+                val widths = alone.map { it.width }.let { it.dropLast(1) + (it.last() + more) }
+                assertEquals(widths.map { IntSize(it, alone.maxOf { it.height }) }, sizes(), "the last fills, $more more at $fontScale")
+                assertEquals(listOf(1, 1, 1), lines(), "the last fills, $more more at $fontScale")
+            }
+            width = own - 1
+            waitForIdle()
+            assertEquals(alone.map { IntSize(own - 1, it.height) }, sizes(), "stacked with a mark at $fontScale")
         }
     }
 
@@ -177,17 +200,18 @@ class NativeActionGroupAndroidTest {
         shadowOf(manager).setEnabled(true)
         shadowOf(manager).setEnabledAccessibilityServiceList(listOf(AccessibilityServiceInfo()))
         val groups = listOf(threeButtons, listOf("one", "three"), listOf("one", "text", "three"))
-        for (names in groups) for (direction in LayoutDirection.entries) for ((width, stacked) in listOf(600 to false, 200 to true)) runComposeUiTest {
+        for (names in groups) for (filling in listOf(null, names.last())) for (direction in LayoutDirection.entries)
+            for ((width, stacked) in listOf(600 to false, 200 to true)) runComposeUiTest {
             var view: View? = null
             setContent {
                 view = LocalView.current
                 CompositionLocalProvider(LocalLayoutDirection provides direction) {
-                    Themed(1f) { Buttons(Modifier.width(width.dp), names) }
+                    Themed(1f) { Buttons(Modifier.width(width.dp), names, filling) }
                 }
             }
-            val case = "$names, $direction, $width wide"
+            val case = "$names, $filling fills, $direction, $width wide"
             waitForIdle()
-            assertPlaces(names, stacked, width * 2, direction, case)
+            assertPlaces(names, stacked, width * 2, direction, case, filling)
             assertReadInOrder(view!!, case, names)
         }
     }
@@ -215,7 +239,7 @@ class NativeActionGroupAndroidTest {
 
     @Test
     fun tabMovesTheKeyboardFocusInTheDeclaredOrder() {
-        assertTabOrder(threeButtons, listOf(600 to false, 200 to true)) { Buttons(it) }
+        for (filling in listOf(null, "three")) assertTabOrder(threeButtons, listOf(600 to false, 200 to true)) { Buttons(it, filling = filling) }
     }
 
     @Test
@@ -266,8 +290,8 @@ class NativeActionGroupAndroidTest {
 
     /** The second button is an app's own Android button. */
     @Composable
-    private fun Action(name: String) {
-        val modifier = Modifier.testTag(name).onGloballyPositioned { places[name] = it.boundsInRoot() }
+    private fun Action(name: String, place: Modifier = Modifier) {
+        val modifier = place.testTag(name).onGloballyPositioned { places[name] = it.boundsInRoot() }
         when (name) {
             "one" -> NativeButton("Report", {}, modifier)
             "two" -> OutlinedButton({}, modifier) { Text("Assign") }
@@ -277,8 +301,8 @@ class NativeActionGroupAndroidTest {
     }
 
     @Composable
-    private fun Buttons(modifier: Modifier, names: List<String> = threeButtons) =
-        NativeActionGroup(modifier) { for (name in names) Action(name) }
+    private fun Buttons(modifier: Modifier, names: List<String> = threeButtons, filling: String? = null) =
+        NativeActionGroup(modifier) { for (name in names) Action(name, if (name == filling) Modifier.fillRemainingWidth() else Modifier) }
 
     /** Side by side, the button of the first action is below everything in the second. */
     @Composable
@@ -293,14 +317,16 @@ class NativeActionGroupAndroidTest {
     }
 
     /** Where the actions of a group are that starts at the corner of the screen and is [width] pixels wide. */
-    private fun assertPlaces(names: List<String>, stacked: Boolean, width: Int, direction: LayoutDirection, case: String) {
+    private fun assertPlaces(names: List<String>, stacked: Boolean, width: Int, direction: LayoutDirection, case: String, filling: String?) {
         val boxes = names.map { places.getValue(it) }
         assertEquals(0f, boxes.first().top, case)
         if (stacked) {
             for (box in boxes) assertEquals(0f to width.toFloat(), box.left to box.right, case)
             for ((upper, lower) in boxes.zipWithNext()) assertEquals(upper.bottom + 24, lower.top, case)
         } else {
-            assertEquals(1, boxes.distinctBy { it.size to it.top }.size, "$case: $boxes")
+            assertEquals(1, boxes.distinctBy { it.height to it.top }.size, "$case: $boxes")
+            if (filling == null) assertEquals(1, boxes.distinctBy { it.width }.size, "$case: $boxes")
+            else assertEquals(places.getValue(filling).width, width - 24 * (names.size - 1) - (names - filling).sumOf { places.getValue(it).width.toDouble() }.toFloat(), "$case: $boxes")
             val fromTheLeft = if (direction == LayoutDirection.Ltr) boxes else boxes.reversed()
             assertEquals(0f to width.toFloat(), fromTheLeft.first().left to fromTheLeft.last().right, case)
             for ((left, right) in fromTheLeft.zipWithNext()) assertTrue(right.left - left.right in 24f..25f, "$case: $boxes")
