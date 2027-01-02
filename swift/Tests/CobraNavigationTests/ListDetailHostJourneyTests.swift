@@ -168,6 +168,10 @@ final class ListDetailHostJourneyTests: XCTestCase {
 
     func testARequestStartedAfterAnInterruptedOneIsReportedWhenItsAnimationEnds() async throws {
         try await select("a")
+        let originalDelegate = split.delegate
+        let splitObserver = SplitDelegateObserver(wrapping: originalDelegate)
+        split.delegate = splitObserver
+        defer { split.delegate = originalDelegate }
         for narrow in [true, false] {
             let navigation = try XCTUnwrap(made["a"]?.navigationController)
             let first = "first, narrow: \(narrow)", second = "second, narrow: \(narrow)"
@@ -193,9 +197,25 @@ final class ListDetailHostJourneyTests: XCTestCase {
             firstTransition = started
             XCTAssertTrue(started.isAnimated, "the first page opens with an animation")
             XCTAssertTrue(started.viewController(forKey: .to) === made[first], "the active transition is opening the first page")
+            var firstTransitionCompleted = false
+            let attachedCompletion = started.animate(alongsideTransition: nil) { _ in
+                firstTransitionCompleted = true
+            }
+            XCTAssertTrue(attachedCompletion, "attached completion observer to the first native transition")
+            var layoutChangedDuringFirstTransition = false
+            splitObserver.onLayoutChange = { [unowned self] collapsing in
+                XCTAssertEqual(collapsing, narrow, "observed the expected collapse or expansion")
+                XCTAssertFalse(firstTransitionCompleted, "the layout changed before the first native transition completed")
+                XCTAssertTrue(ended.isEmpty, "the first page had not ended when the layout changed")
+                XCTAssertTrue(navigation.transitionCoordinator === started, "the first native transition was still active when the layout changed")
+                layoutChangedDuringFirstTransition = true
+            }
+            defer { splitObserver.onLayoutChange = nil }
             // Before UIKit has started the animation of the first page by itself.
             setNarrow(narrow)
             try await until { !ended.isEmpty }
+            splitObserver.onLayoutChange = nil
+            XCTAssertTrue(layoutChangedDuringFirstTransition, "the layout changed while the first native transition was active")
             try await Task.sleep(nanoseconds: 100_000_000)
             XCTAssertNotNil(navigation.transitionCoordinator, "the second page is still moving")
             XCTAssertEqual(ended, [first])
@@ -537,5 +557,37 @@ private final class SwipeDelegate: NSObject, UINavigationControllerDelegate, UIV
             from.alpha = 1
             context.completeTransition(!context.transitionWasCancelled)
         }
+    }
+}
+
+@MainActor
+private final class SplitDelegateObserver: NSObject, UISplitViewControllerDelegate {
+    private weak var wrapped: UISplitViewControllerDelegate?
+    var onLayoutChange: ((Bool) -> Void)?
+
+    init(wrapping wrapped: UISplitViewControllerDelegate?) {
+        self.wrapped = wrapped
+    }
+
+    func splitViewController(
+        _ splitViewController: UISplitViewController,
+        topColumnForCollapsingToProposedTopColumn proposedTopColumn: UISplitViewController.Column
+    ) -> UISplitViewController.Column {
+        onLayoutChange?(true)
+        return wrapped?.splitViewController?(
+            splitViewController,
+            topColumnForCollapsingToProposedTopColumn: proposedTopColumn
+        ) ?? proposedTopColumn
+    }
+
+    func splitViewController(
+        _ splitViewController: UISplitViewController,
+        displayModeForExpandingToProposedDisplayMode proposedDisplayMode: UISplitViewController.DisplayMode
+    ) -> UISplitViewController.DisplayMode {
+        onLayoutChange?(false)
+        return wrapped?.splitViewController?(
+            splitViewController,
+            displayModeForExpandingToProposedDisplayMode: proposedDisplayMode
+        ) ?? proposedDisplayMode
     }
 }
