@@ -52,17 +52,15 @@ final class ContentHeightUITests: XCTestCase {
         let whole = app.staticTexts["Player 2"].frame.height
         let last = app.staticTexts["Player 40"]
         // A Column tells the whole frame of a row that it does not show, and a list cuts it at its edge.
-        let isShown = { last.exists && last.isHittable && last.frame.height >= whole - 0.5 }
+        let end = settledHeights().end
+        let isShown = { last.exists && last.isHittable && last.frame.height >= whole - 0.5 && last.frame.maxY <= end }
         // On an iPad the sheet is in the middle of the screen.
         let window = app.windows.firstMatch
         for _ in 0..<20 where !isShown() {
             window.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.65))
                 .press(forDuration: 0.05, thenDragTo: window.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.35)))
         }
-        XCTAssertTrue(isShown(), "\(name): the last row is cut")
-        if UIDevice.current.userInterfaceIdiom == .phone {
-            XCTAssertLessThanOrEqual(last.frame.maxY, app.frame.maxY - 34, "\(name): the last row is above the safe area")
-        }
+        XCTAssertTrue(isShown(), "\(name): the last row is not whole above the safe area at \(end): \(last.frame)")
         capture(name)
     }
 
@@ -176,7 +174,7 @@ final class ContentHeightUITests: XCTestCase {
     }
 
     /// The heights once five reads in a row agree. The page measures them every 0.1 seconds.
-    private func settledHeights() -> (sheet: CGFloat, parts: CGFloat) {
+    private func settledHeights() -> (sheet: CGFloat, parts: CGFloat, end: CGFloat) {
         let heading = app.staticTexts["Players"]
         var last = "", same = 0
         let settled = NSPredicate { _, _ in
@@ -188,8 +186,8 @@ final class ContentHeightUITests: XCTestCase {
         }
         XCTAssertEqual(XCTWaiter.wait(for: [XCTNSPredicateExpectation(predicate: settled, object: nil)], timeout: 20), .completed, app.debugDescription)
         let parts = last.split(separator: " ").compactMap { Double($0) }
-        XCTAssertEqual(parts.count, 2, last)
-        return (parts[0], parts[1])
+        XCTAssertEqual(parts.count, 3, last)
+        return (parts[0], parts[1], parts[2])
     }
 
     private func settledFrame(of element: XCUIElement) -> CGRect {

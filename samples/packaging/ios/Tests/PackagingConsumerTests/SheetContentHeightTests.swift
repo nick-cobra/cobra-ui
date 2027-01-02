@@ -81,21 +81,24 @@ final class SheetContentHeightTests: XCTestCase {
             for large in [true, false] {
                 try await mount(component, large: large)
                 page.closeTitle = "Close"
-                page.glass = true
                 page.open = true
                 try await arrival()
+                let opaque = try note("opaque")
+                page.glass = true
+                try await eventually { self.sheet?.view.backgroundColor == .clear }
+                try await arrival()
                 let sheet = try XCTUnwrap(sheet)
-                var notes = [note("open")]
+                var notes = [opaque, try note("open")]
                 page.guarded = true
                 try await eventually { sheet.isModalInPresentation }
-                notes.append(note("guarded"))
+                notes.append(try note("guarded"))
                 page.guarded = false
                 try await eventually { !sheet.isModalInPresentation }
-                notes.append(note("free"))
+                notes.append(try note("free"))
                 if component == "sheet" {
                     page.held = true
                     try await eventually { sheet.isModalInPresentation }
-                    notes.append(note("held"))
+                    notes.append(try note("held"))
                     page.held = false
                     try await eventually { !sheet.isModalInPresentation }
                 }
@@ -106,7 +109,10 @@ final class SheetContentHeightTests: XCTestCase {
             }
             XCTAssertEqual(seen[1], seen[0], component)
             XCTAssertEqual(seen[1].last, "closed 1", component)
-            XCTAssertTrue(seen[1][0].contains("can close true") && seen[1][1].contains("can close false"), "\(seen[1])")
+            print("NOTES \(component): \(seen)")
+            XCTAssertTrue(seen[1][0].hasSuffix("clear false, drawn with alpha 255"), "\(seen[1])")
+            XCTAssertTrue(seen[1][1].hasSuffix("clear true, drawn with alpha 0"), "\(seen[1])")
+            XCTAssertTrue(seen[1][1].contains("can close true") && seen[1][2].contains("can close false"), "\(seen[1])")
         }
     }
 
@@ -114,9 +120,28 @@ final class SheetContentHeightTests: XCTestCase {
         ((sheet as? UINavigationController)?.viewControllers.first)?.navigationItem.leftBarButtonItem
     }
 
-    private func note(_ name: String) -> String {
-        let back = sheet?.view.backgroundColor.map { $0.cgColor.alpha == 0 } ?? true
-        return "\(name): can close \(close?.isEnabled ?? false), swipe refused \(sheet?.isModalInPresentation ?? false), clear \(back)"
+    private func note(_ name: String) throws -> String {
+        let sheet = try XCTUnwrap(sheet)
+        let back = sheet.view.backgroundColor == .clear && !sheet.view.isOpaque
+        return "\(name): can close \(close?.isEnabled ?? false), swipe refused \(sheet.isModalInPresentation), "
+            + "clear \(back), drawn with alpha \(alphaBelowTheText(of: sheet.view))"
+    }
+
+    /// How opaque the sheet itself draws an empty place at its lower edge, from 0 to 255.
+    private func alphaBelowTheText(of view: UIView) -> Int {
+        let format = UIGraphicsImageRendererFormat()
+        format.scale = 1
+        format.opaque = false
+        let place = CGRect(x: view.bounds.midX, y: view.bounds.maxY - view.safeAreaInsets.bottom - 6, width: 1, height: 1).integral
+        let image = UIGraphicsImageRenderer(bounds: place, format: format).image { _ in
+            view.drawHierarchy(in: view.bounds, afterScreenUpdates: true)
+        }
+        var pixel = [UInt8](repeating: 0, count: 4)
+        CGContext(
+            data: &pixel, width: 1, height: 1, bitsPerComponent: 8, bytesPerRow: 4,
+            space: CGColorSpaceCreateDeviceRGB(), bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue
+        )!.draw(image.cgImage!, in: CGRect(x: 0, y: 0, width: 1, height: 1))
+        return Int(pixel[3])
     }
 
     /// The content with the space for the grabber, the bar and the safe area.
@@ -182,21 +207,30 @@ final class SheetContentHeightTests: XCTestCase {
     }
 }
 
-/// Where the top edge of the sheet was drawn.
+/// Where the top edge of the sheet was drawn, and how high the sheet was drawn.
 private struct Frames: CustomStringConvertible {
-    struct Frame { var time: CFTimeInterval; var top: CGFloat; var inTransition: Bool }
+    struct Frame { var time: CFTimeInterval; var top: CGFloat; var height: CGFloat; var inTransition: Bool }
     var all: [Frame] = []
     private static let step: CGFloat = 0.5
     private static let pause = 0.3
 
-    private var moves: [Int] { all.indices.dropFirst().filter { abs(all[$0].top - all[$0 - 1].top) > Self.step } }
+    /// The frames that are away from the last place by more than the step, so that a slow drift counts too.
+    private func moves(_ value: (Frame) -> CGFloat) -> [Int] {
+        guard var place = all.first.map(value) else { return [] }
+        return all.indices.filter { index in
+            guard abs(value(all[index]) - place) > Self.step else { return false }
+            place = value(all[index])
+            return true
+        }
+    }
+    private var moves: [Int] { moves { $0.top } }
     var hasMoved: Bool { !moves.isEmpty }
     /// Movements with a pause between them.
     var movements: Int {
         zip(moves, moves.dropFirst()).filter { all[$1 - 1].time - all[$0].time >= Self.pause }.count + (moves.isEmpty ? 0 : 1)
     }
-    /// The first frame that moves is part of UIKit's transition.
-    var startsInTransition: Bool { moves.first.map { all[$0].inTransition } ?? false }
+    /// The first frame with another height is part of UIKit's transition.
+    var startsInTransition: Bool { moves({ $0.height }).first.map { all[$0].inTransition } ?? false }
     /// Different positions between the first and the last.
     var between: Int {
         guard let first = all.first?.top, let last = all.last?.top else { return 0 }
@@ -218,8 +252,9 @@ private struct Frames: CustomStringConvertible {
         return end - (moves.last.map { all[$0].time } ?? all[0].time) >= seconds
     }
     var description: String {
-        let places = all.enumerated().filter { $0.offset == 0 || moves.contains($0.offset) }.map { _, frame in
-            "\(Int((frame.time - all[0].time) * 1000)) ms \((frame.top * 10).rounded() / 10)\(frame.inTransition ? "*" : "")"
+        let places = all.map { frame in
+            let (top, height) = ((frame.top * 10).rounded() / 10, (frame.height * 10).rounded() / 10)
+            return "\(Int((frame.time - all[0].time) * 1000)) ms \(top) \(height)\(frame.inTransition ? "*" : "")"
         }
         return "\(movements) movements, \(places.joined(separator: ", "))"
     }
@@ -243,8 +278,8 @@ private final class FrameRecorder: NSObject {
     @objc private func tick() {
         guard let sheet = sheet(), let view = sheet.viewIfLoaded, let window = view.window,
               let drawn = view.layer.presentation(), let all = window.layer.presentation() else { return }
-        let top = drawn.convert(drawn.bounds, to: all).minY
+        let place = drawn.convert(drawn.bounds, to: all)
         let moving = (sheet as? UINavigationController)?.topViewController?.transitionCoordinator != nil
-        frames.all.append(.init(time: CACurrentMediaTime(), top: top, inTransition: moving))
+        frames.all.append(.init(time: CACurrentMediaTime(), top: place.minY, height: place.height, inTransition: moving))
     }
 }
