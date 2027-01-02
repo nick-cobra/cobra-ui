@@ -29,12 +29,17 @@ final class SheetContentHeightTests: XCTestCase {
             page.open = false
             try await eventually { self.sheet == nil }
             try await mount(component)
-            let frames = try await record("\(component) opens early", { self.page.open = true }, whileOpening: { self.page.rows += 2 })
+            var before = Frames()
+            let frames = try await record("\(component) opens early", { self.page.open = true }, whileOpening: {
+                before = $0
+                self.page.rows += 2
+            })
             try assertHeight(component)
             XCTAssertEqual(frames.resizes, 1, "\(component): \(frames)")
             XCTAssertEqual(frames.movements, 1, "\(component): \(frames)")
             XCTAssertTrue(frames.isResizedWhileOpening, "\(component) had opened already: \(frames)")
-            XCTAssertEqual(try XCTUnwrap(frames.all.first).given, first, accuracy: 0.5, "\(component): \(frames)")
+            XCTAssertEqual(try XCTUnwrap(before.all.first).given, first, accuracy: 0.5, "\(component): \(frames)")
+            XCTAssertEqual(before.resizes, 0, "\(component) changes before the rows come: \(before)")
             // The sheet is drawn higher than the first content needs while it still opens, and not in one jump.
             let last = try XCTUnwrap(frames.all.last)
             let higher = frames.all.filter { $0.top < last.top + last.given - first - 1 }
@@ -280,7 +285,7 @@ final class SheetContentHeightTests: XCTestCase {
     }
 
     /// Every frame from `change` until one second after the sheet has come to rest, which takes 0.3 seconds to tell.
-    private func record(_ name: String, _ change: () -> Void, whileOpening: (() -> Void)? = nil) async throws -> Frames {
+    private func record(_ name: String, _ change: () -> Void, whileOpening: ((Frames) -> Void)? = nil) async throws -> Frames {
         let recorder = FrameRecorder { [weak self] in self?.sheet }
         defer { recorder.stop() }
         // Of an open sheet, its place before the change is the first frame.
@@ -288,7 +293,7 @@ final class SheetContentHeightTests: XCTestCase {
         change()
         if let whileOpening {
             try await eventually { recorder.frames.hasMoved }
-            whileOpening()
+            whileOpening(recorder.frames)
         }
         try await eventually { recorder.frames.hasMoved && recorder.frames.restsFor(1.3) }
         print("FRAMES \(name): \(recorder.frames)")

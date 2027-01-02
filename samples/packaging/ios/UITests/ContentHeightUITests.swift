@@ -108,9 +108,12 @@ final class ContentHeightUITests: XCTestCase {
             assertAbove(field, "\(component)-keyboard")
             tap("Add")
             XCTAssertTrue(app.staticTexts["Player 4"].waitForExistence(timeout: 5))
-            // In a low window, as on an unfolded iPhone Duo, not all of it fits. Then the next key brings the field back.
+            // On an unfolded iPhone Duo not all of it may fit. Then the next key brings the field back.
             let hasRoom = needed <= settledFrame(of: keyboard).minY - highest
             print("ROOM \(component): needs \(needed), has \(settledFrame(of: keyboard).minY - highest)")
+            let window = app.windows.firstMatch.frame.size
+            let isOpenDuo = UIDevice.current.userInterfaceIdiom == .phone && min(window.width, window.height) > 500
+            XCTAssertTrue(hasRoom || isOpenDuo, "\(component): \(needed)")
             if hasRoom { assertAbove(field, "\(component)-keyboard-row") }
             field.typeText("K")
             assertAbove(field, hasRoom ? "\(component)-keyboard-key" : "\(component)-keyboard-row")
