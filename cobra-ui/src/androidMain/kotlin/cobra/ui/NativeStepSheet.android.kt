@@ -157,3 +157,30 @@ public actual fun <S : Any> NativeStepSheet(
         }
     }
 }
+
+@Composable
+public actual fun <S : Any> NativeStepSheet(
+    contentHeight: NativeSheetContentHeight,
+    steps: List<S>,
+    onBackRequested: () -> Unit,
+    popGestureEnabled: Boolean,
+    stepTitle: (S) -> String?,
+    onDismissRequest: () -> NativeDismissResult,
+    dismissButtonTitle: String?,
+    environment: NativePresentationEnvironment,
+    dismissGuarded: Boolean,
+    confirmBeforeDismiss: Boolean,
+    onDismissAttempt: () -> Unit,
+    presented: Boolean,
+    onDismissed: () -> Unit,
+    modifier: Modifier,
+    background: NativeSheetBackground,
+    dismissGuard: () -> Boolean,
+    stepContent: @Composable (S) -> Unit,
+) {
+    NativeStepSheet(
+        steps, onBackRequested, popGestureEnabled, stepTitle, onDismissRequest, dismissButtonTitle, environment,
+        NativeStepPresentation.Sheet(NativeSheetDetent.Large), dismissGuarded, confirmBeforeDismiss, onDismissAttempt,
+        presented, onDismissed, modifier, background, dismissGuard, stepContent,
+    )
+}

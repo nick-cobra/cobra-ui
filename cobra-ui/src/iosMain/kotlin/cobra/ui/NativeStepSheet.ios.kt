@@ -95,6 +95,7 @@ internal fun <S : Any> IosNativeStepSheet(
     onDismissed: () -> Unit,
     background: NativeSheetBackground = NativeSheetBackground.Opaque,
     dismissGuard: () -> Boolean = { false },
+    contentHeight: NativeSheetContentHeight? = null,
     stepContent: @Composable (S) -> Unit,
 ) {
     require(steps.isNotEmpty()) { "A step flow needs at least its root step" }
@@ -144,6 +145,7 @@ internal fun <S : Any> IosNativeStepSheet(
         confirmBeforeDismiss = confirmBeforeDismiss,
         presented = presented,
         background = background,
+        contentHeight = contentHeight,
     )
     DisposableEffect(presenter) { onDispose { presenter.dispose() } }
     SideEffect { presenter.update(state) }
@@ -172,10 +174,11 @@ private fun createStepContentController(
     content: State<@Composable (Any) -> Unit>,
     step: Any,
     transparent: Boolean,
+    fitsContent: Boolean = false,
 ): UIViewController = ComposeUIViewController(
     configure = { showSheetContent(transparent) },
 ) {
-    CompositionLocalProvider(LocalNativeStepSheetChrome provides true) {
+    CompositionLocalProvider(LocalNativeStepSheetChrome provides true, LocalSheetFitsContent provides fitsContent) {
         SheetHost(
             environment = environment,
             topInset = 0.dp,
@@ -190,4 +193,51 @@ private fun createStepContentController(
         controller.view.backgroundColor = UIColor.clearColor
         controller.view.opaque = false
     }
+}
+
+@Composable
+public actual fun <S : Any> NativeStepSheet(
+    contentHeight: NativeSheetContentHeight,
+    steps: List<S>,
+    onBackRequested: () -> Unit,
+    popGestureEnabled: Boolean,
+    stepTitle: (S) -> String?,
+    onDismissRequest: () -> NativeDismissResult,
+    dismissButtonTitle: String?,
+    environment: NativePresentationEnvironment,
+    dismissGuarded: Boolean,
+    confirmBeforeDismiss: Boolean,
+    onDismissAttempt: () -> Unit,
+    presented: Boolean,
+    onDismissed: () -> Unit,
+    modifier: Modifier,
+    background: NativeSheetBackground,
+    dismissGuard: () -> Boolean,
+    stepContent: @Composable (S) -> Unit,
+) {
+    val hostController = LocalUIViewController.current
+    IosNativeStepSheet(
+        presentationHost = remember(hostController) { IosPresentationHost(hostController) },
+        driver = UIKitStepPresentationDriver,
+        controllerFactory = { liveEnvironment, liveContent ->
+            { step, transparent -> createStepContentController(liveEnvironment, liveContent, step, transparent, fitsContent = true) }
+        },
+        steps = steps,
+        onBackRequested = onBackRequested,
+        popGestureEnabled = popGestureEnabled,
+        stepTitle = stepTitle,
+        onDismissRequest = onDismissRequest,
+        dismissButtonTitle = dismissButtonTitle,
+        environment = environment,
+        presentation = NativeStepPresentation.Sheet(NativeSheetDetent.Large),
+        dismissGuarded = dismissGuarded,
+        confirmBeforeDismiss = confirmBeforeDismiss,
+        onDismissAttempt = onDismissAttempt,
+        presented = presented,
+        onDismissed = onDismissed,
+        background = background,
+        dismissGuard = dismissGuard,
+        contentHeight = contentHeight,
+        stepContent = stepContent,
+    )
 }

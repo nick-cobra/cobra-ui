@@ -82,6 +82,32 @@ public expect fun <S : Any> NativeStepSheet(
     stepContent: @Composable (S) -> Unit,
 )
 
+/**
+ * A flow of steps in a sheet that is as high as the step on show, as described at [NativeSheet] with the same
+ * [contentHeight]. On iOS the height changes together with the move to another step.
+ * The other parameters are those of the function with a [NativeStepPresentation].
+ */
+@Composable
+public expect fun <S : Any> NativeStepSheet(
+    contentHeight: NativeSheetContentHeight,
+    steps: List<S>,
+    onBackRequested: () -> Unit,
+    popGestureEnabled: Boolean = true,
+    stepTitle: (S) -> String? = { null },
+    onDismissRequest: () -> NativeDismissResult,
+    dismissButtonTitle: String?,
+    environment: NativePresentationEnvironment = rememberNativePresentationEnvironment(),
+    dismissGuarded: Boolean = false,
+    confirmBeforeDismiss: Boolean = false,
+    onDismissAttempt: () -> Unit = {},
+    presented: Boolean = true,
+    onDismissed: () -> Unit = {},
+    modifier: Modifier = Modifier,
+    background: NativeSheetBackground = NativeSheetBackground.Opaque,
+    dismissGuard: () -> Boolean = { false },
+    stepContent: @Composable (S) -> Unit,
+)
+
 /** The native operation that makes a navigation stack match the caller's. None is a user pop. */
 internal sealed class NativeStepOperation {
     internal data object Keep : NativeStepOperation()

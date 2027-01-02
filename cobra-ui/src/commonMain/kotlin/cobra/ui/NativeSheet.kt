@@ -1,12 +1,26 @@
 package cobra.ui
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.ProvidableCompositionLocal
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Modifier
 
 /** Native resting height on iOS; whether Android offers a partially expanded anchor. */
 public enum class NativeSheetDetent { Medium, Large }
+
+/**
+ * The sheet is as high as its content, up to the height of a large sheet. It follows when the content changes.
+ *
+ * [showsGrabber] counts on iOS and can change while the sheet is open. The space above the content stays the same.
+ * Android keeps Material's handle.
+ */
+@Immutable
+public class NativeSheetContentHeight(public val showsGrabber: Boolean = true) {
+    override fun equals(other: Any?): Boolean = other is NativeSheetContentHeight && other.showsGrabber == showsGrabber
+
+    override fun hashCode(): Int = showsGrabber.hashCode()
+}
 
 /**
  * Surface backing for native sheets.
@@ -61,6 +75,31 @@ public expect fun NativeSheet(
     onDismissRequest: () -> Unit,
     environment: NativePresentationEnvironment = rememberNativePresentationEnvironment(),
     detent: NativeSheetDetent = NativeSheetDetent.Large,
+    dismissGuarded: Boolean = false,
+    modifier: Modifier = Modifier,
+    dismissButtonTitle: String? = null,
+    background: NativeSheetBackground = NativeSheetBackground.Opaque,
+    content: @Composable () -> Unit,
+)
+
+/**
+ * A sheet that is as high as its content, without an empty area below it.
+ *
+ * On iOS that is the content, the space for the grabber, the bar with Close and the safe area at the bottom, and never
+ * more than a large sheet. Content that needs more scrolls, if you made it scrollable. The sheet keeps the safe area at
+ * the bottom free, so the content must not add it again. Content that fills the height it gets, as with
+ * `fillMaxSize()`, makes the sheet as high as a large one. On Android the sheet is as high as its content too, and has no
+ * partial stop.
+ *
+ * The sheet has one height, so a drag can only close it, and [holdDetent] refuses that. It still follows its content.
+ * The other parameters are those of the functions with a [NativeSheetDetent].
+ */
+@Composable
+public expect fun NativeSheet(
+    contentHeight: NativeSheetContentHeight,
+    onDismissRequest: () -> Unit,
+    environment: NativePresentationEnvironment = rememberNativePresentationEnvironment(),
+    holdDetent: Boolean = false,
     dismissGuarded: Boolean = false,
     modifier: Modifier = Modifier,
     dismissButtonTitle: String? = null,

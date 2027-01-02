@@ -16,12 +16,18 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.SemanticsNodeInteraction
+import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotDisplayed
 import androidx.compose.ui.test.click
+import androidx.compose.ui.test.getUnclippedBoundsInRoot
+import androidx.compose.ui.test.isRoot
+import androidx.compose.ui.test.onLast
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -30,6 +36,7 @@ import androidx.compose.ui.test.runComposeUiTest
 import androidx.compose.ui.test.swipeDown
 import androidx.compose.ui.test.swipeUp
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.height
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
@@ -158,6 +165,50 @@ class NativeSheetTest {
             runOnIdle { fills = true }
             val full = sheetPartOfScreen()
             assertTrue(full >= 0.9f, "$each: content that fills the height gives a sheet of $full of the screen")
+        }
+    }
+
+    @Test
+    @Config(qualifiers = "w411dp-h891dp")
+    fun aSheetWithTheHeightOfItsContentHasNoPartialStop() = runComposeUiTest {
+        var content by mutableStateOf(120.dp)
+        var steps by mutableStateOf(false)
+        var dismissals = 0
+        setContent {
+            MaterialTheme {
+                key(content, steps) {
+                    val height = NativeSheetContentHeight(showsGrabber = false)
+                    val modifier = Modifier.testTag(SHEET_TAG)
+                    if (steps) {
+                        NativeStepSheet(
+                            contentHeight = height, steps = listOf("Step"), onBackRequested = {}, modifier = modifier,
+                            onDismissRequest = { dismissals++; NativeDismissResult.Accepted }, dismissButtonTitle = null,
+                        ) { Box(Modifier.testTag("content").size(width = 200.dp, height = content)) }
+                    } else {
+                        NativeSheet(contentHeight = height, onDismissRequest = { dismissals++ }, modifier = modifier) {
+                            Box(Modifier.testTag("content").size(width = 200.dp, height = content))
+                        }
+                    }
+                }
+            }
+        }
+        for (each in listOf(false, true)) for (high in listOf(120.dp, 700.dp)) {
+            runOnIdle { steps = each; content = high }
+            waitForIdle()
+            val sheet = onNodeWithTag(SHEET_TAG).getUnclippedBoundsInRoot()
+            val place = onNodeWithTag("content").getUnclippedBoundsInRoot()
+            val name = "${if (each) "steps" else "sheet"} with $high"
+            // Material's handle is 4 dp high with 22 dp above and below it.
+            assertEquals(high.value + 48, sheet.height.value, 1f, name)
+            assertEquals(onAllNodes(isRoot()).onLast().getUnclippedBoundsInRoot().bottom.value, place.bottom.value, 1f, "$name opens fully")
+            onAllNodes(SemanticsMatcher.keyIsDefined(SemanticsActions.Collapse)).assertCountEquals(0)
+            // Below the handle, which closes the sheet by itself. A sheet with a partial stop would rest there and stay open.
+            if (high == 700.dp) {
+                val before = dismissals
+                onNodeWithTag(SHEET_TAG).performTouchInput { swipeDown(startY = height * 0.25f, endY = height * 0.45f, durationMillis = 600) }
+                waitForIdle()
+                assertEquals(before + 1, dismissals, "$name closes when it is dragged down")
+            }
         }
     }
 

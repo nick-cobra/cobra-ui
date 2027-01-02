@@ -46,8 +46,8 @@ gesture is cancelled or the sheet opens again. Material offers no way to reset i
 
 ### Height
 
-An Android sheet is as high as its content. An iOS sheet always has the height of
-its detent.
+An Android sheet is as high as its content. An iOS sheet has the height of its
+detent, unless you pass a [`contentHeight`](#as-high-as-its-content).
 
 | | Android | iOS |
 | --- | --- | --- |
@@ -79,6 +79,46 @@ NativeSheet(onDismissRequest = onClose, detent = NativeSheetDetent.Large) {
     }
 }
 ```
+
+#### As high as its content
+
+**From 0.6.0.** Pass `contentHeight` for a sheet that is as high as its content on
+iOS too, such as a few choices, a short form or a confirmation:
+
+```kotlin
+NativeSheet(contentHeight = NativeSheetContentHeight(), onDismissRequest = onClose) {
+    Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(24.dp)) {
+        Text("Signed in as alex@example.com")
+        NativeButton("Sign out", onClick = onSignOut)
+    }
+}
+```
+
+`NativeStepSheet` takes the same `contentHeight`, in place of `presentation`. The
+sheet is then as high as the step on show, and changes its height together with the
+move to another step.
+
+Use a detent instead for content that is always long, that loads while the sheet is
+open and would move it, or that should show more than it needs, such as a map.
+
+- **The height follows the content.** When a row is added or the text gets larger,
+  the sheet moves to its new height in one animation.
+- **It is never higher than a large sheet.** Make content scroll that can be longer,
+  also because a large text size or an iPhone on its side leaves less room.
+- **The safe area at the bottom stays free** on iOS, also below a list that scrolls.
+  Do not add it to your content again. A sheet with a detent leaves it to you.
+- **Content that fills the height, such as with `fillMaxSize()`, makes the sheet as
+  high as a large one.** So do not use it for short content.
+- **A drag can only close the sheet,** because it has one height. `holdDetent`
+  refuses that. The sheet still follows its content meanwhile.
+- **The grabber** can be left out on iOS with
+  `NativeSheetContentHeight(showsGrabber = false)`. Its space stays.
+- **On an iPad** a low sheet is at the lower edge of where a large one would be, not
+  in the middle of the screen. UIKit places it there.
+- **On an iPhone on its side** the sheet is also as high as its content. One with a
+  detent takes the whole screen there.
+- **On Android** the sheet opens at its full height and has no half height, as with
+  `Large`.
 
 ### Theme and environment
 
@@ -306,7 +346,8 @@ compared by equality, so give each depth a value that stays equal while it is th
 same step. `stepTitle` supplies an optional plain bar title and
 `dismissButtonTitle` names the leading system Close on the root step; null leaves
 it out. `NativePresentationEnvironment` works as for `NativeSheet`.
-`presentation` is `Sheet(detent)` or `FullScreen`.
+`presentation` is `Sheet(detent)` or `FullScreen`. With `contentHeight` in its place,
+the sheet is [as high as the step on show](#as-high-as-its-content).
 
 On iOS the page that opened a flow stays in the window under it, also under
 `FullScreen`. It is covered, but while the app is in the foreground it stays

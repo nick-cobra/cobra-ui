@@ -94,3 +94,18 @@ public actual fun NativeSheet(
         }
     }
 }
+
+@Composable
+public actual fun NativeSheet(
+    contentHeight: NativeSheetContentHeight,
+    onDismissRequest: () -> Unit,
+    environment: NativePresentationEnvironment,
+    holdDetent: Boolean,
+    dismissGuarded: Boolean,
+    modifier: Modifier,
+    dismissButtonTitle: String?,
+    background: NativeSheetBackground,
+    content: @Composable () -> Unit,
+) {
+    NativeSheet(holdDetent, onDismissRequest, environment, NativeSheetDetent.Large, dismissGuarded, modifier, dismissButtonTitle, background, content)
+}

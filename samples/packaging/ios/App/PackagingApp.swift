@@ -2,7 +2,13 @@ import PackagingSample
 import UIKit
 
 @main
-final class PackagingApp: UIResponder, UIApplicationDelegate {}
+final class PackagingApp: UIResponder, UIApplicationDelegate {
+    /// An iPhone turns only the page for sheets with the height of their content.
+    func application(_ application: UIApplication, supportedInterfaceOrientationsFor window: UIWindow?) -> UIInterfaceOrientationMask {
+        let isPhone = UIDevice.current.userInterfaceIdiom == .phone
+        return isPhone && !ProcessInfo.processInfo.arguments.contains("--content-height") ? .portrait : .allButUpsideDown
+    }
+}
 
 final class PackagingWindowScene: UIResponder, UIWindowSceneDelegate {
     var window: UIWindow?
@@ -46,6 +52,13 @@ final class PackagingWindowScene: UIResponder, UIWindowSceneDelegate {
         }
         if arguments.contains("--full-screen-flow") {
             return makeFullScreenFlow()
+        }
+        if let first = arguments.firstIndex(of: "--content-height") {
+            let page = ContentHeightPage(
+                component: arguments[first + 1], content: arguments[first + 2], large: arguments.contains("--large")
+            )
+            if arguments.contains("--close") { page.closeTitle = "Close" }
+            return page.createScreen()
         }
         if let page = arguments.firstIndex(of: "--themed-sheet") {
             // The window's traits change as they do when the system goes dark.

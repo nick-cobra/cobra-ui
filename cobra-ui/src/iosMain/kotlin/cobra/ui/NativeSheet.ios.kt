@@ -111,7 +111,7 @@ public actual fun NativeSheet(
     background: NativeSheetBackground,
     content: @Composable () -> Unit,
 ) {
-    IosNativeSheet(onDismissRequest, environment, detent, minimum = null, dismissGuarded, dismissButtonTitle, background, content)
+    IosNativeSheet(onDismissRequest, environment, detent, minimum = null, dismissGuarded, dismissButtonTitle, background, content = content)
 }
 
 /** Asks for the height of the sheet again after every change of the size or the safe areas of the window. */
@@ -127,7 +127,7 @@ private fun AskForHeightWhenTheWindowChanges(presenter: IosSheetPresenter) {
     LaunchedEffect(presenter, size, left, right, bottom) { presenter.askForHeightAgain() }
 }
 
-/** [minimum] counts for [NativeSheetDetent.Medium] only. */
+/** [minimum] counts for [NativeSheetDetent.Medium] only. [contentHeight] takes the place of [detent], and a caller always gives it or never. */
 @OptIn(ExperimentalForeignApi::class)
 @Composable
 internal fun IosNativeSheet(
@@ -138,6 +138,7 @@ internal fun IosNativeSheet(
     dismissGuarded: Boolean = false,
     dismissButtonTitle: String? = null,
     background: NativeSheetBackground = NativeSheetBackground.Opaque,
+    contentHeight: NativeSheetContentHeight? = null,
     content: @Composable () -> Unit,
 ) {
     val currentOnDismissRequest = rememberUpdatedState(onDismissRequest)
@@ -169,6 +170,7 @@ internal fun IosNativeSheet(
                     content = hostedContent,
                     hasDismissButton = current.hasDismissButton,
                     transparent = current.transparent,
+                    fitsContent = contentHeight != null,
                 )
             },
         )
@@ -178,13 +180,13 @@ internal fun IosNativeSheet(
     if (minimum != null) AskForHeightWhenTheWindowChanges(presenter)
     // A replaced host needs a fresh presentation and guard, even with an unchanged detent. A sheet that
     // left with one below it needs to be asked for again, with every retry.
-    LaunchedEffect(presenter, detent, minimum, chrome, presenter.timesLost) {
+    LaunchedEffect(presenter, detent, minimum, contentHeight, chrome, presenter.timesLost) {
         presentWithRetry(
             driver = SheetPresentationDriver(retryBudget = PRESENT_RETRY_FRAMES),
             present = {
                 // Compose can run this before the SideEffect above, and a new sheet needs its name.
                 presenter.setDismissButtonTitle(currentTitle.value)
-                presenter.present(detent, chrome, minimum)
+                presenter.present(detent, chrome, minimum, contentHeight)
             },
             awaitFrame = { presenter.presentationHost.awaitRetryFrame(presenter::isTaken) },
             onGaveUp = presenter::presentationGaveUp,
@@ -206,10 +208,11 @@ internal fun createSheetContentController(
     content: State<@Composable () -> Unit>,
     hasDismissButton: Boolean = false,
     transparent: Boolean = false,
+    fitsContent: Boolean = false,
 ): UIViewController = ComposeUIViewController(
     configure = { showSheetContent(transparent) },
 ) {
-    CompositionLocalProvider(LocalNativeSheetDismissButton provides hasDismissButton) {
+    CompositionLocalProvider(LocalNativeSheetDismissButton provides hasDismissButton, LocalSheetFitsContent provides fitsContent) {
         SheetHost(environment, transparent = transparent) { content.value() }
     }
 }.also { controller ->
@@ -269,16 +272,19 @@ internal fun SheetHost(
                 color = color,
                 contentColor = MaterialTheme.colorScheme.onSurface,
             ) {
-                Box(
-                    Modifier.fillMaxSize()
-                        // Consume this root's chrome and keyboard without adding screen-wide
-                        // vertical system-bar insets to the existing grabber spacing.
-                        .windowInsetsPadding(sheetHorizontalInsets())
-                        .consumeWindowInsets(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal))
-                        .windowInsetsPadding(WindowInsets.safeDrawing.only(insetSides).only(WindowInsetsSides.Vertical))
-                        .imePadding()
-                        .padding(top = topInset),
-                ) { content() }
+                val room = Modifier.fillMaxSize()
+                    // Consume this root's chrome and keyboard without adding screen-wide
+                    // vertical system-bar insets to the existing grabber spacing.
+                    .windowInsetsPadding(sheetHorizontalInsets())
+                    .consumeWindowInsets(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal))
+                val around = WindowInsets.safeDrawing.only(insetSides).only(WindowInsetsSides.Vertical)
+                if (LocalSheetFitsContent.current) {
+                    // Compose counts the status bar of the screen too, which is higher than the bar of a sheet before iOS 26.
+                    val bar = sheetTopInsets().only(insetSides)
+                    SheetFitLayout(topInset, room.windowInsetsPadding(bar).consumeWindowInsets(around), content)
+                } else {
+                    Box(room.windowInsetsPadding(around).imePadding().padding(top = topInset)) { content() }
+                }
             }
         }
     }
@@ -351,9 +357,15 @@ internal class IosSheetPresenter(
         detent: NativeSheetDetent,
         chrome: IosSheetChrome = this.chrome,
         minimum: HalfHeightMinimum? = null,
-    ): Boolean = attempt(detent, chrome, minimum).also { if (it) presentationHost.endTurn() }
+        contentHeight: NativeSheetContentHeight? = null,
+    ): Boolean = attempt(detent, chrome, minimum, contentHeight).also { if (it) presentationHost.endTurn() }
 
-    private fun attempt(detent: NativeSheetDetent, wanted: IosSheetChrome, minimum: HalfHeightMinimum?): Boolean {
+    private fun attempt(
+        detent: NativeSheetDetent,
+        wanted: IosSheetChrome,
+        minimum: HalfHeightMinimum?,
+        contentHeight: NativeSheetContentHeight?,
+    ): Boolean {
         val pendingState = pendingPresentationState()
         if (pendingState == PendingPresentationState.Waiting) return false
         if (chrome != wanted) {
@@ -368,7 +380,7 @@ internal class IosSheetPresenter(
         }
         val existing = presented
         if (existing != null) {
-            applyDetent(existing, detent, minimum)
+            applyDetent(existing, detent, minimum, contentHeight)
             return true
         }
         val returning = away
@@ -377,7 +389,7 @@ internal class IosSheetPresenter(
         returning?.let(presentationHost::release)
         val controller = returning ?: createController()
         sheetPresenters.addObject(this)
-        applyDetent(controller, detent, minimum)
+        applyDetent(controller, detent, minimum, contentHeight)
         controller.modalInPresentation = guarded
         controller.presentationController?.delegate = this
         // Tracked from creation, not from completion: a dispose that lands mid-animation must still
@@ -567,16 +579,27 @@ internal class IosSheetPresenter(
         presented?.sheetPresentationController?.invalidateDetents()
     }
 
-    private fun applyDetent(controller: UIViewController, detent: NativeSheetDetent, minimum: HalfHeightMinimum?) {
+    private fun applyDetent(
+        controller: UIViewController,
+        detent: NativeSheetDetent,
+        minimum: HalfHeightMinimum?,
+        contentHeight: NativeSheetContentHeight?,
+    ) {
         controller.sheetPresentationController?.apply {
             detents = listOf(
-                when (detent) {
-                    NativeSheetDetent.Medium ->
+                when {
+                    contentHeight != null -> {
+                        val content = (controller as? UINavigationController)?.topViewController ?: controller
+                        SheetFitDetent().apply { root = content }.create()
+                    }
+                    detent == NativeSheetDetent.Large -> UISheetPresentationControllerDetent.largeDetent()
+                    else ->
                         minimum?.let { halfHeightDetent(it) { host.viewIfLoaded?.window } } ?: UISheetPresentationControllerDetent.mediumDetent()
-                    NativeSheetDetent.Large -> UISheetPresentationControllerDetent.largeDetent()
                 },
             )
-            prefersGrabberVisible = true
+            prefersGrabberVisible = contentHeight?.showsGrabber ?: true
+            // Otherwise UIKit gives it the whole screen of an iPhone on its side.
+            prefersEdgeAttachedInCompactHeight = contentHeight != null
         }
     }
 
@@ -606,4 +629,22 @@ public actual fun NativeSheet(
     content: @Composable () -> Unit,
 ) {
     NativeSheet(onDismissRequest, environment, detent, dismissGuarded || holdDetent, modifier, dismissButtonTitle, background, content)
+}
+
+@Composable
+public actual fun NativeSheet(
+    contentHeight: NativeSheetContentHeight,
+    onDismissRequest: () -> Unit,
+    environment: NativePresentationEnvironment,
+    holdDetent: Boolean,
+    dismissGuarded: Boolean,
+    modifier: Modifier,
+    dismissButtonTitle: String?,
+    background: NativeSheetBackground,
+    content: @Composable () -> Unit,
+) {
+    IosNativeSheet(
+        onDismissRequest, environment, NativeSheetDetent.Large, minimum = null, dismissGuarded || holdDetent, dismissButtonTitle,
+        background, contentHeight, content,
+    )
 }

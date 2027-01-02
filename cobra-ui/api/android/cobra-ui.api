@@ -346,6 +346,16 @@ public final class cobra/ui/NativeSheetBackground : java/lang/Enum {
 	public static fun values ()[Lcobra/ui/NativeSheetBackground;
 }
 
+public final class cobra/ui/NativeSheetContentHeight {
+	public static final field $stable I
+	public fun <init> ()V
+	public fun <init> (Z)V
+	public synthetic fun <init> (ZILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getShowsGrabber ()Z
+	public fun hashCode ()I
+}
+
 public final class cobra/ui/NativeSheetDetent : java/lang/Enum {
 	public static final field Large Lcobra/ui/NativeSheetDetent;
 	public static final field Medium Lcobra/ui/NativeSheetDetent;
@@ -360,6 +370,7 @@ public final class cobra/ui/NativeSheetKt {
 }
 
 public final class cobra/ui/NativeSheet_androidKt {
+	public static final fun NativeSheet (Lcobra/ui/NativeSheetContentHeight;Lkotlin/jvm/functions/Function0;Lcobra/ui/NativePresentationEnvironment;ZZLandroidx/compose/ui/Modifier;Ljava/lang/String;Lcobra/ui/NativeSheetBackground;Lkotlin/jvm/functions/Function2;Landroidx/compose/runtime/Composer;II)V
 	public static final fun NativeSheet (Lkotlin/jvm/functions/Function0;Lcobra/ui/NativePresentationEnvironment;Lcobra/ui/NativeSheetDetent;ZLandroidx/compose/ui/Modifier;Ljava/lang/String;Lcobra/ui/NativeSheetBackground;Lkotlin/jvm/functions/Function2;Landroidx/compose/runtime/Composer;II)V
 	public static final fun NativeSheet (ZLkotlin/jvm/functions/Function0;Lcobra/ui/NativePresentationEnvironment;Lcobra/ui/NativeSheetDetent;ZLandroidx/compose/ui/Modifier;Ljava/lang/String;Lcobra/ui/NativeSheetBackground;Lkotlin/jvm/functions/Function2;Landroidx/compose/runtime/Composer;II)V
 }
@@ -392,6 +403,7 @@ public final class cobra/ui/NativeStepSheetKt {
 }
 
 public final class cobra/ui/NativeStepSheet_androidKt {
+	public static final fun NativeStepSheet (Lcobra/ui/NativeSheetContentHeight;Ljava/util/List;Lkotlin/jvm/functions/Function0;ZLkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function0;Ljava/lang/String;Lcobra/ui/NativePresentationEnvironment;ZZLkotlin/jvm/functions/Function0;ZLkotlin/jvm/functions/Function0;Landroidx/compose/ui/Modifier;Lcobra/ui/NativeSheetBackground;Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function3;Landroidx/compose/runtime/Composer;III)V
 	public static final fun NativeStepSheet (Ljava/util/List;Lkotlin/jvm/functions/Function0;ZLkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function0;Ljava/lang/String;Lcobra/ui/NativePresentationEnvironment;Lcobra/ui/NativeStepPresentation;ZZLkotlin/jvm/functions/Function0;ZLkotlin/jvm/functions/Function0;Landroidx/compose/ui/Modifier;Lcobra/ui/NativeSheetBackground;Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function3;Landroidx/compose/runtime/Composer;III)V
 	public static final fun getNativeStepSheetHostsSteps ()Z
 }
