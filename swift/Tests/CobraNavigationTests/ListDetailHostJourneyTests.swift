@@ -200,9 +200,11 @@ final class ListDetailHostJourneyTests: XCTestCase {
             var firstTransitionCompleted = false
             var applyingLayoutChange = false
             var completedDuringLayoutChange = false
+            var insideLayoutPass = false
             let attachedCompletion = started.animate(alongsideTransition: nil) { _ in
                 firstTransitionCompleted = true
                 completedDuringLayoutChange = applyingLayoutChange
+                XCTAssertTrue(insideLayoutPass, "the first native transition ended synchronously inside the same layout pass")
                 XCTAssertTrue(applyingLayoutChange, "the first native transition ended synchronously inside the split layout change")
                 XCTAssertTrue(ended.isEmpty, "the first page had not reported an outcome before its native transition ended")
             }
@@ -210,6 +212,7 @@ final class ListDetailHostJourneyTests: XCTestCase {
             var layoutChangedDuringFirstTransition = false
             var splitDidApplyLayoutChange = false
             splitObserver.onWillLayoutChange = { [unowned self] collapsing in
+                XCTAssertTrue(insideLayoutPass, "the split collapse or expansion started synchronously during the layout pass")
                 XCTAssertEqual(collapsing, narrow, "observed the expected collapse or expansion")
                 XCTAssertNotEqual(split.isCollapsed, narrow, "the split has not collapsed or expanded before its handler runs")
                 XCTAssertFalse(firstTransitionCompleted, "the layout changed before the first native transition completed")
@@ -222,6 +225,7 @@ final class ListDetailHostJourneyTests: XCTestCase {
                 applyingLayoutChange = false
             }
             splitObserver.onDidLayoutChange = { [unowned self] collapsed in
+                XCTAssertTrue(insideLayoutPass, "the split finished collapsing or expanding synchronously in the same layout pass")
                 XCTAssertEqual(collapsed, narrow, "observed the split finishing the expected collapse or expansion")
                 XCTAssertEqual(split.isCollapsed, narrow, "the split applied the requested layout")
                 XCTAssertTrue(layoutChangedDuringFirstTransition, "the split handler ran before didCollapse/didExpand")
@@ -234,14 +238,21 @@ final class ListDetailHostJourneyTests: XCTestCase {
                 splitObserver.onDidLayoutChange = nil
             }
             // Before UIKit has started the animation of the first page by itself.
+            // UIKit runs the collapse/expand delegate method (which synchronously rearranges the stack and interrupts `started`)
+            // and `didCollapse`/`didExpand` in one synchronous layout pass before the runloop yields.
+            insideLayoutPass = true
             setNarrow(narrow)
-            try await until { !ended.isEmpty }
+            window.layoutIfNeeded()
+            insideLayoutPass = false
             splitObserver.onWillLayoutChange = nil
             splitObserver.onAfterLayoutHandler = nil
             splitObserver.onDidLayoutChange = nil
+            XCTAssertEqual(split.isCollapsed, narrow, "the split already applied the new layout before yielding the runloop")
             XCTAssertTrue(layoutChangedDuringFirstTransition, "the layout changed while the first native transition was active")
             XCTAssertTrue(completedDuringLayoutChange, "the first native transition completed synchronously inside the split layout change")
-            XCTAssertTrue(splitDidApplyLayoutChange, "the split actually collapsed or expanded")
+            XCTAssertTrue(splitDidApplyLayoutChange, "the split actually collapsed or expanded synchronously in the same pass")
+            XCTAssertTrue(ended.isEmpty, "the first outcome is reported asynchronously after the synchronous layout pass")
+            try await until { !ended.isEmpty }
             try await Task.sleep(nanoseconds: 100_000_000)
             XCTAssertNotNil(navigation.transitionCoordinator, "the second page is still moving")
             XCTAssertEqual(ended, [first])
