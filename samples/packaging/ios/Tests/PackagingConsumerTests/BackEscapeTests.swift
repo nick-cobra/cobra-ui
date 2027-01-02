@@ -248,6 +248,62 @@ final class BackEscapeTests: XCTestCase {
         XCTAssertTrue(String(describing: error).contains("Lists"), String(describing: error))
     }
 
+    func testEventuallyThrowsWhenReadyOnlyAfterDeadline() async {
+        let navigation = UINavigationController(rootViewController: UIViewController())
+        navigation.topViewController?.title = "Lists"
+        let pages = navigation.viewControllers.map { $0.navigationItem.title ?? $0.title ?? "" }
+
+        // Case 1: sleep wakes up past the deadline when the UI is finally ready, and sleep is capped at remaining time.
+        var sleptDurations: [Duration] = []
+        var ready = false
+        var reachedAfterSleep = false
+        var sleepError: Error?
+        do {
+            try await eventually(
+                timeout: .milliseconds(10),
+                context: "visible pages: \(pages)",
+                sleep: { duration in
+                    sleptDurations.append(duration)
+                    try await Task.sleep(for: .milliseconds(40))
+                    ready = true
+                }
+            ) { ready }
+            reachedAfterSleep = true
+        } catch {
+            sleepError = error
+        }
+        XCTAssertFalse(reachedAfterSleep)
+        XCTAssertFalse(sleptDurations.isEmpty)
+        XCTAssertTrue(sleptDurations.allSatisfy { $0 <= .milliseconds(10) }, "\(sleptDurations)")
+        guard let firstError = sleepError else {
+            XCTFail("Expected eventually to throw when readiness is first observed after expiry")
+            return
+        }
+        XCTAssertTrue(firstError is TimedOutWaitingForState)
+        XCTAssertTrue(String(describing: firstError).contains("Lists"), String(describing: firstError))
+
+        // Case 2: predicate itself finishes after the deadline and returns true.
+        let start = ContinuousClock.now
+        var reachedAfterPredicate = false
+        var predicateError: Error?
+        do {
+            try await eventually(timeout: .milliseconds(20), context: "visible pages: \(pages)") {
+                while ContinuousClock.now < start + .milliseconds(35) {}
+                return true
+            }
+            reachedAfterPredicate = true
+        } catch {
+            predicateError = error
+        }
+        XCTAssertFalse(reachedAfterPredicate)
+        guard let secondError = predicateError else {
+            XCTFail("Expected eventually to throw when predicate returns true after the deadline")
+            return
+        }
+        XCTAssertTrue(secondError is TimedOutWaitingForState)
+        XCTAssertTrue(String(describing: secondError).contains("Lists"), String(describing: secondError))
+    }
+
     func testBelowThrowsWithVisiblePagesWhenStackHasOneController() {
         let scene = GuardedBackScene(usesChildBridge: false)
         scene.retire()
@@ -340,11 +396,20 @@ private struct MissingPageBelow: Error, CustomStringConvertible, LocalizedError 
 private func eventually(
     timeout: Duration = .seconds(8),
     context: @autoclosure () -> String,
+    sleep: (Duration) async throws -> Void = { try await Task.sleep(for: $0) },
     _ predicate: () -> Bool
 ) async throws {
     let deadline = ContinuousClock.now + timeout
-    while !predicate(), ContinuousClock.now < deadline { try await Task.sleep(for: .milliseconds(20)) }
-    guard predicate() else { throw TimedOutWaitingForState(context: context()) }
+    while true {
+        guard ContinuousClock.now < deadline else { throw TimedOutWaitingForState(context: context()) }
+        if predicate() {
+            guard ContinuousClock.now < deadline else { throw TimedOutWaitingForState(context: context()) }
+            return
+        }
+        let remaining = deadline - ContinuousClock.now
+        guard remaining > .zero else { throw TimedOutWaitingForState(context: context()) }
+        try await sleep(min(remaining, .milliseconds(20)))
+    }
 }
 
 private struct UnfinishedTransition: Error {
