@@ -336,9 +336,11 @@ private struct Frames: CustomStringConvertible {
     var isResizedWhileOpening: Bool { moves(by: 1) { $0.given }.first.map { all[$0].isOpening } ?? false }
     /// When the drawn height starts to change, as a part of UIKit's move to another step, and how much is done at its end.
     var changeInTransition: (start: Double, doneAtTheEnd: CGFloat) {
-        guard let first = all.first(where: \.inTransition), let last = all.last(where: \.inTransition), let rest = all.last,
-              let start = moves({ $0.height }).first, last.time > first.time, rest.height != first.height else { return (1, 0) }
-        return ((all[start].time - first.time) / (last.time - first.time), (last.height - first.height) / (rest.height - first.height))
+        guard let first = all.firstIndex(where: \.inTransition), let last = all.lastIndex(where: \.inTransition), let rest = all.last,
+              let start = moves({ $0.height }).first, last > first, rest.height != all[first].height else { return (1, 0) }
+        // In frames, because a busy computer can stop between two of them.
+        let done = (all[last].height - all[first].height) / (rest.height - all[first].height)
+        return (Double(start - first) / Double(last - first), done)
     }
     /// Different positions between the first and the last.
     var between: Int {

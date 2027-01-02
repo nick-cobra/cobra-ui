@@ -129,9 +129,10 @@ public class ContentHeightPage(private val component: String, private val conten
     @Composable
     private fun Content(step: String) {
         val density = LocalDensity.current.density
-        val measured = Modifier.fillMaxWidth().onSizeChanged { heights[step] = it.height / density.toDouble() }.padding(horizontal = 24.dp)
+        val measured = Modifier.onSizeChanged { heights[step] = it.height / density.toDouble() }.padding(horizontal = 24.dp)
         when (content) {
-            "rows", "field" -> Column(measured.verticalScroll(rememberScrollState())) {
+            // Measured inside the scrolling, so that a sheet that is too low does not make it look lower.
+            "rows", "field" -> Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).then(measured)) {
                 Heading(step)
                 if (step == "First") {
                     Actions()
@@ -142,15 +143,15 @@ public class ContentHeightPage(private val component: String, private val conten
                 }
                 if (content == "field") Note()
             }
-            "column" -> Column(measured) {
+            "column" -> Column(Modifier.fillMaxWidth().then(measured)) {
                 Heading(step)
                 Column(Modifier.verticalScroll(rememberScrollState())) { repeat(40) { PlayerRow(it + 1) } }
             }
-            "list" -> Column(measured) {
+            "list" -> Column(Modifier.fillMaxWidth().then(measured)) {
                 Heading(step)
                 LazyColumn { items(40) { PlayerRow(it + 1) } }
             }
-            "fill" -> Column(measured.then(Modifier.fillMaxSize())) { Heading(step) }
+            "fill" -> Column(Modifier.fillMaxWidth().then(measured).fillMaxSize()) { Heading(step) }
             else -> error("There is no content $content")
         }
     }

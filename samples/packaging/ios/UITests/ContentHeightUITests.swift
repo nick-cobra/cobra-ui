@@ -147,6 +147,19 @@ final class ContentHeightUITests: XCTestCase {
 
     func testTurningTheDeviceKeepsTheContentsHeightAndTheText() {
         for component in components {
+            // The most that the sheet can have in the turned window, from one that was opened there.
+            XCUIDevice.shared.orientation = .landscapeLeft
+            open(component, "fill")
+            waitUntil { self.app.frame.width > self.app.frame.height }
+            let highest = settledHeights().sheet
+            if UIDevice.current.userInterfaceIdiom == .pad {
+                open(component, "fill", "--large")
+                XCTAssertEqual(highest, settledHeights().sheet, accuracy: 1, component)
+            } else {
+                // An ordinary large sheet has the whole screen there, without a space at the top.
+                XCTAssertGreaterThan(highest, app.frame.height * 0.85, component)
+            }
+            XCUIDevice.shared.orientation = .portrait
             open(component, "field")
             let field = app.textViews["Note"].firstMatch
             openKeyboard(field)
@@ -155,7 +168,7 @@ final class ContentHeightUITests: XCTestCase {
             let upright = settledHeights().sheet
             XCUIDevice.shared.orientation = .landscapeLeft
             waitUntil { self.app.frame.width > self.app.frame.height }
-            assertFits("\(component)-turned")
+            assertFits("\(component)-turned", highest: highest)
             XCTAssertEqual(field.value as? String, "Kept")
             XCUIDevice.shared.orientation = .portrait
             waitUntil { self.app.frame.height > self.app.frame.width }
@@ -213,12 +226,12 @@ final class ContentHeightUITests: XCTestCase {
         button.tap()
     }
 
-    /// The sheet is as high as its parts.
-    private func assertFits(_ name: String, line: UInt = #line) {
+    /// The sheet is as high as its parts, or as high as it can be.
+    private func assertFits(_ name: String, highest: CGFloat = .infinity, line: UInt = #line) {
         let heights = settledHeights()
         capture("\(name)")
-        print("HEIGHTS \(name): \(heights)")
-        XCTAssertEqual(heights.sheet, heights.parts, accuracy: 1, name, line: line)
+        print("HEIGHTS \(name): \(heights), highest \(highest)")
+        XCTAssertEqual(heights.sheet, min(heights.parts, highest), accuracy: 1, name, line: line)
     }
 
     /// The heights once five reads in a row agree. The page measures them every 0.1 seconds.
