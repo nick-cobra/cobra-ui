@@ -357,7 +357,10 @@ private final class FrameRecorder: NSObject {
     @objc private func tick() {
         guard let sheet = sheet(), let view = sheet.viewIfLoaded, let window = view.window,
               let drawn = view.layer.presentation(), let all = window.layer.presentation() else { return }
-        let place = drawn.convert(drawn.bounds, to: all)
+        // On an iPhone Duo, UIKit tells 0, 0 as the drawn place for one frame after a move has ended. A recording of the
+        // screen does not show it. Without an animation the sheet is where it has been put, and a jump is seen there too.
+        let isAnimated = sequence(first: view.layer, next: \.superlayer).contains { $0.animationKeys()?.isEmpty == false }
+        let place = isAnimated ? drawn.convert(drawn.bounds, to: all) : view.convert(view.bounds, to: window)
         let moving = (sheet as? UINavigationController)?.topViewController?.transitionCoordinator != nil
         frames.all.append(.init(
             time: CACurrentMediaTime(), top: place.minY, height: place.height, given: view.bounds.height,
