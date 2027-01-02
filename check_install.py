@@ -191,8 +191,16 @@ def _temp_base_outside_repo(candidates=None):
         candidates = raw_candidates
     seen = set()
     for raw in candidates:
-        candidate = Path(raw).resolve()
-        if candidate in seen or not candidate.is_dir() or not os.access(candidate, os.W_OK | os.X_OK):
+        try:
+            candidate = Path(raw).resolve()
+            usable = (
+                candidate not in seen
+                and candidate.is_dir()
+                and os.access(candidate, os.W_OK | os.X_OK)
+            )
+        except (OSError, RuntimeError, ValueError):
+            continue
+        if not usable:
             continue
         seen.add(candidate)
         if not _is_in_git_repo(candidate):

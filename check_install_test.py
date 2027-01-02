@@ -274,6 +274,28 @@ class RemoteTagsGitSettingsTest(unittest.TestCase):
                 mock.patch.dict("os.environ", {"TMPDIR": str(nested), "TEMP": str(outside), "TMP": ""}, clear=True), \
                 mock.patch.object(os, "access", side_effect=lambda path, _mode: Path(path).resolve() == outside):
             self.assertEqual(check_install._temp_base_outside_repo(), str(outside))
+        if os.name != "nt":
+            loop = self.root / "loop"
+            loop.symlink_to(loop)
+            self.assertEqual(check_install._temp_base_outside_repo([loop, outside]), str(outside))
+            with mock.patch.object(tempfile, "tempdir", None), \
+                    mock.patch.dict(
+                        "os.environ", {"TMPDIR": str(nested), "TEMP": str(loop), "TMP": str(outside)}, clear=True
+                    ), \
+                    mock.patch.object(os, "access", side_effect=lambda path, _mode: Path(path).resolve() == outside):
+                self.assertEqual(check_install._temp_base_outside_repo(), str(outside))
+        real_resolve = Path.resolve
+
+        def fail_for_bad(path_self, *args, **kwargs):
+            if path_self.name == "bad-candidate":
+                raise RuntimeError("symlink loop")
+            return real_resolve(path_self, *args, **kwargs)
+
+        with mock.patch.object(Path, "resolve", fail_for_bad):
+            self.assertEqual(
+                check_install._temp_base_outside_repo([self.root / "bad-candidate", outside]),
+                str(outside),
+            )
         with mock.patch.object(tempfile, "gettempdir", side_effect=FileNotFoundError("no temp")), \
                 mock.patch.object(os, "access", return_value=False), \
                 self.assertRaisesRegex(ValueError, "outside any Git repository"):
