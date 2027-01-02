@@ -70,10 +70,13 @@ internal class SheetFitDetent {
 
     var root: UIViewController?
         get() = shown?.get()
-        set(value) {
-            shown = value?.let(::WeakReference)
-            value?.let(::fitOf)?.measureAgain()
-        }
+        set(value) { shown = value?.let(::WeakReference) }
+
+    /** Another [step] is on show from now on. Until it has been measured, the sheet stays as it is. */
+    fun moveTo(step: UIViewController) {
+        root = step
+        fitOf(step).measureAgain()
+    }
 
     /** UIKit adds the safe area at the bottom to the value. */
     fun create(): UISheetPresentationControllerDetent =

@@ -152,9 +152,12 @@ final class SheetContentHeightTests: XCTestCase {
             let height = try XCTUnwrap(sheet).view.bounds.height
             XCTAssertTrue(presentation.prefersGrabberVisible, component)
             for shows in [false, true] {
+                let recorder = FrameRecorder { [weak self] in self?.sheet }
+                defer { recorder.stop() }
                 page.showsGrabber = shows
-                try await eventually { presentation.prefersGrabberVisible == shows }
-                await rest()
+                try await eventually { presentation.prefersGrabberVisible == shows && recorder.frames.restsFor(1.3) }
+                XCTAssertFalse(recorder.frames.hasMoved, "\(component), grabber \(shows): \(recorder.frames)")
+                XCTAssertEqual(recorder.frames.resizes, 0, "\(component), grabber \(shows): \(recorder.frames)")
                 XCTAssertEqual(try XCTUnwrap(sheet).view.bounds.height, height, component)
                 try assertHeight(component)
             }
@@ -330,7 +333,7 @@ private struct Frames: CustomStringConvertible {
     }
     /// How often UIKit gave the sheet another height. One point is the accuracy of every height here.
     var resizes: Int { moves(by: 1) { $0.given }.count }
-    var isResizedWhileOpening: Bool { moves { $0.given }.first.map { all[$0].isOpening } ?? false }
+    var isResizedWhileOpening: Bool { moves(by: 1) { $0.given }.first.map { all[$0].isOpening } ?? false }
     /// When the drawn height starts to change, as a part of UIKit's move to another step, and how much is done at its end.
     var changeInTransition: (start: Double, doneAtTheEnd: CGFloat) {
         guard let first = all.first(where: \.inTransition), let last = all.last(where: \.inTransition), let rest = all.last,

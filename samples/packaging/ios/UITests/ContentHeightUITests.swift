@@ -96,20 +96,24 @@ final class ContentHeightUITests: XCTestCase {
 
     func testAFieldStaysAboveTheKeyboardWhileContentIsAdded() {
         for component in components {
+            open(component, "fill", "--large")
+            let highest = settledHeights().top
             open(component, "field")
-            let before = settledHeights().sheet
+            let (before, _, _, top) = settledHeights()
             assertFits("\(component)-field")
             let field = app.textViews["Note"].firstMatch
+            // What is above the lower edge of the field once there is a row more.
+            let needed = settledFrame(of: field).maxY - top + row(2).frame.height
             openKeyboard(field)
             assertAbove(field, "\(component)-keyboard")
             tap("Add")
             XCTAssertTrue(app.staticTexts["Player 4"].waitForExistence(timeout: 5))
-            // An unfolded iPhone Duo is too low for all of it. There the field comes back into view with the next key.
-            // The application itself reports its sides the other way round there.
-            let isLow = app.windows.firstMatch.frame.height < 750
-            if !isLow { assertAbove(field, "\(component)-keyboard-row") }
+            // In a low window, as on an unfolded iPhone Duo, not all of it fits. Then the next key brings the field back.
+            let hasRoom = needed <= settledFrame(of: keyboard).minY - highest
+            print("ROOM \(component): needs \(needed), has \(settledFrame(of: keyboard).minY - highest)")
+            if hasRoom { assertAbove(field, "\(component)-keyboard-row") }
             field.typeText("K")
-            assertAbove(field, isLow ? "\(component)-keyboard-row" : "\(component)-keyboard-key")
+            assertAbove(field, hasRoom ? "\(component)-keyboard-key" : "\(component)-keyboard-row")
             field.typeText("ept\n")
             XCTAssertTrue(app.keyboards.firstMatch.waitForNonExistence(timeout: 10))
             assertFits("\(component)-keyboard-closed")
@@ -126,12 +130,15 @@ final class ContentHeightUITests: XCTestCase {
         if explained.waitForExistence(timeout: 1) { explained.tap() }
     }
 
-    private func assertAbove(_ field: XCUIElement, _ name: String) {
-        // Before iOS 26 the row of suggestions is an element of its own above the keys.
+    /// Before iOS 26 the row of suggestions is an element of its own above the keys.
+    private var keyboard: XCUIElement {
         let whole = app.otherElements["inputView"].firstMatch
         let suggestions = app.otherElements["SystemInputAssistantView"].firstMatch
-        let keys = app.keyboards.firstMatch
-        let keyboard = settledFrame(of: whole.exists ? whole : suggestions.exists ? suggestions : keys)
+        return whole.exists ? whole : suggestions.exists ? suggestions : app.keyboards.firstMatch
+    }
+
+    private func assertAbove(_ field: XCUIElement, _ name: String) {
+        let keyboard = settledFrame(of: keyboard)
         let place = settledFrame(of: field)
         capture(name)
         XCTAssertLessThanOrEqual(place.maxY, keyboard.minY, "\(name): the keyboard covers the field")
@@ -215,7 +222,7 @@ final class ContentHeightUITests: XCTestCase {
     }
 
     /// The heights once five reads in a row agree. The page measures them every 0.1 seconds.
-    private func settledHeights() -> (sheet: CGFloat, parts: CGFloat, end: CGFloat) {
+    private func settledHeights() -> (sheet: CGFloat, parts: CGFloat, end: CGFloat, top: CGFloat) {
         let heading = app.staticTexts["Players"]
         var last = "", same = 0
         let settled = NSPredicate { _, _ in
@@ -227,8 +234,8 @@ final class ContentHeightUITests: XCTestCase {
         }
         XCTAssertEqual(XCTWaiter.wait(for: [XCTNSPredicateExpectation(predicate: settled, object: nil)], timeout: 20), .completed, app.debugDescription)
         let parts = last.split(separator: " ").compactMap { Double($0) }
-        XCTAssertEqual(parts.count, 3, last)
-        return (parts[0], parts[1], parts[2])
+        XCTAssertEqual(parts.count, 4, last)
+        return (parts[0], parts[1], parts[2], parts[3])
     }
 
     private func settledFrame(of element: XCUIElement) -> CGRect {

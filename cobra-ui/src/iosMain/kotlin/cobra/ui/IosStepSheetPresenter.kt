@@ -363,7 +363,7 @@ internal class IosStepSheetPresenter(
 
     private fun fitTo(sheet: Presentation, step: UIViewController) {
         if (state?.contentHeight == null || sheet !== current || sheet.fit.root == step) return
-        sheet.fit.root = step
+        sheet.fit.moveTo(step)
         refitSheet(sheet.navigation)
     }
 

@@ -166,7 +166,7 @@ public class ContentHeightPage(private val component: String, private val conten
         }
     }
 
-    /** Its accessibility value tells a UI test the height of the sheet, that of its parts together, and where its safe area starts. */
+    /** Its accessibility value tells a UI test the height of the sheet, that of its parts together, and where its safe area and the sheet itself start. */
     @OptIn(ExperimentalForeignApi::class)
     @Composable
     private fun Heading(step: String) {
@@ -180,7 +180,7 @@ public class ContentHeightPage(private val component: String, private val conten
                 val safe = view.safeAreaInsets.useContents { bottom }
                 val grabber = if (component == "sheet") 20.0 else 0.0
                 val end = CGRectGetMaxY(view.convertRect(view.bounds, toView = null)) - safe
-                measures = "${CGRectGetHeight(view.bounds)} ${contentHeight(step) + grabber + bar + safe} $end"
+                measures = "${CGRectGetHeight(view.bounds)} ${contentHeight(step) + grabber + bar + safe} $end ${end + safe - CGRectGetHeight(view.bounds)}"
                 delay(100)
             }
         }
