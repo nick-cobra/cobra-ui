@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.requiredWidth
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.wrapContentWidth
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.text.BasicText
@@ -82,6 +83,9 @@ abstract class NativeActionGroupLayoutTest {
             for ((left, right) in fromTheLeft.zipWithNext()) assertEquals(true, right.left - left.right in 12..13, "$case: ${group.actions}")
             assertEquals(setOf(0 to 50), group.actions.map { it.top to it.bottom }.toSet(), case)
         }
+        // They overlap, and one pixel is left over for the spaces.
+        val overlapping = layOut(List(3) { Label(75) }, 202, spacing = (-12).dp).actions
+        assertEquals(listOf(IntRect(0, 0, 75, 20), IntRect(63, 0, 138, 20), IntRect(127, 0, 202, 20)), overlapping)
     }
 
     @Test
@@ -229,6 +233,9 @@ abstract class NativeActionGroupLayoutTest {
         val labels = listOf(Label(60), Label(500), Label(30))
         val expected = listOf(IntRect(0, 0, 60, 20), IntRect(72, 0, 572, 20), IntRect(584, 0, 614, 20))
         assertEquals(Group(IntSize(614, 20), expected), layOut(labels, width = null, filling = setOf(1)))
+        // A smallest width leaves more, and the marked action fills that too.
+        val wider = listOf(IntRect(0, 0, 60, 20), IntRect(72, 0, 658, 20), IntRect(670, 0, 700, 20))
+        assertEquals(Group(IntSize(700, 20), wider), layOut(labels, width = null, group = Modifier.widthIn(min = 700.dp), filling = setOf(1)))
     }
 
     @Test

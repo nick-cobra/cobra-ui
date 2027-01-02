@@ -782,7 +782,7 @@ NativeActionGroup {
 - **Side by side:** each other action has the width it asks for, which for a button is its label on one line. The main action takes the rest. The heights are equal, as in every group.
 - **The decision:** the actions are side by side while every one has the width it asks for. So a long main label can stay in the row where equal widths would stack.
 - **Stacked,** or as the only action, it looks as it does without the modifier. Adding or removing the modifier keeps the same actions.
-- **With no limit on the width,** every action has the width it asks for.
+- **With no limit on the width,** every action has the width it asks for. If you set a smallest width that leaves more, the main action takes that too.
 - **One action at most.** A second one throws `IllegalArgumentException`. The modifier exists only inside the group and belongs on the action itself, not on something inside it.
 
 If your app passes the actions in a variable of type `@Composable () -> Unit`, write `NativeActionGroup { actions() }` from 0.6.0.

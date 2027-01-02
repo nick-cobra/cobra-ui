@@ -35,7 +35,8 @@ import androidx.compose.ui.unit.dp
  * while all of them have the width they ask for.
  *
  * The group fills the width it is offered. With no limit on the width, the actions are side by side, each
- * as wide as the widest, or as it asks for when one has `fillRemainingWidth`.
+ * as wide as the widest, or as it asks for when one has `fillRemainingWidth`. What a smallest width leaves over
+ * then goes to that one.
  *
  * Side by side, every action gets the largest height that one of them asks for. Stacked, each keeps its own
  * height, up to the largest that it asks for, and the group is as high as it told a parent that asked. For
@@ -129,7 +130,8 @@ private data class ActionGroupMeasurePolicy(private val spacing: Dp) : MeasurePo
             val spaces = actions.lastIndex.coerceAtLeast(1)
             val free = width - widths.sum()
             actions.foldIndexed(0) { index, x, action ->
-                action.placeRelative(x + index * free / spaces, 0)
+                // In one division, so that actions that overlap are rounded as the others are.
+                action.placeRelative((x * spaces + index * free) / spaces, 0)
                 x + widths[index]
             }
         }
