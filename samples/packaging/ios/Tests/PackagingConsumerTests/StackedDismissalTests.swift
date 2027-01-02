@@ -1102,22 +1102,52 @@ final class StackedDismissalTests: XCTestCase {
         _ predicate: () -> Bool
     ) async throws {
         let effectiveLimit = limit ?? .seconds(20)
+        let absoluteCap: Duration = .seconds(120)
         let start = ContinuousClock.now
         var last = start
         var longestPause = Duration.zero
         var firedOpeningCap = false
+        var firedAbsoluteCap = false
+        var hadPendingAtAbsoluteCap = false
+        func drainFrozenPendingOpenings() async throws {
+            PresentationRequests.shared.freezePendingOpenings()
+            while PresentationRequests.shared.hasPendingOpening {
+                let drainStatus = PresentationRequests.shared.pollOpeningStatus()
+                if drainStatus.hasTimedOut {
+                    firedOpeningCap = true
+                }
+                if !drainStatus.hasPending { break }
+                try await Task.sleep(for: .milliseconds(10))
+                note()
+            }
+            if PresentationRequests.shared.checkAndFlagOpeningTimeouts() {
+                firedOpeningCap = true
+            }
+        }
         func wait(until deadline: ContinuousClock.Instant, checkOpeningCap: Bool) async throws -> Bool {
             var fallbackDeadline = deadline
-            let absoluteDeadline = start + .seconds(120)
+            let absoluteDeadline = start + absoluteCap
             note()
             while !predicate() {
                 if checkOpeningCap {
                     let status = PresentationRequests.shared.pollOpeningStatus()
                     if status.hasTimedOut {
                         firedOpeningCap = true
+                        try await drainFrozenPendingOpenings()
                         return false
                     }
-                    guard ContinuousClock.now < absoluteDeadline else { return false }
+                    if ContinuousClock.now >= absoluteDeadline {
+                        firedAbsoluteCap = true
+                        hadPendingAtAbsoluteCap = status.hasPending
+                        // Freeze the pending set and let every already-pending opening finish or reach
+                        // its present-anchored 30s deadline before returning and entering teardown.
+                        try await drainFrozenPendingOpenings()
+                        if !firedOpeningCap, predicate() {
+                            PresentationRequests.shared.resumeAcceptingOpenings()
+                            return true
+                        }
+                        return false
+                    }
                     if status.hasPending {
                         // While an opening is pending, its own present-anchored 30s deadline governs;
                         // refresh the missing-request fallback so any follow-up opening in the same
@@ -1142,6 +1172,7 @@ final class StackedDismissalTests: XCTestCase {
             if checkOpeningCap {
                 if PresentationRequests.shared.checkAndFlagOpeningTimeouts() {
                     firedOpeningCap = true
+                    try await drainFrozenPendingOpenings()
                     return false
                 }
                 // Predicate holds and no opening exceeded its present-anchored 30s deadline.
@@ -1154,16 +1185,29 @@ final class StackedDismissalTests: XCTestCase {
         if try await wait(until: start + effectiveLimit, checkOpeningCap: checkCap) { return }
         let deadlineElapsed = ContinuousClock.now - start
         onOpeningDeadline?(deadlineElapsed)
-        let reportedLimit = firedOpeningCap ? PresentationRequests.openingTimeout : effectiveLimit
+        let reportedLimit: Duration
+        let capNote: String
+        if firedOpeningCap {
+            reportedLimit = PresentationRequests.openingTimeout
+            capNote = firedAbsoluteCap
+                ? " (safety 120.00s cap + per-opening 30.00s cap fired)"
+                : " (per-opening 30.00s cap fired)"
+        } else if firedAbsoluteCap {
+            reportedLimit = absoluteCap
+            capNote = " (safety 120.00s cap fired)"
+        } else {
+            reportedLimit = effectiveLimit
+            capNote = ""
+        }
         let c = deadlineElapsed.components
         let lc = reportedLimit.components
         let elapsedText = String(format: "%.2fs", Double(c.seconds) + Double(c.attoseconds) / 1e18)
         let limitText = String(format: "%.2fs", Double(lc.seconds) + Double(lc.attoseconds) / 1e18)
-        let capNote = firedOpeningCap ? " (per-opening 30.00s cap fired)" : ""
         let found = "Timed out after \(elapsedText) (limit \(limitText))\(capNote): On screen: \(onScreen), "
             + "arrivals: \(arrivals.map(name)), received: \(probe.received), longest pause \(longestPause)"
         if suppressTimeoutFailure,
            firedOpeningCap
+            || hadPendingAtAbsoluteCap
             || PresentationRequests.shared.hasTimedOutOpening
             || PresentationRequests.shared.hasPendingOpening {
             print("[StackedDismissalTests] TIMEOUT \(found)")
@@ -1235,6 +1279,7 @@ final class PresentationRequests {
     private var isInstalled = false
     private var isCapturingOpenings = false
     private var isCaptureSuspended = false
+    private var isAcceptingNewOpenings = true
     private var capturedOpenings: [OpeningMeasurement] = []
     private var pendingOpenings: [PendingOpening] = []
     private var lastOpeningActivity: ContinuousClock.Instant?
@@ -1247,6 +1292,7 @@ final class PresentationRequests {
         hasTimedOutOpening = false
         isCapturingOpenings = true
         isCaptureSuspended = false
+        isAcceptingNewOpenings = true
     }
 
     func endCapturingOpenings() -> [OpeningMeasurement] {
@@ -1260,7 +1306,19 @@ final class PresentationRequests {
         hasTimedOutOpening = false
         isCapturingOpenings = false
         isCaptureSuspended = false
+        isAcceptingNewOpenings = true
         return result
+    }
+
+    /// Freezes the current set of pending openings so no new openings are tracked while
+    /// already-pending openings finish or reach their present-anchored 30s deadlines.
+    func freezePendingOpenings() {
+        flushOpenings(finalizingBeforeTeardown: false)
+        isAcceptingNewOpenings = false
+    }
+
+    func resumeAcceptingOpenings() {
+        isAcceptingNewOpenings = true
     }
 
     /// Finalizes all still-pending openings and suspends measurement capture before teardown mutates UIKit state.
@@ -1288,6 +1346,7 @@ final class PresentationRequests {
         hasTimedOutOpening = false
         isRecording = true
         isCaptureSuspended = false
+        isAcceptingNewOpenings = true
         if isCapturingOpenings, pollTask == nil {
             pollTask = Task { @MainActor [weak self] in
                 while let self, self.isRecording, self.isCapturingOpenings, !self.isCaptureSuspended, !Task.isCancelled {
@@ -1316,6 +1375,7 @@ final class PresentationRequests {
         blockPresentations = false
         isRecording = false
         isCaptureSuspended = true
+        isAcceptingNewOpenings = true
     }
 
     func note(_ controller: UIViewController) {
@@ -1323,7 +1383,7 @@ final class PresentationRequests {
     }
 
     func trackOpening(_ controller: UIViewController, started: ContinuousClock.Instant) {
-        guard isRecording, isCapturingOpenings, !isCaptureSuspended else { return }
+        guard isRecording, isCapturingOpenings, !isCaptureSuspended, isAcceptingNewOpenings else { return }
         flushOpenings(finalizingBeforeTeardown: false)
         let kind: String
         if controller is UIAlertController {
