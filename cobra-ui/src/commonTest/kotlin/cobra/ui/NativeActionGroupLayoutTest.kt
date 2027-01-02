@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.requiredWidth
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.wrapContentWidth
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.text.BasicText
@@ -82,6 +83,41 @@ abstract class NativeActionGroupLayoutTest {
             for ((left, right) in fromTheLeft.zipWithNext()) assertEquals(true, right.left - left.right in 12..13, "$case: ${group.actions}")
             assertEquals(setOf(0 to 50), group.actions.map { it.top to it.bottom }.toSet(), case)
         }
+        // They overlap, and one pixel is left over for the spaces.
+        val overlapping = layOut(List(3) { Label(75) }, 202, spacing = (-12).dp).actions
+        assertEquals(listOf(IntRect(0, 0, 75, 20), IntRect(63, 0, 138, 20), IntRect(127, 0, 202, 20)), overlapping)
+    }
+
+    @Test
+    fun theMarkedActionFillsWhatTheOthersLeaveAndStackedItHasThePlaceOfAnyOther() {
+        val labels = listOf(Label(60, lineHeight = 20), Label(100, lineHeight = 50), Label(30, lineHeight = 30))
+        // The labels and two spaces. With equal shares they need 324.
+        val fits = 60 + 100 + 30 + 2 * 12
+        for (filling in labels.indices) for (direction in directions) for (parent in parents) {
+            fun layOut(width: Int, vararg filling: Int) = layOutIn(parent, labels.size, width, direction, filling.toSet()) { index, modifier ->
+                Layout(modifier = modifier, measurePolicy = labels[index])
+            }
+            for (width in listOf(fits, fits + 1, 400)) {
+                val widths = labels.mapIndexed { index, label -> if (index == filling) label.length + width - fits else label.length }
+                val expected = widths.indices.map { index ->
+                    val start = widths.take(index).sum() + 12 * index
+                    val left = if (direction == LayoutDirection.Ltr) start else width - start - widths[index]
+                    IntRect(left, 0, left + widths[index], 50)
+                }
+                assertEquals(Group(IntSize(width, 50), expected), layOut(width, filling), "$filling fills, $direction, $width wide, $parent")
+            }
+            for (width in listOf(fits - 1, 80)) {
+                assertEquals(layOut(width), layOut(width, filling), "$filling is marked, $direction, $width wide, $parent")
+                assertEquals(3, layOut(width, filling).actions.distinctBy { it.top }.size, "$filling is marked, $direction, $width wide, $parent")
+            }
+        }
+    }
+
+    @Test
+    fun aSecondMarkedActionIsRefusedInBothArrangements() {
+        for (width in listOf(400, 100, null)) assertFailsWith<IllegalArgumentException>("$width wide") {
+            layOut(listOf(Label(60), Label(100), Label(30)), width, filling = setOf(0, 2))
+        }
     }
 
     @Test
@@ -98,9 +134,9 @@ abstract class NativeActionGroupLayoutTest {
 
     @Test
     fun oneActionFillsTheGroup() {
-        for (direction in directions) {
-            assertEquals(Group(IntSize(200, 20), listOf(IntRect(0, 0, 200, 20))), layOut(listOf(Label(100)), 200, direction))
-            assertEquals(Group(IntSize(60, 40), listOf(IntRect(0, 0, 60, 40))), layOut(listOf(Label(100)), 60, direction))
+        for (direction in directions) for (filling in listOf(emptySet(), setOf(0))) {
+            assertEquals(Group(IntSize(200, 20), listOf(IntRect(0, 0, 200, 20))), layOut(listOf(Label(100)), 200, direction, filling = filling))
+            assertEquals(Group(IntSize(60, 40), listOf(IntRect(0, 0, 60, 40))), layOut(listOf(Label(100)), 60, direction, filling = filling))
         }
     }
 
@@ -193,11 +229,21 @@ abstract class NativeActionGroupLayoutTest {
     }
 
     @Test
+    fun withoutAWidthLimitAGroupWithAMarkedActionGivesEachTheWidthItAsksFor() {
+        val labels = listOf(Label(60), Label(500), Label(30))
+        val expected = listOf(IntRect(0, 0, 60, 20), IntRect(72, 0, 572, 20), IntRect(584, 0, 614, 20))
+        assertEquals(Group(IntSize(614, 20), expected), layOut(labels, width = null, filling = setOf(1)))
+        // A smallest width leaves more, and the marked action fills that too.
+        val wider = listOf(IntRect(0, 0, 60, 20), IntRect(72, 0, 658, 20), IntRect(670, 0, 700, 20))
+        assertEquals(Group(IntSize(700, 20), wider), layOut(labels, width = null, group = Modifier.widthIn(min = 700.dp), filling = setOf(1)))
+    }
+
+    @Test
     fun aParentThatAsksGetsTheSizeTheGroupThenHas() {
         val labels = listOf(Label(100, lineHeight = 20), Label(160, lineHeight = 50))
-        fun check(parent: Modifier, width: Int, expected: IntSize, case: String) {
+        fun check(parent: Modifier, width: Int, expected: IntSize, case: String, filling: Set<Int> = emptySet()) {
             var asked = IntSize.Zero
-            val group = layOut(labels, width) { group -> Column(parent.onSizeChanged { asked = it }) { group() } }
+            val group = layOut(labels, width, filling = filling) { group -> Column(parent.onSizeChanged { asked = it }) { group() } }
             assertEquals(expected, group.size, case)
             assertEquals(group.size, asked, case)
         }
@@ -208,6 +254,8 @@ abstract class NativeActionGroupLayoutTest {
             check(Modifier.height(size), 331, IntSize(331, 20 + 12 + 50), "$size height, stacked")
             check(Modifier.height(size), 120, IntSize(120, 20 + 12 + 100), "$size height, stacked with a wrapped label")
             check(Modifier.width(IntrinsicSize.Max).height(size), 600, IntSize(332, 50), "$size height at the largest width")
+            check(Modifier.width(IntrinsicSize.Max).height(size), 600, IntSize(272, 50), "$size height at the largest width, one fills", setOf(1))
+            check(Modifier.width(IntrinsicSize.Min).height(size), 600, IntSize(80, 40 + 12 + 100), "$size height at the smallest width, one is marked", setOf(1))
         }
     }
 
@@ -319,10 +367,11 @@ abstract class NativeActionGroupLayoutTest {
         count: Int,
         width: Int?,
         direction: LayoutDirection,
+        filling: Set<Int> = emptySet(),
         action: @Composable (index: Int, modifier: Modifier) -> Unit,
     ): Group {
         var asked = IntSize.Zero
-        val group = layOut(count, width, direction, parent = { group -> Column(parent.onSizeChanged { asked = it }) { group() } }, action = action)
+        val group = layOut(count, width, direction, filling = filling, parent = { group -> Column(parent.onSizeChanged { asked = it }) { group() } }, action = action)
         assertEquals(group.size, asked, "$width wide, $direction, $parent")
         return group
     }
@@ -333,8 +382,9 @@ abstract class NativeActionGroupLayoutTest {
         direction: LayoutDirection = LayoutDirection.Ltr,
         spacing: Dp? = null,
         group: Modifier = Modifier,
+        filling: Set<Int> = emptySet(),
         parent: @Composable (@Composable () -> Unit) -> Unit = { it() },
-    ): Group = layOut(labels.size, width, direction, spacing, group, parent) { index, modifier ->
+    ): Group = layOut(labels.size, width, direction, spacing, group, filling, parent) { index, modifier ->
         Layout(modifier = modifier, measurePolicy = labels[index])
     }
 
@@ -344,6 +394,7 @@ abstract class NativeActionGroupLayoutTest {
         direction: LayoutDirection = LayoutDirection.Ltr,
         spacing: Dp? = null,
         group: Modifier = Modifier,
+        filling: Set<Int> = emptySet(),
         parent: @Composable (@Composable () -> Unit) -> Unit = { it() },
         action: @Composable (index: Int, modifier: Modifier) -> Unit,
     ): Group {
@@ -351,7 +402,7 @@ abstract class NativeActionGroupLayoutTest {
         var actions = emptyList<IntRect>()
         runComposeUiTest {
             setContent {
-                TestGroup(count, width, direction, spacing, group.onGloballyPositioned { size = it.size }, { actions = it }, parent, action)
+                TestGroup(count, width, direction, spacing, filling, group.onGloballyPositioned { size = it.size }, { actions = it }, parent, action)
             }
             waitForIdle()
         }
@@ -359,22 +410,23 @@ abstract class NativeActionGroupLayoutTest {
     }
 }
 
-/** A null [width] sets no limit, and a null [spacing] leaves the group its own. */
+/** A null [width] sets no limit, and a null [spacing] leaves the group its own. The actions in [filling] are marked. */
 @Composable
 private fun TestGroup(
     count: Int,
     width: Int?,
     direction: LayoutDirection,
     spacing: Dp?,
+    filling: Set<Int>,
     modifier: Modifier,
     onActions: (List<IntRect>) -> Unit,
     parent: @Composable (@Composable () -> Unit) -> Unit,
     action: @Composable (index: Int, modifier: Modifier) -> Unit,
 ) {
     val bounds = Array(count) { IntRect.Zero }
-    val content: @Composable () -> Unit = {
+    val content: @Composable NativeActionGroupScope.() -> Unit = {
         repeat(count) { index ->
-            action(index, Modifier.onGloballyPositioned {
+            action(index, (if (index in filling) Modifier.fillRemainingWidth() else Modifier).onGloballyPositioned {
                 bounds[index] = it.boundsInParent().roundToIntRect()
                 onActions(bounds.toList())
             })

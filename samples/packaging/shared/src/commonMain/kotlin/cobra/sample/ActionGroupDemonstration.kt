@@ -31,6 +31,16 @@ internal fun ActionGroupDemonstration(state: ActionGroupDemonstrationState) {
                 NativeButton("Report", { state.lastAction = "Report" })
                 NativeButton("Complete job", { state.lastAction = "Complete job" }, style = NativeButtonStyle.Prominent)
             }
+            Text("The main action fills the row")
+            NativeActionGroup {
+                NativeButton("Go back", { state.lastAction = "Go back" })
+                NativeButton(
+                    "Continue to payment",
+                    { state.lastAction = "Continue to payment" },
+                    Modifier.fillRemainingWidth(),
+                    style = NativeButtonStyle.Prominent,
+                )
+            }
         }
     }
 }

@@ -136,7 +136,12 @@ public final class cobra/ui/CobraUIContentViewKt {
 }
 
 public final class cobra/ui/NativeActionGroupKt {
-	public static final fun NativeActionGroup-uFdPcIQ (Landroidx/compose/ui/Modifier;FLkotlin/jvm/functions/Function2;Landroidx/compose/runtime/Composer;II)V
+	public static final synthetic fun NativeActionGroup-uFdPcIQ (Landroidx/compose/ui/Modifier;FLkotlin/jvm/functions/Function2;Landroidx/compose/runtime/Composer;II)V
+	public static final fun NativeActionGroup-uFdPcIQ (Landroidx/compose/ui/Modifier;FLkotlin/jvm/functions/Function3;Landroidx/compose/runtime/Composer;II)V
+}
+
+public abstract interface class cobra/ui/NativeActionGroupScope {
+	public abstract fun fillRemainingWidth (Landroidx/compose/ui/Modifier;)Landroidx/compose/ui/Modifier;
 }
 
 public final class cobra/ui/NativeAlertDialog_androidKt {
