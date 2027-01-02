@@ -26,7 +26,7 @@ final class PackagingActionGroupTests: XCTestCase {
     }
 
     func testTheMainActionFillsTheRowAtTheDefaultTextSize() {
-        labels = ["Back", "Continue to payment"]
+        labels = ["Go back", "Continue to payment"]
         launch(textSize: "UICTContentSizeCategoryL")
         XCTAssertEqual(first.frame.minY, second.frame.minY, accuracy: 0.5)
         XCTAssertEqual(first.frame.height, second.frame.height, accuracy: 0.5)
@@ -37,7 +37,7 @@ final class PackagingActionGroupTests: XCTestCase {
     }
 
     func testTheMainActionIsStackedAndReadableAtTheLargestTextSize() {
-        labels = ["Back", "Continue to payment"]
+        labels = ["Go back", "Continue to payment"]
         launch(textSize: "UICTContentSizeCategoryAccessibilityXXXL")
         checkStacked(space: 12)
         XCTAssertGreaterThan(second.staticTexts[second.label].frame.height, 50, "the text size did not reach the button")

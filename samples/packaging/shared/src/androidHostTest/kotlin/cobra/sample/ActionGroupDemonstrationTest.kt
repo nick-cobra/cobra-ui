@@ -20,7 +20,7 @@ import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
 private val EqualWidths = listOf("Report", "Complete job")
-private val MainFills = listOf("Back", "Continue to payment")
+private val MainFills = listOf("Go back", "Continue to payment")
 
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [36], qualifiers = "w411dp-h891dp")

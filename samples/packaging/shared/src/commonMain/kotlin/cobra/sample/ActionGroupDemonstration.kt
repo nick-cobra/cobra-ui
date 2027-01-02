@@ -33,7 +33,7 @@ internal fun ActionGroupDemonstration(state: ActionGroupDemonstrationState) {
             }
             Text("The main action fills the row")
             NativeActionGroup {
-                NativeButton("Back", { state.lastAction = "Back" })
+                NativeButton("Go back", { state.lastAction = "Go back" })
                 NativeButton(
                     "Continue to payment",
                     { state.lastAction = "Continue to payment" },
