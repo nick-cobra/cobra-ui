@@ -74,8 +74,13 @@ final class ContentHeightUITests: XCTestCase {
             assertAbove(field, "\(component)-keyboard")
             tap("Add")
             XCTAssertTrue(app.staticTexts["Player 4"].waitForExistence(timeout: 5))
-            assertAbove(field, "\(component)-keyboard-row")
-            field.typeText("Kept\n")
+            // An unfolded iPhone Duo is too low for all of it. There the field comes back into view with the next key.
+            // The application itself reports its sides the other way round there.
+            let isLow = app.windows.firstMatch.frame.height < 750
+            if !isLow { assertAbove(field, "\(component)-keyboard-row") }
+            field.typeText("K")
+            assertAbove(field, isLow ? "\(component)-keyboard-row" : "\(component)-keyboard-key")
+            field.typeText("ept\n")
             XCTAssertTrue(app.keyboards.firstMatch.waitForNonExistence(timeout: 10))
             assertFits("\(component)-keyboard-closed")
             XCTAssertGreaterThan(settledHeights().sheet, before + 20, "One row more")

@@ -16,6 +16,18 @@ final class SheetContentHeightTests: XCTestCase {
             let frames = try await record("\(component) opens") { self.page.open = true }
             try assertHeight(component)
             XCTAssertEqual(frames.movements, 1, "\(component): \(frames)")
+            XCTAssertEqual(frames.resizes, 0, "\(component) has another height first: \(frames)")
+            XCTAssertLessThanOrEqual(frames.back, 1, "\(component) goes back: \(frames)")
+        }
+    }
+
+    /// Shows that the test above notices a second height while the sheet is still opening.
+    func testContentThatComesWhileTheSheetOpensIsASecondHeight() async throws {
+        for component in Self.components {
+            try await mount(component)
+            page.isLate = true
+            let frames = try await record("\(component) opens early") { self.page.open = true }
+            XCTAssertEqual(frames.resizes, 1, "\(component): \(frames)")
         }
     }
 
@@ -52,7 +64,9 @@ final class SheetContentHeightTests: XCTestCase {
             let frames = try await record(name, move)
             try assertHeight(name, step: step)
             XCTAssertEqual(frames.movements, 1, "\(name): \(frames)")
-            XCTAssertTrue(frames.startsInTransition, "\(name) waits for the end of the move: \(frames)")
+            let change = frames.changeInTransition
+            XCTAssertLessThan(change.start, 0.5, "\(name) waits for the move: \(frames)")
+            XCTAssertGreaterThan(change.doneAtTheEnd, 0.9, "\(name) goes on after the move: \(frames)")
             XCTAssertGreaterThanOrEqual(frames.between, 3, "\(name) jumps: \(frames)")
             XCTAssertLessThanOrEqual(frames.back, 1, "\(name) goes back: \(frames)")
         }
@@ -209,7 +223,14 @@ final class SheetContentHeightTests: XCTestCase {
 
 /// Where the top edge of the sheet was drawn, and how high the sheet was drawn.
 private struct Frames: CustomStringConvertible {
-    struct Frame { var time: CFTimeInterval; var top: CGFloat; var height: CGFloat; var inTransition: Bool }
+    struct Frame {
+        var time: CFTimeInterval
+        var top: CGFloat
+        var height: CGFloat
+        /// The height that UIKit has given the sheet, and that the drawn one moves to.
+        var given: CGFloat
+        var inTransition: Bool
+    }
     var all: [Frame] = []
     private static let step: CGFloat = 0.5
     private static let pause = 0.3
@@ -229,8 +250,14 @@ private struct Frames: CustomStringConvertible {
     var movements: Int {
         zip(moves, moves.dropFirst()).filter { all[$1 - 1].time - all[$0].time >= Self.pause }.count + (moves.isEmpty ? 0 : 1)
     }
-    /// The first frame with another height is part of UIKit's transition.
-    var startsInTransition: Bool { moves({ $0.height }).first.map { all[$0].inTransition } ?? false }
+    /// How often UIKit gave the sheet another height.
+    var resizes: Int { moves { $0.given }.count }
+    /// When the drawn height starts to change, as a part of UIKit's move to another step, and how much is done at its end.
+    var changeInTransition: (start: Double, doneAtTheEnd: CGFloat) {
+        guard let first = all.first(where: \.inTransition), let last = all.last(where: \.inTransition), let rest = all.last,
+              let start = moves({ $0.height }).first, last.time > first.time, rest.height != first.height else { return (1, 0) }
+        return ((all[start].time - first.time) / (last.time - first.time), (last.height - first.height) / (rest.height - first.height))
+    }
     /// Different positions between the first and the last.
     var between: Int {
         guard let first = all.first?.top, let last = all.last?.top else { return 0 }
@@ -253,8 +280,8 @@ private struct Frames: CustomStringConvertible {
     }
     var description: String {
         let places = all.map { frame in
-            let (top, height) = ((frame.top * 10).rounded() / 10, (frame.height * 10).rounded() / 10)
-            return "\(Int((frame.time - all[0].time) * 1000)) ms \(top) \(height)\(frame.inTransition ? "*" : "")"
+            let places = [frame.top, frame.height, frame.given].map { "\(($0 * 10).rounded() / 10)" }.joined(separator: " ")
+            return "\(Int((frame.time - all[0].time) * 1000)) ms \(places)\(frame.inTransition ? "*" : "")"
         }
         return "\(movements) movements, \(places.joined(separator: ", "))"
     }
@@ -280,6 +307,6 @@ private final class FrameRecorder: NSObject {
               let drawn = view.layer.presentation(), let all = window.layer.presentation() else { return }
         let place = drawn.convert(drawn.bounds, to: all)
         let moving = (sheet as? UINavigationController)?.topViewController?.transitionCoordinator != nil
-        frames.all.append(.init(time: CACurrentMediaTime(), top: place.minY, height: place.height, inTransition: moving))
+        frames.all.append(.init(time: CACurrentMediaTime(), top: place.minY, height: place.height, given: view.bounds.height, inTransition: moving))
     }
 }
