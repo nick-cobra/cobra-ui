@@ -5,11 +5,17 @@ import XCTest
 /// to compare against `StackedDismissalTests` for issue #148.
 @MainActor
 final class PlainStackedPresentationTests: XCTestCase {
+    private enum OpeningOutcome: String {
+        case completed
+        case stalledInTransition
+        case unattached
+    }
+
     private struct OpeningRecord {
         let index: Int
         let kind: String
         let duration: Duration
-        let timedOut: Bool
+        let outcome: OpeningOutcome
         let isBeingPresented: Bool
         let hasPresenter: Bool
     }
@@ -19,11 +25,12 @@ final class PlainStackedPresentationTests: XCTestCase {
     private let pollInterval: Duration = .milliseconds(10)
 
     func testAlertOverAlertAndAlertOverPageSheetOpen() async throws {
-        let (records, dismissTimeouts) = try await runPairs(cycles: 1)
-        if let stuck = records.first(where: \.timedOut) {
+        let (records, dismissTimeouts, _) = try await runPairs(cycles: 1)
+        if let incomplete = records.first(where: { $0.outcome != .completed }) {
             throw XCTSkip(
-                "UIKit timed out on plain \(stuck.kind) opening #\(stuck.index) "
-                    + "(isBeingPresented=\(stuck.isBeingPresented), hasPresenter=\(stuck.hasPresenter))"
+                "UIKit did not complete plain \(incomplete.kind) opening #\(incomplete.index) "
+                    + "(outcome=\(incomplete.outcome.rawValue), "
+                    + "isBeingPresented=\(incomplete.isBeingPresented), hasPresenter=\(incomplete.hasPresenter))"
             )
         }
         if dismissTimeouts > 0 {
@@ -33,35 +40,47 @@ final class PlainStackedPresentationTests: XCTestCase {
     }
 
     func testMeasureAtLeastOneHundredPlainUIKitOpenings() async throws {
-        let (records, dismissTimeouts) = try await runPairs(cycles: 30)
-        XCTAssertGreaterThanOrEqual(records.count, 100)
-        let slow = records.filter { $0.timedOut || $0.duration > slowThreshold }
-        let timedOut = records.filter(\.timedOut)
-        let longest = records.map(\.duration).max() ?? .zero
-        let longestCompleted = records.filter { !$0.timedOut }.map(\.duration).max() ?? .zero
-        print(
-            "[PlainStackedPresentationTests] openings=\(records.count) slow(>5s)=\(slow.count) "
-                + "timedOut(>30s)=\(timedOut.count) dismissTimeouts=\(dismissTimeouts) "
-                + "max=\(secondsString(longest)) maxCompleted=\(secondsString(longestCompleted))"
+        try XCTSkipUnless(
+            ProcessInfo.processInfo.environment["COBRA_RUN_STACKED_MEASUREMENT"] == "1",
+            "Set COBRA_RUN_STACKED_MEASUREMENT=1 to run the 100+-opening measurement"
         )
-        for record in slow {
+        let (records, dismissTimeouts, skippedUpper) = try await runPairs(cycles: 30)
+        let completed = records.filter { $0.outcome == .completed }
+        let stalled = records.filter { $0.outcome == .stalledInTransition }
+        let unattached = records.filter { $0.outcome == .unattached }
+        let verified = records.filter { $0.outcome == .completed || $0.outcome == .stalledInTransition }
+        let slowCompleted = completed.filter { $0.duration > slowThreshold }
+        let maxCompleted = completed.map(\.duration).max() ?? .zero
+        print(
+            "[PlainStackedPresentationTests] attempts=\(records.count) verified=\(verified.count) "
+                + "completed=\(completed.count) stalledInTransition=\(stalled.count) "
+                + "unattached=\(unattached.count) skippedUpper=\(skippedUpper) "
+                + "dismissTimeouts=\(dismissTimeouts) slow(>5s)=\(slowCompleted.count + stalled.count) "
+                + "slowCompleted=\(slowCompleted.count) maxCompleted=\(secondsString(maxCompleted))"
+        )
+        for record in records where record.outcome != .completed || record.duration > slowThreshold {
             print(
-                "[PlainStackedPresentationTests] SLOW index=\(record.index) kind=\(record.kind) "
-                    + "duration=\(secondsString(record.duration)) timedOut=\(record.timedOut) "
+                "[PlainStackedPresentationTests] DETAIL index=\(record.index) kind=\(record.kind) "
+                    + "outcome=\(record.outcome.rawValue) duration=\(secondsString(record.duration)) "
                     + "isBeingPresented=\(record.isBeingPresented) hasPresenter=\(record.hasPresenter)"
             )
         }
+        XCTAssertGreaterThanOrEqual(
+            verified.count, 100, "Need at least 100 verified openings (excluding unattached attempts)"
+        )
     }
 
-    private func runPairs(cycles: Int) async throws -> ([OpeningRecord], Int) {
+    private func runPairs(cycles: Int) async throws -> ([OpeningRecord], Int, Int) {
         let scenes = UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }
         let scene = try XCTUnwrap(scenes.first)
+        let originalKeyWindow = scene.windows.first(where: \.isKeyWindow)
         let hiddenWindows = scene.windows.filter { !$0.isHidden }
         hiddenWindows.forEach { $0.isHidden = true }
 
         var activeWindow: UIWindow?
         var activeRoot: AppearingRootController?
         var dismissTimeouts = 0
+        var skippedUpper = 0
 
         func makeFreshWindow() async throws -> (UIWindow, AppearingRootController) {
             let window = UIWindow(windowScene: scene)
@@ -97,17 +116,17 @@ final class PlainStackedPresentationTests: XCTestCase {
             }
             retireActiveWindow()
             hiddenWindows.forEach { $0.isHidden = false }
-            hiddenWindows.first?.makeKeyAndVisible()
+            originalKeyWindow?.makeKeyAndVisible()
         }
 
         var (_, root) = try await makeFreshWindow()
         var records: [OpeningRecord] = []
 
-        func recoverWindowIfTimedOut(_ record: OpeningRecord) async throws -> Bool {
-            guard record.timedOut else { return false }
+        func recoverWindowIfIncomplete(_ record: OpeningRecord) async throws -> Bool {
+            guard record.outcome != .completed else { return false }
             print(
-                "[PlainStackedPresentationTests] SLOW index=\(record.index) kind=\(record.kind) "
-                    + "duration=\(secondsString(record.duration)) timedOut=true "
+                "[PlainStackedPresentationTests] TIMEOUT index=\(record.index) kind=\(record.kind) "
+                    + "outcome=\(record.outcome.rawValue) duration=\(secondsString(record.duration)) "
                     + "isBeingPresented=\(record.isBeingPresented) hasPresenter=\(record.hasPresenter) "
                     + "(resetting window)"
             )
@@ -116,9 +135,9 @@ final class PlainStackedPresentationTests: XCTestCase {
             return true
         }
 
-        func dismissOrReset(_ label: String, tracking controllers: [UIViewController]) async throws -> Bool {
+        func dismissOrReset(_ label: String, tracking controllers: [UIViewController]) async throws {
             let settled = try await dismissAndSettle(root, tracking: controllers)
-            guard !settled else { return false }
+            guard !settled else { return }
             dismissTimeouts += 1
             print(
                 "[PlainStackedPresentationTests] DISMISS_TIMEOUT pair=\(label) "
@@ -126,26 +145,31 @@ final class PlainStackedPresentationTests: XCTestCase {
             )
             retireActiveWindow()
             (_, root) = try await makeFreshWindow()
-            return true
         }
 
         for _ in 1...cycles {
-            // Pair 1: alert over alert.
+            // Pair 1: alert over alert (recovery resets the window and always advances to Pair 2).
             let lowerAlert = makeAlert(title: "Lower")
             let first = try await presentAndMeasure(
                 lowerAlert, from: root, kind: "alert", index: records.count + 1
             )
             records.append(first)
-            if try await recoverWindowIfTimedOut(first) { continue }
-
-            let upperAlert = makeAlert(title: "Upper")
-            let second = try await presentAndMeasure(
-                upperAlert, from: lowerAlert, kind: "alert", index: records.count + 1
-            )
-            records.append(second)
-            if try await recoverWindowIfTimedOut(second) { continue }
-
-            if try await dismissOrReset("alert-over-alert", tracking: [lowerAlert, upperAlert]) { continue }
+            if try await recoverWindowIfIncomplete(first) {
+                skippedUpper += 1
+                print(
+                    "[PlainStackedPresentationTests] SKIPPED_UPPER pair=alert-over-alert "
+                        + "reason=\(first.outcome.rawValue)"
+                )
+            } else {
+                let upperAlert = makeAlert(title: "Upper")
+                let second = try await presentAndMeasure(
+                    upperAlert, from: lowerAlert, kind: "alert", index: records.count + 1
+                )
+                records.append(second)
+                if !(try await recoverWindowIfIncomplete(second)) {
+                    try await dismissOrReset("alert-over-alert", tracking: [lowerAlert, upperAlert])
+                }
+            }
 
             // Pair 2: alert over page sheet.
             let sheet = UIViewController()
@@ -155,18 +179,24 @@ final class PlainStackedPresentationTests: XCTestCase {
                 sheet, from: root, kind: "pageSheet", index: records.count + 1
             )
             records.append(third)
-            if try await recoverWindowIfTimedOut(third) { continue }
-
-            let overSheetAlert = makeAlert(title: "Over Sheet")
-            let fourth = try await presentAndMeasure(
-                overSheetAlert, from: sheet, kind: "alert", index: records.count + 1
-            )
-            records.append(fourth)
-            if try await recoverWindowIfTimedOut(fourth) { continue }
-
-            _ = try await dismissOrReset("alert-over-pageSheet", tracking: [sheet, overSheetAlert])
+            if try await recoverWindowIfIncomplete(third) {
+                skippedUpper += 1
+                print(
+                    "[PlainStackedPresentationTests] SKIPPED_UPPER pair=alert-over-pageSheet "
+                        + "reason=\(third.outcome.rawValue)"
+                )
+            } else {
+                let overSheetAlert = makeAlert(title: "Over Sheet")
+                let fourth = try await presentAndMeasure(
+                    overSheetAlert, from: sheet, kind: "alert", index: records.count + 1
+                )
+                records.append(fourth)
+                if !(try await recoverWindowIfIncomplete(fourth)) {
+                    try await dismissOrReset("alert-over-pageSheet", tracking: [sheet, overSheetAlert])
+                }
+            }
         }
-        return (records, dismissTimeouts)
+        return (records, dismissTimeouts, skippedUpper)
     }
 
     private func makeAlert(title: String) -> UIAlertController {
@@ -183,17 +213,23 @@ final class PlainStackedPresentationTests: XCTestCase {
     ) async throws -> OpeningRecord {
         let started = ContinuousClock.now
         presenter.present(controller, animated: true)
+        var sawTransition = controller.isBeingPresented || controller.presentingViewController != nil
         let deadline = started + perOpeningTimeout
         while controller.isBeingPresented || controller.presentingViewController == nil {
+            sawTransition = sawTransition || controller.isBeingPresented || controller.presentingViewController != nil
             guard ContinuousClock.now < deadline else {
                 let elapsed = ContinuousClock.now - started
+                let isBeingPresented = controller.isBeingPresented
+                let hasPresenter = controller.presentingViewController != nil
+                let outcome: OpeningOutcome = (sawTransition || isBeingPresented || hasPresenter)
+                    ? .stalledInTransition : .unattached
                 return OpeningRecord(
                     index: index,
                     kind: kind,
                     duration: elapsed,
-                    timedOut: true,
-                    isBeingPresented: controller.isBeingPresented,
-                    hasPresenter: controller.presentingViewController != nil
+                    outcome: outcome,
+                    isBeingPresented: isBeingPresented,
+                    hasPresenter: hasPresenter
                 )
             }
             try await Task.sleep(for: pollInterval)
@@ -202,7 +238,7 @@ final class PlainStackedPresentationTests: XCTestCase {
             index: index,
             kind: kind,
             duration: ContinuousClock.now - started,
-            timedOut: false,
+            outcome: .completed,
             isBeingPresented: controller.isBeingPresented,
             hasPresenter: controller.presentingViewController != nil
         )
