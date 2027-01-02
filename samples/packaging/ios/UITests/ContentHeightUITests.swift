@@ -149,6 +149,7 @@ final class ContentHeightUITests: XCTestCase {
             XCUIDevice.shared.orientation = .landscapeLeft
             waitUntil { self.app.frame.width > self.app.frame.height }
             assertFits("\(component)-turned")
+            XCTAssertEqual(field.value as? String, "Kept")
             XCUIDevice.shared.orientation = .portrait
             waitUntil { self.app.frame.height > self.app.frame.width }
             assertFits("\(component)-turned-back")
@@ -163,6 +164,11 @@ final class ContentHeightUITests: XCTestCase {
             for (refuse, allow) in refusals {
                 tap(refuse)
                 XCTAssertTrue(app.buttons[allow].waitForExistence(timeout: 5))
+                dragDown()
+                let before = settledHeights().sheet
+                tap("Add")
+                assertFits("\(component)-\(refuse)-more")
+                XCTAssertGreaterThan(settledHeights().sheet, before + 20, "\(component) \(refuse) follows its content")
                 dragDown()
                 XCTAssertFalse(app.buttons["Close"].isEnabled, "\(component) \(refuse)")
                 assertFits("\(component)-\(refuse)")

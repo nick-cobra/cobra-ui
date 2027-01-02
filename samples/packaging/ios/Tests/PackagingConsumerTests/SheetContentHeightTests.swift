@@ -24,12 +24,18 @@ final class SheetContentHeightTests: XCTestCase {
     /// Shows that the test above notices a second height while the sheet is still opening.
     func testContentThatComesWhileTheSheetOpensIsASecondHeight() async throws {
         for component in Self.components {
+            try await open(component)
+            let first = try XCTUnwrap(sheet).view.bounds.height
+            page.open = false
+            try await eventually { self.sheet == nil }
             try await mount(component)
             let frames = try await record("\(component) opens early", { self.page.open = true }, whileOpening: { self.page.rows += 2 })
             try assertHeight(component)
             XCTAssertEqual(frames.resizes, 1, "\(component): \(frames)")
             XCTAssertEqual(frames.movements, 1, "\(component): \(frames)")
             XCTAssertTrue(frames.isResizedWhileOpening, "\(component) had opened already: \(frames)")
+            XCTAssertEqual(try XCTUnwrap(frames.all.first).given, first, accuracy: 0.5, "\(component): \(frames)")
+            XCTAssertLessThanOrEqual(frames.back, 1, "\(component) goes back: \(frames)")
         }
     }
 
@@ -79,6 +85,37 @@ final class SheetContentHeightTests: XCTestCase {
             XCTAssertGreaterThanOrEqual(frames.between, 3, "\(name) jumps: \(frames)")
             XCTAssertLessThanOrEqual(frames.back, 1, "\(name) goes back: \(frames)")
         }
+    }
+
+    /// As after turning the device on the second step. The first step was last measured in the other window.
+    func testAStepThatReturnsInAnotherWindowTakesItsHeightThereAtOnce() async throws {
+        try await mount("steps")
+        page.rows = 30
+        page.open = true
+        try await arrival()
+        let large = try XCTUnwrap(sheet).view.bounds.height
+        page.open = false
+        try await eventually { self.sheet == nil }
+
+        try await mount("steps")
+        let window = try XCTUnwrap(screen.view.window)
+        let whole = window.frame
+        window.frame.size.height = 420
+        page.rows = 30
+        page.open = true
+        try await arrival()
+        XCTAssertLessThan(try XCTUnwrap(sheet).view.bounds.height, 420)
+        page.next()
+        try await arrival()
+        window.frame = whole
+        await rest()
+        try assertHeight("second", step: "Second")
+        let frames = try await record("back in another window") { self.page.back() }
+        XCTAssertEqual(try XCTUnwrap(sheet).view.bounds.height, large, accuracy: 1)
+        XCTAssertEqual(frames.resizes, 1, "\(frames)")
+        XCTAssertEqual(frames.movements, 1, "\(frames)")
+        XCTAssertLessThanOrEqual(frames.back, 1, "goes back: \(frames)")
+        XCTAssertLessThan(frames.changeInTransition.start, 0.5, "waits for the move: \(frames)")
     }
 
     func testTheGrabberFollowsTheParameterAndKeepsItsSpace() async throws {

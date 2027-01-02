@@ -56,10 +56,14 @@ private fun fitOf(root: UIViewController): SheetFit =
 internal class SheetFitDetent {
     private var shown: WeakReference<UIViewController>? = null
     private var last: Double? = null
+    private var hasNewRoot = false
 
     var root: UIViewController?
         get() = shown?.get()
-        set(value) { shown = value?.let(::WeakReference) }
+        set(value) {
+            shown = value?.let(::WeakReference)
+            hasNewRoot = true
+        }
 
     /** UIKit adds the safe area at the bottom to the value. */
     fun create(): UISheetPresentationControllerDetent =
@@ -68,7 +72,12 @@ internal class SheetFitDetent {
             val root = root
             val fit = root?.let(::fitOf)
             val bar = root?.navigationController?.navigationBar?.let { CGRectGetMaxY(it.frame) } ?: 0.0
-            if (fit != null && fit.most != most - bar) fit.most = most - bar
+            if (fit != null && fit.most != most - bar) {
+                // A step that returns was measured before the window changed, so its old height counts no longer.
+                if (hasNewRoot && fit.most != null) fit.needed = null
+                fit.most = most - bar
+            }
+            hasNewRoot = false
             // A root that has not been measured yet asks again once it has, so the sheet stays as it is until then.
             val wanted = fit?.needed?.let { it + bar } ?: last ?: (most / 2)
             min(most, wanted).also { last = it }
