@@ -118,6 +118,33 @@ final class SheetContentHeightTests: XCTestCase {
         XCTAssertLessThan(frames.changeInTransition.start, 0.5, "waits for the move: \(frames)")
     }
 
+    /// The first step was last measured before the change. It was lower than the second one then, and is higher now, so a
+    /// sheet that starts toward the old height has to turn round.
+    func testAStepThatReturnsTakesTheHeightItHasNow() async throws {
+        let changes: [(String, Int32, (UIWindow) -> Void)] = [
+            ("a narrower window", 5, { $0.frame.size.width -= 90 }),
+            ("five rows more", 3, { _ in self.page.rows += 5 }),
+        ]
+        for (name, rows, change) in changes {
+            try await mount("steps")
+            page.rows = rows
+            page.text = String(repeating: "The coach sends the plan. ", count: 8)
+            page.open = true
+            try await arrival()
+            page.next()
+            try await arrival()
+            change(try XCTUnwrap(screen.view.window))
+            await rest()
+            try assertHeight(name, step: "Second")
+            let frames = try await record("back after \(name)") { self.page.back() }
+            try assertHeight(name)
+            XCTAssertEqual(frames.resizes, 1, "\(name): \(frames)")
+            XCTAssertEqual(frames.movements, 1, "\(name): \(frames)")
+            XCTAssertLessThanOrEqual(frames.back, 1, "\(name) goes back: \(frames)")
+            XCTAssertLessThan(frames.changeInTransition.start, 0.5, "\(name) waits for the move: \(frames)")
+        }
+    }
+
     func testTheGrabberFollowsTheParameterAndKeepsItsSpace() async throws {
         for component in Self.components {
             try await open(component)
@@ -287,10 +314,10 @@ private struct Frames: CustomStringConvertible {
     private static let pause = 0.3
 
     /// The frames that are away from the last place by more than the step, so that a slow drift counts too.
-    private func moves(_ value: (Frame) -> CGFloat) -> [Int] {
+    private func moves(by step: CGFloat = Self.step, _ value: (Frame) -> CGFloat) -> [Int] {
         guard var place = all.first.map(value) else { return [] }
         return all.indices.filter { index in
-            guard abs(value(all[index]) - place) > Self.step else { return false }
+            guard abs(value(all[index]) - place) > step else { return false }
             place = value(all[index])
             return true
         }
@@ -301,8 +328,8 @@ private struct Frames: CustomStringConvertible {
     var movements: Int {
         zip(moves, moves.dropFirst()).filter { all[$1 - 1].time - all[$0].time >= Self.pause }.count + (moves.isEmpty ? 0 : 1)
     }
-    /// How often UIKit gave the sheet another height.
-    var resizes: Int { moves { $0.given }.count }
+    /// How often UIKit gave the sheet another height. One point is the accuracy of every height here.
+    var resizes: Int { moves(by: 1) { $0.given }.count }
     var isResizedWhileOpening: Bool { moves { $0.given }.first.map { all[$0].isOpening } ?? false }
     /// When the drawn height starts to change, as a part of UIKit's move to another step, and how much is done at its end.
     var changeInTransition: (start: Double, doneAtTheEnd: CGFloat) {

@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -43,6 +44,16 @@ internal val LocalSheetFitsContent = staticCompositionLocalOf { false }
 private class SheetFit : NSObject() {
     var needed: Double? = null
     var most: Double? by mutableStateOf(null)
+    private var round by mutableIntStateOf(0)
+
+    /** Its content or the window can have changed while another step was on show, so the old height counts no longer. */
+    fun measureAgain() {
+        needed = null
+        round++
+    }
+
+    /** Makes the layout that calls it run again after [measureAgain]. */
+    fun observe(): Int = round
 }
 
 /** Weak, so that neither a detent nor a root keeps a sheet that has closed. */
@@ -56,13 +67,12 @@ private fun fitOf(root: UIViewController): SheetFit =
 internal class SheetFitDetent {
     private var shown: WeakReference<UIViewController>? = null
     private var last: Double? = null
-    private var hasNewRoot = false
 
     var root: UIViewController?
         get() = shown?.get()
         set(value) {
             shown = value?.let(::WeakReference)
-            hasNewRoot = true
+            value?.let(::fitOf)?.measureAgain()
         }
 
     /** UIKit adds the safe area at the bottom to the value. */
@@ -72,12 +82,7 @@ internal class SheetFitDetent {
             val root = root
             val fit = root?.let(::fitOf)
             val bar = root?.navigationController?.navigationBar?.let { CGRectGetMaxY(it.frame) } ?: 0.0
-            if (fit != null && fit.most != most - bar) {
-                // A step that returns was measured before the window changed, so its old height counts no longer.
-                if (hasNewRoot && fit.most != null) fit.needed = null
-                fit.most = most - bar
-            }
-            hasNewRoot = false
+            if (fit != null && fit.most != most - bar) fit.most = most - bar
             // A root that has not been measured yet asks again once it has, so the sheet stays as it is until then.
             val wanted = fit?.needed?.let { it + bar } ?: last ?: (most / 2)
             min(most, wanted).also { last = it }
@@ -102,6 +107,7 @@ internal fun SheetFitLayout(topInset: Dp, modifier: Modifier, content: @Composab
     val safeBottom = sheetBottomInset()
     val keyboard = WindowInsets.ime
     Layout(content, modifier.consumeWindowInsets(WindowInsets.safeDrawing.only(WindowInsetsSides.Bottom))) { measurables, constraints ->
+        fit.observe()
         val top = topInset.roundToPx()
         val most = fit.most
         // The keyboard covers the safe area.

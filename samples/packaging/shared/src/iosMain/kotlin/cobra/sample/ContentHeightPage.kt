@@ -54,6 +54,9 @@ import platform.UIKit.navigationController
 public class ContentHeightPage(private val component: String, private val content: String, private val large: Boolean) {
     public var open: Boolean by mutableStateOf(false)
     public var rows: Int by mutableIntStateOf(3)
+
+    /** A text in the first step, which takes more lines in a narrower window. */
+    public var text: String by mutableStateOf("")
     public var guarded: Boolean by mutableStateOf(false)
     public var held: Boolean by mutableStateOf(false)
     public var showsGrabber: Boolean by mutableStateOf(true)
@@ -132,6 +135,7 @@ public class ContentHeightPage(private val component: String, private val conten
                 Heading(step)
                 if (step == "First") {
                     Actions()
+                    if (text.isNotEmpty()) Text(text)
                     repeat(rows) { PlayerRow(it + 1) }
                 } else {
                     repeat(9) { PlayerRow(it + 1) }
