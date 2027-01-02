@@ -1,0 +1,197 @@
+package cobra.sample
+
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawingPadding
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateListOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
+import androidx.compose.ui.uikit.LocalUIViewController
+import androidx.compose.ui.unit.dp
+import cobra.ui.CobraTheme
+import cobra.ui.NativeDismissResult
+import cobra.ui.NativeSheet
+import cobra.ui.NativeSheetBackground
+import cobra.ui.NativeSheetContentHeight
+import cobra.ui.NativeStepSheet
+import cobra.ui.createCobraUIContentController
+import kotlinx.cinterop.ExperimentalForeignApi
+import kotlinx.cinterop.useContents
+import kotlinx.coroutines.delay
+import platform.CoreGraphics.CGRectGetHeight
+import platform.CoreGraphics.CGRectGetMaxY
+import platform.UIKit.UIViewController
+import platform.UIKit.navigationController
+
+/**
+ * A page with one sheet that is as high as its content, for tests. [component] is "sheet" or "steps". [content] is
+ * "rows", "field", "column", "list" or "fill". With [large] it is an ordinary large sheet, to compare with.
+ */
+public class ContentHeightPage(private val component: String, private val content: String, private val large: Boolean) {
+    public var open: Boolean by mutableStateOf(false)
+    public var rows: Int by mutableIntStateOf(3)
+    public var guarded: Boolean by mutableStateOf(false)
+    public var held: Boolean by mutableStateOf(false)
+    public var showsGrabber: Boolean by mutableStateOf(true)
+    public var glass: Boolean by mutableStateOf(false)
+    public var closeTitle: String? by mutableStateOf(null)
+
+    /** How often the library has asked to close the sheet. */
+    public var closed: Int by mutableIntStateOf(0)
+        private set
+
+    /** The height of the content of each step that is on show or was, in points. A sheet has the step "First" only. */
+    private val heights = mutableMapOf<String, Double>()
+    public fun contentHeight(step: String): Double = heights[step] ?: 0.0
+
+    private val steps = mutableStateListOf("First")
+    public fun next() { steps.add("Second") }
+    public fun back() { if (steps.size > 1) steps.removeAt(steps.lastIndex) }
+
+    private fun close() {
+        closed++
+        open = false
+    }
+
+    public fun createScreen(): UIViewController = createCobraUIContentController {
+        CobraTheme {
+            Surface(Modifier.fillMaxSize()) {
+                Column(Modifier.safeDrawingPadding().padding(24.dp)) {
+                    TextButton(onClick = { open = true }) { Text("Open") }
+                    Text("Closed $closed")
+                }
+            }
+            if (open) if (component == "sheet") Sheet() else Steps()
+        }
+    }
+
+    @Composable
+    private fun Sheet() {
+        val background = if (glass) NativeSheetBackground.SystemMaterial else NativeSheetBackground.Opaque
+        if (large) {
+            NativeSheet(
+                onDismissRequest = ::close, holdDetent = held, dismissGuarded = guarded, dismissButtonTitle = closeTitle,
+                background = background,
+            ) { Content("First") }
+        } else {
+            NativeSheet(
+                contentHeight = NativeSheetContentHeight(showsGrabber), onDismissRequest = ::close, holdDetent = held,
+                dismissGuarded = guarded, dismissButtonTitle = closeTitle, background = background,
+            ) { Content("First") }
+        }
+    }
+
+    @Composable
+    private fun Steps() {
+        val background = if (glass) NativeSheetBackground.SystemMaterial else NativeSheetBackground.Opaque
+        val onDismissRequest = { close(); NativeDismissResult.Accepted }
+        if (large) {
+            NativeStepSheet(
+                steps = steps, onBackRequested = ::back, stepTitle = { it }, onDismissRequest = onDismissRequest,
+                dismissButtonTitle = closeTitle, dismissGuarded = guarded, background = background,
+            ) { Content(it) }
+        } else {
+            NativeStepSheet(
+                contentHeight = NativeSheetContentHeight(showsGrabber), steps = steps, onBackRequested = ::back,
+                stepTitle = { it }, onDismissRequest = onDismissRequest, dismissButtonTitle = closeTitle,
+                dismissGuarded = guarded, background = background,
+            ) { Content(it) }
+        }
+    }
+
+    @Composable
+    private fun Content(step: String) {
+        val density = LocalDensity.current.density
+        val measured = Modifier.fillMaxWidth().onSizeChanged { heights[step] = it.height / density.toDouble() }.padding(horizontal = 24.dp)
+        when (content) {
+            "rows", "field" -> Column(measured.verticalScroll(rememberScrollState())) {
+                Heading(step)
+                if (step == "First") {
+                    Actions()
+                    repeat(rows) { PlayerRow(it + 1) }
+                } else {
+                    repeat(9) { PlayerRow(it + 1) }
+                }
+                if (content == "field") Note()
+            }
+            "column" -> Column(measured) {
+                Heading(step)
+                Column(Modifier.verticalScroll(rememberScrollState())) { repeat(40) { PlayerRow(it + 1) } }
+            }
+            "list" -> Column(measured) {
+                Heading(step)
+                LazyColumn { items(40) { PlayerRow(it + 1) } }
+            }
+            "fill" -> Column(measured.then(Modifier.fillMaxSize())) { Heading(step) }
+            else -> error("There is no content $content")
+        }
+    }
+
+    @Composable
+    private fun Actions() = Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        TextButton(onClick = { rows++ }) { Text("Add") }
+        TextButton(onClick = { rows-- }) { Text("Remove") }
+        if (component == "steps") TextButton(onClick = ::next) { Text("Next") }
+        if (closeTitle != null) {
+            TextButton(onClick = { guarded = !guarded }) { Text(if (guarded) "Stop guarding" else "Guard") }
+            if (component == "sheet") TextButton(onClick = { held = !held }) { Text(if (held) "Let go" else "Hold") }
+        }
+    }
+
+    /** Its accessibility value tells a UI test how high the sheet is, and how high its parts are together. */
+    @OptIn(ExperimentalForeignApi::class)
+    @Composable
+    private fun Heading(step: String) {
+        val controller = LocalUIViewController.current
+        var measures by remember { mutableStateOf("") }
+        LaunchedEffect(controller) {
+            while (true) {
+                val navigation = controller.navigationController
+                val view = (navigation ?: controller).view
+                val bar = navigation?.let { CGRectGetMaxY(it.navigationBar.frame) } ?: 0.0
+                val safe = view.safeAreaInsets.useContents { bottom }
+                val grabber = if (component == "sheet") 20.0 else 0.0
+                measures = "${CGRectGetHeight(view.bounds)} ${contentHeight(step) + grabber + bar + safe}"
+                delay(100)
+            }
+        }
+        Text("Players", Modifier.padding(vertical = 8.dp).semantics { stateDescription = measures })
+    }
+}
+
+@Composable
+private fun Note() {
+    var text by remember { mutableStateOf("") }
+    OutlinedTextField(text, { text = it }, Modifier.fillMaxWidth().padding(vertical = 12.dp), label = { Text("Note") }, singleLine = true)
+}
+
+@Composable
+private fun PlayerRow(number: Int) = Box {
+    Column {
+        Text("Player $number", Modifier.padding(vertical = 12.dp))
+        HorizontalDivider()
+    }
+}

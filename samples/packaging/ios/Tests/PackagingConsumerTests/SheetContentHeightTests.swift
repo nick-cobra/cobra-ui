@@ -1,0 +1,250 @@
+import PackagingSample
+import UIKit
+import XCTest
+
+/// Follows a sheet that is as high as its content, in every frame, with UIKit's own presentation.
+@MainActor
+final class SheetContentHeightTests: XCTestCase {
+    private static let components = ["sheet", "steps"]
+    private var page = ContentHeightPage(component: "sheet", content: "rows", large: false)
+    private var screen = UIViewController()
+    private var sheet: UIViewController? { screen.presentedViewController }
+
+    func testASheetOpensAtTheHeightOfItsContentInOneMovement() async throws {
+        for component in Self.components {
+            try await mount(component)
+            let frames = try await record("\(component) opens") { self.page.open = true }
+            try assertHeight(component)
+            XCTAssertEqual(frames.movements, 1, "\(component): \(frames)")
+        }
+    }
+
+    func testASheetFollowsItsContentInOneMovement() async throws {
+        for component in Self.components {
+            try await open(component)
+            let window = try XCTUnwrap(screen.view.window)
+            var changes: [(String, () -> Void)] = [
+                ("a row more", { self.page.rows += 1 }),
+                ("a row less", { self.page.rows -= 1 }),
+            ]
+            if #available(iOS 17, *) {
+                changes += [
+                    ("larger text", { window.traitOverrides.preferredContentSizeCategory = .accessibilityLarge }),
+                    ("smaller text", { window.traitOverrides.preferredContentSizeCategory = .large }),
+                ]
+            }
+            for (change, make) in changes {
+                let name = "\(component), \(change)"
+                let before = try XCTUnwrap(sheet).view.bounds.height
+                let frames = try await record(name, make)
+                XCTAssertNotEqual(try XCTUnwrap(sheet).view.bounds.height, before, name)
+                try assertHeight(name)
+                XCTAssertEqual(frames.movements, 1, "\(name): \(frames)")
+                XCTAssertGreaterThanOrEqual(frames.between, 3, "\(name) jumps: \(frames)")
+                XCTAssertLessThanOrEqual(frames.back, 1, "\(name) goes back: \(frames)")
+            }
+        }
+    }
+
+    func testTheHeightChangesTogetherWithTheMoveToAnotherStep() async throws {
+        try await open("steps")
+        for (name, step, move) in [("forward", "Second", { self.page.next() }), ("back", "First", { self.page.back() })] {
+            let frames = try await record(name, move)
+            try assertHeight(name, step: step)
+            XCTAssertEqual(frames.movements, 1, "\(name): \(frames)")
+            XCTAssertTrue(frames.startsInTransition, "\(name) waits for the end of the move: \(frames)")
+            XCTAssertGreaterThanOrEqual(frames.between, 3, "\(name) jumps: \(frames)")
+            XCTAssertLessThanOrEqual(frames.back, 1, "\(name) goes back: \(frames)")
+        }
+    }
+
+    func testTheGrabberFollowsTheParameterAndKeepsItsSpace() async throws {
+        for component in Self.components {
+            try await open(component)
+            let presentation = try XCTUnwrap(sheet?.sheetPresentationController)
+            let height = try XCTUnwrap(sheet).view.bounds.height
+            XCTAssertTrue(presentation.prefersGrabberVisible, component)
+            for shows in [false, true] {
+                page.showsGrabber = shows
+                try await eventually { presentation.prefersGrabberVisible == shows }
+                await rest()
+                XCTAssertEqual(try XCTUnwrap(sheet).view.bounds.height, height, component)
+                try assertHeight(component)
+            }
+        }
+    }
+
+    /// The guard, the hold, Close and the background do what they do in a large sheet.
+    func testItClosesAndLooksAsALargeSheetDoes() async throws {
+        for component in Self.components {
+            var seen: [[String]] = []
+            for large in [true, false] {
+                try await mount(component, large: large)
+                page.closeTitle = "Close"
+                page.glass = true
+                page.open = true
+                try await arrival()
+                let sheet = try XCTUnwrap(sheet)
+                var notes = [note("open")]
+                page.guarded = true
+                try await eventually { sheet.isModalInPresentation }
+                notes.append(note("guarded"))
+                page.guarded = false
+                try await eventually { !sheet.isModalInPresentation }
+                notes.append(note("free"))
+                if component == "sheet" {
+                    page.held = true
+                    try await eventually { sheet.isModalInPresentation }
+                    notes.append(note("held"))
+                    page.held = false
+                    try await eventually { !sheet.isModalInPresentation }
+                }
+                UIButton(primaryAction: try XCTUnwrap(close?.primaryAction)).sendActions(for: .primaryActionTriggered)
+                try await eventually { self.sheet == nil }
+                notes.append("closed \(page.closed)")
+                seen.append(notes)
+            }
+            XCTAssertEqual(seen[1], seen[0], component)
+            XCTAssertEqual(seen[1].last, "closed 1", component)
+            XCTAssertTrue(seen[1][0].contains("can close true") && seen[1][1].contains("can close false"), "\(seen[1])")
+        }
+    }
+
+    private var close: UIBarButtonItem? {
+        ((sheet as? UINavigationController)?.viewControllers.first)?.navigationItem.leftBarButtonItem
+    }
+
+    private func note(_ name: String) -> String {
+        let back = sheet?.view.backgroundColor.map { $0.cgColor.alpha == 0 } ?? true
+        return "\(name): can close \(close?.isEnabled ?? false), swipe refused \(sheet?.isModalInPresentation ?? false), clear \(back)"
+    }
+
+    /// The content with the space for the grabber, the bar and the safe area.
+    private func assertHeight(_ name: String, step: String = "First", line: UInt = #line) throws {
+        let sheet = try XCTUnwrap(sheet, line: line)
+        let bar = (sheet as? UINavigationController)?.navigationBar.frame.maxY ?? 0
+        let grabber: CGFloat = bar == 0 ? 20 : 0
+        let content = page.contentHeight(step: step)
+        XCTAssertGreaterThan(content, 100, name, line: line)
+        let parts = content + grabber + bar + sheet.view.safeAreaInsets.bottom
+        XCTAssertEqual(sheet.view.bounds.height, parts, accuracy: 1, "\(name): \(content) + \(grabber) + \(bar)", line: line)
+    }
+
+    private func open(_ component: String) async throws {
+        try await mount(component)
+        page.open = true
+        try await arrival()
+    }
+
+    private func arrival() async throws {
+        try await eventually { self.sheet.map { !$0.isBeingPresented && $0.viewIfLoaded?.window != nil } == true }
+        await rest()
+    }
+
+    private func mount(_ component: String, large: Bool = false) async throws {
+        let scenes = UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }
+        let window = UIWindow(windowScene: try XCTUnwrap(scenes.first))
+        let page = ContentHeightPage(component: component, content: "rows", large: large)
+        let screen = page.createScreen()
+        (self.page, self.screen) = (page, screen)
+        window.rootViewController = screen
+        window.makeKeyAndVisible()
+        addTeardownBlock { @MainActor in
+            page.open = false
+            screen.dismiss(animated: false)
+            window.isHidden = true
+            window.rootViewController = nil
+        }
+        try await eventually { screen.viewIfLoaded?.window != nil && screen.transitionCoordinator == nil }
+    }
+
+    /// Every frame from `change` until one second after the sheet has come to rest.
+    private func record(_ name: String, _ change: () -> Void) async throws -> Frames {
+        let recorder = FrameRecorder { [weak self] in self?.sheet }
+        defer { recorder.stop() }
+        change()
+        try await eventually { recorder.frames.hasMoved && recorder.frames.restsFor(1) }
+        print("FRAMES \(name): \(recorder.frames)")
+        return recorder.frames
+    }
+
+    private func rest() async { try? await Task.sleep(for: .milliseconds(700)) }
+
+    private func eventually(file: StaticString = #filePath, line: UInt = #line, _ predicate: () -> Bool) async throws {
+        let deadline = ContinuousClock.now + .seconds(10)
+        while !predicate() {
+            guard ContinuousClock.now < deadline else {
+                XCTFail("Not within 10 seconds", file: file, line: line)
+                throw CancellationError()
+            }
+            try await Task.sleep(for: .milliseconds(10))
+        }
+    }
+}
+
+/// Where the top edge of the sheet was drawn.
+private struct Frames: CustomStringConvertible {
+    struct Frame { var time: CFTimeInterval; var top: CGFloat; var inTransition: Bool }
+    var all: [Frame] = []
+    private static let step: CGFloat = 0.5
+    private static let pause = 0.3
+
+    private var moves: [Int] { all.indices.dropFirst().filter { abs(all[$0].top - all[$0 - 1].top) > Self.step } }
+    var hasMoved: Bool { !moves.isEmpty }
+    /// Movements with a pause between them.
+    var movements: Int {
+        zip(moves, moves.dropFirst()).filter { all[$1 - 1].time - all[$0].time >= Self.pause }.count + (moves.isEmpty ? 0 : 1)
+    }
+    /// The first frame that moves is part of UIKit's transition.
+    var startsInTransition: Bool { moves.first.map { all[$0].inTransition } ?? false }
+    /// Different positions between the first and the last.
+    var between: Int {
+        guard let first = all.first?.top, let last = all.last?.top else { return 0 }
+        let inside = (min(first, last) + Self.step)..<max(max(first, last) - Self.step, min(first, last) + Self.step)
+        return Set(all.map { ($0.top * 2).rounded() / 2 }.filter(inside.contains)).count
+    }
+    /// The furthest that the edge goes against its direction.
+    var back: CGFloat {
+        guard let first = all.first?.top, let last = all.last?.top else { return 0 }
+        var reached = first, back: CGFloat = 0
+        for frame in all {
+            let ahead = last > first ? frame.top - reached : reached - frame.top
+            if ahead > 0 { reached = frame.top } else { back = max(back, -ahead) }
+        }
+        return back
+    }
+    func restsFor(_ seconds: CFTimeInterval) -> Bool {
+        guard let end = all.last?.time else { return false }
+        return end - (moves.last.map { all[$0].time } ?? all[0].time) >= seconds
+    }
+    var description: String {
+        let places = all.enumerated().filter { $0.offset == 0 || moves.contains($0.offset) }.map { _, frame in
+            "\(Int((frame.time - all[0].time) * 1000)) ms \((frame.top * 10).rounded() / 10)\(frame.inTransition ? "*" : "")"
+        }
+        return "\(movements) movements, \(places.joined(separator: ", "))"
+    }
+}
+
+@MainActor
+private final class FrameRecorder: NSObject {
+    private(set) var frames = Frames()
+    private let sheet: () -> UIViewController?
+    private var link: CADisplayLink?
+
+    init(sheet: @escaping () -> UIViewController?) {
+        self.sheet = sheet
+        super.init()
+        link = CADisplayLink(target: self, selector: #selector(tick))
+        link?.add(to: .main, forMode: .common)
+    }
+
+    func stop() { link?.invalidate() }
+
+    @objc private func tick() {
+        guard let sheet = sheet(), let view = sheet.viewIfLoaded, let window = view.window,
+              let drawn = view.layer.presentation(), let all = window.layer.presentation() else { return }
+        let top = drawn.convert(drawn.bounds, to: all).minY
+        let moving = (sheet as? UINavigationController)?.topViewController?.transitionCoordinator != nil
+        frames.all.append(.init(time: CACurrentMediaTime(), top: top, inTransition: moving))
+    }
+}

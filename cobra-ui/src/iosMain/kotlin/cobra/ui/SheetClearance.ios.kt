@@ -27,27 +27,28 @@ internal fun UIView.sheetClearance(): SheetClearance? {
     return safeAreaInsets.useContents { SheetClearance(left, right) }
 }
 
+/** What [read] tells about the view of this Compose root, after every change of its size or safe area. */
 @OptIn(ExperimentalForeignApi::class)
 @Composable
-internal fun sheetHorizontalInsets(): WindowInsets {
+private fun <T> observed(read: UIView.() -> T?): T? {
     val view = LocalUIViewController.current.view
-    val clearance = remember(view) { mutableStateOf(view.sheetClearance()) }
+    val measured = remember(view) { mutableStateOf(view.read()) }
     DisposableEffect(view) {
         // Observe locally even when the safe area changes without resizing the Compose root.
         val observer = object : UIView(frame = view.bounds) {
             override fun safeAreaInsetsDidChange() {
                 super.safeAreaInsetsDidChange()
-                clearance.value = superview?.sheetClearance()
+                measured.value = superview?.read()
             }
 
             override fun didMoveToWindow() {
                 super.didMoveToWindow()
-                clearance.value = superview?.sheetClearance()
+                measured.value = superview?.read()
             }
 
             override fun layoutSubviews() {
                 super.layoutSubviews()
-                clearance.value = superview?.sheetClearance()
+                measured.value = superview?.read()
             }
         }
         observer.userInteractionEnabled = false
@@ -55,6 +56,16 @@ internal fun sheetHorizontalInsets(): WindowInsets {
         view.addSubview(observer)
         onDispose { observer.removeFromSuperview() }
     }
-    val local = clearance.value ?: return WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal)
+    return measured.value
+}
+
+@Composable
+internal fun sheetHorizontalInsets(): WindowInsets {
+    val local = observed(UIView::sheetClearance) ?: return WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal)
     return WindowInsets(left = local.left.dp, right = local.right.dp)
 }
+
+/** The safe area below the content of a sheet, in points. */
+@OptIn(ExperimentalForeignApi::class)
+@Composable
+internal fun sheetBottomInset(): Double = observed { safeAreaInsets.useContents { bottom } } ?: 0.0

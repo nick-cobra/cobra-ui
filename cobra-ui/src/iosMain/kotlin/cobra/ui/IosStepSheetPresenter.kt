@@ -1,6 +1,7 @@
 package cobra.ui
 
 import kotlinx.cinterop.ExperimentalForeignApi
+import kotlinx.cinterop.ObjCSignatureOverride
 import platform.UIKit.UIAdaptivePresentationControllerDelegateProtocol
 import platform.UIKit.UIAction
 import platform.UIKit.UIBarButtonItem
@@ -77,6 +78,8 @@ internal data class IosStepSheetState(
     val confirmBeforeDismiss: Boolean = false,
     val presented: Boolean = true,
     val background: NativeSheetBackground = NativeSheetBackground.Opaque,
+    /** Takes the place of the detent in [presentation]. */
+    val contentHeight: NativeSheetContentHeight? = null,
 ) {
     val usesTransparentSheet: Boolean
         get() = background == NativeSheetBackground.SystemMaterial && presentation is NativeStepPresentation.Sheet
@@ -118,6 +121,9 @@ internal class IosStepSheetPresenter(
         val transparent: Boolean,
     ) {
         private val historyList = IosBackHistoryList(navigation.navigationBar).apply { keepOff() }
+
+        /** Its height, where that is the height of the step on show. */
+        val fit = SheetFitDetent()
 
         /** The stack as last mirrored onto [navigation]. */
         var stack: List<Step> = emptyList()
@@ -174,7 +180,8 @@ internal class IosStepSheetPresenter(
             else -> {
                 if (sheet.awaitingPop && next.steps == sheet.stack.map { it.value }) endSwipe(sheet)
                 // While it is away, UIKit would apply it to a sheet around the screen. It gets the detent as it returns.
-                if (!sheet.away && previous?.presentation != next.presentation) applyDetent(sheet, next.presentation)
+                val sameHeight = previous?.presentation == next.presentation && previous.contentHeight == next.contentHeight
+                if (!sheet.away && !sameHeight) applyDetent(sheet, next)
                 reconcile(sheet, animated = true)
             }
         }
@@ -243,7 +250,7 @@ internal class IosStepSheetPresenter(
     private fun show(sheet: Presentation, target: UIViewController, request: IosStepSheetState): Boolean {
         current = sheet
         sheetPresenters.addObject(this)
-        applyDetent(sheet, request.presentation)
+        applyDetent(sheet, request)
         sheet.navigation.presentationController?.delegate = this
         pendingSheet = sheet
         pendingGraceFrames = STEP_PRESENT_ACCEPTANCE_GRACE_FRAMES
@@ -335,6 +342,32 @@ internal class IosStepSheetPresenter(
         }
     }
 
+    /** The height changes together with the step. After a swipe back it does so once the finger has let go. */
+    @ObjCSignatureOverride
+    override fun navigationController(
+        navigationController: UINavigationController,
+        willShowViewController: UIViewController,
+        animated: Boolean,
+    ) {
+        val sheet = current ?: return
+        if (navigationController != sheet.navigation) return
+        val transition = navigationController.transitionCoordinator
+        if (transition?.isInteractive() == true) {
+            transition.notifyWhenInteractionChangesUsingBlock { context ->
+                if (context?.isCancelled() == false) fitTo(sheet, willShowViewController)
+            }
+        } else {
+            fitTo(sheet, willShowViewController)
+        }
+    }
+
+    private fun fitTo(sheet: Presentation, step: UIViewController) {
+        if (state?.contentHeight == null || sheet !== current || sheet.fit.root == step) return
+        sheet.fit.root = step
+        refitSheet(sheet.navigation)
+    }
+
+    @ObjCSignatureOverride
     override fun navigationController(
         navigationController: UINavigationController,
         didShowViewController: UIViewController,
@@ -342,6 +375,7 @@ internal class IosStepSheetPresenter(
     ) {
         val sheet = current ?: return
         if (navigationController != sheet.navigation) return
+        fitTo(sheet, didShowViewController)
         absorbSwipe(sheet)
         refresh(sheet)
     }
@@ -412,16 +446,20 @@ internal class IosStepSheetPresenter(
         return sheet
     }
 
-    private fun applyDetent(sheet: Presentation, presentation: NativeStepPresentation) {
-        if (presentation !is NativeStepPresentation.Sheet) return
+    private fun applyDetent(sheet: Presentation, request: IosStepSheetState) {
+        val presentation = request.presentation as? NativeStepPresentation.Sheet ?: return
+        if (request.contentHeight != null && sheet.fit.root == null) sheet.fit.root = sheet.navigation.topViewController
         sheet.navigation.sheetPresentationController?.apply {
             detents = listOf(
-                when (presentation.detent) {
-                    NativeSheetDetent.Medium -> UISheetPresentationControllerDetent.mediumDetent()
-                    NativeSheetDetent.Large -> UISheetPresentationControllerDetent.largeDetent()
+                when {
+                    request.contentHeight != null -> sheet.fit.create()
+                    presentation.detent == NativeSheetDetent.Medium -> UISheetPresentationControllerDetent.mediumDetent()
+                    else -> UISheetPresentationControllerDetent.largeDetent()
                 },
             )
-            prefersGrabberVisible = true
+            prefersGrabberVisible = request.contentHeight?.showsGrabber ?: true
+            // Otherwise UIKit gives it the whole screen of an iPhone on its side.
+            prefersEdgeAttachedInCompactHeight = request.contentHeight != null
         }
     }
 

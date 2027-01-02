@@ -37,6 +37,7 @@ import cobra.ui.NativeDialogActionStyle
 import cobra.ui.NativeDismissResult
 import cobra.ui.NativePickerLabels
 import cobra.ui.NativeSheetBackground
+import cobra.ui.NativeSheetContentHeight
 import cobra.ui.NativeSheetDetent
 import cobra.ui.NativeStepPresentation
 import cobra.ui.NativeStepSheet
@@ -57,6 +58,7 @@ public class StepFlowDemonstrationState {
     internal var presented: Boolean by mutableStateOf(false)
     internal var confirming: Boolean by mutableStateOf(false)
     public var fullScreen: Boolean by mutableStateOf(false)
+    public var contentHeight: Boolean by mutableStateOf(false)
     public var systemMaterial: Boolean by mutableStateOf(false)
     public var guarded: Boolean by mutableStateOf(false)
     public var draft: String by mutableStateOf("")
@@ -66,6 +68,12 @@ public class StepFlowDemonstrationState {
     /** Completions reported by the library since the sample started. */
     public var closed: Int by mutableStateOf(0)
         private set
+
+    internal fun nextStyle() {
+        val (wasFull, wasContent) = fullScreen to contentHeight
+        fullScreen = !wasFull && !wasContent
+        contentHeight = wasFull
+    }
 
     internal fun open() {
         steps.clear()
@@ -118,8 +126,9 @@ internal fun StepFlowDemonstration(
 ) {
     val colours = MaterialTheme.colorScheme
     val fontScale = LocalDensity.current.fontScale
-    TextButton(onClick = { state.fullScreen = !state.fullScreen }) {
-        Text(if (state.fullScreen) "Step flow style: Full screen" else "Step flow style: Sheet")
+    TextButton(onClick = state::nextStyle) {
+        val style = if (state.contentHeight) "Content height" else if (state.fullScreen) "Full screen" else "Sheet"
+        Text("Step flow style: $style")
     }
     TextButton(onClick = { state.systemMaterial = !state.systemMaterial }) {
         Text(if (state.systemMaterial) "Step flow material: System glass" else "Step flow material: Opaque")
@@ -130,35 +139,54 @@ internal fun StepFlowDemonstration(
 
     // A UIKit alert must come from the presented step; Material's can stay with the caller.
     if (!nativeStepSheetHostsSteps && state.confirming) DiscardConfirmation(state)
-    NativeStepSheet(
-        steps = state.steps,
-        onBackRequested = state::back,
-        stepTitle = { it.title },
-        onDismissRequest = state::requestClose,
-        dismissButtonTitle = "Close flow",
-        environment = rememberNativePresentationEnvironment { body ->
-            PackagingPresentationTheme(colours, fontScale, body)
-        },
-        presentation = if (state.fullScreen) {
-            NativeStepPresentation.FullScreen
-        } else {
-            NativeStepPresentation.Sheet(NativeSheetDetent.Large)
-        },
-        dismissGuarded = state.guarded,
-        confirmBeforeDismiss = state.draft.isNotEmpty(),
-        onDismissAttempt = { state.confirming = true },
-        presented = state.presented,
-        onDismissed = state::dismissed,
-        modifier = Modifier.testTag(STEP_FLOW_SHEET_TAG),
-        background = if (state.systemMaterial) {
-            NativeSheetBackground.SystemMaterial
-        } else {
-            NativeSheetBackground.Opaque
-        },
-    ) { step ->
+    val environment = rememberNativePresentationEnvironment { body -> PackagingPresentationTheme(colours, fontScale, body) }
+    val background = if (state.systemMaterial) NativeSheetBackground.SystemMaterial else NativeSheetBackground.Opaque
+    val modifier = Modifier.testTag(STEP_FLOW_SHEET_TAG)
+    val content = @Composable { step: FlowStep ->
         if (step == FlowStep.Items) inspectItems()
         FlowStepContent(state, step)
         if (nativeStepSheetHostsSteps && state.confirming && step == state.steps.last()) DiscardConfirmation(state)
+    }
+    if (state.contentHeight) {
+        NativeStepSheet(
+            contentHeight = NativeSheetContentHeight(),
+            steps = state.steps,
+            onBackRequested = state::back,
+            stepTitle = { it.title },
+            onDismissRequest = state::requestClose,
+            dismissButtonTitle = "Close flow",
+            environment = environment,
+            dismissGuarded = state.guarded,
+            confirmBeforeDismiss = state.draft.isNotEmpty(),
+            onDismissAttempt = { state.confirming = true },
+            presented = state.presented,
+            onDismissed = state::dismissed,
+            modifier = modifier,
+            background = background,
+            stepContent = content,
+        )
+    } else {
+        NativeStepSheet(
+            steps = state.steps,
+            onBackRequested = state::back,
+            stepTitle = { it.title },
+            onDismissRequest = state::requestClose,
+            dismissButtonTitle = "Close flow",
+            environment = environment,
+            presentation = if (state.fullScreen) {
+                NativeStepPresentation.FullScreen
+            } else {
+                NativeStepPresentation.Sheet(NativeSheetDetent.Large)
+            },
+            dismissGuarded = state.guarded,
+            confirmBeforeDismiss = state.draft.isNotEmpty(),
+            onDismissAttempt = { state.confirming = true },
+            presented = state.presented,
+            onDismissed = state::dismissed,
+            modifier = modifier,
+            background = background,
+            stepContent = content,
+        )
     }
 }
 

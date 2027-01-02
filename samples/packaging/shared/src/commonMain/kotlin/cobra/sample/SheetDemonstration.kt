@@ -31,6 +31,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import cobra.ui.NativeSheet
 import cobra.ui.NativeSheetBackground
+import cobra.ui.NativeSheetContentHeight
 import cobra.ui.NativeSheetDetent
 import cobra.ui.rememberNativePresentationEnvironment
 
@@ -40,6 +41,8 @@ public class SheetDemonstrationState {
     public var guarded: Boolean by mutableStateOf(false)
     public var appearance: String by mutableStateOf("System")
     public var medium: Boolean by mutableStateOf(false)
+    /** Counts before [medium]. */
+    public var contentHeight: Boolean by mutableStateOf(false)
     public var systemMaterial: Boolean by mutableStateOf(false)
     public var saved: Boolean by mutableStateOf(false)
     public var draft: String by mutableStateOf("")
@@ -49,6 +52,12 @@ public class SheetDemonstrationState {
     public fun dismiss() {
         visible = false
         dismissals++
+    }
+
+    public fun nextHeight() {
+        val (wasMedium, wasContent) = medium to contentHeight
+        medium = !wasMedium && !wasContent
+        contentHeight = wasMedium
     }
 
     public fun nextAppearance() {
@@ -67,8 +76,8 @@ internal fun SheetDemonstration(
     val callerColours = MaterialTheme.colorScheme
     val fontScale = LocalDensity.current.fontScale
     Row {
-        TextButton(onClick = { state.medium = !state.medium }) {
-            Text(if (state.medium) "Medium height" else "Large height")
+        TextButton(onClick = state::nextHeight) {
+            Text(if (state.contentHeight) "Content height" else if (state.medium) "Medium height" else "Large height")
         }
         TextButton(onClick = state::nextAppearance) { Text("Appearance: ${state.appearance}") }
     }
@@ -88,56 +97,67 @@ internal fun SheetDemonstration(
         }
     }
 
-    if (state.visible) {
+    if (!state.visible) return
+    val environment = rememberNativePresentationEnvironment { body ->
+        val colours = when (state.appearance) { "Light" -> lightColorScheme(); "Dark" -> darkColorScheme(); else -> callerColours }
+        PackagingPresentationTheme(colours, fontScale, body)
+    }
+    val background = if (state.systemMaterial) NativeSheetBackground.SystemMaterial else NativeSheetBackground.Opaque
+    if (state.contentHeight) {
+        NativeSheet(
+            contentHeight = NativeSheetContentHeight(),
+            onDismissRequest = state::dismiss,
+            environment = environment,
+            dismissGuarded = state.guarded,
+            holdDetent = state.holdDetent,
+            background = background,
+        ) { SheetForm(state, inspectSheet) }
+    } else {
         NativeSheet(
             onDismissRequest = state::dismiss,
-            environment = rememberNativePresentationEnvironment { body ->
-                val colours = when (state.appearance) { "Light" -> lightColorScheme(); "Dark" -> darkColorScheme(); else -> callerColours }
-                PackagingPresentationTheme(colours, fontScale, body)
-            },
+            environment = environment,
             detent = if (state.medium) NativeSheetDetent.Medium else NativeSheetDetent.Large,
             dismissGuarded = state.guarded,
             holdDetent = state.holdDetent,
-            background = if (state.systemMaterial) {
-                NativeSheetBackground.SystemMaterial
-            } else {
-                NativeSheetBackground.Opaque
-            },
-        ) {
-            inspectSheet()
-            // Provide both Android anchors even on tall screens.
-            val height = if (state.medium) Modifier.fillMaxHeight(0.8f) else Modifier
-            Column(height.fillMaxWidth().verticalScroll(rememberScrollState()).padding(24.dp)) {
-                Text(if (state.saved) "Saved" else "Sheet form", style = MaterialTheme.typography.headlineSmall)
-                TextButton(onClick = { state.holdDetent = !state.holdDetent }) {
-                    Text(if (state.holdDetent) "Release height" else "Hold height")
-                }
-                if (!state.saved) {
-                    OutlinedTextField(
-                        value = state.draft,
-                        onValueChange = { state.draft = it },
-                        label = { Text("Draft") },
-                        singleLine = true,
-                        keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
-                    )
-                    Button(onClick = { state.saved = true; state.guarded = false }) { Text("Save example") }
-                } else {
-                    Text("Your local example is complete.")
-                }
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                ) {
-                    Switch(
-                        checked = state.guarded,
-                        onCheckedChange = { state.guarded = it },
-                        modifier = Modifier.semantics { contentDescription = "Prevent dismissal" },
-                    )
-                    Text("Prevent dismissal")
-                }
-                TextButton(onClick = state::nextAppearance) { Text("Sheet appearance: ${state.appearance}") }
-                TextButton(onClick = state::dismiss, enabled = !state.guarded && !state.holdDetent) { Text("Close sheet") }
-            }
+            background = background,
+        ) { SheetForm(state, inspectSheet) }
+    }
+}
+
+@Composable
+private fun SheetForm(state: SheetDemonstrationState, inspectSheet: @Composable () -> Unit) {
+    inspectSheet()
+    // Provide both Android anchors even on tall screens.
+    val height = if (state.medium) Modifier.fillMaxHeight(0.8f) else Modifier
+    Column(height.fillMaxWidth().verticalScroll(rememberScrollState()).padding(24.dp)) {
+        Text(if (state.saved) "Saved" else "Sheet form", style = MaterialTheme.typography.headlineSmall)
+        TextButton(onClick = { state.holdDetent = !state.holdDetent }) {
+            Text(if (state.holdDetent) "Release height" else "Hold height")
         }
+        if (!state.saved) {
+            OutlinedTextField(
+                value = state.draft,
+                onValueChange = { state.draft = it },
+                label = { Text("Draft") },
+                singleLine = true,
+                keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
+            )
+            Button(onClick = { state.saved = true; state.guarded = false }) { Text("Save example") }
+        } else {
+            Text("Your local example is complete.")
+        }
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            Switch(
+                checked = state.guarded,
+                onCheckedChange = { state.guarded = it },
+                modifier = Modifier.semantics { contentDescription = "Prevent dismissal" },
+            )
+            Text("Prevent dismissal")
+        }
+        TextButton(onClick = state::nextAppearance) { Text("Sheet appearance: ${state.appearance}") }
+        TextButton(onClick = state::dismiss, enabled = !state.guarded && !state.holdDetent) { Text("Close sheet") }
     }
 }
