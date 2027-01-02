@@ -172,15 +172,27 @@ final class ListDetailHostJourneyTests: XCTestCase {
             let navigation = try XCTUnwrap(made["a"]?.navigationController)
             let first = "first, narrow: \(narrow)", second = "second, narrow: \(narrow)"
             var ended: [String] = []
+            var firstTransition: UIViewControllerTransitionCoordinator?
             onOutcome = { [unowned self] outcome in
                 switch outcome {
                 case .committed(let request, _): ended.append(request.operationID)
                 case .cancelled(let request), .rejected(let request): ended.append(request.operationID + " failed")
                 case .accepted: return
                 }
-                if ended.count == 1 { push(second) }
+                if ended.count == 1 {
+                    XCTAssertEqual(split.isCollapsed, narrow, "the layout changed while the first page was opening")
+                    XCTAssertFalse(navigation.transitionCoordinator === firstTransition, "the first transition has ended")
+                    push(second)
+                }
             }
             push(first)
+            XCTAssertNotEqual(split.isCollapsed, narrow, "the layout has not changed yet")
+            XCTAssertTrue(ended.isEmpty, "the first page has not finished before the layout changes")
+            XCTAssertTrue(host.navigation.isChanging, "the first page is changing")
+            let started = try XCTUnwrap(navigation.transitionCoordinator, "the first page is moving before the layout changes")
+            firstTransition = started
+            XCTAssertTrue(started.isAnimated, "the first page opens with an animation")
+            XCTAssertTrue(started.viewController(forKey: .to) === made[first], "the active transition is opening the first page")
             // Before UIKit has started the animation of the first page by itself.
             setNarrow(narrow)
             try await until { !ended.isEmpty }

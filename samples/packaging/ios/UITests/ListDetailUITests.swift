@@ -123,7 +123,22 @@ final class ListDetailUITests: XCTestCase {
             comment()
             app.buttons["Earlier versions"].tap()
             assertShown(app.staticTexts["Third version"])
-            for _ in 1...(endsNarrow ? 3 : 2) { changeWidth() }
+            assertShown(recipe("Bean soup"))
+            XCTAssertTrue(recipe("Bean soup").isHittable, "the list is visible before the width changes")
+            for step in 1...(endsNarrow ? 3 : 2) {
+                changeWidth()
+                let isNarrow = !step.isMultiple(of: 2)
+                if isNarrow {
+                    XCTAssertFalse(recipe("Bean soup").isHittable, "the list is hidden while narrow")
+                } else {
+                    assertShown(recipe("Bean soup"))
+                    XCTAssertTrue(recipe("Bean soup").isHittable, "the list is visible while wide")
+                }
+                assertShown(app.staticTexts["Third version"])
+                XCTAssertTrue(app.staticTexts["Third version"].isHittable, "the page above the recipe stays in front")
+                XCTAssertFalse(steps.isHittable, "the recipe stays behind the page above it")
+                assertShown(back)
+            }
             back.tap()
             take(endsNarrow ? "narrow guarded page" : "wide guarded page")
             answer("Keep editing")
