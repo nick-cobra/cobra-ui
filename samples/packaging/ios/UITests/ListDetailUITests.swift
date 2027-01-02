@@ -123,7 +123,33 @@ final class ListDetailUITests: XCTestCase {
             comment()
             app.buttons["Earlier versions"].tap()
             assertShown(app.staticTexts["Third version"])
-            for _ in 1...(endsNarrow ? 3 : 2) { changeWidth() }
+            assertShown(app.navigationBars["Recipes"])
+            assertShown(listPane)
+            XCTAssertFalse(listPane.frame.isEmpty, "the list pane has a non-empty frame before the width changes")
+            XCTAssertTrue(app.windows.firstMatch.frame.intersects(listPane.frame), "the list pane is on screen before the width changes")
+            assertShown(recipe("Bean soup"))
+            XCTAssertTrue(recipe("Bean soup").isHittable, "the list is visible before the width changes")
+            for step in 1...(endsNarrow ? 3 : 2) {
+                changeWidth()
+                let isNarrow = !step.isMultiple(of: 2)
+                if isNarrow {
+                    XCTAssertTrue(app.navigationBars["Recipes"].waitForNonExistence(timeout: 5), "the Recipes list bar is hidden while narrow")
+                    XCTAssertTrue(listPane.waitForNonExistence(timeout: 5), "the list pane is hidden while narrow")
+                    XCTAssertFalse(recipe("Bean soup").exists, "the list rows are hidden while narrow")
+                } else {
+                    assertShown(app.navigationBars["Recipes"])
+                    assertShown(listPane)
+                    XCTAssertFalse(listPane.frame.isEmpty, "the list pane has a non-empty frame while wide")
+                    XCTAssertTrue(app.windows.firstMatch.frame.intersects(listPane.frame), "the list pane is on screen while wide")
+                    assertShown(recipe("Bean soup"))
+                    XCTAssertTrue(recipe("Bean soup").isHittable, "the list is visible while wide")
+                }
+                assertShown(app.navigationBars["Earlier versions"])
+                assertShown(app.staticTexts["Third version"])
+                XCTAssertTrue(app.staticTexts["Third version"].isHittable, "the page above the recipe stays in front")
+                XCTAssertFalse(steps.isHittable, "the recipe stays behind the page above it")
+                assertShown(back)
+            }
             back.tap()
             take(endsNarrow ? "narrow guarded page" : "wide guarded page")
             answer("Keep editing")
@@ -166,6 +192,9 @@ final class ListDetailUITests: XCTestCase {
         XCTAssertFalse(app.navigationBars["Apple cake"].exists)
     }
 
+    private var listPane: XCUIElement {
+        app.descendants(matching: .any).matching(NSPredicate(format: "identifier BEGINSWITH 'list from '")).firstMatch
+    }
     private var steps: XCUIElement {
         app.descendants(matching: .any).matching(NSPredicate(format: "identifier BEGINSWITH 'page '")).firstMatch
     }
