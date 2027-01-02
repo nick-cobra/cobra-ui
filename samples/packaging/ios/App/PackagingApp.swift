@@ -78,6 +78,10 @@ final class PackagingWindowScene: UIResponder, UIWindowSceneDelegate {
             retireContent = recipes.retire
             return recipes.controller
         }
+        if ProcessInfo.processInfo.arguments.contains("--settings-section") {
+            let showStatus = !ProcessInfo.processInfo.arguments.contains("--hide-status")
+            return SettingsSectionPageKt.createSettingsSectionController(showStatus: showStatus)
+        }
         if ProcessInfo.processInfo.arguments.contains("--text-field-trial") {
             return TextFieldTrialKt.createTextFieldTrialController(demo: TextFieldTrialDemo())
         }

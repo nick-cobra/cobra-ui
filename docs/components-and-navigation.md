@@ -776,6 +776,47 @@ A tap anywhere in the row changes the value, and a screen reader hears one switc
 
 On iOS the switch is a UIKit view over the Compose content, so [the limits of the buttons](#limits-on-ios) apply to it too.
 
+## Sections and list items
+
+`CobraSection` and `CobraListItem` draw shared list and settings screens in Compose to match each platform: an inset grouped list on iOS, and Material 3 `ListItem` rows on Android.
+
+```kotlin
+CobraSection(
+    header = "Account",
+    footer = "Changes apply to all your devices the next time they connect.",
+) {
+    CobraListItem(
+        title = "Profile",
+        subtitle = "Name, email and photo",
+        icon = profileIcon,
+        trailing = CobraListItemTrailing.Disclosure,
+        onClick = openProfile,
+    )
+    CobraListItem(
+        title = "Language",
+        trailing = CobraListItemTrailing.Value("English", disclosure = true),
+        onClick = openLanguage,
+    )
+    CobraListItem(
+        title = "Notifications",
+        trailing = CobraListItemTrailing.Switch(notificationsOn, onChange = setNotifications),
+    )
+    CobraListItem(
+        title = "Sign out",
+        role = NativeButtonRole.Destructive,
+        onClick = signOut,
+    )
+}
+```
+
+- **Trailing parts (`CobraListItemTrailing`):** `None`, `Disclosure` (a chevron on iOS, nothing on Android), `Checkmark` (also marks the row as selected for screen readers), `Value(text, disclosure = false)` and `Switch(checked, onChange)`.
+- **iOS:** draws an inset grouped card using `CobraTheme.colors`, `CobraTheme.typography` and `CobraTheme.spacing`. Place sections on `CobraTheme.colors.groupedBackground` separated by `CobraTheme.spacing.sectionVertical`. Leading icons use `CobraTheme.colors.accent` (or `destructive` / `tertiaryLabel` when destructive or disabled), matching UIKit list rows. Each direct child of `CobraSection` is one row; hairline separators sit only between rows and start at each row's title, with none above the first row or below the last, including as rows come and go.
+- **Android:** draws Material 3 `ListItem` rows using the surrounding `MaterialTheme`, with Material 3 leading-icon colours, no separators and no disclosure chevrons.
+- **Interaction:** a tap on a row with `onClick` runs the current callback once; a tap anywhere on a switch row reports the new value once. Passing `onClick` together with `CobraListItemTrailing.Switch` throws `IllegalArgumentException`. A row with neither `onClick` nor `Switch` does not react to touch, and `enabled = false` ignores taps.
+- **States and roles:** pressed, `selected`, `enabled = false`, and `role = NativeButtonRole.Destructive` each use the platform's colours.
+- **Large text:** when a row has `CobraListItemTrailing.Value` and the title and value do not fit on one line, the value moves below the title so text wraps without truncation or ellipsis.
+- **Accessibility:** each row is exposed as one merged platform accessibility element carrying its title, subtitle, value, role and state, and each section `header` is exposed as a heading. A switch row is a single switch element whose embedded `NativeSwitch` is display-only so vertical drags starting on the switch scroll the page without changing it.
+
 ## Action groups
 
 `NativeActionGroup` puts two or more actions side by side with equal sizes, or stacks them when they do not fit. One action can [fill the row](#a-main-action-that-fills-the-row) beside smaller ones.
