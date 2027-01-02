@@ -25,9 +25,10 @@ final class SheetContentHeightTests: XCTestCase {
     func testContentThatComesWhileTheSheetOpensIsASecondHeight() async throws {
         for component in Self.components {
             try await mount(component)
-            page.isLate = true
-            let frames = try await record("\(component) opens early") { self.page.open = true }
+            let frames = try await record("\(component) opens early", { self.page.open = true }, whileOpening: { self.page.rows += 2 })
+            try assertHeight(component)
             XCTAssertEqual(frames.resizes, 1, "\(component): \(frames)")
+            XCTAssertTrue(frames.isResizedWhileOpening, "\(component) had opened already: \(frames)")
         }
     }
 
@@ -197,12 +198,16 @@ final class SheetContentHeightTests: XCTestCase {
         try await eventually { screen.viewIfLoaded?.window != nil && screen.transitionCoordinator == nil }
     }
 
-    /// Every frame from `change` until one second after the sheet has come to rest.
-    private func record(_ name: String, _ change: () -> Void) async throws -> Frames {
+    /// Every frame from `change` until one second after the sheet has come to rest, which takes 0.3 seconds to tell.
+    private func record(_ name: String, _ change: () -> Void, whileOpening: (() -> Void)? = nil) async throws -> Frames {
         let recorder = FrameRecorder { [weak self] in self?.sheet }
         defer { recorder.stop() }
         change()
-        try await eventually { recorder.frames.hasMoved && recorder.frames.restsFor(1) }
+        if let whileOpening {
+            try await eventually { recorder.frames.hasMoved }
+            whileOpening()
+        }
+        try await eventually { recorder.frames.hasMoved && recorder.frames.restsFor(1.3) }
         print("FRAMES \(name): \(recorder.frames)")
         return recorder.frames
     }
@@ -230,6 +235,7 @@ private struct Frames: CustomStringConvertible {
         /// The height that UIKit has given the sheet, and that the drawn one moves to.
         var given: CGFloat
         var inTransition: Bool
+        var isOpening: Bool
     }
     var all: [Frame] = []
     private static let step: CGFloat = 0.5
@@ -252,6 +258,7 @@ private struct Frames: CustomStringConvertible {
     }
     /// How often UIKit gave the sheet another height.
     var resizes: Int { moves { $0.given }.count }
+    var isResizedWhileOpening: Bool { moves { $0.given }.first.map { all[$0].isOpening } ?? false }
     /// When the drawn height starts to change, as a part of UIKit's move to another step, and how much is done at its end.
     var changeInTransition: (start: Double, doneAtTheEnd: CGFloat) {
         guard let first = all.first(where: \.inTransition), let last = all.last(where: \.inTransition), let rest = all.last,
@@ -307,6 +314,9 @@ private final class FrameRecorder: NSObject {
               let drawn = view.layer.presentation(), let all = window.layer.presentation() else { return }
         let place = drawn.convert(drawn.bounds, to: all)
         let moving = (sheet as? UINavigationController)?.topViewController?.transitionCoordinator != nil
-        frames.all.append(.init(time: CACurrentMediaTime(), top: place.minY, height: place.height, given: view.bounds.height, inTransition: moving))
+        frames.all.append(.init(
+            time: CACurrentMediaTime(), top: place.minY, height: place.height, given: view.bounds.height,
+            inTransition: moving, isOpening: sheet.isBeingPresented
+        ))
     }
 }

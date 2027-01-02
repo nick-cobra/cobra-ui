@@ -27,6 +27,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.uikit.LocalUIViewController
@@ -59,9 +60,6 @@ public class ContentHeightPage(private val component: String, private val conten
     public var glass: Boolean by mutableStateOf(false)
     public var closeTitle: String? by mutableStateOf(null)
 
-    /** Two more rows come while the sheet is opening. */
-    public var isLate: Boolean = false
-
     /** How often the library has asked to close the sheet. */
     public var closed: Int by mutableIntStateOf(0)
         private set
@@ -88,10 +86,6 @@ public class ContentHeightPage(private val component: String, private val conten
                 }
             }
             if (open) if (component == "sheet") Sheet() else Steps()
-            if (isLate) LaunchedEffect(open) {
-                delay(150)
-                if (open) rows += 2
-            }
         }
     }
 
@@ -198,7 +192,7 @@ private fun Note() {
 
 @Composable
 private fun PlayerRow(number: Int) = Box {
-    Column {
+    Column(Modifier.testTag("Row $number")) {
         Text("Player $number", Modifier.padding(vertical = 12.dp))
         HorizontalDivider()
     }

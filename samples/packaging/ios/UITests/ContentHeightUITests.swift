@@ -49,19 +49,49 @@ final class ContentHeightUITests: XCTestCase {
     }
 
     private func scrollToTheEnd(_ name: String) {
-        let whole = app.staticTexts["Player 2"].frame.height
-        let last = app.staticTexts["Player 40"]
+        // The row with its space and its line, not only its text.
+        let whole = row(2).frame.height
+        let last = row(40)
         // A Column tells the whole frame of a row that it does not show, and a list cuts it at its edge.
         let end = settledHeights().end
-        let isShown = { last.exists && last.isHittable && last.frame.height >= whole - 0.5 && last.frame.maxY <= end }
+        let isShown = { last.exists && self.app.staticTexts["Player 40"].isHittable && last.frame.height >= whole - 0.5 && last.frame.maxY <= end }
         // On an iPad the sheet is in the middle of the screen.
         let window = app.windows.firstMatch
         for _ in 0..<20 where !isShown() {
             window.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.65))
                 .press(forDuration: 0.05, thenDragTo: window.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.35)))
         }
+        XCTAssertGreaterThan(whole, app.staticTexts["Player 40"].frame.height + 20, name)
         XCTAssertTrue(isShown(), "\(name): the last row is not whole above the safe area at \(end): \(last.frame)")
         capture(name)
+    }
+
+    private func row(_ number: Int) -> XCUIElement { app.descendants(matching: .any)["Row \(number)"].firstMatch }
+
+    /// Before the finger lets go, the person can still stay, so the height waits for that and not for the end of the move.
+    func testTheHeightFollowsASwipeBackAndStaysWhenTheSwipeIsCancelled() {
+        open("steps", "rows")
+        let first = settledHeights().sheet
+        tap("Next")
+        XCTAssertTrue(app.navigationBars["Second"].waitForExistence(timeout: 5))
+        let second = settledHeights().sheet
+        XCTAssertGreaterThan(second, first + 100)
+        swipeBack(to: 0.25)
+        XCTAssertTrue(app.navigationBars["Second"].exists)
+        XCTAssertEqual(settledHeights().sheet, second, accuracy: 1, "cancelled")
+        assertFits("steps-swipe-cancelled")
+        swipeBack(to: 0.9)
+        XCTAssertTrue(app.navigationBars["First"].waitForExistence(timeout: 5))
+        XCTAssertEqual(settledHeights().sheet, first, accuracy: 1, "completed")
+        assertFits("steps-swipe-completed")
+    }
+
+    /// Holds still at the end, so that only the place decides and not the speed.
+    private func swipeBack(to end: CGFloat) {
+        let bar = app.navigationBars.firstMatch
+        let start = bar.coordinate(withNormalizedOffset: .zero).withOffset(CGVector(dx: 2, dy: 150))
+        let place = bar.coordinate(withNormalizedOffset: CGVector(dx: end, dy: 0)).withOffset(CGVector(dx: 0, dy: 150))
+        start.press(forDuration: 0.05, thenDragTo: place, withVelocity: 300, thenHoldForDuration: 0.5)
     }
 
     func testAFieldStaysAboveTheKeyboardWhileContentIsAdded() {
