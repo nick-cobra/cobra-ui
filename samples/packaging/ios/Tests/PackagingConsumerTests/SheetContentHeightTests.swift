@@ -159,6 +159,7 @@ final class SheetContentHeightTests: XCTestCase {
             for shows in [false, true] {
                 let recorder = FrameRecorder { [weak self] in self?.sheet }
                 defer { recorder.stop() }
+                try await eventually { !recorder.frames.all.isEmpty }
                 page.showsGrabber = shows
                 try await eventually { presentation.prefersGrabberVisible == shows && recorder.frames.restsFor(1.3) }
                 XCTAssertFalse(recorder.frames.hasMoved, "\(component), grabber \(shows): \(recorder.frames)")
@@ -282,6 +283,8 @@ final class SheetContentHeightTests: XCTestCase {
     private func record(_ name: String, _ change: () -> Void, whileOpening: (() -> Void)? = nil) async throws -> Frames {
         let recorder = FrameRecorder { [weak self] in self?.sheet }
         defer { recorder.stop() }
+        // Of an open sheet, its place before the change is the first frame.
+        if sheet != nil { try await eventually { !recorder.frames.all.isEmpty } }
         change()
         if let whileOpening {
             try await eventually { recorder.frames.hasMoved }
@@ -382,6 +385,8 @@ private final class FrameRecorder: NSObject {
     private(set) var frames = Frames()
     private let sheet: () -> UIViewController?
     private var link: CADisplayLink?
+    private var wasLost = false
+    private var isLostNow = false
 
     init(sheet: @escaping () -> UIViewController?) {
         self.sheet = sheet
@@ -392,18 +397,28 @@ private final class FrameRecorder: NSObject {
 
     func stop() { link?.invalidate() }
 
-    /// On an iPhone Duo, UIKit tells 0, 0 as the drawn place of the sheet for one frame as a move ends. A recording of the
-    /// screen does not show it. A layer without an animation is where it has been put, and a jump is seen there too.
-    private static func shown(_ layer: CALayer) -> CALayer {
+    /// A layer without an animation is where it has been put, and a jump is seen there too.
+    private func shown(_ layer: CALayer) -> CALayer {
         guard layer.animationKeys()?.isEmpty == false, let drawn = layer.presentation() else { return layer }
-        let isLost = abs(drawn.frame.minX) + abs(drawn.frame.minY) < 0.01 && layer.frame.minX > 1 && layer.frame.minY > 1
-        return isLost ? layer : drawn
+        return isLost(layer, drawn) ? layer : drawn
+    }
+
+    /// On an open iPhone Duo, UIKit tells 0, 0 as the drawn place of the sheet for one frame as a move ends. A recording
+    /// of the screen does not show it. Two such frames, or one on another device, count as a jump.
+    private func isLost(_ layer: CALayer, _ drawn: CALayer) -> Bool {
+        guard !wasLost, let view = layer.delegate as? UIView, let window = view.window,
+              view.traitCollection.userInterfaceIdiom == .phone, min(window.bounds.width, window.bounds.height) > 500,
+              abs(drawn.frame.minX) + abs(drawn.frame.minY) < 0.01, layer.frame.minX > 1, layer.frame.minY > 1 else { return false }
+        isLostNow = true
+        return true
     }
 
     @objc private func tick() {
         guard let sheet = sheet(), let view = sheet.viewIfLoaded, let window = view.window else { return }
-        var place = Self.shown(view.layer).bounds
-        for layer in sequence(first: view.layer, next: { $0.superlayer }).prefix(while: { $0 !== window.layer }).map(Self.shown) {
+        wasLost = isLostNow
+        isLostNow = false
+        var place = shown(view.layer).bounds
+        for layer in sequence(first: view.layer, next: { $0.superlayer }).prefix(while: { $0 !== window.layer }).map(shown) {
             let anchor = CGPoint(
                 x: layer.bounds.minX + layer.anchorPoint.x * layer.bounds.width, y: layer.bounds.minY + layer.anchorPoint.y * layer.bounds.height
             )
