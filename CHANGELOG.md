@@ -14,6 +14,7 @@
 - Give UIKit's list of earlier screens back when a screen with `CobraChildSystemBackBridge` has left the stack and the app shows another screen that compares equal to it. The list stayed off there, although nothing was guarded (#133).
 - Give Back to UIKit again in rare cases when the `CobraSystemBackGateRegistry` of a `CobraSystemBackBridge` is retired or replaced. Retiring now also reaches a guarded page that outlived its navigation controller, and pages or navigation controllers that compare equal to another one. A replacement now leaves a page that is in another stack to UIKit, or to the guard of that stack. These pages could keep a Back button that did nothing. A page on top now also stays guarded when the bridge of a lower page starts the replacement (#131).
 - Let VoiceOver read each native control when a person moves forward through a page that scrolls. It passed over `NativeButton`, `NativeIconButton`, `NativeSegmentedControl` and `NativeSwitch` where they were still outside the visible part of the page (#268).
+- Recognise a guarded screen's Back action across two copies of `CobraNavigation` in one app, both when VoiceOver performs the escape gesture and when `removeAction(from:)` clears a page's action. Guarded actions and KVO bar observations are now tracked with process-shared Objective-C selector keys instead of module-static storage, while unguarded Back actions keep UIKit's answer (#121).
 
 ## 0.5.0
 

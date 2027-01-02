@@ -9,22 +9,22 @@ import UIKit
 /// guarded action on top, or without a screen to go back to, it answers as UIKit does.
 @MainActor
 enum CobraBackEscape {
-    private static let guarded = NSHashTable<UIAction>.weakObjects()
+    private static let guardedKey = unsafeBitCast(NSSelectorFromString("cobraBackEscapeGuarded"), to: UnsafeRawPointer.self)
     private static let escape = #selector(NSObject.accessibilityPerformEscape)
     private static let marker = NSSelectorFromString("cobraBackEscape")
-    private static var observationKey: UInt8 = 0
+    private static let observationKey = unsafeBitCast(NSSelectorFromString("cobraBackEscapeObservation"), to: UnsafeRawPointer.self)
 
     static func run(_ action: UIAction, for bar: UINavigationBar) {
-        guarded.add(action)
+        objc_setAssociatedObject(action, guardedKey, NSNumber(value: true), .OBJC_ASSOCIATION_RETAIN_NONATOMIC)
         guard let current = object_getClass(bar) else { return }
         if NSStringFromClass(current).hasPrefix("NSKVONotifying_") {
             guard let own = class_getSuperclass(current), !hasAnswer(own) else { return }
             // Key-value observing keeps records in the class it made for the bar, so that class must stay.
             // The bar loses it with its last observer. One that lives as long as the bar prevents that.
             if !hasAnswer(current) { addAnswer(to: current, over: own) }
-            if objc_getAssociatedObject(bar, &observationKey) == nil {
+            if objc_getAssociatedObject(bar, observationKey) == nil {
                 let observation = bar.observe(\.tag) { _, _ in }
-                objc_setAssociatedObject(bar, &observationKey, observation, .OBJC_ASSOCIATION_RETAIN_NONATOMIC)
+                objc_setAssociatedObject(bar, observationKey, observation, .OBJC_ASSOCIATION_RETAIN_NONATOMIC)
             }
             return
         }
@@ -41,8 +41,12 @@ enum CobraBackEscape {
 
     /// Takes a bridge's action away from a page that becomes the first in its stack. The bridge knows when to put it back.
     static func removeAction(from page: UIViewController) {
-        guard let action = page.navigationItem.backAction, guarded.contains(action) else { return }
+        guard let action = page.navigationItem.backAction, isGuarded(action) else { return }
         page.navigationItem.backAction = nil
+    }
+
+    private static func isGuarded(_ action: UIAction) -> Bool {
+        (objc_getAssociatedObject(action, guardedKey) as? Bool) == true
     }
 
     private static func hasAnswer(_ barClass: AnyClass) -> Bool { class_getInstanceMethod(barClass, marker) != nil }
@@ -65,7 +69,7 @@ enum CobraBackEscape {
     /// UIKit first ends an open search, which leaves nothing. A root has no Back.
     private static func guardedAction(on bar: UINavigationBar) -> UIAction? {
         guard bar.backItem != nil, let item = bar.topItem, item.searchController?.isActive != true,
-              let action = item.backAction, guarded.contains(action) else { return nil }
+              let action = item.backAction, isGuarded(action) else { return nil }
         return action
     }
 }

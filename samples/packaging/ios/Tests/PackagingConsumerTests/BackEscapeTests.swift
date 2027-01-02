@@ -74,12 +74,12 @@ final class BackEscapeTests: XCTestCase {
     func testRemovingTheBridgeReturnsUIKitsAnswer() async throws {
         try await eachBridge { form in
             let own = UIBarButtonItem(title: "Own", style: .plain, target: nil, action: nil)
-            form.below.navigationItem.backBarButtonItem = own
+            try form.below.navigationItem.backBarButtonItem = own
             form.escape()
             XCTAssertEqual(form.state.asked, 1)
             form.state.hasBridge = false
-            try await eventually { form.top?.navigationItem.backAction == nil }
-            XCTAssertTrue(form.below.navigationItem.backBarButtonItem === own)
+            try await eventually(context: "visible pages: \(form.pages)") { form.top?.navigationItem.backAction == nil }
+            XCTAssertTrue(try form.below.navigationItem.backBarButtonItem === own)
             try await assertUIKitAnswers(form, asked: 1, leaves: ["Lists", "Tasks"])
         }
     }
@@ -87,29 +87,29 @@ final class BackEscapeTests: XCTestCase {
     func testRetiringTheBridgeReturnsUIKitsAnswer() async throws {
         let form = try await open(childBridge: false)
         let own = UIBarButtonItem(title: "Own", style: .plain, target: nil, action: nil)
-        form.below.navigationItem.backBarButtonItem = own
+        try form.below.navigationItem.backBarButtonItem = own
         form.escape()
         XCTAssertEqual(form.state.asked, 1)
         form.scene.registry.retire()
-        XCTAssertTrue(form.below.navigationItem.backBarButtonItem === own)
+        XCTAssertTrue(try form.below.navigationItem.backBarButtonItem === own)
         try await assertUIKitAnswers(form, asked: 1, leaves: ["Lists", "Tasks"])
     }
 
     func testABridgeKeepsTheBackItemThatTheAppSetBeforeIt() async throws {
         try await eachBridge { form in
             form.state.hasBridge = false
-            try await eventually { form.top?.navigationItem.backAction == nil }
+            try await eventually(context: "visible pages: \(form.pages)") { form.top?.navigationItem.backAction == nil }
             let own = UIBarButtonItem(title: "Own", style: .plain, target: nil, action: nil)
-            form.below.navigationItem.backBarButtonItem = own
+            try form.below.navigationItem.backBarButtonItem = own
             form.state.hasBridge = true
-            try await eventually { form.top?.navigationItem.backAction != nil }
+            try await eventually(context: "visible pages: \(form.pages)") { form.top?.navigationItem.backAction != nil }
             try await form.settle()
-            XCTAssertTrue(form.below.navigationItem.backBarButtonItem === own, "after the bridge was added")
+            XCTAssertTrue(try form.below.navigationItem.backBarButtonItem === own, "after the bridge was added")
             form.escape()
             XCTAssertEqual(form.state.asked, 1)
             if form.state.usesChildBridge { form.state.hasBridge = false } else { form.scene.registry.retire() }
-            try await eventually { form.top?.navigationItem.backAction == nil }
-            XCTAssertTrue(form.below.navigationItem.backBarButtonItem === own, "after it was removed or retired")
+            try await eventually(context: "visible pages: \(form.pages)") { form.top?.navigationItem.backAction == nil }
+            XCTAssertTrue(try form.below.navigationItem.backBarButtonItem === own, "after it was removed or retired")
             try await assertUIKitAnswers(form, asked: 1, leaves: ["Lists", "Tasks"])
         }
     }
@@ -120,7 +120,9 @@ final class BackEscapeTests: XCTestCase {
             form.top?.navigationItem.searchController = search
             form.navigation.navigationBar.layoutIfNeeded()
             search.isActive = true
-            try await eventually { search.presentingViewController != nil && !search.isBeingPresented }
+            try await eventually(context: "visible pages: \(form.pages)") {
+                search.presentingViewController != nil && !search.isBeingPresented
+            }
             let isAnswered = form.escape()
             try await form.settle()
             if UIAccessibility.isVoiceOverRunning { XCTAssertTrue(isAnswered) }
@@ -204,7 +206,9 @@ final class BackEscapeTests: XCTestCase {
             steps.top?.navigationItem.searchController = search
             steps.navigation.navigationBar.layoutIfNeeded()
             search.isActive = true
-            try await eventually { search.presentingViewController != nil && !search.isBeingPresented }
+            try await eventually(context: "visible pages: \(steps.pages)") {
+                search.presentingViewController != nil && !search.isBeingPresented
+            }
             let isAnswered = steps.escape()
             try await steps.settle()
             if UIAccessibility.isVoiceOverRunning { XCTAssertTrue(isAnswered) }
@@ -213,11 +217,57 @@ final class BackEscapeTests: XCTestCase {
             XCTAssertEqual(steps.pages, ["Lists", "Items", "Date"])
 
             search.isActive = false
-            try await eventually { search.presentingViewController == nil }
+            try await eventually(context: "visible pages: \(steps.pages)") { search.presentingViewController == nil }
             XCTAssertTrue(steps.escape())
             try await steps.settle()
             XCTAssertEqual(steps.probe.received, ["back"], "Without an open search it asks again")
         }
+    }
+
+    func testEventuallyThrowsWithVisiblePagesOnTimeout() async {
+        let navigation = UINavigationController(rootViewController: UIViewController())
+        navigation.topViewController?.title = "Lists"
+        let pages = navigation.viewControllers.map { $0.navigationItem.title ?? $0.title ?? "" }
+        let start = ContinuousClock.now
+        var reachedAfter = false
+        var caughtError: Error?
+        do {
+            try await eventually(timeout: .milliseconds(80), context: "visible pages: \(pages)") { false }
+            reachedAfter = true
+        } catch {
+            caughtError = error
+        }
+        let elapsed = ContinuousClock.now - start
+        XCTAssertFalse(reachedAfter)
+        XCTAssertGreaterThanOrEqual(elapsed, .milliseconds(80))
+        guard let error = caughtError else {
+            XCTFail("Expected eventually to throw when the predicate stays false")
+            return
+        }
+        XCTAssertTrue(error is TimedOutWaitingForState)
+        XCTAssertTrue(String(describing: error).contains("Lists"), String(describing: error))
+    }
+
+    func testBelowThrowsWithVisiblePagesWhenStackHasOneController() {
+        let scene = GuardedBackScene(usesChildBridge: false)
+        scene.retire()
+        addTeardownBlock { @MainActor in scene.retire() }
+        let only = UIViewController()
+        only.title = "OnlyPage"
+        scene.controller.viewControllers = [only]
+        let form = OpenForm(scene: scene)
+        var caughtError: Error?
+        do {
+            _ = try form.below
+        } catch {
+            caughtError = error
+        }
+        guard let error = caughtError else {
+            XCTFail("Expected below to throw when stack has one controller")
+            return
+        }
+        XCTAssertTrue(error is MissingPageBelow)
+        XCTAssertTrue(String(describing: error).contains("OnlyPage"), String(describing: error))
     }
 
     private func assertUIKitAnswers(_ form: OpenForm, asked: Int, leaves pages: [String]) async throws {
@@ -237,7 +287,9 @@ final class BackEscapeTests: XCTestCase {
         let form = OpenForm(scene: GuardedBackScene(usesChildBridge: childBridge))
         try show(form.scene.controller)
         addTeardownBlock { @MainActor in form.scene.retire() }
-        try await eventually { form.scene.isReady && form.top?.navigationItem.backAction != nil }
+        try await eventually(context: "visible pages: \(form.pages)") {
+            form.scene.isReady && form.top?.navigationItem.backAction != nil
+        }
         return form
     }
 
@@ -248,7 +300,9 @@ final class BackEscapeTests: XCTestCase {
             try show(screen)
             addTeardownBlock { @MainActor in screen.dismiss(animated: false) }
             func sheet() -> UINavigationController? { screen.presentedViewController as? UINavigationController }
-            try await eventually { sheet().map { $0.view.window != nil && !$0.isBeingPresented } == true }
+            try await eventually(
+                context: "visible pages: \(sheet().map { $0.viewControllers.map { $0.navigationItem.title ?? $0.title ?? "" } } ?? [])"
+            ) { sheet().map { $0.view.window != nil && !$0.isBeingPresented } == true }
             let navigation = try XCTUnwrap(sheet())
             try await check(OpenSteps(probe: probe, navigation: navigation, date: XCTUnwrap(navigation.topViewController)))
         }
@@ -270,13 +324,27 @@ final class BackEscapeTests: XCTestCase {
     }
 }
 
+private struct TimedOutWaitingForState: Error, CustomStringConvertible, LocalizedError {
+    let context: String
+    var description: String { "The screen did not reach the expected state (\(context))" }
+    var errorDescription: String? { description }
+}
+
+private struct MissingPageBelow: Error, CustomStringConvertible, LocalizedError {
+    let pages: [String]
+    var description: String { "Expected a page below the top screen, visible pages: \(pages)" }
+    var errorDescription: String? { description }
+}
+
 @MainActor
 private func eventually(
-    file: StaticString = #filePath, line: UInt = #line, _ predicate: () -> Bool
+    timeout: Duration = .seconds(8),
+    context: @autoclosure () -> String,
+    _ predicate: () -> Bool
 ) async throws {
-    let deadline = ContinuousClock.now + .seconds(8)
+    let deadline = ContinuousClock.now + timeout
     while !predicate(), ContinuousClock.now < deadline { try await Task.sleep(for: .milliseconds(20)) }
-    XCTAssertTrue(predicate(), "The screen did not reach the expected state", file: file, line: line)
+    guard predicate() else { throw TimedOutWaitingForState(context: context()) }
 }
 
 private struct UnfinishedTransition: Error {
@@ -321,7 +389,14 @@ private struct OpenForm: OpenStack {
     let scene: GuardedBackScene
     var state: GuardedBackState { scene.state }
     var navigation: UINavigationController { scene.controller }
-    var below: UIViewController { navigation.viewControllers[1] }
+    var below: UIViewController {
+        get throws {
+            guard navigation.viewControllers.indices.contains(1) else {
+                throw MissingPageBelow(pages: pages)
+            }
+            return navigation.viewControllers[1]
+        }
+    }
 }
 
 @MainActor
@@ -333,7 +408,9 @@ private struct OpenSteps: OpenStack {
 
     func guardBack(_ guarded: Bool) async throws {
         probe.guarded = guarded
-        try await eventually { navigation.interactivePopGestureRecognizer?.isEnabled == !guarded }
+        try await eventually(context: "visible pages: \(pages)") {
+            navigation.interactivePopGestureRecognizer?.isEnabled == !guarded
+        }
     }
 
     /// UIKit's own answer takes the step away at once, and the sheet can put it back about half a second later.
