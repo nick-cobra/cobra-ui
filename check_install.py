@@ -10,6 +10,7 @@ from pathlib import Path
 import shutil
 import subprocess
 import sys
+import tempfile
 import time
 import urllib.error
 import urllib.request
@@ -156,8 +157,77 @@ def check_release(version, manifest_sha256, fetch=download, remote_refs=None):
     return manifest
 
 
+def _is_in_git_repo(path):
+    return any(
+        (parent / ".git").exists()
+        or (
+            (parent / "HEAD").is_file()
+            and (
+                (parent / "commondir").is_file()
+                or (
+                    (parent / "objects").is_dir()
+                    and ((parent / "refs").is_dir() or (parent / "reftable").is_dir())
+                )
+            )
+        )
+        for parent in (path, *path.parents)
+    )
+
+
+def _temp_base_outside_repo(candidates=None):
+    if candidates is None:
+        raw_candidates = []
+        try:
+            raw_candidates.append(tempfile.gettempdir())
+        except FileNotFoundError:
+            pass
+        for name in ("TMPDIR", "TEMP", "TMP"):
+            value = os.environ.get(name)
+            if value:
+                raw_candidates.append(value)
+        raw_candidates.extend(
+            (r"c:\temp", r"c:\tmp", r"\temp", r"\tmp") if os.name == "nt" else ("/tmp", "/var/tmp", "/usr/tmp")
+        )
+        candidates = raw_candidates
+    seen = set()
+    for raw in candidates:
+        try:
+            candidate = Path(raw).resolve()
+            usable = (
+                candidate not in seen
+                and candidate.is_dir()
+                and os.access(candidate, os.W_OK | os.X_OK)
+            )
+        except (OSError, RuntimeError, ValueError):
+            continue
+        if not usable:
+            continue
+        seen.add(candidate)
+        if not _is_in_git_repo(candidate):
+            return str(candidate)
+    raise ValueError("Cannot find a temporary directory outside any Git repository")
+
+
 def read_remote_tags():
-    listing = subprocess.check_output(["git", "ls-remote", "--refs", "--tags", f"{REPOSITORY}.git"], text=True)
+    env = {name: value for name, value in os.environ.items() if not name.startswith("GIT_")}
+    with tempfile.TemporaryDirectory(dir=_temp_base_outside_repo()) as empty:
+        empty_path = Path(empty).resolve()
+        env.update(
+            HOME=str(empty_path),
+            XDG_CONFIG_HOME=str(empty_path),
+            GIT_CONFIG_GLOBAL=os.devnull,
+            GIT_CONFIG_NOSYSTEM="1",
+            GIT_ATTR_NOSYSTEM="1",
+            GIT_DIR=str(empty_path),
+        )
+        if os.name == "nt":
+            env["USERPROFILE"] = str(empty_path)
+        listing = subprocess.check_output(
+            ["git", "ls-remote", "--refs", "--tags", f"{REPOSITORY}.git"],
+            cwd=str(empty_path),
+            env=env,
+            text=True,
+        )
     return {ref[len("refs/tags/"):]: commit for commit, ref in (line.split("\t") for line in listing.splitlines())}
 
 
