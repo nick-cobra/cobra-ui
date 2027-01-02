@@ -548,6 +548,56 @@ The library does not know the colour in two other places:
 - **A ground that you draw inside a sheet or step**, such as a card. There you see the colour of the sheet, not
   that of the card. Place a picker directly on the sheet.
 
+### A start and an end date
+
+Cobra UI has no date-range picker. To choose a start and an end date, keep both values in your app and show two
+`NativeDatePickerSheet` calls:
+
+- Two `NativeDatePickerSheet` calls, one for the start and one for the end. The app owns both dates.
+- The end picker passes `bounds = finiteNativeDateBounds(start, null)`, so a day before the start cannot be confirmed.
+  The same day is allowed.
+- When a new start is after the chosen end, the app clears the end, and the person chooses it again.
+- The end can be chosen only after the start.
+
+```kotlin
+@Composable
+fun DateRangePicker() {
+    var start by remember { mutableStateOf<LocalDate?>(null) }
+    var end by remember { mutableStateOf<LocalDate?>(null) }
+    var open by remember { mutableStateOf<String?>(null) }
+    val labels = remember { NativePickerLabels(confirm = "Apply", cancel = "Cancel", done = "Done") }
+
+    Column {
+        NativeButton(start?.let { "Start: $it" } ?: "Choose start date", onClick = { open = "start" })
+        NativeButton(end?.let { "End: $it" } ?: "Choose end date", onClick = { open = "end" }, enabled = start != null)
+    }
+
+    if (open == "start") {
+        NativeDatePickerSheet(
+            title = "Start date",
+            initial = start,
+            labels = labels,
+            onPicked = { picked ->
+                start = picked
+                end = end?.takeIf { it >= picked }
+                open = null
+            },
+            onDismissRequest = { open = null },
+        )
+    }
+    if (open == "end" && start != null) {
+        NativeDatePickerSheet(
+            title = "End date",
+            initial = end ?: start,
+            labels = labels,
+            bounds = finiteNativeDateBounds(start, null),
+            onPicked = { picked -> end = picked; open = null },
+            onDismissRequest = { open = null },
+        )
+    }
+}
+```
+
 ## Anchored and overflow menus
 
 `NativeMenuItem` carries caller-supplied labels, stable unique IDs, current callbacks,
