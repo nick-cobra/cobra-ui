@@ -198,24 +198,50 @@ final class ListDetailHostJourneyTests: XCTestCase {
             XCTAssertTrue(started.isAnimated, "the first page opens with an animation")
             XCTAssertTrue(started.viewController(forKey: .to) === made[first], "the active transition is opening the first page")
             var firstTransitionCompleted = false
+            var applyingLayoutChange = false
+            var completedDuringLayoutChange = false
             let attachedCompletion = started.animate(alongsideTransition: nil) { _ in
                 firstTransitionCompleted = true
+                completedDuringLayoutChange = applyingLayoutChange
+                XCTAssertTrue(applyingLayoutChange, "the first native transition ended synchronously inside the split layout change")
+                XCTAssertTrue(ended.isEmpty, "the first page had not reported an outcome before its native transition ended")
             }
             XCTAssertTrue(attachedCompletion, "attached completion observer to the first native transition")
             var layoutChangedDuringFirstTransition = false
-            splitObserver.onLayoutChange = { [unowned self] collapsing in
+            var splitDidApplyLayoutChange = false
+            splitObserver.onWillLayoutChange = { [unowned self] collapsing in
                 XCTAssertEqual(collapsing, narrow, "observed the expected collapse or expansion")
+                XCTAssertNotEqual(split.isCollapsed, narrow, "the split has not collapsed or expanded before its handler runs")
                 XCTAssertFalse(firstTransitionCompleted, "the layout changed before the first native transition completed")
                 XCTAssertTrue(ended.isEmpty, "the first page had not ended when the layout changed")
                 XCTAssertTrue(navigation.transitionCoordinator === started, "the first native transition was still active when the layout changed")
+                applyingLayoutChange = true
                 layoutChangedDuringFirstTransition = true
             }
-            defer { splitObserver.onLayoutChange = nil }
+            splitObserver.onAfterLayoutHandler = { _ in
+                applyingLayoutChange = false
+            }
+            splitObserver.onDidLayoutChange = { [unowned self] collapsed in
+                XCTAssertEqual(collapsed, narrow, "observed the split finishing the expected collapse or expansion")
+                XCTAssertEqual(split.isCollapsed, narrow, "the split applied the requested layout")
+                XCTAssertTrue(layoutChangedDuringFirstTransition, "the split handler ran before didCollapse/didExpand")
+                XCTAssertTrue(completedDuringLayoutChange, "the first native transition was interrupted by the split layout change itself")
+                splitDidApplyLayoutChange = true
+            }
+            defer {
+                splitObserver.onWillLayoutChange = nil
+                splitObserver.onAfterLayoutHandler = nil
+                splitObserver.onDidLayoutChange = nil
+            }
             // Before UIKit has started the animation of the first page by itself.
             setNarrow(narrow)
             try await until { !ended.isEmpty }
-            splitObserver.onLayoutChange = nil
+            splitObserver.onWillLayoutChange = nil
+            splitObserver.onAfterLayoutHandler = nil
+            splitObserver.onDidLayoutChange = nil
             XCTAssertTrue(layoutChangedDuringFirstTransition, "the layout changed while the first native transition was active")
+            XCTAssertTrue(completedDuringLayoutChange, "the first native transition completed synchronously inside the split layout change")
+            XCTAssertTrue(splitDidApplyLayoutChange, "the split actually collapsed or expanded")
             try await Task.sleep(nanoseconds: 100_000_000)
             XCTAssertNotNil(navigation.transitionCoordinator, "the second page is still moving")
             XCTAssertEqual(ended, [first])
@@ -563,7 +589,9 @@ private final class SwipeDelegate: NSObject, UINavigationControllerDelegate, UIV
 @MainActor
 private final class SplitDelegateObserver: NSObject, UISplitViewControllerDelegate {
     private weak var wrapped: UISplitViewControllerDelegate?
-    var onLayoutChange: ((Bool) -> Void)?
+    var onWillLayoutChange: ((Bool) -> Void)?
+    var onAfterLayoutHandler: ((Bool) -> Void)?
+    var onDidLayoutChange: ((Bool) -> Void)?
 
     init(wrapping wrapped: UISplitViewControllerDelegate?) {
         self.wrapped = wrapped
@@ -573,7 +601,8 @@ private final class SplitDelegateObserver: NSObject, UISplitViewControllerDelega
         _ splitViewController: UISplitViewController,
         topColumnForCollapsingToProposedTopColumn proposedTopColumn: UISplitViewController.Column
     ) -> UISplitViewController.Column {
-        onLayoutChange?(true)
+        onWillLayoutChange?(true)
+        defer { onAfterLayoutHandler?(true) }
         return wrapped?.splitViewController?(
             splitViewController,
             topColumnForCollapsingToProposedTopColumn: proposedTopColumn
@@ -584,10 +613,21 @@ private final class SplitDelegateObserver: NSObject, UISplitViewControllerDelega
         _ splitViewController: UISplitViewController,
         displayModeForExpandingToProposedDisplayMode proposedDisplayMode: UISplitViewController.DisplayMode
     ) -> UISplitViewController.DisplayMode {
-        onLayoutChange?(false)
+        onWillLayoutChange?(false)
+        defer { onAfterLayoutHandler?(false) }
         return wrapped?.splitViewController?(
             splitViewController,
             displayModeForExpandingToProposedDisplayMode: proposedDisplayMode
         ) ?? proposedDisplayMode
+    }
+
+    func splitViewControllerDidCollapse(_ svc: UISplitViewController) {
+        wrapped?.splitViewControllerDidCollapse?(svc)
+        onDidLayoutChange?(true)
+    }
+
+    func splitViewControllerDidExpand(_ svc: UISplitViewController) {
+        wrapped?.splitViewControllerDidExpand?(svc)
+        onDidLayoutChange?(false)
     }
 }
