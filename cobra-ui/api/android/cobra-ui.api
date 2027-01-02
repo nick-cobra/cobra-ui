@@ -68,6 +68,59 @@ public final class cobra/ui/CobraColors {
 	public fun toString ()Ljava/lang/String;
 }
 
+public abstract interface class cobra/ui/CobraListItemTrailing {
+}
+
+public final class cobra/ui/CobraListItemTrailing$Checkmark : cobra/ui/CobraListItemTrailing {
+	public static final field $stable I
+	public static final field INSTANCE Lcobra/ui/CobraListItemTrailing$Checkmark;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class cobra/ui/CobraListItemTrailing$Disclosure : cobra/ui/CobraListItemTrailing {
+	public static final field $stable I
+	public static final field INSTANCE Lcobra/ui/CobraListItemTrailing$Disclosure;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class cobra/ui/CobraListItemTrailing$None : cobra/ui/CobraListItemTrailing {
+	public static final field $stable I
+	public static final field INSTANCE Lcobra/ui/CobraListItemTrailing$None;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class cobra/ui/CobraListItemTrailing$Switch : cobra/ui/CobraListItemTrailing {
+	public static final field $stable I
+	public fun <init> (ZLkotlin/jvm/functions/Function1;)V
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getChecked ()Z
+	public final fun getOnChange ()Lkotlin/jvm/functions/Function1;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class cobra/ui/CobraListItemTrailing$Value : cobra/ui/CobraListItemTrailing {
+	public static final field $stable I
+	public fun <init> (Ljava/lang/String;Z)V
+	public synthetic fun <init> (Ljava/lang/String;ZILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getDisclosure ()Z
+	public final fun getText ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class cobra/ui/CobraSectionKt {
+	public static final fun CobraListItem (Ljava/lang/String;Landroidx/compose/ui/Modifier;Ljava/lang/String;Lcobra/ui/NativeIcon;Lcobra/ui/CobraListItemTrailing;Lcobra/ui/NativeButtonRole;ZZLkotlin/jvm/functions/Function0;Landroidx/compose/runtime/Composer;II)V
+	public static final fun CobraSection (Landroidx/compose/ui/Modifier;Ljava/lang/String;Ljava/lang/String;Lkotlin/jvm/functions/Function2;Landroidx/compose/runtime/Composer;II)V
+}
+
 public final class cobra/ui/CobraSpacing {
 	public static final field $stable I
 	public fun equals (Ljava/lang/Object;)Z

@@ -90,6 +90,52 @@ abstract fun interface cobra.ui/IosContentSizeChangeObserver { // cobra.ui/IosCo
     abstract fun observe(kotlin/Function0<kotlin/Unit>): kotlin/Function0<kotlin/Unit> // cobra.ui/IosContentSizeChangeObserver.observe|observe(kotlin.Function0<kotlin.Unit>){}[0]
 }
 
+sealed interface cobra.ui/CobraListItemTrailing { // cobra.ui/CobraListItemTrailing|null[0]
+    final class Switch : cobra.ui/CobraListItemTrailing { // cobra.ui/CobraListItemTrailing.Switch|null[0]
+        constructor <init>(kotlin/Boolean, kotlin/Function1<kotlin/Boolean, kotlin/Unit>) // cobra.ui/CobraListItemTrailing.Switch.<init>|<init>(kotlin.Boolean;kotlin.Function1<kotlin.Boolean,kotlin.Unit>){}[0]
+
+        final val checked // cobra.ui/CobraListItemTrailing.Switch.checked|{}checked[0]
+            final fun <get-checked>(): kotlin/Boolean // cobra.ui/CobraListItemTrailing.Switch.checked.<get-checked>|<get-checked>(){}[0]
+        final val onChange // cobra.ui/CobraListItemTrailing.Switch.onChange|{}onChange[0]
+            final fun <get-onChange>(): kotlin/Function1<kotlin/Boolean, kotlin/Unit> // cobra.ui/CobraListItemTrailing.Switch.onChange.<get-onChange>|<get-onChange>(){}[0]
+
+        final fun equals(kotlin/Any?): kotlin/Boolean // cobra.ui/CobraListItemTrailing.Switch.equals|equals(kotlin.Any?){}[0]
+        final fun hashCode(): kotlin/Int // cobra.ui/CobraListItemTrailing.Switch.hashCode|hashCode(){}[0]
+        final fun toString(): kotlin/String // cobra.ui/CobraListItemTrailing.Switch.toString|toString(){}[0]
+    }
+
+    final class Value : cobra.ui/CobraListItemTrailing { // cobra.ui/CobraListItemTrailing.Value|null[0]
+        constructor <init>(kotlin/String, kotlin/Boolean = ...) // cobra.ui/CobraListItemTrailing.Value.<init>|<init>(kotlin.String;kotlin.Boolean){}[0]
+
+        final val disclosure // cobra.ui/CobraListItemTrailing.Value.disclosure|{}disclosure[0]
+            final fun <get-disclosure>(): kotlin/Boolean // cobra.ui/CobraListItemTrailing.Value.disclosure.<get-disclosure>|<get-disclosure>(){}[0]
+        final val text // cobra.ui/CobraListItemTrailing.Value.text|{}text[0]
+            final fun <get-text>(): kotlin/String // cobra.ui/CobraListItemTrailing.Value.text.<get-text>|<get-text>(){}[0]
+
+        final fun equals(kotlin/Any?): kotlin/Boolean // cobra.ui/CobraListItemTrailing.Value.equals|equals(kotlin.Any?){}[0]
+        final fun hashCode(): kotlin/Int // cobra.ui/CobraListItemTrailing.Value.hashCode|hashCode(){}[0]
+        final fun toString(): kotlin/String // cobra.ui/CobraListItemTrailing.Value.toString|toString(){}[0]
+    }
+
+    final object Checkmark : cobra.ui/CobraListItemTrailing { // cobra.ui/CobraListItemTrailing.Checkmark|null[0]
+        final fun equals(kotlin/Any?): kotlin/Boolean // cobra.ui/CobraListItemTrailing.Checkmark.equals|equals(kotlin.Any?){}[0]
+        final fun hashCode(): kotlin/Int // cobra.ui/CobraListItemTrailing.Checkmark.hashCode|hashCode(){}[0]
+        final fun toString(): kotlin/String // cobra.ui/CobraListItemTrailing.Checkmark.toString|toString(){}[0]
+    }
+
+    final object Disclosure : cobra.ui/CobraListItemTrailing { // cobra.ui/CobraListItemTrailing.Disclosure|null[0]
+        final fun equals(kotlin/Any?): kotlin/Boolean // cobra.ui/CobraListItemTrailing.Disclosure.equals|equals(kotlin.Any?){}[0]
+        final fun hashCode(): kotlin/Int // cobra.ui/CobraListItemTrailing.Disclosure.hashCode|hashCode(){}[0]
+        final fun toString(): kotlin/String // cobra.ui/CobraListItemTrailing.Disclosure.toString|toString(){}[0]
+    }
+
+    final object None : cobra.ui/CobraListItemTrailing { // cobra.ui/CobraListItemTrailing.None|null[0]
+        final fun equals(kotlin/Any?): kotlin/Boolean // cobra.ui/CobraListItemTrailing.None.equals|equals(kotlin.Any?){}[0]
+        final fun hashCode(): kotlin/Int // cobra.ui/CobraListItemTrailing.None.hashCode|hashCode(){}[0]
+        final fun toString(): kotlin/String // cobra.ui/CobraListItemTrailing.None.toString|toString(){}[0]
+    }
+}
+
 sealed interface cobra.ui/NativeActionGroupScope { // cobra.ui/NativeActionGroupScope|null[0]
     abstract fun (androidx.compose.ui/Modifier).fillRemainingWidth(): androidx.compose.ui/Modifier // cobra.ui/NativeActionGroupScope.fillRemainingWidth|fillRemainingWidth@androidx.compose.ui.Modifier(){}[0]
 }
@@ -444,6 +490,11 @@ final val cobra.ui/UIKitContentSizeChangeObserver // cobra.ui/UIKitContentSizeCh
     final fun <get-UIKitContentSizeChangeObserver>(): cobra.ui/IosContentSizeChangeObserver // cobra.ui/UIKitContentSizeChangeObserver.<get-UIKitContentSizeChangeObserver>|<get-UIKitContentSizeChangeObserver>(){}[0]
 final val cobra.ui/cobra_ui_CobraAppearance$stableprop // cobra.ui/cobra_ui_CobraAppearance$stableprop|#static{}cobra_ui_CobraAppearance$stableprop[0]
 final val cobra.ui/cobra_ui_CobraColors$stableprop // cobra.ui/cobra_ui_CobraColors$stableprop|#static{}cobra_ui_CobraColors$stableprop[0]
+final val cobra.ui/cobra_ui_CobraListItemTrailing_Checkmark$stableprop // cobra.ui/cobra_ui_CobraListItemTrailing_Checkmark$stableprop|#static{}cobra_ui_CobraListItemTrailing_Checkmark$stableprop[0]
+final val cobra.ui/cobra_ui_CobraListItemTrailing_Disclosure$stableprop // cobra.ui/cobra_ui_CobraListItemTrailing_Disclosure$stableprop|#static{}cobra_ui_CobraListItemTrailing_Disclosure$stableprop[0]
+final val cobra.ui/cobra_ui_CobraListItemTrailing_None$stableprop // cobra.ui/cobra_ui_CobraListItemTrailing_None$stableprop|#static{}cobra_ui_CobraListItemTrailing_None$stableprop[0]
+final val cobra.ui/cobra_ui_CobraListItemTrailing_Switch$stableprop // cobra.ui/cobra_ui_CobraListItemTrailing_Switch$stableprop|#static{}cobra_ui_CobraListItemTrailing_Switch$stableprop[0]
+final val cobra.ui/cobra_ui_CobraListItemTrailing_Value$stableprop // cobra.ui/cobra_ui_CobraListItemTrailing_Value$stableprop|#static{}cobra_ui_CobraListItemTrailing_Value$stableprop[0]
 final val cobra.ui/cobra_ui_CobraSpacing$stableprop // cobra.ui/cobra_ui_CobraSpacing$stableprop|#static{}cobra_ui_CobraSpacing$stableprop[0]
 final val cobra.ui/cobra_ui_CobraTheme$stableprop // cobra.ui/cobra_ui_CobraTheme$stableprop|#static{}cobra_ui_CobraTheme$stableprop[0]
 final val cobra.ui/cobra_ui_CobraTypography$stableprop // cobra.ui/cobra_ui_CobraTypography$stableprop|#static{}cobra_ui_CobraTypography$stableprop[0]
@@ -464,6 +515,8 @@ final val cobra.ui/skipPartiallyExpanded // cobra.ui/skipPartiallyExpanded|@cobr
     final fun (cobra.ui/NativeSheetDetent).<get-skipPartiallyExpanded>(): kotlin/Boolean // cobra.ui/skipPartiallyExpanded.<get-skipPartiallyExpanded>|<get-skipPartiallyExpanded>@cobra.ui.NativeSheetDetent(){}[0]
 
 final fun <#A: kotlin/Any> cobra.ui/NativeStepSheet(kotlin.collections/List<#A>, kotlin/Function0<kotlin/Unit>, kotlin/Boolean, kotlin/Function1<#A, kotlin/String?>?, kotlin/Function0<cobra.ui/NativeDismissResult>, kotlin/String?, cobra.ui/NativePresentationEnvironment?, cobra.ui/NativeStepPresentation?, kotlin/Boolean, kotlin/Boolean, kotlin/Function0<kotlin/Unit>?, kotlin/Boolean, kotlin/Function0<kotlin/Unit>?, androidx.compose.ui/Modifier?, cobra.ui/NativeSheetBackground?, kotlin/Function0<kotlin/Boolean>?, kotlin/Function3<#A, androidx.compose.runtime/Composer, kotlin/Int, kotlin/Unit>, androidx.compose.runtime/Composer?, kotlin/Int, kotlin/Int, kotlin/Int) // cobra.ui/NativeStepSheet|NativeStepSheet(kotlin.collections.List<0:0>;kotlin.Function0<kotlin.Unit>;kotlin.Boolean;kotlin.Function1<0:0,kotlin.String?>?;kotlin.Function0<cobra.ui.NativeDismissResult>;kotlin.String?;cobra.ui.NativePresentationEnvironment?;cobra.ui.NativeStepPresentation?;kotlin.Boolean;kotlin.Boolean;kotlin.Function0<kotlin.Unit>?;kotlin.Boolean;kotlin.Function0<kotlin.Unit>?;androidx.compose.ui.Modifier?;cobra.ui.NativeSheetBackground?;kotlin.Function0<kotlin.Boolean>?;kotlin.Function3<0:0,androidx.compose.runtime.Composer,kotlin.Int,kotlin.Unit>;androidx.compose.runtime.Composer?;kotlin.Int;kotlin.Int;kotlin.Int){0§<kotlin.Any>}[0]
+final fun cobra.ui/CobraListItem(kotlin/String, androidx.compose.ui/Modifier?, kotlin/String?, cobra.ui/NativeIcon?, cobra.ui/CobraListItemTrailing?, cobra.ui/NativeButtonRole?, kotlin/Boolean, kotlin/Boolean, kotlin/Function0<kotlin/Unit>?, androidx.compose.runtime/Composer?, kotlin/Int, kotlin/Int) // cobra.ui/CobraListItem|CobraListItem(kotlin.String;androidx.compose.ui.Modifier?;kotlin.String?;cobra.ui.NativeIcon?;cobra.ui.CobraListItemTrailing?;cobra.ui.NativeButtonRole?;kotlin.Boolean;kotlin.Boolean;kotlin.Function0<kotlin.Unit>?;androidx.compose.runtime.Composer?;kotlin.Int;kotlin.Int){}[0]
+final fun cobra.ui/CobraSection(androidx.compose.ui/Modifier?, kotlin/String?, kotlin/String?, kotlin/Function2<androidx.compose.runtime/Composer, kotlin/Int, kotlin/Unit>, androidx.compose.runtime/Composer?, kotlin/Int, kotlin/Int) // cobra.ui/CobraSection|CobraSection(androidx.compose.ui.Modifier?;kotlin.String?;kotlin.String?;kotlin.Function2<androidx.compose.runtime.Composer,kotlin.Int,kotlin.Unit>;androidx.compose.runtime.Composer?;kotlin.Int;kotlin.Int){}[0]
 final fun cobra.ui/CobraTheme(androidx.compose.material3/ColorScheme, kotlin/Boolean?, androidx.compose.ui.graphics/Color?, kotlin/Boolean, kotlin/Function2<androidx.compose.runtime/Composer, kotlin/Int, kotlin/Unit>, androidx.compose.runtime/Composer?, kotlin/Int, kotlin/Int) // cobra.ui/CobraTheme|CobraTheme(androidx.compose.material3.ColorScheme;kotlin.Boolean?;androidx.compose.ui.graphics.Color?;kotlin.Boolean;kotlin.Function2<androidx.compose.runtime.Composer,kotlin.Int,kotlin.Unit>;androidx.compose.runtime.Composer?;kotlin.Int;kotlin.Int){}[0]
 final fun cobra.ui/CobraTheme(kotlin/Boolean?, androidx.compose.ui.graphics/Color?, kotlin/Boolean, kotlin/Function2<androidx.compose.runtime/Composer, kotlin/Int, kotlin/Unit>, androidx.compose.runtime/Composer?, kotlin/Int, kotlin/Int) // cobra.ui/CobraTheme|CobraTheme(kotlin.Boolean?;androidx.compose.ui.graphics.Color?;kotlin.Boolean;kotlin.Function2<androidx.compose.runtime.Composer,kotlin.Int,kotlin.Unit>;androidx.compose.runtime.Composer?;kotlin.Int;kotlin.Int){}[0]
 final fun cobra.ui/CobraThemeFromMaterial(kotlin/Boolean?, androidx.compose.ui.graphics/Color?, kotlin/Function2<androidx.compose.runtime/Composer, kotlin/Int, kotlin/Unit>, androidx.compose.runtime/Composer?, kotlin/Int, kotlin/Int) // cobra.ui/CobraThemeFromMaterial|CobraThemeFromMaterial(kotlin.Boolean?;androidx.compose.ui.graphics.Color?;kotlin.Function2<androidx.compose.runtime.Composer,kotlin.Int,kotlin.Unit>;androidx.compose.runtime.Composer?;kotlin.Int;kotlin.Int){}[0]
@@ -486,6 +539,11 @@ final fun cobra.ui/NativeTimePickerContent(kotlinx.datetime/LocalTime, cobra.ui/
 final fun cobra.ui/NativeTimePickerSheet(kotlin/String, kotlinx.datetime/LocalTime, cobra.ui/NativePresentationEnvironment?, cobra.ui/NativePickerLabels, kotlin/Boolean?, kotlin/Function1<kotlinx.datetime/LocalTime, kotlin/Unit>, kotlin/Function0<kotlin/Unit>, androidx.compose.runtime/Composer?, kotlin/Int, kotlin/Int) // cobra.ui/NativeTimePickerSheet|NativeTimePickerSheet(kotlin.String;kotlinx.datetime.LocalTime;cobra.ui.NativePresentationEnvironment?;cobra.ui.NativePickerLabels;kotlin.Boolean?;kotlin.Function1<kotlinx.datetime.LocalTime,kotlin.Unit>;kotlin.Function0<kotlin.Unit>;androidx.compose.runtime.Composer?;kotlin.Int;kotlin.Int){}[0]
 final fun cobra.ui/cobra_ui_CobraAppearance$stableprop_getter(): kotlin/Int // cobra.ui/cobra_ui_CobraAppearance$stableprop_getter|cobra_ui_CobraAppearance$stableprop_getter(){}[0]
 final fun cobra.ui/cobra_ui_CobraColors$stableprop_getter(): kotlin/Int // cobra.ui/cobra_ui_CobraColors$stableprop_getter|cobra_ui_CobraColors$stableprop_getter(){}[0]
+final fun cobra.ui/cobra_ui_CobraListItemTrailing_Checkmark$stableprop_getter(): kotlin/Int // cobra.ui/cobra_ui_CobraListItemTrailing_Checkmark$stableprop_getter|cobra_ui_CobraListItemTrailing_Checkmark$stableprop_getter(){}[0]
+final fun cobra.ui/cobra_ui_CobraListItemTrailing_Disclosure$stableprop_getter(): kotlin/Int // cobra.ui/cobra_ui_CobraListItemTrailing_Disclosure$stableprop_getter|cobra_ui_CobraListItemTrailing_Disclosure$stableprop_getter(){}[0]
+final fun cobra.ui/cobra_ui_CobraListItemTrailing_None$stableprop_getter(): kotlin/Int // cobra.ui/cobra_ui_CobraListItemTrailing_None$stableprop_getter|cobra_ui_CobraListItemTrailing_None$stableprop_getter(){}[0]
+final fun cobra.ui/cobra_ui_CobraListItemTrailing_Switch$stableprop_getter(): kotlin/Int // cobra.ui/cobra_ui_CobraListItemTrailing_Switch$stableprop_getter|cobra_ui_CobraListItemTrailing_Switch$stableprop_getter(){}[0]
+final fun cobra.ui/cobra_ui_CobraListItemTrailing_Value$stableprop_getter(): kotlin/Int // cobra.ui/cobra_ui_CobraListItemTrailing_Value$stableprop_getter|cobra_ui_CobraListItemTrailing_Value$stableprop_getter(){}[0]
 final fun cobra.ui/cobra_ui_CobraSpacing$stableprop_getter(): kotlin/Int // cobra.ui/cobra_ui_CobraSpacing$stableprop_getter|cobra_ui_CobraSpacing$stableprop_getter(){}[0]
 final fun cobra.ui/cobra_ui_CobraTheme$stableprop_getter(): kotlin/Int // cobra.ui/cobra_ui_CobraTheme$stableprop_getter|cobra_ui_CobraTheme$stableprop_getter(){}[0]
 final fun cobra.ui/cobra_ui_CobraTypography$stableprop_getter(): kotlin/Int // cobra.ui/cobra_ui_CobraTypography$stableprop_getter|cobra_ui_CobraTypography$stableprop_getter(){}[0]

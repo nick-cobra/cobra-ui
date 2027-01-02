@@ -33,6 +33,7 @@ class PackagingGalleryState(tasks: PackagingTaskState) {
     val adaptiveTheme = AdaptiveThemeDemoState()
     val actionGroup = ActionGroupDemonstrationState()
     val switches = SwitchDemonstrationState()
+    val listSections = ListSectionDemonstrationState()
     val segmentedControls = SegmentedControlDemonstrationState()
     val buttons = ButtonDemonstrationState()
 
@@ -65,6 +66,7 @@ internal fun GalleryContent(state: PackagingGalleryState, onAppearanceChanged: (
             SpacingDemonstration()
             ActionGroupDemonstration(state.actionGroup)
             SwitchDemonstration(state.switches)
+            ListSectionDemonstration(state.listSections)
             IconDemonstration()
             SegmentedControlDemonstration(state.segmentedControls, state.appearance) {
                 state.chooseAppearance(it)
