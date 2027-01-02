@@ -560,6 +560,11 @@ Cobra UI has no date-range picker. To choose a start and an end date, keep both 
 - The end can be chosen only after the start.
 
 ```kotlin
+import androidx.compose.foundation.layout.Column
+import androidx.compose.runtime.*
+import cobra.ui.*
+import kotlinx.datetime.LocalDate
+
 @Composable
 fun DateRangePicker() {
     var start by remember { mutableStateOf<LocalDate?>(null) }
@@ -571,7 +576,6 @@ fun DateRangePicker() {
         NativeButton(start?.let { "Start: $it" } ?: "Choose start date", onClick = { open = "start" })
         NativeButton(end?.let { "End: $it" } ?: "Choose end date", onClick = { open = "end" }, enabled = start != null)
     }
-
     if (open == "start") {
         NativeDatePickerSheet(
             title = "Start date",
