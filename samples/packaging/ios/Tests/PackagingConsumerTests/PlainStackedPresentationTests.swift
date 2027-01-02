@@ -8,6 +8,7 @@ final class PlainStackedPresentationTests: XCTestCase {
     private enum OpeningOutcome: String {
         case completed
         case stalledInTransition
+        case detachedBeforeDeadline
         case unattached
     }
 
@@ -47,6 +48,7 @@ final class PlainStackedPresentationTests: XCTestCase {
         let (records, dismissTimeouts, skippedUpper) = try await runPairs(cycles: 30)
         let completed = records.filter { $0.outcome == .completed }
         let stalled = records.filter { $0.outcome == .stalledInTransition }
+        let detached = records.filter { $0.outcome == .detachedBeforeDeadline }
         let unattached = records.filter { $0.outcome == .unattached }
         let verified = records.filter { $0.outcome == .completed || $0.outcome == .stalledInTransition }
         let slowCompleted = completed.filter { $0.duration > slowThreshold }
@@ -54,6 +56,7 @@ final class PlainStackedPresentationTests: XCTestCase {
         print(
             "[PlainStackedPresentationTests] attempts=\(records.count) verified=\(verified.count) "
                 + "completed=\(completed.count) stalledInTransition=\(stalled.count) "
+                + "detachedBeforeDeadline=\(detached.count) "
                 + "unattached=\(unattached.count) skippedUpper=\(skippedUpper) "
                 + "dismissTimeouts=\(dismissTimeouts) slow(>5s)=\(slowCompleted.count + stalled.count) "
                 + "slowCompleted=\(slowCompleted.count) maxCompleted=\(secondsString(maxCompleted))"
@@ -221,8 +224,14 @@ final class PlainStackedPresentationTests: XCTestCase {
                 let elapsed = ContinuousClock.now - started
                 let isBeingPresented = controller.isBeingPresented
                 let hasPresenter = controller.presentingViewController != nil
-                let outcome: OpeningOutcome = (sawTransition || isBeingPresented || hasPresenter)
-                    ? .stalledInTransition : .unattached
+                let outcome: OpeningOutcome
+                if isBeingPresented {
+                    outcome = .stalledInTransition
+                } else if sawTransition || hasPresenter {
+                    outcome = .detachedBeforeDeadline
+                } else {
+                    outcome = .unattached
+                }
                 return OpeningRecord(
                     index: index,
                     kind: kind,

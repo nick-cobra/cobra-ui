@@ -875,9 +875,16 @@ final class StackedDismissalTests: XCTestCase {
         let alerts = openings.filter { $0.kind == "alert" }
         let sheets = openings.filter { $0.kind == "pageSheet" }
         let alertOrPageSheet = openings.filter { $0.kind == "alert" || $0.kind == "pageSheet" }
-        let qualifying = alertOrPageSheet.filter { $0.outcome == .completed || $0.outcome == .timedOut }
+        let qualifying = alertOrPageSheet.filter {
+            $0.outcome == .completed
+                || $0.outcome == .timedOut
+                || ($0.outcome == .interrupted && $0.duration > .seconds(5))
+        }
         let completedQualifying = alertOrPageSheet.filter { $0.outcome == .completed }
         let timedOutQualifying = alertOrPageSheet.filter { $0.outcome == .timedOut }
+        let slowInterruptedQualifying = alertOrPageSheet.filter {
+            $0.outcome == .interrupted && $0.duration > .seconds(5)
+        }
         let slowCompletedQualifying = completedQualifying.filter { $0.duration > .seconds(5) }
         let fullScreen = openings.filter { $0.kind == "fullScreen" }
         let maxCompletedFullScreen = fullScreen.filter { $0.outcome == .completed }.map(\.duration).max() ?? .zero
@@ -890,13 +897,15 @@ final class StackedDismissalTests: XCTestCase {
             let c = duration.components
             return String(format: "%.2fs", Double(c.seconds) + Double(c.attoseconds) / 1e18)
         }
+        let slowTotal = slowCompletedQualifying.count + timedOutQualifying.count + slowInterruptedQualifying.count
         print(
             "[StackedDismissalTests] validSample=\(qualifying.count >= 100) "
                 + "qualifyingAlertOrSheet=\(qualifying.count) alerts=\(alerts.count) sheets=\(sheets.count) "
                 + "completedQualifying=\(completedQualifying.count) "
-                + "slowQualifying(>5s)=\(slowCompletedQualifying.count + timedOutQualifying.count) "
+                + "slowQualifying(>5s)=\(slowTotal) "
                 + "slowCompletedQualifying=\(slowCompletedQualifying.count) "
                 + "timedOutQualifying=\(timedOutQualifying.count) "
+                + "slowInterruptedQualifying=\(slowInterruptedQualifying.count) "
                 + "maxCompletedQualifying=\(seconds(maxCompletedQualifying)) "
                 + "fullScreen=\(fullScreen.count) maxCompletedFullScreen=\(seconds(maxCompletedFullScreen)) "
                 + "refused=\(refused.count) immediatelyDetached=\(detached.count) "
@@ -1093,10 +1102,14 @@ final class StackedDismissalTests: XCTestCase {
         let start = ContinuousClock.now
         var last = start
         var longestPause = Duration.zero
+        var firedOpeningCap = false
         func wait(until deadline: ContinuousClock.Instant, checkOpeningCap: Bool) async throws -> Bool {
             note()
             while !predicate() {
-                if checkOpeningCap, PresentationRequests.shared.checkAndFlagOpeningTimeouts() { return false }
+                if checkOpeningCap, PresentationRequests.shared.checkAndFlagOpeningTimeouts() {
+                    firedOpeningCap = true
+                    return false
+                }
                 guard ContinuousClock.now < deadline else { return false }
                 try await Task.sleep(for: .milliseconds(10))
                 note()
@@ -1112,12 +1125,16 @@ final class StackedDismissalTests: XCTestCase {
         let deadlineElapsed = ContinuousClock.now - start
         onOpeningDeadline?(deadlineElapsed)
         let c = deadlineElapsed.components
-        let lc = effectiveLimit.components
+        let lc = primaryLimit.components
         let elapsedText = String(format: "%.2fs", Double(c.seconds) + Double(c.attoseconds) / 1e18)
         let limitText = String(format: "%.2fs", Double(lc.seconds) + Double(lc.attoseconds) / 1e18)
-        let found = "Timed out after \(elapsedText) (limit \(limitText)): On screen: \(onScreen), "
+        let capNote = firedOpeningCap ? " (per-opening 30.00s cap fired)" : ""
+        let found = "Timed out after \(elapsedText) (limit \(limitText))\(capNote): On screen: \(onScreen), "
             + "arrivals: \(arrivals.map(name)), received: \(probe.received), longest pause \(longestPause)"
-        if suppressTimeoutFailure {
+        if suppressTimeoutFailure,
+           firedOpeningCap
+            || PresentationRequests.shared.hasTimedOutOpening
+            || PresentationRequests.shared.hasPendingOpening {
             print("[StackedDismissalTests] TIMEOUT \(found)")
             throw OpeningDeadlineError(elapsed: deadlineElapsed, message: found)
         }
@@ -1179,6 +1196,7 @@ final class PresentationRequests {
     var asked: [UIViewController] = []
     var blockPresentations = false
     private(set) var hasTimedOutOpening = false
+    var hasPendingOpening: Bool { !pendingOpenings.isEmpty }
     private var isRecording = false
     private var isInstalled = false
     private var isCapturingOpenings = false
