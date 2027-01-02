@@ -15,6 +15,8 @@ final class StackedDismissalTests: XCTestCase {
     /// The same, once for each time it came on screen.
     var arrivals: [UIViewController] { history.arrivals }
     private var history = History()
+    private var tearDownMount: (@MainActor () async -> Void)?
+    private var openingWaitOverride: Duration?
 
     /// One for each `mount`, whose teardown looks at its own.
     private final class History {
@@ -333,9 +335,9 @@ final class StackedDismissalTests: XCTestCase {
             let first = try XCTUnwrap(presented.last)
             SlowDetachment.shared.start(.seconds(3))
             probe.open.remove("Lower")
-            // "Nested" returns after "Over", so UIKit is held back for 3 seconds twice. That is on top of the usual limit.
+            // "Nested" returns after "Over", so UIKit is held back for 3 seconds twice. That is on top of the usual 20s limit (#148).
             let late = upper == "Nested" ? 2 : 1
-            try await settles(names.filter { $0 != "Lower" }, within: .seconds(8 + 3 * late))
+            try await settles(names.filter { $0 != "Lower" }, within: .seconds(20 + 3 * late))
             XCTAssertEqual(SlowDetachment.shared.count, late, "\(names)")
             XCTAssertTrue(presented.last === first, "\(names)")
             XCTAssertEqual(probe.draft(page: page), "Kept", "\(names)")
@@ -830,25 +832,100 @@ final class StackedDismissalTests: XCTestCase {
 
     func mount(_ screens: [String]...) async throws { try await mount(screens) }
 
+    func testMeasureAtLeastOneHundredLibraryOpenings() async throws {
+        PresentationRequests.shared.beginCapturingOpenings()
+        openingWaitOverride = .seconds(30)
+        defer {
+            openingWaitOverride = nil
+            _ = PresentationRequests.shared.endCapturingOpenings()
+        }
+        for _ in 1...7 {
+            try await testClosingTheLowerAlertPresentsTheUpperOneAgainOnce()
+            await finishCurrentMount()
+            try await testClosingBelowAnAlertKeepsTheSheetOverIt()
+            await finishCurrentMount()
+            try await testClosingBelowAnAlertAndAFullScreenFlowKeepsBothInTheirOrder()
+            await finishCurrentMount()
+        }
+        let openings = PresentationRequests.shared.endCapturingOpenings()
+        let alerts = openings.filter { $0.kind == "alert" }
+        let sheets = openings.filter { $0.kind == "pageSheet" }
+        let alertOrPageSheet = openings.filter { $0.kind == "alert" || $0.kind == "pageSheet" }
+        let fullScreen = openings.filter { $0.kind == "fullScreen" }
+        let slowAll = openings.enumerated().filter { $0.element.duration > .seconds(5) }
+        let slowAlertOrPageSheet = alertOrPageSheet.filter { $0.duration > .seconds(5) }
+        let maxAll = openings.map(\.duration).max() ?? .zero
+        let maxAlertOrPageSheet = alertOrPageSheet.map(\.duration).max() ?? .zero
+        func seconds(_ duration: Duration) -> String {
+            let c = duration.components
+            return String(format: "%.2fs", Double(c.seconds) + Double(c.attoseconds) / 1e18)
+        }
+        print(
+            "[StackedDismissalTests] totalOpenings=\(openings.count) alerts=\(alerts.count) "
+                + "sheets=\(sheets.count) alertOrPageSheet=\(alertOrPageSheet.count) "
+                + "fullScreen=\(fullScreen.count) slow(>5s)=\(slowAll.count) "
+                + "slowAlertOrPageSheet=\(slowAlertOrPageSheet.count) "
+                + "max=\(seconds(maxAll)) maxAlertOrPageSheet=\(seconds(maxAlertOrPageSheet))"
+        )
+        for (offset, item) in slowAll {
+            print(
+                "[StackedDismissalTests] SLOW index=\(offset + 1) kind=\(item.kind) "
+                    + "title=\(item.title) duration=\(seconds(item.duration))"
+            )
+        }
+        XCTAssertGreaterThanOrEqual(alertOrPageSheet.count, 100)
+    }
+
+    func testASheetThatNeverArrivesStillFailsAfterThe20SecondWait() async throws {
+        try await mount(["Sheet"])
+        PresentationRequests.shared.blockPresentations = true
+        defer { PresentationRequests.shared.blockPresentations = false }
+        probe.open.insert("Sheet")
+        let start = ContinuousClock.now
+        let options = XCTExpectedFailure.Options()
+        options.isStrict = true
+        options.issueMatcher = { issue in
+            issue.compactDescription.contains("20 seconds later")
+        }
+        XCTExpectFailure("AC3 proof (#148): a sheet kept from opening fails settles after the 20s wait", options: options)
+        do {
+            try await settles(["Sheet"])
+            XCTFail("Expected settles to fail when Sheet is kept from opening")
+        } catch is CancellationError {
+            // Expected after settles times out.
+        }
+        XCTAssertGreaterThanOrEqual(ContinuousClock.now - start, .seconds(20))
+    }
+
+    private func finishCurrentMount() async {
+        guard let clean = tearDownMount else { return }
+        tearDownMount = nil
+        await clean()
+    }
+
     /// Each of `screens` is a Compose controller of its own, all in one window.
     func mount(_ screens: [[String]], in container: UIViewController? = nil) async throws {
+        await finishCurrentMount()
         let scenes = UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }
-        let window = UIWindow(windowScene: try XCTUnwrap(scenes.first))
+        let scene = try XCTUnwrap(scenes.first)
+        let hiddenWindows = scene.windows.filter { !$0.isHidden }
+        hiddenWindows.forEach { $0.isHidden = true }
+        let window = UIWindow(windowScene: scene)
         let probe = StackedDismissalProbe()
         let root = AppearingController()
         let history = History()
         (self.probe, self.root, self.history) = (probe, root, history)
-        addTeardownBlock { @MainActor in
+        tearDownMount = { @MainActor in
             window.layer.speed = 1
             SlowDetachment.shared.stop()
             probe.open = []
             // A test that ended early can leave some on their way. Hidden meanwhile, the window can disturb the next test.
-            func isAtRest() -> Bool {
+            @MainActor func isAtRest() -> Bool {
                 root.presentedViewController == nil && root.transitionCoordinator == nil
                     // A sheet that is to return has a parent until the library lets go of it.
                     && history.controllers.allSatisfy { !$0.isBeingDismissed && $0.presentingViewController == nil && $0.parent == nil }
             }
-            func rests(within limit: Duration) async -> Bool {
+            @MainActor func rests(within limit: Duration) async -> Bool {
                 let end = ContinuousClock.now + limit
                 while !isAtRest(), ContinuousClock.now < end { try? await Task.sleep(for: .milliseconds(20)) }
                 return isAtRest()
@@ -860,7 +937,12 @@ final class StackedDismissalTests: XCTestCase {
             }
             window.isHidden = true
             window.rootViewController = nil
+            hiddenWindows.forEach { $0.isHidden = false }
+            hiddenWindows.first?.makeKeyAndVisible()
             PresentationRequests.shared.stop()
+        }
+        addTeardownBlock { @MainActor in
+            await self.finishCurrentMount()
         }
         PresentationRequests.shared.record()
         window.rootViewController = root
@@ -891,12 +973,14 @@ final class StackedDismissalTests: XCTestCase {
     }
 
     /// Waits for exactly `names` to be up and at rest, in any order, then checks that they stay so.
+    /// Defaults to 20 seconds because UIKit alone can take ~9s+ to finish a stacked presentation on iOS 27 (#148).
     func settles(
-        _ names: [String], within limit: Duration = .seconds(8), for rest: Duration = .milliseconds(500),
+        _ names: [String], within limit: Duration = .seconds(20), for rest: Duration = .milliseconds(500),
         file: StaticString = #filePath, line: UInt = #line
     ) async throws {
         let expected = names.sorted()
-        try await eventually(within: limit, file: file, line: line) { self.onScreen == expected }
+        let effectiveLimit = openingWaitOverride ?? limit
+        try await eventually(within: effectiveLimit, file: file, line: line) { self.onScreen == expected }
         let end = ContinuousClock.now + rest
         while ContinuousClock.now < end {
             try await Task.sleep(for: .milliseconds(20))
@@ -940,8 +1024,9 @@ final class StackedDismissalTests: XCTestCase {
         history.shown = now
     }
 
+    /// Defaults to 20 seconds because UIKit alone can take ~9s+ to finish a stacked presentation on iOS 27 (#148).
     func eventually(
-        within limit: Duration = .seconds(8), file: StaticString = #filePath, line: UInt = #line,
+        within limit: Duration = .seconds(20), file: StaticString = #filePath, line: UInt = #line,
         _ predicate: () -> Bool
     ) async throws {
         let start = ContinuousClock.now
@@ -972,15 +1057,63 @@ final class StackedDismissalTests: XCTestCase {
 /// Every controller that UIKit is asked to present, also one that it refuses or that leaves at once.
 @MainActor
 final class PresentationRequests {
+    struct OpeningMeasurement {
+        let kind: String
+        let title: String
+        let duration: Duration
+    }
+
+    private final class PendingOpening {
+        weak var controller: UIViewController?
+        let kind: String
+        let title: String
+        let started: ContinuousClock.Instant
+
+        init(controller: UIViewController, kind: String, title: String, started: ContinuousClock.Instant) {
+            self.controller = controller
+            self.kind = kind
+            self.title = title
+            self.started = started
+        }
+    }
+
     static let shared = PresentationRequests()
     var asked: [UIViewController] = []
+    var blockPresentations = false
     private var isRecording = false
     private var isInstalled = false
+    private var isCapturingOpenings = false
+    private var capturedOpenings: [OpeningMeasurement] = []
+    private var pendingOpenings: [PendingOpening] = []
+    private var pollTask: Task<Void, Never>?
+
+    func beginCapturingOpenings() {
+        capturedOpenings = []
+        pendingOpenings = []
+        isCapturingOpenings = true
+    }
+
+    func endCapturingOpenings() -> [OpeningMeasurement] {
+        flushOpenings()
+        let result = capturedOpenings
+        capturedOpenings = []
+        pendingOpenings = []
+        isCapturingOpenings = false
+        return result
+    }
 
     /// Puts a method in front of UIKit's own, once for all tests of this process.
     func record() {
         asked = []
         isRecording = true
+        if isCapturingOpenings, pollTask == nil {
+            pollTask = Task { @MainActor [weak self] in
+                while let self, self.isRecording, !Task.isCancelled {
+                    self.flushOpenings()
+                    try? await Task.sleep(for: .milliseconds(10))
+                }
+            }
+        }
         guard !isInstalled else { return }
         isInstalled = true
         guard
@@ -992,12 +1125,54 @@ final class PresentationRequests {
 
     /// Later tests of this process are not recorded, and what these presented can go.
     func stop() {
+        flushOpenings()
+        pollTask?.cancel()
+        pollTask = nil
+        pendingOpenings = []
         asked = []
+        blockPresentations = false
         isRecording = false
     }
 
     func note(_ controller: UIViewController) {
         if isRecording { asked.append(controller) }
+    }
+
+    func trackOpening(_ controller: UIViewController, started: ContinuousClock.Instant) {
+        guard isRecording, isCapturingOpenings else { return }
+        flushOpenings()
+        guard controller.presentingViewController != nil || controller.isBeingPresented else { return }
+        let kind: String
+        if controller is UIAlertController {
+            kind = "alert"
+        } else if controller.modalPresentationStyle == .overFullScreen
+            || controller.modalPresentationStyle == .fullScreen {
+            kind = "fullScreen"
+        } else {
+            kind = "pageSheet"
+        }
+        let title = (controller as? UIAlertController)?.title ?? controller.title ?? String(describing: type(of: controller))
+        pendingOpenings.append(PendingOpening(controller: controller, kind: kind, title: title, started: started))
+    }
+
+    private func flushOpenings() {
+        guard isCapturingOpenings else {
+            pendingOpenings = []
+            return
+        }
+        let now = ContinuousClock.now
+        var stillPending: [PendingOpening] = []
+        for entry in pendingOpenings {
+            guard let controller = entry.controller else { continue }
+            if controller.isBeingPresented {
+                stillPending.append(entry)
+            } else {
+                capturedOpenings.append(
+                    OpeningMeasurement(kind: entry.kind, title: entry.title, duration: now - entry.started)
+                )
+            }
+        }
+        pendingOpenings = stillPending
     }
 }
 
@@ -1048,7 +1223,10 @@ private extension UIViewController {
 
     @objc func recordAndPresent(_ controller: UIViewController, animated: Bool, completion: (() -> Void)?) {
         PresentationRequests.shared.note(controller)
+        if PresentationRequests.shared.blockPresentations { return }
+        let started = ContinuousClock.now
         recordAndPresent(controller, animated: animated, completion: completion) // UIKit's own, once exchanged.
+        PresentationRequests.shared.trackOpening(controller, started: started)
     }
 }
 
