@@ -860,6 +860,7 @@ final class StackedDismissalTests: XCTestCase {
                 { try await self.testClosingBelowAnAlertKeepsTheSheetOverIt() },
                 { try await self.testClosingBelowAnAlertAndAFullScreenFlowKeepsBothInTheirOrder() },
             ] {
+                try Task.checkCancellation()
                 do {
                     try await step()
                 } catch is OpeningDeadlineError {
@@ -869,8 +870,10 @@ final class StackedDismissalTests: XCTestCase {
                     throw error
                 }
                 await finishCurrentMount()
+                try Task.checkCancellation()
             }
         }
+        try Task.checkCancellation()
         let openings = PresentationRequests.shared.endCapturingOpenings()
         let alerts = openings.filter { $0.kind == "alert" }
         let sheets = openings.filter { $0.kind == "pageSheet" }
@@ -1104,28 +1107,56 @@ final class StackedDismissalTests: XCTestCase {
         var longestPause = Duration.zero
         var firedOpeningCap = false
         func wait(until deadline: ContinuousClock.Instant, checkOpeningCap: Bool) async throws -> Bool {
+            var fallbackDeadline = deadline
+            let absoluteDeadline = start + .seconds(120)
             note()
             while !predicate() {
-                if checkOpeningCap, PresentationRequests.shared.checkAndFlagOpeningTimeouts() {
-                    firedOpeningCap = true
-                    return false
+                if checkOpeningCap {
+                    let status = PresentationRequests.shared.pollOpeningStatus()
+                    if status.hasTimedOut {
+                        firedOpeningCap = true
+                        return false
+                    }
+                    guard ContinuousClock.now < absoluteDeadline else { return false }
+                    if status.hasPending {
+                        // While an opening is pending, its own present-anchored 30s deadline governs;
+                        // refresh the missing-request fallback so any follow-up opening in the same
+                        // settles call is not starved once this one completes.
+                        fallbackDeadline = max(fallbackDeadline, ContinuousClock.now + effectiveLimit)
+                    } else {
+                        if let activity = status.lastActivity, activity >= start {
+                            // An accepted opening that started and finished between polls also refreshes
+                            // the missing-request fallback relative to its last observed activity.
+                            fallbackDeadline = max(fallbackDeadline, activity + effectiveLimit)
+                        }
+                        guard ContinuousClock.now < fallbackDeadline else { return false }
+                    }
+                } else {
+                    guard ContinuousClock.now < deadline else { return false }
                 }
-                guard ContinuousClock.now < deadline else { return false }
                 try await Task.sleep(for: .milliseconds(10))
                 note()
                 longestPause = max(longestPause, ContinuousClock.now - last)
                 last = ContinuousClock.now
             }
+            if checkOpeningCap {
+                if PresentationRequests.shared.checkAndFlagOpeningTimeouts() {
+                    firedOpeningCap = true
+                    return false
+                }
+                // Predicate holds and no opening exceeded its present-anchored 30s deadline.
+                return true
+            }
             // Not when it was seen only after the end.
             return ContinuousClock.now < deadline
         }
         let checkCap = forOpening && isMeasuringLibraryOpenings
-        let primaryLimit = checkCap ? max(effectiveLimit, .seconds(35)) : effectiveLimit
-        if try await wait(until: start + primaryLimit, checkOpeningCap: checkCap) { return }
+        if try await wait(until: start + effectiveLimit, checkOpeningCap: checkCap) { return }
         let deadlineElapsed = ContinuousClock.now - start
         onOpeningDeadline?(deadlineElapsed)
+        let reportedLimit = firedOpeningCap ? PresentationRequests.openingTimeout : effectiveLimit
         let c = deadlineElapsed.components
-        let lc = primaryLimit.components
+        let lc = reportedLimit.components
         let elapsedText = String(format: "%.2fs", Double(c.seconds) + Double(c.attoseconds) / 1e18)
         let limitText = String(format: "%.2fs", Double(lc.seconds) + Double(lc.attoseconds) / 1e18)
         let capNote = firedOpeningCap ? " (per-opening 30.00s cap fired)" : ""
@@ -1136,15 +1167,18 @@ final class StackedDismissalTests: XCTestCase {
             || PresentationRequests.shared.hasTimedOutOpening
             || PresentationRequests.shared.hasPendingOpening {
             print("[StackedDismissalTests] TIMEOUT \(found)")
+            try Task.checkCancellation()
             throw OpeningDeadlineError(elapsed: deadlineElapsed, message: found)
         }
         // Record the missed opening deadline immediately before any optional late-arrival observation.
         XCTFail(found, file: file, line: line)
-        if !skipLateArrivalFollowUp, !Task.isCancelled {
-            let ended = (try? await wait(until: ContinuousClock.now + .seconds(20), checkOpeningCap: false)) ?? false
+        if !skipLateArrivalFollowUp {
+            try Task.checkCancellation()
+            let ended = try await wait(until: ContinuousClock.now + .seconds(20), checkOpeningCap: false)
             let later = ended ? "as expected after \(ContinuousClock.now - start)" : "20 seconds later: \(onScreen)"
             print("[StackedDismissalTests] LATE_FOLLOW_UP \(later)")
         }
+        try Task.checkCancellation()
         throw OpeningDeadlineError(elapsed: deadlineElapsed, message: found)
     }
 }
@@ -1192,7 +1226,7 @@ final class PresentationRequests {
     }
 
     static let shared = PresentationRequests()
-    private static let openingTimeout: Duration = .seconds(30)
+    static let openingTimeout: Duration = .seconds(30)
     var asked: [UIViewController] = []
     var blockPresentations = false
     private(set) var hasTimedOutOpening = false
@@ -1200,30 +1234,41 @@ final class PresentationRequests {
     private var isRecording = false
     private var isInstalled = false
     private var isCapturingOpenings = false
+    private var isCaptureSuspended = false
     private var capturedOpenings: [OpeningMeasurement] = []
     private var pendingOpenings: [PendingOpening] = []
+    private var lastOpeningActivity: ContinuousClock.Instant?
     private var pollTask: Task<Void, Never>?
 
     func beginCapturingOpenings() {
         capturedOpenings = []
         pendingOpenings = []
+        lastOpeningActivity = nil
         hasTimedOutOpening = false
         isCapturingOpenings = true
+        isCaptureSuspended = false
     }
 
     func endCapturingOpenings() -> [OpeningMeasurement] {
         flushOpenings(finalizingBeforeTeardown: true)
+        pollTask?.cancel()
+        pollTask = nil
         let result = capturedOpenings
         capturedOpenings = []
         pendingOpenings = []
+        lastOpeningActivity = nil
         hasTimedOutOpening = false
         isCapturingOpenings = false
+        isCaptureSuspended = false
         return result
     }
 
-    /// Finalizes all still-pending openings before teardown modifies probe state or dismisses controllers.
+    /// Finalizes all still-pending openings and suspends measurement capture before teardown mutates UIKit state.
     func finalizeBeforeTeardown() {
         flushOpenings(finalizingBeforeTeardown: true)
+        isCaptureSuspended = true
+        pollTask?.cancel()
+        pollTask = nil
     }
 
     @discardableResult
@@ -1232,14 +1277,20 @@ final class PresentationRequests {
         return hasTimedOutOpening
     }
 
+    func pollOpeningStatus() -> (hasTimedOut: Bool, hasPending: Bool, lastActivity: ContinuousClock.Instant?) {
+        flushOpenings(finalizingBeforeTeardown: false)
+        return (hasTimedOutOpening, !pendingOpenings.isEmpty, lastOpeningActivity)
+    }
+
     /// Puts a method in front of UIKit's own, once for all tests of this process.
     func record() {
         asked = []
         hasTimedOutOpening = false
         isRecording = true
+        isCaptureSuspended = false
         if isCapturingOpenings, pollTask == nil {
             pollTask = Task { @MainActor [weak self] in
-                while let self, self.isRecording, !Task.isCancelled {
+                while let self, self.isRecording, self.isCapturingOpenings, !self.isCaptureSuspended, !Task.isCancelled {
                     self.flushOpenings(finalizingBeforeTeardown: false)
                     try? await Task.sleep(for: .milliseconds(10))
                 }
@@ -1260,9 +1311,11 @@ final class PresentationRequests {
         pollTask?.cancel()
         pollTask = nil
         pendingOpenings = []
+        lastOpeningActivity = nil
         asked = []
         blockPresentations = false
         isRecording = false
+        isCaptureSuspended = true
     }
 
     func note(_ controller: UIViewController) {
@@ -1270,7 +1323,7 @@ final class PresentationRequests {
     }
 
     func trackOpening(_ controller: UIViewController, started: ContinuousClock.Instant) {
-        guard isRecording, isCapturingOpenings else { return }
+        guard isRecording, isCapturingOpenings, !isCaptureSuspended else { return }
         flushOpenings(finalizingBeforeTeardown: false)
         let kind: String
         if controller is UIAlertController {
@@ -1298,9 +1351,15 @@ final class PresentationRequests {
             )
             return
         }
+        lastOpeningActivity = now
         if !isBeingPresented {
-            let outcome: OpeningOutcome = (controller.viewIfLoaded?.window == nil && !hasPresenter)
-                ? .immediatelyDetached : .completed
+            let outcome: OpeningOutcome
+            if now >= started + Self.openingTimeout {
+                hasTimedOutOpening = true
+                outcome = .timedOut
+            } else {
+                outcome = .completed
+            }
             capturedOpenings.append(
                 OpeningMeasurement(
                     kind: kind,
@@ -1325,7 +1384,7 @@ final class PresentationRequests {
     }
 
     private func flushOpenings(finalizingBeforeTeardown: Bool) {
-        guard isCapturingOpenings else {
+        guard isCapturingOpenings, !isCaptureSuspended else {
             pendingOpenings = []
             return
         }
@@ -1333,12 +1392,20 @@ final class PresentationRequests {
         var stillPending: [PendingOpening] = []
         for entry in pendingOpenings {
             guard let controller = entry.controller else {
+                let outcome: OpeningOutcome
+                if now >= entry.deadline {
+                    hasTimedOutOpening = true
+                    outcome = .timedOut
+                } else {
+                    outcome = .immediatelyDetached
+                }
+                lastOpeningActivity = now
                 capturedOpenings.append(
                     OpeningMeasurement(
                         kind: entry.kind,
                         title: entry.title,
                         duration: now - entry.started,
-                        outcome: .immediatelyDetached,
+                        outcome: outcome,
                         isBeingPresented: false,
                         hasPresenter: false
                     )
@@ -1350,6 +1417,7 @@ final class PresentationRequests {
             if isBeingPresented {
                 if now >= entry.deadline {
                     hasTimedOutOpening = true
+                    lastOpeningActivity = now
                     capturedOpenings.append(
                         OpeningMeasurement(
                             kind: entry.kind,
@@ -1361,6 +1429,7 @@ final class PresentationRequests {
                         )
                     )
                 } else if finalizingBeforeTeardown {
+                    lastOpeningActivity = now
                     capturedOpenings.append(
                         OpeningMeasurement(
                             kind: entry.kind,
@@ -1375,8 +1444,16 @@ final class PresentationRequests {
                     stillPending.append(entry)
                 }
             } else {
-                let outcome: OpeningOutcome = (!hasPresenter && controller.viewIfLoaded?.window == nil)
-                    ? .immediatelyDetached : .completed
+                let outcome: OpeningOutcome
+                if now >= entry.deadline {
+                    hasTimedOutOpening = true
+                    outcome = .timedOut
+                } else if !hasPresenter && controller.viewIfLoaded?.window == nil {
+                    outcome = .immediatelyDetached
+                } else {
+                    outcome = .completed
+                }
+                lastOpeningActivity = now
                 capturedOpenings.append(
                     OpeningMeasurement(
                         kind: entry.kind,
