@@ -28,6 +28,7 @@ final class SheetContentHeightTests: XCTestCase {
             let frames = try await record("\(component) opens early", { self.page.open = true }, whileOpening: { self.page.rows += 2 })
             try assertHeight(component)
             XCTAssertEqual(frames.resizes, 1, "\(component): \(frames)")
+            XCTAssertEqual(frames.movements, 1, "\(component): \(frames)")
             XCTAssertTrue(frames.isResizedWhileOpening, "\(component) had opened already: \(frames)")
         }
     }
@@ -46,8 +47,14 @@ final class SheetContentHeightTests: XCTestCase {
                     ("smaller text", { window.traitOverrides.preferredContentSizeCategory = .large }),
                 ]
             }
+            if component == "sheet" {
+                changes += [("held, a row more", { self.page.rows += 1 }), ("held, a row less", { self.page.rows -= 1 })]
+            }
             for (change, make) in changes {
                 let name = "\(component), \(change)"
+                let isHeld = change.hasPrefix("held")
+                page.held = isHeld
+                try await eventually { self.sheet?.isModalInPresentation == isHeld }
                 let before = try XCTUnwrap(sheet).view.bounds.height
                 let frames = try await record(name, make)
                 XCTAssertNotEqual(try XCTUnwrap(sheet).view.bounds.height, before, name)
@@ -55,6 +62,7 @@ final class SheetContentHeightTests: XCTestCase {
                 XCTAssertEqual(frames.movements, 1, "\(name): \(frames)")
                 XCTAssertGreaterThanOrEqual(frames.between, 3, "\(name) jumps: \(frames)")
                 XCTAssertLessThanOrEqual(frames.back, 1, "\(name) goes back: \(frames)")
+                XCTAssertEqual(sheet?.isModalInPresentation, isHeld, name)
             }
         }
     }
