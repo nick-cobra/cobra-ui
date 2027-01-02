@@ -1110,13 +1110,19 @@ final class StackedDismissalTests: XCTestCase {
         var firedAbsoluteCap = false
         var hadPendingAtAbsoluteCap = false
         func drainFrozenPendingOpenings() async throws {
-            PresentationRequests.shared.freezePendingOpenings()
-            while PresentationRequests.shared.hasPendingOpening {
-                let drainStatus = PresentationRequests.shared.pollOpeningStatus()
+            let frozenIDs = PresentationRequests.shared.snapshotPendingOpeningIDs()
+            guard !frozenIDs.isEmpty else {
+                if PresentationRequests.shared.checkAndFlagOpeningTimeouts() {
+                    firedOpeningCap = true
+                }
+                return
+            }
+            while true {
+                let drainStatus = PresentationRequests.shared.pollFrozenPendingOpenings(frozenIDs)
                 if drainStatus.hasTimedOut {
                     firedOpeningCap = true
                 }
-                if !drainStatus.hasPending { break }
+                if !drainStatus.hasPendingInFrozenSet { break }
                 try await Task.sleep(for: .milliseconds(10))
                 note()
             }
@@ -1142,10 +1148,7 @@ final class StackedDismissalTests: XCTestCase {
                         // Freeze the pending set and let every already-pending opening finish or reach
                         // its present-anchored 30s deadline before returning and entering teardown.
                         try await drainFrozenPendingOpenings()
-                        if !firedOpeningCap, predicate() {
-                            PresentationRequests.shared.resumeAcceptingOpenings()
-                            return true
-                        }
+                        if !firedOpeningCap, predicate() { return true }
                         return false
                     }
                     if status.hasPending {
@@ -1248,6 +1251,7 @@ final class PresentationRequests {
     }
 
     private final class PendingOpening {
+        let id: UInt64
         weak var controller: UIViewController?
         let kind: String
         let title: String
@@ -1255,12 +1259,14 @@ final class PresentationRequests {
         let deadline: ContinuousClock.Instant
 
         init(
+            id: UInt64,
             controller: UIViewController,
             kind: String,
             title: String,
             started: ContinuousClock.Instant,
             deadline: ContinuousClock.Instant
         ) {
+            self.id = id
             self.controller = controller
             self.kind = kind
             self.title = title
@@ -1279,7 +1285,7 @@ final class PresentationRequests {
     private var isInstalled = false
     private var isCapturingOpenings = false
     private var isCaptureSuspended = false
-    private var isAcceptingNewOpenings = true
+    private var nextOpeningID: UInt64 = 0
     private var capturedOpenings: [OpeningMeasurement] = []
     private var pendingOpenings: [PendingOpening] = []
     private var lastOpeningActivity: ContinuousClock.Instant?
@@ -1292,7 +1298,6 @@ final class PresentationRequests {
         hasTimedOutOpening = false
         isCapturingOpenings = true
         isCaptureSuspended = false
-        isAcceptingNewOpenings = true
     }
 
     func endCapturingOpenings() -> [OpeningMeasurement] {
@@ -1306,19 +1311,22 @@ final class PresentationRequests {
         hasTimedOutOpening = false
         isCapturingOpenings = false
         isCaptureSuspended = false
-        isAcceptingNewOpenings = true
         return result
     }
 
-    /// Freezes the current set of pending openings so no new openings are tracked while
-    /// already-pending openings finish or reach their present-anchored 30s deadlines.
-    func freezePendingOpenings() {
+    /// Returns the monotonic IDs of openings currently pending after flushing.
+    /// New openings started during a drain keep being tracked; only this snapshot delays teardown.
+    func snapshotPendingOpeningIDs() -> Set<UInt64> {
         flushOpenings(finalizingBeforeTeardown: false)
-        isAcceptingNewOpenings = false
+        return Set(pendingOpenings.map(\.id))
     }
 
-    func resumeAcceptingOpenings() {
-        isAcceptingNewOpenings = true
+    func pollFrozenPendingOpenings(
+        _ frozenIDs: Set<UInt64>
+    ) -> (hasTimedOut: Bool, hasPendingInFrozenSet: Bool) {
+        flushOpenings(finalizingBeforeTeardown: false)
+        let stillPending = pendingOpenings.contains { frozenIDs.contains($0.id) }
+        return (hasTimedOutOpening, stillPending)
     }
 
     /// Finalizes all still-pending openings and suspends measurement capture before teardown mutates UIKit state.
@@ -1346,7 +1354,6 @@ final class PresentationRequests {
         hasTimedOutOpening = false
         isRecording = true
         isCaptureSuspended = false
-        isAcceptingNewOpenings = true
         if isCapturingOpenings, pollTask == nil {
             pollTask = Task { @MainActor [weak self] in
                 while let self, self.isRecording, self.isCapturingOpenings, !self.isCaptureSuspended, !Task.isCancelled {
@@ -1375,7 +1382,6 @@ final class PresentationRequests {
         blockPresentations = false
         isRecording = false
         isCaptureSuspended = true
-        isAcceptingNewOpenings = true
     }
 
     func note(_ controller: UIViewController) {
@@ -1383,7 +1389,7 @@ final class PresentationRequests {
     }
 
     func trackOpening(_ controller: UIViewController, started: ContinuousClock.Instant) {
-        guard isRecording, isCapturingOpenings, !isCaptureSuspended, isAcceptingNewOpenings else { return }
+        guard isRecording, isCapturingOpenings, !isCaptureSuspended else { return }
         flushOpenings(finalizingBeforeTeardown: false)
         let kind: String
         if controller is UIAlertController {
@@ -1432,8 +1438,10 @@ final class PresentationRequests {
             )
             return
         }
+        nextOpeningID &+= 1
         pendingOpenings.append(
             PendingOpening(
+                id: nextOpeningID,
                 controller: controller,
                 kind: kind,
                 title: title,
