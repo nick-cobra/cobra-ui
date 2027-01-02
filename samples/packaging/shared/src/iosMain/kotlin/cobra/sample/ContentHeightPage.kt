@@ -25,7 +25,8 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.semantics
@@ -44,12 +45,18 @@ import kotlinx.cinterop.useContents
 import kotlinx.coroutines.delay
 import platform.CoreGraphics.CGRectGetHeight
 import platform.CoreGraphics.CGRectGetMaxY
+import platform.CoreGraphics.CGRectGetMinY
+import platform.CoreGraphics.CGRectMake
+import platform.UIKit.UILabel
+import platform.UIKit.UISheetPresentationControllerDetent
 import platform.UIKit.UIViewController
+import platform.UIKit.accessibilityValue
 import platform.UIKit.navigationController
+import platform.UIKit.sheetPresentationController
 
 /**
  * A page with one sheet that is as high as its content, for tests. [component] is "sheet" or "steps". [content] is
- * "rows", "field", "column", "list" or "fill". With [large] it is an ordinary large sheet, to compare with.
+ * "rows", "field", "column", "list" or "fill". The component "uikit" is UIKit's own largest sheet at the lower edge. With [large] it is an ordinary large sheet, to compare with.
  */
 public class ContentHeightPage(private val component: String, private val content: String, private val large: Boolean) {
     public var open: Boolean by mutableStateOf(false)
@@ -69,6 +76,7 @@ public class ContentHeightPage(private val component: String, private val conten
 
     /** The height of the content of each step that is on show or was, in points. A sheet has the step "First" only. */
     private val heights = mutableMapOf<String, Double>()
+    private val ends = mutableMapOf<String, Double>()
     public fun contentHeight(step: String): Double = heights[step] ?: 0.0
 
     private val steps = mutableStateListOf("First")
@@ -88,7 +96,30 @@ public class ContentHeightPage(private val component: String, private val conten
                     Text("Closed $closed")
                 }
             }
-            if (open) if (component == "sheet") Sheet() else Steps()
+            if (open) when (component) {
+                "sheet" -> Sheet()
+                "steps" -> Steps()
+                else -> UIKitSheet()
+            }
+        }
+    }
+
+    @OptIn(ExperimentalForeignApi::class)
+    @Composable
+    private fun UIKitSheet() {
+        val host = LocalUIViewController.current
+        LaunchedEffect(host) {
+            val label = UILabel(CGRectMake(24.0, 24.0, 200.0, 40.0)).apply { text = "Players" }
+            val sheet = UIViewController()
+            sheet.view.addSubview(label)
+            sheet.sheetPresentationController?.detents = listOf(UISheetPresentationControllerDetent.largeDetent())
+            sheet.sheetPresentationController?.prefersEdgeAttachedInCompactHeight = true
+            host.presentViewController(sheet, animated = true, completion = null)
+            while (true) {
+                val height = CGRectGetHeight(sheet.view.bounds)
+                label.accessibilityValue = "$height $height 0 0 0"
+                delay(100)
+            }
         }
     }
 
@@ -129,7 +160,10 @@ public class ContentHeightPage(private val component: String, private val conten
     @Composable
     private fun Content(step: String) {
         val density = LocalDensity.current.density
-        val measured = Modifier.onSizeChanged { heights[step] = it.height / density.toDouble() }.padding(horizontal = 24.dp)
+        val measured = Modifier.onGloballyPositioned {
+            heights[step] = it.size.height / density.toDouble()
+            ends[step] = (it.positionInRoot().y + it.size.height) / density.toDouble()
+        }.padding(horizontal = 24.dp)
         when (content) {
             // Measured inside the scrolling, so that a sheet that is too low does not make it look lower.
             "rows", "field" -> Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).then(measured)) {
@@ -167,7 +201,7 @@ public class ContentHeightPage(private val component: String, private val conten
         }
     }
 
-    /** Its accessibility value tells a UI test the height of the sheet, that of its parts together, and where its safe area and the sheet itself start. */
+    /** Its accessibility value tells a UI test the height of the sheet, that of its parts together, where its safe area and the sheet itself start, and the space between the content and the safe area. */
     @OptIn(ExperimentalForeignApi::class)
     @Composable
     private fun Heading(step: String) {
@@ -177,11 +211,16 @@ public class ContentHeightPage(private val component: String, private val conten
             while (true) {
                 val navigation = controller.navigationController
                 val view = (navigation ?: controller).view
-                val bar = navigation?.let { CGRectGetMaxY(it.navigationBar.frame) } ?: 0.0
+                val top = CGRectGetMinY(controller.view.convertRect(controller.view.bounds, toView = view))
+                // A step begins behind the bar, which is its safe area. The content of a sheet with Close begins below it.
+                val bar = if (component == "steps") controller.view.safeAreaInsets.useContents { this.top } else top
                 val safe = view.safeAreaInsets.useContents { bottom }
                 val grabber = if (component == "sheet") 20.0 else 0.0
                 val end = CGRectGetMaxY(view.convertRect(view.bounds, toView = null)) - safe
-                measures = "${CGRectGetHeight(view.bounds)} ${contentHeight(step) + grabber + bar + safe} $end ${end + safe - CGRectGetHeight(view.bounds)}"
+                // In the sheet itself, because UIKit draws a low sheet a little smaller from iOS 26 on.
+                val last = top + (ends[step] ?: 0.0)
+                val space = CGRectGetHeight(view.bounds) - safe - last
+                measures = "${CGRectGetHeight(view.bounds)} ${contentHeight(step) + grabber + bar + safe} $end ${end + safe - CGRectGetHeight(view.bounds)} $space"
                 delay(100)
             }
         }

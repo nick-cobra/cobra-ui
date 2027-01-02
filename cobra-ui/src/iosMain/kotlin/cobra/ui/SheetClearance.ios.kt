@@ -65,6 +65,11 @@ internal fun sheetHorizontalInsets(): WindowInsets {
     return WindowInsets(left = local.left.dp, right = local.right.dp)
 }
 
+/** The safe area above the content of a sheet, where its bar is. */
+@OptIn(ExperimentalForeignApi::class)
+@Composable
+internal fun sheetTopInsets(): WindowInsets = WindowInsets(top = (observed { safeAreaInsets.useContents { top } } ?: 0.0).dp)
+
 /** The safe area below the content of a sheet, in points. */
 @OptIn(ExperimentalForeignApi::class)
 @Composable

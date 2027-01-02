@@ -99,7 +99,7 @@ final class ContentHeightUITests: XCTestCase {
             open(component, "fill", "--large")
             let highest = settledHeights().top
             open(component, "field")
-            let (before, _, _, top) = settledHeights()
+            let (before, _, _, top, _) = settledHeights()
             assertFits("\(component)-field")
             let field = app.textViews["Note"].firstMatch
             // What is above the lower edge of the field once there is a row more.
@@ -147,18 +147,13 @@ final class ContentHeightUITests: XCTestCase {
 
     func testTurningTheDeviceKeepsTheContentsHeightAndTheText() {
         for component in components {
-            // The most that the sheet can have in the turned window, from one that was opened there.
+            // The most that UIKit gives a sheet in the turned window, from one without this library.
             XCUIDevice.shared.orientation = .landscapeLeft
-            open(component, "fill")
+            open("uikit", "fill")
             waitUntil { self.app.frame.width > self.app.frame.height }
             let highest = settledHeights().sheet
-            if UIDevice.current.userInterfaceIdiom == .pad {
-                open(component, "fill", "--large")
-                XCTAssertEqual(highest, settledHeights().sheet, accuracy: 1, component)
-            } else {
-                // An ordinary large sheet has the whole screen there, without a space at the top.
-                XCTAssertGreaterThan(highest, app.frame.height * 0.85, component)
-            }
+            open(component, "fill")
+            XCTAssertEqual(settledHeights().sheet, highest, accuracy: 1, component)
             XCUIDevice.shared.orientation = .portrait
             open(component, "field")
             let field = app.textViews["Note"].firstMatch
@@ -232,10 +227,12 @@ final class ContentHeightUITests: XCTestCase {
         capture("\(name)")
         print("HEIGHTS \(name): \(heights), highest \(highest)")
         XCTAssertEqual(heights.sheet, min(heights.parts, highest), accuracy: 1, name, line: line)
+        // Nothing of it is in the safe area, and no space is left above that.
+        if heights.parts <= highest { XCTAssertEqual(heights.space, 0, accuracy: 1, name, line: line) }
     }
 
     /// The heights once five reads in a row agree. The page measures them every 0.1 seconds.
-    private func settledHeights() -> (sheet: CGFloat, parts: CGFloat, end: CGFloat, top: CGFloat) {
+    private func settledHeights() -> (sheet: CGFloat, parts: CGFloat, end: CGFloat, top: CGFloat, space: CGFloat) {
         let heading = app.staticTexts["Players"]
         var last = "", same = 0
         let settled = NSPredicate { _, _ in
@@ -247,8 +244,8 @@ final class ContentHeightUITests: XCTestCase {
         }
         XCTAssertEqual(XCTWaiter.wait(for: [XCTNSPredicateExpectation(predicate: settled, object: nil)], timeout: 20), .completed, app.debugDescription)
         let parts = last.split(separator: " ").compactMap { Double($0) }
-        XCTAssertEqual(parts.count, 4, last)
-        return (parts[0], parts[1], parts[2], parts[3])
+        XCTAssertEqual(parts.count, 5, last)
+        return (parts[0], parts[1], parts[2], parts[3], parts[4])
     }
 
     private func settledFrame(of element: XCUIElement) -> CGRect {

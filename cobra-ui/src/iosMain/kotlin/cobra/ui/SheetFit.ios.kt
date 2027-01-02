@@ -21,8 +21,10 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import kotlinx.cinterop.ExperimentalForeignApi
 import kotlinx.cinterop.useContents
+import platform.CoreGraphics.CGRectGetHeight
 import platform.CoreGraphics.CGRectGetMaxY
 import platform.Foundation.NSMapTable
+import platform.UIKit.UIRectEdgeNone
 import platform.UIKit.UIScreen
 import platform.UIKit.UISheetPresentationControllerDetent
 import platform.UIKit.UIViewController
@@ -84,7 +86,10 @@ internal class SheetFitDetent {
             val most = context?.maximumDetentValue ?: return@customDetentWithIdentifier last ?: 0.0
             val root = root
             val fit = root?.let(::fitOf)
-            val bar = root?.navigationController?.navigationBar?.let { CGRectGetMaxY(it.frame) } ?: 0.0
+            val bar = root?.navigationController?.navigationBar?.let { bar ->
+                // From iOS 26 on, there is a space above the bar. UIKit leaves it out for a root that begins below the bar.
+                if (root.edgesForExtendedLayout == UIRectEdgeNone) CGRectGetHeight(bar.frame) else CGRectGetMaxY(bar.frame)
+            } ?: 0.0
             if (fit != null && fit.most != most - bar) fit.most = most - bar
             // A root that has not been measured yet asks again once it has, so the sheet stays as it is until then.
             val wanted = fit?.needed?.let { it + bar } ?: last ?: (most / 2)

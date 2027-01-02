@@ -35,6 +35,11 @@ final class SheetContentHeightTests: XCTestCase {
             XCTAssertEqual(frames.movements, 1, "\(component): \(frames)")
             XCTAssertTrue(frames.isResizedWhileOpening, "\(component) had opened already: \(frames)")
             XCTAssertEqual(try XCTUnwrap(frames.all.first).given, first, accuracy: 0.5, "\(component): \(frames)")
+            // The sheet is drawn higher than the first content needs while it still opens, and not in one jump.
+            let last = try XCTUnwrap(frames.all.last)
+            let higher = frames.all.filter { $0.top < last.top + last.given - first - 1 }
+            XCTAssertEqual(higher.first?.isOpening, true, "\(component) opens at the old height first: \(frames)")
+            XCTAssertGreaterThanOrEqual(Set(higher.map { $0.top.rounded() }).count, 4, "\(component) jumps: \(frames)")
             XCTAssertLessThanOrEqual(frames.back, 1, "\(component) goes back: \(frames)")
         }
     }
@@ -338,9 +343,10 @@ private struct Frames: CustomStringConvertible {
     var changeInTransition: (start: Double, doneAtTheEnd: CGFloat) {
         guard let first = all.firstIndex(where: \.inTransition), let last = all.lastIndex(where: \.inTransition), let rest = all.last,
               let start = moves({ $0.height }).first, last > first, rest.height != all[first].height else { return (1, 0) }
-        // In frames, because a busy computer can stop between two of them.
         let done = (all[last].height - all[first].height) / (rest.height - all[first].height)
-        return (Double(start - first) / Double(last - first), done)
+        // A busy computer can stop between two frames. Such a stop counts as a tenth of a second.
+        func time(to end: Int) -> Double { (first..<max(first, end)).map { min(all[$0 + 1].time - all[$0].time, 0.1) }.reduce(0, +) }
+        return (time(to: start) / time(to: last), done)
     }
     /// Different positions between the first and the last.
     var between: Int {
@@ -386,13 +392,23 @@ private final class FrameRecorder: NSObject {
 
     func stop() { link?.invalidate() }
 
+    /// On an iPhone Duo, UIKit tells 0, 0 as the drawn place of the sheet for one frame as a move ends. A recording of the
+    /// screen does not show it. A layer without an animation is where it has been put, and a jump is seen there too.
+    private static func shown(_ layer: CALayer) -> CALayer {
+        guard layer.animationKeys()?.isEmpty == false, let drawn = layer.presentation() else { return layer }
+        let isLost = abs(drawn.frame.minX) + abs(drawn.frame.minY) < 0.01 && layer.frame.minX > 1 && layer.frame.minY > 1
+        return isLost ? layer : drawn
+    }
+
     @objc private func tick() {
-        guard let sheet = sheet(), let view = sheet.viewIfLoaded, let window = view.window,
-              let drawn = view.layer.presentation(), let all = window.layer.presentation() else { return }
-        // On an iPhone Duo, UIKit tells 0, 0 as the drawn place for one frame after a move has ended. A recording of the
-        // screen does not show it. Without an animation the sheet is where it has been put, and a jump is seen there too.
-        let isAnimated = sequence(first: view.layer, next: \.superlayer).contains { $0.animationKeys()?.isEmpty == false }
-        let place = isAnimated ? drawn.convert(drawn.bounds, to: all) : view.convert(view.bounds, to: window)
+        guard let sheet = sheet(), let view = sheet.viewIfLoaded, let window = view.window else { return }
+        var place = Self.shown(view.layer).bounds
+        for layer in sequence(first: view.layer, next: { $0.superlayer }).prefix(while: { $0 !== window.layer }).map(Self.shown) {
+            let anchor = CGPoint(
+                x: layer.bounds.minX + layer.anchorPoint.x * layer.bounds.width, y: layer.bounds.minY + layer.anchorPoint.y * layer.bounds.height
+            )
+            place = place.offsetBy(dx: -anchor.x, dy: -anchor.y).applying(layer.affineTransform()).offsetBy(dx: layer.position.x, dy: layer.position.y)
+        }
         let moving = (sheet as? UINavigationController)?.topViewController?.transitionCoordinator != nil
         frames.all.append(.init(
             time: CACurrentMediaTime(), top: place.minY, height: place.height, given: view.bounds.height,

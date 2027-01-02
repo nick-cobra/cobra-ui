@@ -277,9 +277,14 @@ internal fun SheetHost(
                     // vertical system-bar insets to the existing grabber spacing.
                     .windowInsetsPadding(sheetHorizontalInsets())
                     .consumeWindowInsets(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal))
-                    .windowInsetsPadding(WindowInsets.safeDrawing.only(insetSides).only(WindowInsetsSides.Vertical))
-                if (LocalSheetFitsContent.current) SheetFitLayout(topInset, room, content)
-                else Box(room.imePadding().padding(top = topInset)) { content() }
+                val around = WindowInsets.safeDrawing.only(insetSides).only(WindowInsetsSides.Vertical)
+                if (LocalSheetFitsContent.current) {
+                    // Compose counts the status bar of the screen too, which is higher than the bar of a sheet before iOS 26.
+                    val bar = sheetTopInsets().only(insetSides)
+                    SheetFitLayout(topInset, room.windowInsetsPadding(bar).consumeWindowInsets(around), content)
+                } else {
+                    Box(room.windowInsetsPadding(around).imePadding().padding(top = topInset)) { content() }
+                }
             }
         }
     }
