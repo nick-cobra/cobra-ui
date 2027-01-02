@@ -4,7 +4,7 @@ Issue [#148](https://github.com/nick-cobra/cobra-ui/issues/148). Tested on 2 Jan
 
 **Result: `UIKit alone does it`.**
 
-Plain UIKit, with no Cobra UI and no Compose, left a presented `UIAlertController` stuck with `isBeingPresented == true` for longer than the 5-second slow threshold — both with the host app's window left visible behind the test window (5 of 5 runs) and with the host window hidden (opening #60 in the preliminary run, and opening #108 in the final 120-opening paired run).
+Plain UIKit, with no Cobra UI and no Compose, reproduced the slow/hung `UIAlertController` opening past the 5-second threshold: with the host app's window left visible behind the test window it stayed stuck with `isBeingPresented == true` in 5 of 5 runs; with the host window hidden it stayed stuck with `isBeingPresented == true` on opening #60 in the preliminary run (> 25.00 s) and timed out after 30.00 s on opening #108 in the final 120-opening paired run (state logging on timeout was added in the subsequent commit).
 
 ## Setup
 
@@ -26,6 +26,7 @@ Plain UIKit, with no Cobra UI and no Compose, left a presented `UIAlertControlle
 ## Earlier diagnostic observations on the same simulator
 
 - **Preliminary run with host window hidden**: `PlainStackedPresentationTests` hung on opening #60 (`alert`, `isBeingPresented == true`, `hasPresenter == true` after 25.00 s). `StackedDismissalTests` completed all 126 openings with 0 slow openings and a longest opening of 0.85 s.
+- **Post-review harness verification run (UIKit only, host window hidden, `e634339`)**: `PlainStackedPresentationTests` completed 120 openings with 0 slow openings, 0 timeouts, 0 dismissal timeouts and a longest opening of 0.54 s, confirming the hidden-window hang is intermittent.
 - **Host window left visible behind the test's fresh `UIWindow`** (the previous `StackedDismissalTests.mount()` pattern): in 5 of 5 consecutive runs, animated `UIAlertController` presentations on the fresh window stayed stuck with `isBeingPresented == true`, `transitionCoordinator != nil` and no completion callback (10 s–45 s+).
   - In controlled back-to-back checks (`E1` fresh window with host window hidden; `E2` reusing the scene key window), all 24 of 24 openings completed in 0.42 s–0.58 s.
   - Ninety seconds later, running without hiding the host window immediately hung again on opening #2 in both `PlainStackedPresentationTests` (> 25 s) and `StackedDismissalTests` (> 45 s, `longest pause 0.026 s`).

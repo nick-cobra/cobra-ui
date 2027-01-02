@@ -17,6 +17,7 @@ final class StackedDismissalTests: XCTestCase {
     private var history = History()
     private var tearDownMount: (@MainActor () async -> Void)?
     private var openingWaitOverride: Duration?
+    private var suppressTimeoutFailure = false
 
     /// One for each `mount`, whose teardown looks at its own.
     private final class History {
@@ -835,25 +836,35 @@ final class StackedDismissalTests: XCTestCase {
     func testMeasureAtLeastOneHundredLibraryOpenings() async throws {
         PresentationRequests.shared.beginCapturingOpenings()
         openingWaitOverride = .seconds(30)
+        suppressTimeoutFailure = true
         defer {
             openingWaitOverride = nil
+            suppressTimeoutFailure = false
             _ = PresentationRequests.shared.endCapturingOpenings()
         }
+        var abortedSteps = 0
         for _ in 1...7 {
-            try await testClosingTheLowerAlertPresentsTheUpperOneAgainOnce()
-            await finishCurrentMount()
-            try await testClosingBelowAnAlertKeepsTheSheetOverIt()
-            await finishCurrentMount()
-            try await testClosingBelowAnAlertAndAFullScreenFlowKeepsBothInTheirOrder()
-            await finishCurrentMount()
+            for step: @MainActor () async throws -> Void in [
+                { try await self.testClosingTheLowerAlertPresentsTheUpperOneAgainOnce() },
+                { try await self.testClosingBelowAnAlertKeepsTheSheetOverIt() },
+                { try await self.testClosingBelowAnAlertAndAFullScreenFlowKeepsBothInTheirOrder() },
+            ] {
+                do {
+                    try await step()
+                } catch is CancellationError {
+                    abortedSteps += 1
+                }
+                await finishCurrentMount()
+            }
         }
         let openings = PresentationRequests.shared.endCapturingOpenings()
         let alerts = openings.filter { $0.kind == "alert" }
         let sheets = openings.filter { $0.kind == "pageSheet" }
         let alertOrPageSheet = openings.filter { $0.kind == "alert" || $0.kind == "pageSheet" }
         let fullScreen = openings.filter { $0.kind == "fullScreen" }
-        let slowAll = openings.enumerated().filter { $0.element.duration > .seconds(5) }
-        let slowAlertOrPageSheet = alertOrPageSheet.filter { $0.duration > .seconds(5) }
+        let slowAll = openings.enumerated().filter { $0.element.timedOut || $0.element.duration > .seconds(5) }
+        let slowAlertOrPageSheet = alertOrPageSheet.filter { $0.timedOut || $0.duration > .seconds(5) }
+        let timedOutAll = openings.filter(\.timedOut)
         let maxAll = openings.map(\.duration).max() ?? .zero
         let maxAlertOrPageSheet = alertOrPageSheet.map(\.duration).max() ?? .zero
         func seconds(_ duration: Duration) -> String {
@@ -864,13 +875,20 @@ final class StackedDismissalTests: XCTestCase {
             "[StackedDismissalTests] totalOpenings=\(openings.count) alerts=\(alerts.count) "
                 + "sheets=\(sheets.count) alertOrPageSheet=\(alertOrPageSheet.count) "
                 + "fullScreen=\(fullScreen.count) slow(>5s)=\(slowAll.count) "
-                + "slowAlertOrPageSheet=\(slowAlertOrPageSheet.count) "
-                + "max=\(seconds(maxAll)) maxAlertOrPageSheet=\(seconds(maxAlertOrPageSheet))"
+                + "slowAlertOrPageSheet=\(slowAlertOrPageSheet.count) timedOut=\(timedOutAll.count) "
+                + "abortedSteps=\(abortedSteps) max=\(seconds(maxAll)) "
+                + "maxAlertOrPageSheet=\(seconds(maxAlertOrPageSheet))"
         )
         for (offset, item) in slowAll {
             print(
                 "[StackedDismissalTests] SLOW index=\(offset + 1) kind=\(item.kind) "
-                    + "title=\(item.title) duration=\(seconds(item.duration))"
+                    + "title=\(item.title) duration=\(seconds(item.duration)) timedOut=\(item.timedOut)"
+            )
+        }
+        if !timedOutAll.isEmpty || abortedSteps > 0 {
+            throw XCTSkip(
+                "UIKit or presentation timed out during library measurement "
+                    + "(timedOut=\(timedOutAll.count), abortedSteps=\(abortedSteps))"
             )
         }
         XCTAssertGreaterThanOrEqual(alertOrPageSheet.count, 100)
@@ -1029,6 +1047,7 @@ final class StackedDismissalTests: XCTestCase {
         within limit: Duration = .seconds(20), file: StaticString = #filePath, line: UInt = #line,
         _ predicate: () -> Bool
     ) async throws {
+        let effectiveLimit = openingWaitOverride ?? limit
         let start = ContinuousClock.now
         var last = start
         var longestPause = Duration.zero
@@ -1044,10 +1063,15 @@ final class StackedDismissalTests: XCTestCase {
             // Not when it was seen only after the end.
             return ContinuousClock.now < deadline
         }
-        if try await wait(until: start + limit) { return }
+        if try await wait(until: start + effectiveLimit) { return }
+        if suppressTimeoutFailure {
+            let found = "On screen: \(onScreen), arrivals: \(arrivals.map(name)), received: \(probe.received)"
+            print("[StackedDismissalTests] TIMEOUT \(found), longest pause \(longestPause)")
+            throw CancellationError()
+        }
         // It has failed. This looks on, to tell a late transition from one that never ends.
         let found = "On screen: \(onScreen), arrivals: \(arrivals.map(name)), received: \(probe.received)"
-        let ended = try await wait(until: start + limit + .seconds(20))
+        let ended = try await wait(until: start + effectiveLimit + .seconds(20))
         let later = ended ? "as expected after \(ContinuousClock.now - start)" : "20 seconds later: \(onScreen)"
         XCTFail("\(found), \(later), longest pause \(longestPause)", file: file, line: line)
         throw CancellationError()
@@ -1061,6 +1085,7 @@ final class PresentationRequests {
         let kind: String
         let title: String
         let duration: Duration
+        let timedOut: Bool
     }
 
     private final class PendingOpening {
@@ -1094,7 +1119,7 @@ final class PresentationRequests {
     }
 
     func endCapturingOpenings() -> [OpeningMeasurement] {
-        flushOpenings()
+        flushOpenings(includePendingAsTimedOut: true)
         let result = capturedOpenings
         capturedOpenings = []
         pendingOpenings = []
@@ -1125,7 +1150,7 @@ final class PresentationRequests {
 
     /// Later tests of this process are not recorded, and what these presented can go.
     func stop() {
-        flushOpenings()
+        flushOpenings(includePendingAsTimedOut: true)
         pollTask?.cancel()
         pollTask = nil
         pendingOpenings = []
@@ -1155,7 +1180,7 @@ final class PresentationRequests {
         pendingOpenings.append(PendingOpening(controller: controller, kind: kind, title: title, started: started))
     }
 
-    private func flushOpenings() {
+    private func flushOpenings(includePendingAsTimedOut: Bool = false) {
         guard isCapturingOpenings else {
             pendingOpenings = []
             return
@@ -1165,10 +1190,20 @@ final class PresentationRequests {
         for entry in pendingOpenings {
             guard let controller = entry.controller else { continue }
             if controller.isBeingPresented {
-                stillPending.append(entry)
+                if includePendingAsTimedOut {
+                    capturedOpenings.append(
+                        OpeningMeasurement(
+                            kind: entry.kind, title: entry.title, duration: now - entry.started, timedOut: true
+                        )
+                    )
+                } else {
+                    stillPending.append(entry)
+                }
             } else {
                 capturedOpenings.append(
-                    OpeningMeasurement(kind: entry.kind, title: entry.title, duration: now - entry.started)
+                    OpeningMeasurement(
+                        kind: entry.kind, title: entry.title, duration: now - entry.started, timedOut: false
+                    )
                 )
             }
         }
